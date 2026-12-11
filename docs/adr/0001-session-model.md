@@ -1,7 +1,7 @@
 # ADR-0001: Session model and unit of work
 
-- **Status:** Proposed
-- **Date:** 2026-12-11
+- **Status:** Accepted
+- **Date:** 2026-12-11 (proposed and accepted)
 - **Related:** PLAN.md §4.3, §4.4, §4.5 item 1, Phase 2; spike in `spikes/session-model/`;
   ADR-0004 (identity derive, conventions), ADR-0005 (blocking facade)
 
@@ -268,7 +268,11 @@ detection. The concrete shape:
   since a synchronous closure can't span an `.await`. `read()`/`write()` return **std guard
   types through type aliases**, never wrapper structs.
 - The session never blocks on an entity lock. It reports `Error::EntityLocked` instead.
+- The cell is an `RwLock`. `read()`/`write()` stay next to the closures: the compiler and
+  clippy's default `await_holding_lock` lint already catch a guard held across `.await`.
 - Dirty flags are on by default. A convention restores the C# full diff.
+- JSON properties the model doesn't have are preserved by default, as in C#; the derive can
+  turn that off per type to save about 20 % of load time.
 - Plain values stay available where identity isn't needed: no-tracking sessions,
   `Doc::get()` (for `T: Clone`) and `Doc::try_into_inner()`.
 
@@ -341,19 +345,24 @@ The three strongest reasons:
 - Phase 8 benchmarks re-measure `save_changes` with many tracked documents. If the full diff
   becomes the default, the 1,000-document case must stay under a few milliseconds.
 
-## Open questions
+## Questions settled at acceptance
 
-- **The cell's lock.** `RwLock` blocks on contention and deadlocks on re-entry. `Mutex` needs
-  only `T: Send` but makes every borrow exclusive. An atomic `RefCell` panics on conflict,
-  which is deterministic, but its guards are `Send`, so the compiler wouldn't catch them across
-  `.await`. The spike uses `RwLock`.
-- **Should `read()`/`write()` exist at all?** A closures-only API makes holding a guard across
-  `.await` impossible, at some cost in ergonomics.
-- **Default change tracking.** Dirty flags by default with the C# full diff as an option (the
-  spike's choice), or the reverse for strict parity? The name and shape of the convention are
-  also open.
-- **Unknown-field preservation** costs about 20 % of load time. Keep it on by default as C#
-  does, and allow opting out per type through the derive?
+- **The cell's lock: `RwLock`.** `Mutex` needs only `T: Send` but makes every borrow
+  exclusive. An atomic `RefCell` panics on conflict, which is deterministic, but its guards are
+  `Send`, so the compiler wouldn't catch them across `.await`. `RwLock` keeps shared reads and
+  the compile-time and lint checks; its cost is the self-deadlock rule above.
+- **`read()`/`write()` stay**, returning std guard types through aliases. A closures-only API
+  would make a guard across `.await` impossible, but the compile error in spawned tasks and the
+  default clippy lint already cover that, and guards read better for multi-field access.
+- **Change tracking defaults to dirty flags**, with the C# full diff as a convention. The
+  difference shows only for documents that lack fields the model has (s21), and the full diff
+  costs 60 to 80 ms per save at 20,000 tracked documents.
+- **Unknown-field preservation is on by default**, as in C#, with a per-type opt-out in the
+  derive. Losing fields another app wrote is worse than 20 % slower loads.
+
+## Open questions (settled during Phase 2)
+
+- The name and shape of the convention that turns the full diff back on.
 - **Polymorphic documents** (`Raven-Clr-Type`/`Raven-Rust-Type`): enum dispatch in the derive,
   or a separate API?
 - **Interop helpers** such as `impl Serialize for Doc<T>`, for returning entities from web

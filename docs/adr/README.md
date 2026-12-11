@@ -5,7 +5,7 @@ decisions to make early; §11 records the project-level decisions already taken.
 
 | ADR | Title | Status |
 |---|---|---|
-| [0001](0001-session-model.md) | Session model and unit of work | Proposed |
+| [0001](0001-session-model.md) | Session model and unit of work | Accepted |
 | [0002](0002-query-api.md) | Query API | Proposed |
 | [0003](0003-indexes.md) | Index definitions | Proposed |
 | [0004](0004-conventions-and-interop.md) | Conventions and .NET interop | Proposed |
