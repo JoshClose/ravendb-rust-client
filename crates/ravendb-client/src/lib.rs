@@ -8,4 +8,4 @@
 ///
 /// Sent to the server in the `Raven-Client-Version` header. Updated by
 /// `cargo xtask upstream bump`.
-pub const RAVENDB_CLIENT_VERSION: &str = "6.2.24";
+pub const RAVENDB_CLIENT_VERSION: &str = "7.2.11";

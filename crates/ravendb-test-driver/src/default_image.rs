@@ -8,7 +8,7 @@
 /// `RAVENDB_TEST_IMAGE` is set.
 ///
 /// It is the exact RavenDB server release this crate's line is synced to and tested against.
-pub const DEFAULT_IMAGE: &str = "ravendb/ravendb:6.2.24-ubuntu.22.04-x64";
+pub const DEFAULT_IMAGE: &str = "ravendb/ravendb:7.2.11-ubuntu.24.04-x64";
 
 #[cfg(test)]
 mod tests {

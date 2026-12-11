@@ -7,4 +7,4 @@ GitHub Release notes.
 
 ## Unreleased
 
-- Project scaffolding (Phase 0). Synced to RavenDB.Client 6.2.24.
+- Project scaffolding (Phase 0). Synced to RavenDB.Client 7.2.11.

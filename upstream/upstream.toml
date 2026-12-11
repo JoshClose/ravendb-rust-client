@@ -1,11 +1,11 @@
 # This branch's upstream pin. See PLAN.md §5.1. Updated by `cargo xtask upstream bump`.
 
 [ravendb]
-line       = "6.2"
-version    = "6.2.24"                                    # NuGet RavenDB.Client version == git tag
-commit     = "b9a8fdaeb1efa0fe5c52db08eab2bbc6737a2b89"  # the tag's commit
+line       = "7.2"
+version    = "7.2.11"                                    # NuGet RavenDB.Client version == git tag
+commit     = "7f1401d51113168f7f00ae006b10160e99130816"  # the tag's commit
 synced_on  = "2026-12-11"
-test_image = "ravendb/ravendb:6.2.24-ubuntu.22.04-x64"
+test_image = "ravendb/ravendb:7.2.11-ubuntu.24.04-x64"
 
 [tracked_paths]               # what drift detection scans
 primary   = ["src/Raven.Client"]

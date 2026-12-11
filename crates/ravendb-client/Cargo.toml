@@ -12,7 +12,7 @@ categories = ["database", "asynchronous"]
 
 [package.metadata.ravendb]
 # The upstream RavenDB.Client version this crate is synced to. Updated by `cargo xtask upstream bump`.
-upstream-version = "6.2.24"
+upstream-version = "7.2.11"
 
 [lints]
 workspace = true

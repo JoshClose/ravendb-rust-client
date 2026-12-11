@@ -18,7 +18,7 @@ create-missing = false
 git-repository-url = "https://github.com/JoshClose/ravendb-rust-client"
 # `cargo xtask docs site` overrides this per line so every line's edit links point at
 # that line's branch. This default is for local builds of this branch.
-edit-url-template = "https://github.com/JoshClose/ravendb-rust-client/edit/v6.2/book/{path}"
+edit-url-template = "https://github.com/JoshClose/ravendb-rust-client/edit/v7.2/book/{path}"
 # `cargo xtask docs site` also sets `site-url` per line (/ravendb-rust-client/<line>/).
 additional-js = ["theme/version-menu.js"]
 additional-css = ["theme/version-menu.css"]

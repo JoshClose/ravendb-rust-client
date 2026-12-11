@@ -7,19 +7,33 @@
 #          usually the async counterpart)
 # blob:   git blob SHA this entry was last synced against
 
-"src/Raven.Client/Constants.cs" = { rust = [], status = "todo", blob = "fc2bf5e28c4b595c103f92bf8765afa7b15f129d" }
-"src/Raven.Client/Conventions.cs" = { rust = [], status = "todo", blob = "765624d1f66c331a99a83a0275984f63628c5d45" }
-"src/Raven.Client/DocumentationUrls.cs" = { rust = [], status = "todo", blob = "77090d9522968a0456ef7650550946b871d21a65" }
+"src/Raven.Client/Constants.cs" = { rust = [], status = "todo", blob = "cb507db96147473c3b8fa341ee61a8fa0573f8b6" }
+"src/Raven.Client/Conventions.cs" = { rust = [], status = "todo", blob = "1aafabfcf86114f599cf7301113c3baf29debad3" }
+"src/Raven.Client/DocumentationUrls.cs" = { rust = [], status = "todo", blob = "aed8aea857a4a7d31575e675be1ce20503051a7f" }
+"src/Raven.Client/Documents/AI/AiAnswer.cs" = { rust = [], status = "todo", blob = "c6881eca2868a7cd8f30fa0e2648a623b1e500c7" }
+"src/Raven.Client/Documents/AI/AiConversation.cs" = { rust = [], status = "todo", blob = "6d65898d3a91adc11a62a148332a3f6a1d5c3d59" }
+"src/Raven.Client/Documents/AI/AiConversationCreationOptions.cs" = { rust = [], status = "todo", blob = "b72bb900536d2843ae49849300577148b1768255" }
+"src/Raven.Client/Documents/AI/AiConversationResult.cs" = { rust = [], status = "todo", blob = "4ea231746afd12ce40944a109ebf5a00ed3e502e" }
+"src/Raven.Client/Documents/AI/AiMessagePromptTypes.cs" = { rust = [], status = "todo", blob = "c1d5c8f96457f32bc0370cf8193025549ebe7f7b" }
+"src/Raven.Client/Documents/AI/AiOperations.cs" = { rust = [], status = "todo", blob = "215823c462eac686a80ae4ef4b2d5e9fe1f39ff4" }
+"src/Raven.Client/Documents/AI/AiOutputOptions.cs" = { rust = [], status = "todo", blob = "cd3323eb989cabbd307ad36a6a6339baad2d8335" }
+"src/Raven.Client/Documents/AI/ContentPart.cs" = { rust = [], status = "todo", blob = "086210e8a91fc03644518281de79283af0acca2e" }
+"src/Raven.Client/Documents/AI/IAiConversationOperations.cs" = { rust = [], status = "todo", blob = "673c4c4e235be87b8525ba6a1b3176b97db9f97c" }
 "src/Raven.Client/Documents/Attachments/AttachmentType.cs" = { rust = [], status = "todo", blob = "22bc08e299b4b71755c943592cc4659418e9d3aa" }
-"src/Raven.Client/Documents/BulkInsert/BulkInsertOperation.cs" = { rust = [], status = "todo", blob = "6e76e0c410927293d2cebff86f9ca0dc33509a60" }
+"src/Raven.Client/Documents/Attachments/RemoteAttachmentFlags.cs" = { rust = [], status = "todo", blob = "9a3ac909c8a49cd6e300b9527d5da1f950369c87" }
+"src/Raven.Client/Documents/Attachments/RemoteAttachmentsAzureSettings.cs" = { rust = [], status = "todo", blob = "585e0d26a8924d9da36588b45fa90b1b922687d4" }
+"src/Raven.Client/Documents/Attachments/RemoteAttachmentsConfiguration.cs" = { rust = [], status = "todo", blob = "93e9d2d447ef2ac5a6cac7aad116f1be909ce9bc" }
+"src/Raven.Client/Documents/Attachments/RemoteAttachmentsDestinationConfiguration.cs" = { rust = [], status = "todo", blob = "2699fba8bb199e96c1d22c99ea14842af55829bc" }
+"src/Raven.Client/Documents/Attachments/RemoteAttachmentsS3Settings.cs" = { rust = [], status = "todo", blob = "b14ab5c9c6996f74c8cd791642b4da2dcba1d3c5" }
+"src/Raven.Client/Documents/BulkInsert/BulkInsertOperation.cs" = { rust = [], status = "todo", blob = "2bc87fcde7d157f700b877145fc91aa979e8cb3d" }
 "src/Raven.Client/Documents/BulkInsert/BulkInsertOperationBase.cs" = { rust = [], status = "todo", blob = "0bbb47b233a2d9212681cb2db33143e086ce4b00" }
-"src/Raven.Client/Documents/BulkInsert/BulkInsertOptions.cs" = { rust = [], status = "todo", blob = "1b12c8cf18579f6ec665f7f3937d915dddfedf71" }
+"src/Raven.Client/Documents/BulkInsert/BulkInsertOptions.cs" = { rust = [], status = "todo", blob = "4ea716ddaa620cc6fd2b705fda23e78a3ccddc69" }
 "src/Raven.Client/Documents/BulkInsert/BulkInsertWriter.cs" = { rust = [], status = "todo", blob = "40c790faa8c80a986219c7e4eae826f569327fc9" }
 "src/Raven.Client/Documents/BulkInsert/BulkInsertWriterBase.cs" = { rust = [], status = "todo", blob = "09c659edcad360b96d116d0045341660efce91bf" }
-"src/Raven.Client/Documents/Changes/AbstractDatabaseChanges.cs" = { rust = [], status = "todo", blob = "d8802c806042406df4d94155d0e417ad63112e04" }
-"src/Raven.Client/Documents/Changes/AbstractDatabaseConnectionState.cs" = { rust = [], status = "todo", blob = "f76c597b6cdbd47416b52a373ca91a7e630e927b" }
+"src/Raven.Client/Documents/Changes/AbstractDatabaseChanges.cs" = { rust = [], status = "todo", blob = "20bac0cb105c035e7f2ebf8d8415941e8b0e069e" }
+"src/Raven.Client/Documents/Changes/AbstractDatabaseConnectionState.cs" = { rust = [], status = "todo", blob = "92642d3c201dcb3a17e8ce5adc57ebee9448e375" }
 "src/Raven.Client/Documents/Changes/AggressiveCacheDatabaseChanges.cs" = { rust = [], status = "todo", blob = "25c48dfcfc56f8f0220a91ae0892ab5362089369" }
-"src/Raven.Client/Documents/Changes/ChangeNotification.cs" = { rust = [], status = "todo", blob = "bff462f6befa697a780f6b49a5536c2f4610fa50" }
+"src/Raven.Client/Documents/Changes/ChangeNotification.cs" = { rust = [], status = "todo", blob = "d41c0fa4218ddd276ce1c24f0c066debd1eafaa5" }
 "src/Raven.Client/Documents/Changes/ChangesObservable.cs" = { rust = [], status = "todo", blob = "77742cf5e8776db9e6002e140b01780d8e29cd68" }
 "src/Raven.Client/Documents/Changes/ChangesSupportedFeatures.cs" = { rust = [], status = "todo", blob = "c68499d36ad15daf5f8281a56fdf52d32b8df572" }
 "src/Raven.Client/Documents/Changes/DatabaseChange.cs" = { rust = [], status = "todo", blob = "01df15baaad35b6f0dada782ba17ee74283444c6" }
@@ -36,9 +50,10 @@
 "src/Raven.Client/Documents/Changes/IIndexChanges.cs" = { rust = [], status = "todo", blob = "1c1fb86dad3a2cd0dad3561f3b4699389ff5384e" }
 "src/Raven.Client/Documents/Changes/IOperationChanges.cs" = { rust = [], status = "todo", blob = "ad14462e6a899f4feac3fe85a457fcb87819c411" }
 "src/Raven.Client/Documents/Changes/ITimeSeriesChanges.cs" = { rust = [], status = "todo", blob = "ece79b142d578b897473b29e34ce58dfcca854a0" }
-"src/Raven.Client/Documents/Commands/Batches/BatchCommand.cs" = { rust = [], status = "todo", blob = "b6f5abeebcfe62f2be6c9b343c754d87fe1ed989" }
+"src/Raven.Client/Documents/Commands/Batches/BatchCommand.cs" = { rust = [], status = "todo", blob = "0bc4252d18bcd71751860d3b92a1e6853ab39351" }
 "src/Raven.Client/Documents/Commands/Batches/BatchOptions.cs" = { rust = [], status = "todo", blob = "5806f16c770a5898122990d89a6ffab1b725635e" }
 "src/Raven.Client/Documents/Commands/Batches/BatchPatchCommandData.cs" = { rust = [], status = "todo", blob = "481c2ab2cc8e08b4443b331033cd4639333288f4" }
+"src/Raven.Client/Documents/Commands/Batches/BatchTrackChangesCommandData.cs" = { rust = [], status = "todo", blob = "f77b924b55a37096c43922cad3f646c1e589f046" }
 "src/Raven.Client/Documents/Commands/Batches/CopyAttachmentCommandData.cs" = { rust = [], status = "todo", blob = "612a00258affd9d7eb42093750923be179f45e52" }
 "src/Raven.Client/Documents/Commands/Batches/CopyTimeSeriesCommandData.cs" = { rust = [], status = "todo", blob = "9bdbf915e66c2baba252e8b1baed82b61d2473e5" }
 "src/Raven.Client/Documents/Commands/Batches/CountersBatchCommandData.cs" = { rust = [], status = "todo", blob = "32374838b26a0600cede76d9b5b86977f370a972" }
@@ -46,13 +61,13 @@
 "src/Raven.Client/Documents/Commands/Batches/DeleteCommandData.cs" = { rust = [], status = "todo", blob = "49f87a97d9c69967c317830e286830fe84d50361" }
 "src/Raven.Client/Documents/Commands/Batches/DeleteCompareExchangeCommandData.cs" = { rust = [], status = "todo", blob = "893749575e6658be655e86c380bc0d1270097f89" }
 "src/Raven.Client/Documents/Commands/Batches/DeletePrefixedCommandData.cs" = { rust = [], status = "todo", blob = "05e2d791c8357faea46a0634662cb3c91b77e5c6" }
-"src/Raven.Client/Documents/Commands/Batches/ICommandData.cs" = { rust = [], status = "todo", blob = "dafdfdc4c47ae7a4a561d83e78031168079bb936" }
-"src/Raven.Client/Documents/Commands/Batches/JsonPatchCommandData.cs" = { rust = [], status = "todo", blob = "eec58b84e1689cc98155823a19d2d4c44768dc0e" }
+"src/Raven.Client/Documents/Commands/Batches/ICommandData.cs" = { rust = [], status = "todo", blob = "7dd67bfe9de724ac8290edff8582164e4b59764c" }
+"src/Raven.Client/Documents/Commands/Batches/JsonPatchCommandData.cs" = { rust = [], status = "todo", blob = "f451889b409e2b90bf4cd3652b2b607041ac9ffa" }
 "src/Raven.Client/Documents/Commands/Batches/MoveAttachmentCommandData.cs" = { rust = [], status = "todo", blob = "79bbfce4db3c398e33780be08c9e7c7955c90e76" }
 "src/Raven.Client/Documents/Commands/Batches/PatchCommandData.cs" = { rust = [], status = "todo", blob = "d26f2d2c295ce90c8db8ef04fed66b66fd6f4911" }
-"src/Raven.Client/Documents/Commands/Batches/PutAttachmentCommandData.cs" = { rust = [], status = "todo", blob = "f889a71b19aea398ac6adabbdc76734ad4819867" }
-"src/Raven.Client/Documents/Commands/Batches/PutAttachmentCommandHelper.cs" = { rust = [], status = "todo", blob = "73c680352faea6cd1421c00268384495bb3ac355" }
-"src/Raven.Client/Documents/Commands/Batches/PutCommandDataBase.cs" = { rust = [], status = "todo", blob = "5cbac73e064181b8342f1b791b3558f5e898c142" }
+"src/Raven.Client/Documents/Commands/Batches/PutAttachmentCommandData.cs" = { rust = [], status = "todo", blob = "de0268ede6995a0e6abd9f8a6164827bdcdfe926" }
+"src/Raven.Client/Documents/Commands/Batches/PutAttachmentCommandHelper.cs" = { rust = [], status = "todo", blob = "9b38f503d79d2527df277b15f918e3ffbbcfd446" }
+"src/Raven.Client/Documents/Commands/Batches/PutCommandDataBase.cs" = { rust = [], status = "todo", blob = "60363cab7db9b0e141cb62e97c52026cdf77da41" }
 "src/Raven.Client/Documents/Commands/Batches/PutCompareExchangeCommandData.cs" = { rust = [], status = "todo", blob = "e960853084b2ceb629016ca12df23ed74f5d09d5" }
 "src/Raven.Client/Documents/Commands/Batches/PutResult.cs" = { rust = [], status = "todo", blob = "9c99722bae4e71cf71a77a6aba80523dd5de0b88" }
 "src/Raven.Client/Documents/Commands/Batches/RevisionsCommandData.cs" = { rust = [], status = "todo", blob = "c50c2fa43fdd8e2f2b0b6737506585eeb0f24d45" }
@@ -71,7 +86,7 @@
 "src/Raven.Client/Documents/Commands/GetConflictsResult.cs" = { rust = [], status = "todo", blob = "4af09f7360e776284edfcefd67a2ba27f58b6730" }
 "src/Raven.Client/Documents/Commands/GetDocumentSizeCommand.cs" = { rust = [], status = "todo", blob = "915b2b9ab7d30d13016ab2d9b4055dd13018872d" }
 "src/Raven.Client/Documents/Commands/GetDocumentsCommand.cs" = { rust = [], status = "todo", blob = "b2f3f4dcf45d92f0dd762eb88b9498e11bf022c9" }
-"src/Raven.Client/Documents/Commands/GetDocumentsResult.cs" = { rust = [], status = "todo", blob = "cba788f50219a51070a85aa8747195f98249592b" }
+"src/Raven.Client/Documents/Commands/GetDocumentsResult.cs" = { rust = [], status = "todo", blob = "9cdbec0ada12736ead39edc707568053fd4541e1" }
 "src/Raven.Client/Documents/Commands/GetNextOperationIdCommand.cs" = { rust = [], status = "todo", blob = "f5af6084a0c12c54eb19290e950b520a7456911a" }
 "src/Raven.Client/Documents/Commands/GetNextServerOperationIdCommand.cs" = { rust = [], status = "todo", blob = "a02978d98dc0f8c5fa3a8897b91963b19313b0b9" }
 "src/Raven.Client/Documents/Commands/GetRemoteTaskTopologyCommand.cs" = { rust = [], status = "todo", blob = "5525b9151c6bdd0b8a67e5814f8fe18246f0a5c7" }
@@ -92,35 +107,36 @@
 "src/Raven.Client/Documents/Commands/NextIdentityForCommand.cs" = { rust = [], status = "todo", blob = "e76b78fbaee231f2aac302c02124d52119161b43" }
 "src/Raven.Client/Documents/Commands/PreviewCollectionCommand.cs" = { rust = [], status = "todo", blob = "3484a7027de1bee572a0bb725b416e15433c65db" }
 "src/Raven.Client/Documents/Commands/PutDocumentCommand.cs" = { rust = [], status = "todo", blob = "ae60e5dd887ab6e69d99c2369f4c4d88505d96e0" }
-"src/Raven.Client/Documents/Commands/QueryCommand.cs" = { rust = [], status = "todo", blob = "09d7004b639bd2f3ed486fca883c957c2f7d59d6" }
-"src/Raven.Client/Documents/Commands/QueryStreamCommand.cs" = { rust = [], status = "todo", blob = "e53c31ece298a7e41b8b1b5d973c4f01af9d2ad9" }
+"src/Raven.Client/Documents/Commands/QueryCommand.cs" = { rust = [], status = "todo", blob = "fada9cc3200eb3b7585db4dc9ab9f65935a4657d" }
+"src/Raven.Client/Documents/Commands/QueryStreamCommand.cs" = { rust = [], status = "todo", blob = "045d628ca243605d9578fe98b482604d7412fb09" }
 "src/Raven.Client/Documents/Commands/RevertRevisionsByIdCommand.cs" = { rust = [], status = "todo", blob = "411524dc61fc2ba0f4101a17b1185361b86cb63c" }
 "src/Raven.Client/Documents/Commands/SeedIdentityForCommand.cs" = { rust = [], status = "todo", blob = "b574f61656cd9a38bec08364baac12a97aa1b00f" }
 "src/Raven.Client/Documents/Commands/SizeDetails.cs" = { rust = [], status = "todo", blob = "3dbe519188ed801baea866a5b3050bec92f500f6" }
 "src/Raven.Client/Documents/Commands/StreamCommand.cs" = { rust = [], status = "todo", blob = "6f2a28c8e230cbef3ae660574a2084f6eec15f3c" }
 "src/Raven.Client/Documents/Commands/StreamResult.cs" = { rust = [], status = "todo", blob = "65d09909cd2e8b5b8dbb3c3ef5837f3825b76a5b" }
 "src/Raven.Client/Documents/Commands/UpdateSubscriptionCommand.cs" = { rust = [], status = "todo", blob = "2e3087baf788c2a8e626f32b8e209111d57f4f9d" }
-"src/Raven.Client/Documents/Conventions/DocumentConventions.cs" = { rust = [], status = "todo", blob = "f2b64429ec03d77d099bc3a80a0e6858c783ef3b" }
+"src/Raven.Client/Documents/Conventions/DocumentConventions.cs" = { rust = [], status = "todo", blob = "65c7c226f3bf199ad5f1287386cff3b1e1f8c1aa" }
 "src/Raven.Client/Documents/Conventions/Inflector.cs" = { rust = [], status = "todo", blob = "f106e3008c8134128da5ecef935b08c3526a62a3" }
+"src/Raven.Client/Documents/Conventions/SessionPatchBehavior.cs" = { rust = [], status = "todo", blob = "d535ce388e54d4b398030a49f3e22e5c7a988cdc" }
 "src/Raven.Client/Documents/DataArchival/ArchivedDataProcessingBehavior.cs" = { rust = [], status = "todo", blob = "fe061b32b689c8b494a3b258c604bbf263dfa8fe" }
-"src/Raven.Client/Documents/DocumentStore.cs" = { rust = [], status = "todo", blob = "4260e839e429e79c076883d1a51a12ea35238691" }
-"src/Raven.Client/Documents/DocumentStoreBase.cs" = { rust = [], status = "todo", blob = "dc637c5704910051ddcb6c1f47a4aa11e19004a7" }
-"src/Raven.Client/Documents/IDocumentStore.cs" = { rust = [], status = "todo", blob = "f215e5347b9c3511ae1d62e58733688bb3c35459" }
+"src/Raven.Client/Documents/DocumentStore.cs" = { rust = [], status = "todo", blob = "a9d2a8a598853a6f2b5e58662edb843a64a9898a" }
+"src/Raven.Client/Documents/DocumentStoreBase.cs" = { rust = [], status = "todo", blob = "46ba6c1ee5d61038f882b89ebdb62c6c4b2f6683" }
+"src/Raven.Client/Documents/IDocumentStore.cs" = { rust = [], status = "todo", blob = "d93a3791d3dbfa885fe430987ca93f2158dcb2fa" }
 "src/Raven.Client/Documents/Identity/AsyncDocumentIdGeneration.cs" = { rust = [], status = "todo", blob = "de92e2ef8723ffe92f66fdf53e65f4fea218bd0a" }
-"src/Raven.Client/Documents/Identity/AsyncHiLoIdGenerator.cs" = { rust = [], status = "todo", blob = "e3d22d79a68eee9da3de86eab4a3a9b8e24efd73" }
-"src/Raven.Client/Documents/Identity/AsyncMultiDatabaseHiLoIdGenerator.cs" = { rust = [], status = "todo", blob = "6dc2cd68c93f1a6acc399cf448448664d2b734fa" }
-"src/Raven.Client/Documents/Identity/AsyncMultiTypeHiLoIdGenerator.cs" = { rust = [], status = "todo", blob = "68f0194573ed4737220ae3c48da7176c171a6899" }
-"src/Raven.Client/Documents/Identity/GenerateEntityIdOnTheClient.cs" = { rust = [], status = "todo", blob = "13c65b6e9bf92ea655a16657c0780afad926f57b" }
+"src/Raven.Client/Documents/Identity/AsyncHiLoIdGenerator.cs" = { rust = [], status = "todo", blob = "f7099893ccf37fb9fa6ed5112a8a37f089f727c1" }
+"src/Raven.Client/Documents/Identity/AsyncMultiDatabaseHiLoIdGenerator.cs" = { rust = [], status = "todo", blob = "a7baf72e5ae13aaf4a5cc58382b5f5c22f1883dd" }
+"src/Raven.Client/Documents/Identity/AsyncMultiTypeHiLoIdGenerator.cs" = { rust = [], status = "todo", blob = "c53ceddfcaf0a904b4cc53e0d68000363fe9b31a" }
+"src/Raven.Client/Documents/Identity/GenerateEntityIdOnTheClient.cs" = { rust = [], status = "todo", blob = "f2f31ce815a04b597c4e09281a148de2837238f5" }
 "src/Raven.Client/Documents/Identity/HiLoResult.cs" = { rust = [], status = "todo", blob = "fed5cba8018cbdf3839fd0a3bc7ffa2b0a8a225c" }
-"src/Raven.Client/Documents/Identity/IHiLoIdGenerator.cs" = { rust = [], status = "todo", blob = "a856893a95c0d942c4622d273523d279cc519f20" }
-"src/Raven.Client/Documents/Indexes/AbstractGenericIndexCreationTask.cs" = { rust = [], status = "todo", blob = "bc13b1639163c609969b6db20467a00ff47dfdbe" }
-"src/Raven.Client/Documents/Indexes/AbstractIndexCreationTask.cs" = { rust = [], status = "todo", blob = "881cd4b63e8769375ce6c9f17921391945f16319" }
+"src/Raven.Client/Documents/Identity/IHiLoIdGenerator.cs" = { rust = [], status = "todo", blob = "8251c4cc63425674f3e40db565b3b35da7ffe11f" }
+"src/Raven.Client/Documents/Indexes/AbstractGenericIndexCreationTask.cs" = { rust = [], status = "todo", blob = "46458c5c7bec845a9a446ecfb9e5b5421eb5dc82" }
+"src/Raven.Client/Documents/Indexes/AbstractIndexCreationTask.cs" = { rust = [], status = "todo", blob = "67995439c0956579d02dbc5fecb7c665794c6e39" }
 "src/Raven.Client/Documents/Indexes/AbstractJavaScriptIndexCreationTask.cs" = { rust = [], status = "todo", blob = "e57c5406925a88b5e163fa255dcf80610ea401cc" }
 "src/Raven.Client/Documents/Indexes/AbstractMultiMapIndexCreationTask.cs" = { rust = [], status = "todo", blob = "a88d5e623ea9986758d28a62627013f224d008c6" }
 "src/Raven.Client/Documents/Indexes/AdditionalAssembly.cs" = { rust = [], status = "todo", blob = "a64e04b2a0628dda6a31603b67d84bba15176e14" }
 "src/Raven.Client/Documents/Indexes/AggregationOperation.cs" = { rust = [], status = "todo", blob = "414f7bef426582b5ef3a5bd43fa45de32b4a15d7" }
 "src/Raven.Client/Documents/Indexes/Analysis/AnalyzerDefinition.cs" = { rust = [], status = "todo", blob = "71069898b64449f79562d64a0dae8e5cda8d97ac" }
-"src/Raven.Client/Documents/Indexes/AutoIndexDefinition.cs" = { rust = [], status = "todo", blob = "ad3623d490b3219decfa28007048a1a12ed39592" }
+"src/Raven.Client/Documents/Indexes/AutoIndexDefinition.cs" = { rust = [], status = "todo", blob = "ecc29c17f38aa49740ed1d2577f539140e7401b7" }
 "src/Raven.Client/Documents/Indexes/BoostedValue.cs" = { rust = [], status = "todo", blob = "eebbfe6fa29758ece2651342eb22de58c801dad8" }
 "src/Raven.Client/Documents/Indexes/Counters/AbstractCountersIndexCreationTask.cs" = { rust = [], status = "todo", blob = "be3097a2b0aa058ea8bfbf37d6094c279e780cc1" }
 "src/Raven.Client/Documents/Indexes/Counters/AbstractGenericCountersIndexCreationTask.cs" = { rust = [], status = "todo", blob = "9f7040bd49df953f7f6b9ada8040914e7ef9a36a" }
@@ -133,28 +149,29 @@
 "src/Raven.Client/Documents/Indexes/ExpressionOperatorPrecedence.cs" = { rust = [], status = "n/a", blob = "0c3f626bf812fd0dccc35e21a525a175ddd7ec7d", note = "turns LINQ expression trees into index definition strings; Rust index maps are strings (PLAN §4.6)" }
 "src/Raven.Client/Documents/Indexes/ExpressionOperatorPrecedenceExtension.cs" = { rust = [], status = "n/a", blob = "a44f491fe5eca311a96cd517c39fd5b7117ec9d1", note = "turns LINQ expression trees into index definition strings; Rust index maps are strings (PLAN §4.6)" }
 "src/Raven.Client/Documents/Indexes/ExpressionStringBuilder.cs" = { rust = [], status = "n/a", blob = "e505403f9a7ab10db8aadf339c46fcc0ebe87f4a", note = "turns LINQ expression trees into index definition strings; Rust index maps are strings (PLAN §4.6)" }
-"src/Raven.Client/Documents/Indexes/FieldIndexing.cs" = { rust = [], status = "todo", blob = "3ae1bdff7e34e9bbac70c59ac4bcd301b3eddb54" }
+"src/Raven.Client/Documents/Indexes/FieldIndexing.cs" = { rust = [], status = "todo", blob = "97891b4bef458b0732cbaa4cc733414f9c949717" }
 "src/Raven.Client/Documents/Indexes/FieldStorage.cs" = { rust = [], status = "todo", blob = "03a7f09b4d7fa8a4d9cfa82333fb78465e4a4692" }
 "src/Raven.Client/Documents/Indexes/FieldTermVector.cs" = { rust = [], status = "todo", blob = "4e94b507a721ecba0f1c8a027f011b22ee8f7aa1" }
 "src/Raven.Client/Documents/Indexes/FieldUtil.cs" = { rust = [], status = "todo", blob = "b9700b81b8c2f268891fad0357245f80de1f6b4b" }
 "src/Raven.Client/Documents/Indexes/GroupByArrayBehavior.cs" = { rust = [], status = "todo", blob = "6cdc208a0f3b1af482d5d17b11105bd7f1ba250a" }
-"src/Raven.Client/Documents/Indexes/IAttachmentObject.cs" = { rust = [], status = "todo", blob = "5393d7fd04051e2b70e3b795588dc5c64864e713" }
-"src/Raven.Client/Documents/Indexes/IJsonObject.cs" = { rust = [], status = "todo", blob = "84be731cd4a6e98fc4785a64d3f401fefaace956" }
+"src/Raven.Client/Documents/Indexes/IAttachmentObject.cs" = { rust = [], status = "todo", blob = "14be3ebc163b2874376c1d580d376432ea8ee1ec" }
+"src/Raven.Client/Documents/Indexes/IJsonObject.cs" = { rust = [], status = "todo", blob = "b28ac65057679df7ed7592d932a0ab04e1e32801" }
 "src/Raven.Client/Documents/Indexes/IndexConfiguration.cs" = { rust = [], status = "todo", blob = "8709036d051d7835b001b52028ae150decc20250" }
-"src/Raven.Client/Documents/Indexes/IndexCreation.cs" = { rust = [], status = "todo", blob = "e33550f2d987947d7a00286f602fdd044f9f49df" }
-"src/Raven.Client/Documents/Indexes/IndexDefinition.cs" = { rust = [], status = "todo", blob = "400247c696db754a0189e6532c7a74f3aee9a7f6" }
+"src/Raven.Client/Documents/Indexes/IndexCreation.cs" = { rust = [], status = "todo", blob = "b33464042db9f909b9df962ec67f4d350e0535b1" }
+"src/Raven.Client/Documents/Indexes/IndexDefinition.cs" = { rust = [], status = "todo", blob = "4355bd4b4a8f2ff330826da76f00b4379d4a48ba" }
 "src/Raven.Client/Documents/Indexes/IndexDefinitionBase.cs" = { rust = [], status = "todo", blob = "baf5bace48e99e68f983f87a67791fa8dbd64e1d" }
-"src/Raven.Client/Documents/Indexes/IndexDefinitionBuilder.cs" = { rust = [], status = "todo", blob = "a89f14b861018440d5c0d88c4592c47af070151f" }
+"src/Raven.Client/Documents/Indexes/IndexDefinitionBuilder.cs" = { rust = [], status = "todo", blob = "af9d6871e34857d5341a2e1dea899fc72fb822b9" }
 "src/Raven.Client/Documents/Indexes/IndexDefinitionClusterState.cs" = { rust = [], status = "todo", blob = "73cfd2ce1537a96713582e199907ea47e197d258" }
-"src/Raven.Client/Documents/Indexes/IndexDefinitionHelper.cs" = { rust = [], status = "todo", blob = "30b0ed4a302cba4cb15dfd6bf07b618848bf5573" }
+"src/Raven.Client/Documents/Indexes/IndexDefinitionHelper.cs" = { rust = [], status = "todo", blob = "b2783f21495f14261d347fbd66ab675c0c5b74ed" }
 "src/Raven.Client/Documents/Indexes/IndexErrors.cs" = { rust = [], status = "todo", blob = "6e8222ccb5a72fe515c2597822de148322f097cb" }
 "src/Raven.Client/Documents/Indexes/IndexFailureInformation.cs" = { rust = [], status = "todo", blob = "ab9e3798e62f77723bf3c76d9b3013e63bf7153c" }
-"src/Raven.Client/Documents/Indexes/IndexFieldOptions.cs" = { rust = [], status = "todo", blob = "d92007293c913cb6ebfb9ceb8af1e166ff259ca9" }
+"src/Raven.Client/Documents/Indexes/IndexFieldOptions.cs" = { rust = [], status = "todo", blob = "eb1c5504927611f03272d86bbe563de1a5e96468" }
 "src/Raven.Client/Documents/Indexes/IndexLockMode.cs" = { rust = [], status = "todo", blob = "6fdf8aaad510fb9701d74cae69c191e98b179511" }
 "src/Raven.Client/Documents/Indexes/IndexPerformanceStats.cs" = { rust = [], status = "todo", blob = "918a0ff7de0bd29210d1d0a5ff22814a6e01f0ae" }
 "src/Raven.Client/Documents/Indexes/IndexPriority.cs" = { rust = [], status = "todo", blob = "28429ea688d86923ad9155657125b715ee9a7557" }
 "src/Raven.Client/Documents/Indexes/IndexProgress.cs" = { rust = [], status = "todo", blob = "6e37a0322569042f70b0e2abd6f72fb3bbeac8cf" }
 "src/Raven.Client/Documents/Indexes/IndexRunningStatus.cs" = { rust = [], status = "todo", blob = "c4a9b8041421426aa6b2d237b5df2805960f4da5" }
+"src/Raven.Client/Documents/Indexes/IndexSchemaDefinitions.cs" = { rust = [], status = "todo", blob = "438d6ca50229d796b6d863a581c7eba8fc2645be" }
 "src/Raven.Client/Documents/Indexes/IndexSourceType.cs" = { rust = [], status = "todo", blob = "85a930f1ef50f0f4b7ab3d581c1330589a60ec6f" }
 "src/Raven.Client/Documents/Indexes/IndexState.cs" = { rust = [], status = "todo", blob = "f50484676fd11435244aa29ecb3972fddc5252f3" }
 "src/Raven.Client/Documents/Indexes/IndexStats.cs" = { rust = [], status = "todo", blob = "41c1ae659873cc1ebec72b6ed974f4bc4a8f81e6" }
@@ -171,11 +188,12 @@
 "src/Raven.Client/Documents/Indexes/NumberUtil.cs" = { rust = [], status = "todo", blob = "e2fc154ed99065e2fb4a264e66b2a54f49327304" }
 "src/Raven.Client/Documents/Indexes/PutIndexResult.cs" = { rust = [], status = "todo", blob = "f98c4e77911e0b20110dc4ff23818db5489a738e" }
 "src/Raven.Client/Documents/Indexes/RangeType.cs" = { rust = [], status = "todo", blob = "cf1ed34aa0b70b496ecf91804561c484d8567101" }
+"src/Raven.Client/Documents/Indexes/RavenIndexMetadataAttribute.cs" = { rust = [], status = "todo", blob = "f016fad27e3ca21e4c235dd93174b9c9d7c4d0df" }
 "src/Raven.Client/Documents/Indexes/RavenMethodAttribute.cs" = { rust = [], status = "todo", blob = "67abcd6a18cee25b107c18fe788bedc431921355" }
 "src/Raven.Client/Documents/Indexes/ReduceRunDetails.cs" = { rust = [], status = "todo", blob = "6ea2f6aa4c018be746e0116d03626f842f45ab82" }
 "src/Raven.Client/Documents/Indexes/RollingIndex.cs" = { rust = [], status = "todo", blob = "24c576f52802edb203a40bf6770a451b026790d6" }
 "src/Raven.Client/Documents/Indexes/SearchEngineType.cs" = { rust = [], status = "todo", blob = "5381a7d88c1e2cfc0463ab65c2378628545296f9" }
-"src/Raven.Client/Documents/Indexes/Spatial/SpatialOptions.cs" = { rust = [], status = "todo", blob = "65b21d965008fe33795bd1c230aa21dab5bd8454" }
+"src/Raven.Client/Documents/Indexes/Spatial/SpatialOptions.cs" = { rust = [], status = "todo", blob = "564cf15f41341631a6d39551f20a51d52a764715" }
 "src/Raven.Client/Documents/Indexes/Spatial/SpatialOptionsFactory.cs" = { rust = [], status = "todo", blob = "b2f0120146a84efc141aa4af66e9efb10436fce9" }
 "src/Raven.Client/Documents/Indexes/StorageCommitDetails.cs" = { rust = [], status = "todo", blob = "902df9fe06404ddc5de2d1bd1d0ae656ac574368" }
 "src/Raven.Client/Documents/Indexes/Suggestions/SuggestionOptions.cs" = { rust = [], status = "todo", blob = "49c50f32dc5b29491480398c8dca4dd477e4e097" }
@@ -186,6 +204,10 @@
 "src/Raven.Client/Documents/Indexes/TimeSeries/TimeSeriesIndexDefinition.cs" = { rust = [], status = "todo", blob = "78ab2fd564dba43525717f87d872c33594cc54d3" }
 "src/Raven.Client/Documents/Indexes/TimeSeries/TimeSeriesIndexDefinitionBuilder.cs" = { rust = [], status = "todo", blob = "5a6bda287af7c75ab64d177cd4b642685a2f12cd" }
 "src/Raven.Client/Documents/Indexes/TimeSeries/TimeSeriesSegment.cs" = { rust = [], status = "todo", blob = "cea6dbca18644e9ae184a13ca6f19fae501b1dfb" }
+"src/Raven.Client/Documents/Indexes/Vector/AutoVectorOptions.cs" = { rust = [], status = "todo", blob = "d7d1be7e1eeff1af27df70ed4a2f32350f0db11c" }
+"src/Raven.Client/Documents/Indexes/Vector/VectorEmbeddingType.cs" = { rust = [], status = "todo", blob = "f162b308f28a0f09821a04974d6f1a819bb3c1cd" }
+"src/Raven.Client/Documents/Indexes/Vector/VectorOptions.cs" = { rust = [], status = "todo", blob = "20a28692a8d6afbc258a6b8079c6535c2a139ea8" }
+"src/Raven.Client/Documents/Indexes/Vector/VectorOptionsFactory.cs" = { rust = [], status = "todo", blob = "92db5f00edd0ab2f591a72c28df0d28c167bef36" }
 "src/Raven.Client/Documents/Linq/ExpressionInfo.cs" = { rust = [], status = "n/a", blob = "33eed9e71696a31bdac5a72c92be5f134e07b36d", note = "LINQ provider: needs expression trees; replaced by the query builder and raw RQL (PLAN §4.6)" }
 "src/Raven.Client/Documents/Linq/IDocumentQueryGenerator.cs" = { rust = [], status = "n/a", blob = "bd6059029e465f4dc5c2589a661e8a8c010e409d", note = "LINQ provider: needs expression trees; replaced by the query builder and raw RQL (PLAN §4.6)" }
 "src/Raven.Client/Documents/Linq/IRavenQueryProvider.cs" = { rust = [], status = "n/a", blob = "39b43135023588f4c8f50715db5df1d63c5415a6", note = "LINQ provider: needs expression trees; replaced by the query builder and raw RQL (PLAN §4.6)" }
@@ -198,30 +220,94 @@
 "src/Raven.Client/Documents/Linq/RavenQueryProviderProcessor.cs" = { rust = [], status = "n/a", blob = "881c3ee3add29076a2025ec9aa232ccd3a2c426a", note = "LINQ provider: needs expression trees; replaced by the query builder and raw RQL (PLAN §4.6)" }
 "src/Raven.Client/Documents/Linq/RavenQueryableExtensions.cs" = { rust = [], status = "n/a", blob = "40c8822542177a9cc2bb4acf01cf445f578fd18b", note = "LINQ provider: needs expression trees; replaced by the query builder and raw RQL (PLAN §4.6)" }
 "src/Raven.Client/Documents/LinqExtensions.cs" = { rust = [], status = "n/a", blob = "80478f39f185d64f8f1536b308c4f98b31552904", note = "LINQ query extensions on IRavenQueryable; replaced by the query builder (PLAN §4.6)" }
+"src/Raven.Client/Documents/Operations/AI/AbstractAiIntegrationConfiguration.cs" = { rust = [], status = "todo", blob = "40d7ffc4d13763fd8db0cc83b2b535770898d068" }
+"src/Raven.Client/Documents/Operations/AI/AbstractAiSettings.cs" = { rust = [], status = "todo", blob = "7e4ffe9cb2cd76b08fc7369a0f86977095637426" }
+"src/Raven.Client/Documents/Operations/AI/AddAiTaskOperationResult.cs" = { rust = [], status = "todo", blob = "7ba2276116f529bee87a31d0e31514deb2ae53ab" }
+"src/Raven.Client/Documents/Operations/AI/AddEmbeddingsGenerationOperation.cs" = { rust = [], status = "todo", blob = "aa7bf9da2345129262a45dde916ebf17dbf2893c" }
+"src/Raven.Client/Documents/Operations/AI/AddGenAiOperation.cs" = { rust = [], status = "todo", blob = "5103ef5de78bfc67533f70c59d2de7684f56adda" }
+"src/Raven.Client/Documents/Operations/AI/Agents/AddOrUpdateAiAgentOperation.cs" = { rust = [], status = "todo", blob = "e3f7bea6c5b475b747bb7d6d91b59fa9c9cbfea9" }
+"src/Raven.Client/Documents/Operations/AI/Agents/AiAgentActionRequest.cs" = { rust = [], status = "todo", blob = "a984821666b387bc8b18c38a569826d930736cb9" }
+"src/Raven.Client/Documents/Operations/AI/Agents/AiAgentActionResponse.cs" = { rust = [], status = "todo", blob = "dae7ebf77142baaabd5ceac546b3e84c9446bdd4" }
+"src/Raven.Client/Documents/Operations/AI/Agents/AiAgentArtificialActionResponse.cs" = { rust = [], status = "todo", blob = "a8016cde63abf6c2ed80f2d89992372abe5b87a8" }
+"src/Raven.Client/Documents/Operations/AI/Agents/AiAgentChatTrimmingConfiguration.cs" = { rust = [], status = "todo", blob = "718710d57a943c7b2b249aa826232f971ed27767" }
+"src/Raven.Client/Documents/Operations/AI/Agents/AiAgentConfiguration.cs" = { rust = [], status = "todo", blob = "c22785108e4bb7a2ed4da7fe64d0e8edd00ce966" }
+"src/Raven.Client/Documents/Operations/AI/Agents/AiAgentConfigurationResult.cs" = { rust = [], status = "todo", blob = "3e383d2ee4773e914e921021843e08f200978f16" }
+"src/Raven.Client/Documents/Operations/AI/Agents/AiAgentParameter.cs" = { rust = [], status = "todo", blob = "86781c5b925194dbf6cc0768e8e40d56eb3acddf" }
+"src/Raven.Client/Documents/Operations/AI/Agents/AiAgentToolAction.cs" = { rust = [], status = "todo", blob = "11b8b5592623f5a2e00cc3c3ff8ceb21fa2ad51c" }
+"src/Raven.Client/Documents/Operations/AI/Agents/AiAgentToolQuery.cs" = { rust = [], status = "todo", blob = "1e2f0c7003d09679911fbc13d6c1817b22f72281" }
+"src/Raven.Client/Documents/Operations/AI/Agents/AiAgentToolQueryOptions.cs" = { rust = [], status = "todo", blob = "397ef05ddd3c28256a7c83acc6d83a319421ba06" }
+"src/Raven.Client/Documents/Operations/AI/Agents/AiAgentToolSubAgent.cs" = { rust = [], status = "todo", blob = "2ead7ae0ddabf4508d3b824f48cdce514c7d215b" }
+"src/Raven.Client/Documents/Operations/AI/Agents/AiConversationDetailLevel.cs" = { rust = [], status = "todo", blob = "6ff69b24d17b37149c32800e1d3d217e35038dc6" }
+"src/Raven.Client/Documents/Operations/AI/Agents/AiConversationMessage.cs" = { rust = [], status = "todo", blob = "a762969ef35d7da25865ac1fa834ce491d5867f3" }
+"src/Raven.Client/Documents/Operations/AI/Agents/AiConversationMessagesResult.cs" = { rust = [], status = "todo", blob = "15b7d29efb9d6ebfe2159eeffeed25aadeedfcdb" }
+"src/Raven.Client/Documents/Operations/AI/Agents/ConversationResult.cs" = { rust = [], status = "todo", blob = "63ed0f0d4d7c32969346fb3556dc598f86a88605" }
+"src/Raven.Client/Documents/Operations/AI/Agents/ConversionRequestBody.cs" = { rust = [], status = "todo", blob = "3fa24321ae02038308b90bc3d446b25700a23f3f" }
+"src/Raven.Client/Documents/Operations/AI/Agents/DeleteAiAgentOperation.cs" = { rust = [], status = "todo", blob = "29f4e7e8f640ec3b7ec7d712ca2720f473464ca0" }
+"src/Raven.Client/Documents/Operations/AI/Agents/GetAiAgentsOperation.cs" = { rust = [], status = "todo", blob = "7d7692f153d5a7594eb444ab2f64ae78ecf60b56" }
+"src/Raven.Client/Documents/Operations/AI/Agents/GetAiAgentsResponse.cs" = { rust = [], status = "todo", blob = "f1dbdb0463b03e041683012c3f118fcb4f32980c" }
+"src/Raven.Client/Documents/Operations/AI/Agents/GetConversationMessagesOperation.cs" = { rust = [], status = "todo", blob = "31149a840ff2f815674a8815fce3dbd57d83370f" }
+"src/Raven.Client/Documents/Operations/AI/Agents/RunConversationOperation.cs" = { rust = [], status = "todo", blob = "509af2104b8976a3ce288001bd7ea09b1b3f7285" }
+"src/Raven.Client/Documents/Operations/AI/AiConnectionString.cs" = { rust = [], status = "todo", blob = "46b9b903081d029143954b9905f6b967c97f125a" }
+"src/Raven.Client/Documents/Operations/AI/AiConnectorType.cs" = { rust = [], status = "todo", blob = "5d2820c4666c06e2539a105c233b97e9ec00de70" }
+"src/Raven.Client/Documents/Operations/AI/AiModelType.cs" = { rust = [], status = "todo", blob = "cac193566b8e9a808897e8456268dff41c1f4122" }
+"src/Raven.Client/Documents/Operations/AI/AiSettingsCompareDifferences.cs" = { rust = [], status = "todo", blob = "86e9788ea6c24a7dbb0c9d7483ef57b2ef365c9f" }
+"src/Raven.Client/Documents/Operations/AI/AiTaskIdentifierHelper.cs" = { rust = [], status = "todo", blob = "f6afa9407716f6208a2ccdb98a15c8504bc459bf" }
+"src/Raven.Client/Documents/Operations/AI/AiUsage.cs" = { rust = [], status = "todo", blob = "8271c54e7e5e430bdb10e8786dc7d8718cbf505a" }
+"src/Raven.Client/Documents/Operations/AI/AnthropicSettings.cs" = { rust = [], status = "todo", blob = "ada3fd3882659dc09725fc9546b22cdb154ba163" }
+"src/Raven.Client/Documents/Operations/AI/AzureOpenAiSettings.cs" = { rust = [], status = "todo", blob = "567df551e1af8e630803d7aa33cbc1ce082d5467" }
+"src/Raven.Client/Documents/Operations/AI/ChunkingOptions.cs" = { rust = [], status = "todo", blob = "2084a2c1886e71fe588e63bc45ed59a89fd73eae" }
+"src/Raven.Client/Documents/Operations/AI/EmbeddedSettings.cs" = { rust = [], status = "todo", blob = "f272e53e4ca8c4b27c7e7c5a6ec33ee48d4ecd32" }
+"src/Raven.Client/Documents/Operations/AI/EmbeddingPathConfiguration.cs" = { rust = [], status = "todo", blob = "9a80200f315b889df60e7eeda3aaaa4b938f9665" }
+"src/Raven.Client/Documents/Operations/AI/EmbeddingsGenerationConfiguration.cs" = { rust = [], status = "todo", blob = "0d5bc1df16790f61171cee68aa97d6e2f2c0fb8a" }
+"src/Raven.Client/Documents/Operations/AI/EmbeddingsTransformation.cs" = { rust = [], status = "todo", blob = "f66b829474054d93b96057fb95c1a768d372e05e" }
+"src/Raven.Client/Documents/Operations/AI/GenAiConfiguration.cs" = { rust = [], status = "todo", blob = "83ada33712870c74e947c893d91de5b47865d5b6" }
+"src/Raven.Client/Documents/Operations/AI/GenAiTransformation.cs" = { rust = [], status = "todo", blob = "d9328cc7f58d3ecb44e1ca124c1d1dcddb90c2f6" }
+"src/Raven.Client/Documents/Operations/AI/GoogleSettings.cs" = { rust = [], status = "todo", blob = "adc8cf61e16038ffc0a0c7dd2ddec003d499a84b" }
+"src/Raven.Client/Documents/Operations/AI/HuggingFaceSettings.cs" = { rust = [], status = "todo", blob = "60ccc5025b15419ee94810732959b7fca426b6f0" }
+"src/Raven.Client/Documents/Operations/AI/IAiSettings.cs" = { rust = [], status = "todo", blob = "e01cc18d44e19cfa2ce2814152e550d33e42eaec" }
+"src/Raven.Client/Documents/Operations/AI/MistralAiSettings.cs" = { rust = [], status = "todo", blob = "78620458181e7ef11a7596d200d17713ba3f3dbc" }
+"src/Raven.Client/Documents/Operations/AI/OllamaSettings.cs" = { rust = [], status = "todo", blob = "e108a1437a87348bc2a3002ae211f275d6fb6055" }
+"src/Raven.Client/Documents/Operations/AI/OpenAiBaseSettings.cs" = { rust = [], status = "todo", blob = "7f8d26ef5f07bd295d99d79de3af735c3ba69bc4" }
+"src/Raven.Client/Documents/Operations/AI/OpenAiSettings.cs" = { rust = [], status = "todo", blob = "215f4b6d13eca6cd1c73c374ea10c875c170a3b7" }
+"src/Raven.Client/Documents/Operations/AI/UpdateEmbeddingsGenerationOperation.cs" = { rust = [], status = "todo", blob = "14a7783edaf6148211d7afed254521c057606232" }
+"src/Raven.Client/Documents/Operations/AI/UpdateGenAiOperation.cs" = { rust = [], status = "todo", blob = "e556d924fe6e65e53c3cfe9b27c1f6b0c7af6ecb" }
+"src/Raven.Client/Documents/Operations/AI/VertexSettings.cs" = { rust = [], status = "todo", blob = "c36b36304f48ac66380eaa520b090ede0557fd7e" }
 "src/Raven.Client/Documents/Operations/AbstractDatabaseStatistics.cs" = { rust = [], status = "todo", blob = "b1a0ff9932a19f895bda13d4c7c995e49702c089" }
 "src/Raven.Client/Documents/Operations/Analyzers/DeleteAnalyzerOperation.cs" = { rust = [], status = "todo", blob = "c960b1a14ae81b6431b592c13c335491027344a7" }
 "src/Raven.Client/Documents/Operations/Analyzers/PutAnalyzersOperation.cs" = { rust = [], status = "todo", blob = "fb56d65970ed8f8ce1782a927b652e3433f2863e" }
-"src/Raven.Client/Documents/Operations/Attachments/AttachmentDetails.cs" = { rust = [], status = "todo", blob = "f61ec352f395f6473e2e7a0d8789271989a03bfa" }
+"src/Raven.Client/Documents/Operations/Attachments/AttachmentDetails.cs" = { rust = [], status = "todo", blob = "456dfd6ccca7cde62d4a028913c7ece81ae9334e" }
 "src/Raven.Client/Documents/Operations/Attachments/AttachmentEnumeratorResult.cs" = { rust = [], status = "todo", blob = "49883a0e24795df88863a95d9aca3c5416693575" }
+"src/Raven.Client/Documents/Operations/Attachments/AttachmentName.cs" = { rust = [], status = "todo", blob = "336bbdb9ec6b02801538a8e1a4a76eec4b948428" }
+"src/Raven.Client/Documents/Operations/Attachments/AttachmentNameWithCount.cs" = { rust = [], status = "todo", blob = "247f95210db249d3b3727544363b113d176d74c4" }
+"src/Raven.Client/Documents/Operations/Attachments/AttachmentRequest.cs" = { rust = [], status = "todo", blob = "4a94716263dc8b15eb14e9af764f1e1f8be48504" }
 "src/Raven.Client/Documents/Operations/Attachments/AttachmentResult.cs" = { rust = [], status = "todo", blob = "dd1c21d90308474d221c855f6511a8e1a644d2a2" }
 "src/Raven.Client/Documents/Operations/Attachments/AttachmentStream.cs" = { rust = [], status = "todo", blob = "75d5cc7c20528259c019d4e224651e4293af37c2" }
 "src/Raven.Client/Documents/Operations/Attachments/DeleteAttachmentOperation.cs" = { rust = [], status = "todo", blob = "adabcd74e9bc41b1a0ab17ac21b8f8d31fe88e58" }
-"src/Raven.Client/Documents/Operations/Attachments/GetAttachmentOperation.cs" = { rust = [], status = "todo", blob = "aa60025cccf05f68785c6a4be360f0643334396b" }
+"src/Raven.Client/Documents/Operations/Attachments/DeleteAttachmentsOperation.cs" = { rust = [], status = "todo", blob = "481a63a220776ec5bd7670b3ed341e1f490aed3d" }
+"src/Raven.Client/Documents/Operations/Attachments/GetAttachmentOperation.cs" = { rust = [], status = "todo", blob = "16408cad5559ee7a6ff702c7c551b3a28f13e403" }
 "src/Raven.Client/Documents/Operations/Attachments/GetAttachmentsOperation.cs" = { rust = [], status = "todo", blob = "d9c28121232fd8adcfc4645a8132e934660cebbc" }
+"src/Raven.Client/Documents/Operations/Attachments/IStoreAttachmentParameters.cs" = { rust = [], status = "todo", blob = "42fc8dfb46459d86b948ba73c5fe4205e373b97c" }
 "src/Raven.Client/Documents/Operations/Attachments/LimitedStream.cs" = { rust = [], status = "todo", blob = "05bb92b647cb96d70102f21ad72909cc8631d485" }
-"src/Raven.Client/Documents/Operations/Attachments/PutAttachmentOperation.cs" = { rust = [], status = "todo", blob = "d70ed69ffe13b6fc60acbb97f13ead8e2d1bd29f" }
+"src/Raven.Client/Documents/Operations/Attachments/PutAttachmentOperation.cs" = { rust = [], status = "todo", blob = "a1a3bc264a0c7a9649f98ff7c9992df112d75925" }
+"src/Raven.Client/Documents/Operations/Attachments/Remote/ConfigureRemoteAttachmentsOperation.cs" = { rust = [], status = "todo", blob = "44c5655997b0def6b2d8885aa3f2bad95eff2e8d" }
+"src/Raven.Client/Documents/Operations/Attachments/Remote/ConfigureRemoteAttachmentsOperationResult.cs" = { rust = [], status = "todo", blob = "22a7b65fa60ee34ee9e50a2ed7e9e2b94b0a2f26" }
+"src/Raven.Client/Documents/Operations/Attachments/Remote/GetRemoteAttachmentsConfigurationOperation.cs" = { rust = [], status = "todo", blob = "2342e136fadd490577a54442ca5028870f191176" }
+"src/Raven.Client/Documents/Operations/Attachments/RemoteAttachmentParameters.cs" = { rust = [], status = "todo", blob = "88b268f2959195bc6b771097ea3310abfeb68699" }
+"src/Raven.Client/Documents/Operations/Attachments/StoreAttachmentParameters.cs" = { rust = [], status = "todo", blob = "c71ad6bc152287ab9914fba3c8753f0feae799bb" }
 "src/Raven.Client/Documents/Operations/Backups/BackupConfiguration.cs" = { rust = [], status = "todo", blob = "72c504137771dd7995e92302b0f2ba6073666d08" }
 "src/Raven.Client/Documents/Operations/Backups/BackupEncryptionSettings.cs" = { rust = [], status = "todo", blob = "3fc2711fb1d8f213782a3a8c086fdb3a7983fd6f" }
 "src/Raven.Client/Documents/Operations/Backups/BackupOperation.cs" = { rust = [], status = "todo", blob = "2cc1d036435f809bb73c5416e79675c610892eb9" }
 "src/Raven.Client/Documents/Operations/Backups/BackupProgress.cs" = { rust = [], status = "todo", blob = "6c3c65047c2fa37a282fc081267053ae5cd52339" }
 "src/Raven.Client/Documents/Operations/Backups/BackupResult.cs" = { rust = [], status = "todo", blob = "633235a6e9e300f3731fc673529488b14a4b4859" }
-"src/Raven.Client/Documents/Operations/Backups/BackupSettings.cs" = { rust = [], status = "todo", blob = "37036c85c3173ecb3a7eb20a5549ff0e23ebdd82" }
+"src/Raven.Client/Documents/Operations/Backups/BackupSettings.cs" = { rust = [], status = "todo", blob = "d62aa65f74095f868a7fdc7285baac79cf199456" }
 "src/Raven.Client/Documents/Operations/Backups/BackupStatus.cs" = { rust = [], status = "todo", blob = "a8c0c4e42aec32879264bddee126474d6f2ddad1" }
 "src/Raven.Client/Documents/Operations/Backups/BackupTaskType.cs" = { rust = [], status = "todo", blob = "1a50fa5d8d04fd72d6b4c8d08fb381f163436ba0" }
 "src/Raven.Client/Documents/Operations/Backups/BackupType.cs" = { rust = [], status = "todo", blob = "0ef6d0c82f239cefa9f23757b20e6867bfddcc98" }
 "src/Raven.Client/Documents/Operations/Backups/BackupUploadMode.cs" = { rust = [], status = "todo", blob = "076de9a8fdf8b348736ed468b7c76f0ac259fd42" }
 "src/Raven.Client/Documents/Operations/Backups/DelayBackupOperation.cs" = { rust = [], status = "todo", blob = "3966fb47412df3d1ada75dfe5054f9cb5dcb688b" }
 "src/Raven.Client/Documents/Operations/Backups/GetPeriodicBackupStatusOperation.cs" = { rust = [], status = "todo", blob = "e3677773cf68759917f82a58182cbd9ef0dfe6f8" }
+"src/Raven.Client/Documents/Operations/Backups/IAzureSettings.cs" = { rust = [], status = "todo", blob = "8afd75d161e7e8c8aed75f6056902953afc0756e" }
+"src/Raven.Client/Documents/Operations/Backups/IS3Settings.cs" = { rust = [], status = "todo", blob = "53a454d62490bb615b0caa2335a881dea0ced2a9" }
 "src/Raven.Client/Documents/Operations/Backups/PeriodicBackupConfiguration.cs" = { rust = [], status = "todo", blob = "af3d94aa09a48dd59c93d38695baf61915082fc6" }
 "src/Raven.Client/Documents/Operations/Backups/PeriodicBackupStatus.cs" = { rust = [], status = "todo", blob = "e80de5a75ea2e5734bed0330f4be8c381bb9bc65" }
 "src/Raven.Client/Documents/Operations/Backups/RestoreBackupConfiguration.cs" = { rust = [], status = "todo", blob = "280ba130f6960202d3cc9c48c7f49565610b7e84" }
@@ -235,6 +321,37 @@
 "src/Raven.Client/Documents/Operations/Backups/UpdatePeriodicBackupOperationResult.cs" = { rust = [], status = "todo", blob = "1146d5442d4c15c41e9210fae33826cf70603569" }
 "src/Raven.Client/Documents/Operations/BulkInsertObserver.cs" = { rust = [], status = "todo", blob = "db18bdb4328701754a29f7e53a8811dec45c1245" }
 "src/Raven.Client/Documents/Operations/BulkOperationResult.cs" = { rust = [], status = "todo", blob = "ee414470c2362a277f0462fcabf4883a3a9e38e1" }
+"src/Raven.Client/Documents/Operations/CdcSink/AddCdcSinkOperation.cs" = { rust = [], status = "todo", blob = "9e327ca57a4bf32498d8c587010a628879c40915" }
+"src/Raven.Client/Documents/Operations/CdcSink/CdcColumnMapping.cs" = { rust = [], status = "todo", blob = "b62d5d4f1cff765098d14a90cd62b509304e6e2d" }
+"src/Raven.Client/Documents/Operations/CdcSink/CdcColumnType.cs" = { rust = [], status = "todo", blob = "47ca931bde246d9b2f930f5697283bfd350bec8e" }
+"src/Raven.Client/Documents/Operations/CdcSink/CdcSinkConfiguration.cs" = { rust = [], status = "todo", blob = "d258d48d35806b5953c936eb585d3b78a330b963" }
+"src/Raven.Client/Documents/Operations/CdcSink/CdcSinkConfigurationCompareDifferences.cs" = { rust = [], status = "todo", blob = "11ae009b56edc4ada6052e62e2df8a52598d5bb7" }
+"src/Raven.Client/Documents/Operations/CdcSink/CdcSinkDefaultSchema.cs" = { rust = [], status = "todo", blob = "dbc09614d9412a709c4787c4284e73e36082d428" }
+"src/Raven.Client/Documents/Operations/CdcSink/CdcSinkEmbeddedTableConfig.cs" = { rust = [], status = "todo", blob = "e0b6fefeb42712b050fc909d324532f546efe757" }
+"src/Raven.Client/Documents/Operations/CdcSink/CdcSinkLinkedTableConfig.cs" = { rust = [], status = "todo", blob = "98c0ebf24c959aefe6a4ec52df0c323efc51128c" }
+"src/Raven.Client/Documents/Operations/CdcSink/CdcSinkOnDeleteConfig.cs" = { rust = [], status = "todo", blob = "e544cfb104bc578f9c2c97628104398bb863cb38" }
+"src/Raven.Client/Documents/Operations/CdcSink/CdcSinkPostgresSettings.cs" = { rust = [], status = "todo", blob = "c5689af1753be42c9cbf4f196a78f68c8a4ac77e" }
+"src/Raven.Client/Documents/Operations/CdcSink/CdcSinkProcessState.cs" = { rust = [], status = "todo", blob = "b7e300bb10b34ead205ff136deeec7381b4308de" }
+"src/Raven.Client/Documents/Operations/CdcSink/CdcSinkRelationType.cs" = { rust = [], status = "todo", blob = "0d2748998addf5894fd3e79a5fe988fc7e5b8e79" }
+"src/Raven.Client/Documents/Operations/CdcSink/CdcSinkTableConfig.cs" = { rust = [], status = "todo", blob = "0ef8c43cbb649988c9c6ac3310340ede17be4109" }
+"src/Raven.Client/Documents/Operations/CdcSink/CdcSinkTaskState.cs" = { rust = [], status = "todo", blob = "15b8c0d87d1471e2c64e863a89fc6ac8adab5b41" }
+"src/Raven.Client/Documents/Operations/CdcSink/Schema/CdcSinkSchemaRequest.cs" = { rust = [], status = "todo", blob = "8a2e3ff652f27c2c80b1bc70fcdd9b2652d10b2b" }
+"src/Raven.Client/Documents/Operations/CdcSink/Schema/CdcSinkSourceColumn.cs" = { rust = [], status = "todo", blob = "eb74b112f5dc7a146cbb910f006ee580e1eb875e" }
+"src/Raven.Client/Documents/Operations/CdcSink/Schema/CdcSinkSourceForeignKey.cs" = { rust = [], status = "todo", blob = "fa4e7f6a613215b9c98ce3f740ead2278435dfa3" }
+"src/Raven.Client/Documents/Operations/CdcSink/Schema/CdcSinkSourceSchema.cs" = { rust = [], status = "todo", blob = "e9f07087fa924a588f3e6f84c82879d94a16d41c" }
+"src/Raven.Client/Documents/Operations/CdcSink/Schema/CdcSinkSourceTable.cs" = { rust = [], status = "todo", blob = "090965bdf967b288251ccbaaac93bdeb597a5f03" }
+"src/Raven.Client/Documents/Operations/CdcSink/Schema/GetCdcSinkSchemaOperation.cs" = { rust = [], status = "todo", blob = "e05be413c40026a09a7ade7cfabe742b4beeac01" }
+"src/Raven.Client/Documents/Operations/CdcSink/Test/CdcTestRequest.cs" = { rust = [], status = "todo", blob = "444e1075788c9afcc53757d6cd5872a4852c3cba" }
+"src/Raven.Client/Documents/Operations/CdcSink/Test/CdcTestResult.cs" = { rust = [], status = "todo", blob = "f79a5895eb0e4d30d06a1fabad02d1a28e172490" }
+"src/Raven.Client/Documents/Operations/CdcSink/Test/TestCdcSinkMappingOperation.cs" = { rust = [], status = "todo", blob = "eb8da1239fcd8e6389db91695634010d2c93ab9b" }
+"src/Raven.Client/Documents/Operations/CdcSink/Test/TestCdcSinkMappingRequest.cs" = { rust = [], status = "todo", blob = "6d0a2afa3dceea2c9238c410b17e1a151a4e3714" }
+"src/Raven.Client/Documents/Operations/CdcSink/Test/TestCdcSinkMappingResult.cs" = { rust = [], status = "todo", blob = "a77a26eac2cdfb12f7813498f7fbe229308af890" }
+"src/Raven.Client/Documents/Operations/CdcSink/Test/TestCdcSinkOperation.cs" = { rust = [], status = "todo", blob = "9a5b5c031b9c3c20fd7f09945abbca0e42b809b8" }
+"src/Raven.Client/Documents/Operations/CdcSink/Test/TestCdcSinkRowResult.cs" = { rust = [], status = "todo", blob = "4fe93b77a824e510368873537ad6692823197820" }
+"src/Raven.Client/Documents/Operations/CdcSink/Test/TestCdcSinkRowSelector.cs" = { rust = [], status = "todo", blob = "26bc6f3cfe7a17910dca33978c10ce1e1888f6aa" }
+"src/Raven.Client/Documents/Operations/CdcSink/Test/VerifyCdcSinkOperation.cs" = { rust = [], status = "todo", blob = "ccf6a37711a102435ac1060f4c57650d5cbcedec" }
+"src/Raven.Client/Documents/Operations/CdcSink/UpdateCdcSinkOperation.cs" = { rust = [], status = "todo", blob = "351fe1164f87aac6c9b727e9af78d9e459dfa0f2" }
+"src/Raven.Client/Documents/Operations/CollectionRevisionsStatistics.cs" = { rust = [], status = "todo", blob = "7ed5e5fb44b92d7326166fc8e760cec3589dce3c" }
 "src/Raven.Client/Documents/Operations/CollectionStatistics.cs" = { rust = [], status = "todo", blob = "2f644e8a376ee8f3f5c5a58e8e5fac070451a910" }
 "src/Raven.Client/Documents/Operations/CompareExchange/CompareExchangeResult.cs" = { rust = [], status = "todo", blob = "e73302d1bd2cdc154c39ca40e7b1d94e8b8f141e" }
 "src/Raven.Client/Documents/Operations/CompareExchange/CompareExchangeValue.cs" = { rust = [], status = "todo", blob = "9141db2a3624ceaba58532bddb899c7373613433" }
@@ -243,16 +360,16 @@
 "src/Raven.Client/Documents/Operations/CompareExchange/GetCompareExchangeValueOperation.cs" = { rust = [], status = "todo", blob = "15a42e240a4286c51dc51675db3f6fbb63f507d7" }
 "src/Raven.Client/Documents/Operations/CompareExchange/GetCompareExchangeValuesOperation.cs" = { rust = [], status = "todo", blob = "f9f382e12d00a612cb66e3890d524ab58c71712e" }
 "src/Raven.Client/Documents/Operations/CompareExchange/PutCompareExchangeValueOperation.cs" = { rust = [], status = "todo", blob = "d845731971ab30da423357098438d718664b9a8c" }
-"src/Raven.Client/Documents/Operations/Configuration/ClientConfiguration.cs" = { rust = [], status = "todo", blob = "05db13ea606cf75db30d5e4e91bdbdf577456721" }
+"src/Raven.Client/Documents/Operations/Configuration/ClientConfiguration.cs" = { rust = [], status = "todo", blob = "a6250e7ee22d433898f8df5cc900950afa2c26fe" }
 "src/Raven.Client/Documents/Operations/Configuration/GetClientConfigurationOperation.cs" = { rust = [], status = "todo", blob = "3f6d0ad61c4a784512467563d9812ec465d35bbd" }
 "src/Raven.Client/Documents/Operations/Configuration/GetStudioConfigurationOperation.cs" = { rust = [], status = "todo", blob = "ac2638ccfcf7b6f403cfe49a737b2e29aaf233bf" }
 "src/Raven.Client/Documents/Operations/Configuration/PutClientConfigurationOperation.cs" = { rust = [], status = "todo", blob = "65172a2da933890fd5f36b767feadaef9120929e" }
-"src/Raven.Client/Documents/Operations/Configuration/StudioConfiguration.cs" = { rust = [], status = "todo", blob = "6726e7a40582929524e96b37ed39a48fbcceae21" }
-"src/Raven.Client/Documents/Operations/ConnectionStrings/ConnectionString.cs" = { rust = [], status = "todo", blob = "2affc598c3875b958297bfe90fb18ed5160a384c" }
-"src/Raven.Client/Documents/Operations/ConnectionStrings/GetConnectionStringsOperation.cs" = { rust = [], status = "todo", blob = "946b460ac0ee462d2f364890988a4f8abd82b741" }
+"src/Raven.Client/Documents/Operations/Configuration/StudioConfiguration.cs" = { rust = [], status = "todo", blob = "f75749faa3b871c5052651e02d700d94b5d07ed2" }
+"src/Raven.Client/Documents/Operations/ConnectionStrings/ConnectionString.cs" = { rust = [], status = "todo", blob = "f73decc65d17a2498d6578952dd8b2f13ac727d4" }
+"src/Raven.Client/Documents/Operations/ConnectionStrings/GetConnectionStringsOperation.cs" = { rust = [], status = "todo", blob = "7d4cd41dd7b29d1a1bee38209cd1c50230984ecd" }
 "src/Raven.Client/Documents/Operations/ConnectionStrings/PutConnectionStringOperation.cs" = { rust = [], status = "todo", blob = "5824285a9b72af929ec6b6a9f1691fae463a79d3" }
 "src/Raven.Client/Documents/Operations/ConnectionStrings/RemoveConnectionStringOperation.cs" = { rust = [], status = "todo", blob = "f6b8de9b4785228176b654e40a4d6d8029cfa431" }
-"src/Raven.Client/Documents/Operations/Counters/CounterBatch.cs" = { rust = [], status = "todo", blob = "8c0186583226b9695c034759663d9842d0d276a2" }
+"src/Raven.Client/Documents/Operations/Counters/CounterBatch.cs" = { rust = [], status = "todo", blob = "f012961fc9a42274ccf35f8b725cb87ab4fb41a0" }
 "src/Raven.Client/Documents/Operations/Counters/CounterBatchOperation.cs" = { rust = [], status = "todo", blob = "f6d3907a0dd9438468bfba5b21119698b58eb0b8" }
 "src/Raven.Client/Documents/Operations/Counters/CountersDetail.cs" = { rust = [], status = "todo", blob = "8d38867f9ee8cff1a4b269e74bd0c2ad6c978b42" }
 "src/Raven.Client/Documents/Operations/Counters/GetCountersOperation.cs" = { rust = [], status = "todo", blob = "2a21cca8e80011a0cd379ac99170852af56a2083" }
@@ -262,38 +379,43 @@
 "src/Raven.Client/Documents/Operations/DatabaseHealthCheckOperation.cs" = { rust = [], status = "todo", blob = "4f121401cea9045b83cd5ff86cdc9b9414c48bc0" }
 "src/Raven.Client/Documents/Operations/DatabaseStatistics.cs" = { rust = [], status = "todo", blob = "bc399de5c635bc3efbd178a2895d946765ab7503" }
 "src/Raven.Client/Documents/Operations/DeleteByQueryOperation.cs" = { rust = [], status = "todo", blob = "677477b32fa22e6e1cb6723b5618a000fe85dd6f" }
-"src/Raven.Client/Documents/Operations/DetailedDatabaseStatistics.cs" = { rust = [], status = "todo", blob = "14569210bd31eeb10bbdbc09726d12fea79e4999" }
-"src/Raven.Client/Documents/Operations/ETL/AddEtlOperation.cs" = { rust = [], status = "todo", blob = "745c43a95ffacce156cd075b8dafb5550be84222" }
-"src/Raven.Client/Documents/Operations/ETL/Elasticsearch/ElasticSearchEtlConfiguration.cs" = { rust = [], status = "todo", blob = "9562eb164ca25c8c791bc94af19c7691459d4e32" }
-"src/Raven.Client/Documents/Operations/ETL/Elasticsearch/ElasticsearchConnectionString.cs" = { rust = [], status = "todo", blob = "39640f31f34343da74dd0450ee4c3f7f4178b055" }
-"src/Raven.Client/Documents/Operations/ETL/EtlConfiguration.cs" = { rust = [], status = "todo", blob = "74aa7f3c4129fea44bf2869a023f7b8532b0b6d6" }
-"src/Raven.Client/Documents/Operations/ETL/EtlConfigurationCompareDifferences.cs" = { rust = [], status = "todo", blob = "2e3f3ad56dbf544ab6c53766f22151cd93962889" }
+"src/Raven.Client/Documents/Operations/DetailedDatabaseStatistics.cs" = { rust = [], status = "todo", blob = "298017fc535a118975e130687730113e0ea362ec" }
+"src/Raven.Client/Documents/Operations/ETL/AddEtlOperation.cs" = { rust = [], status = "todo", blob = "672117a839cbed57d87d40518a6e601fb6009903" }
+"src/Raven.Client/Documents/Operations/ETL/Elasticsearch/ElasticSearchEtlConfiguration.cs" = { rust = [], status = "todo", blob = "62e8bc5632606e877aa3cb62bcf756d647b3a88c" }
+"src/Raven.Client/Documents/Operations/ETL/Elasticsearch/ElasticsearchConnectionString.cs" = { rust = [], status = "todo", blob = "d010e0fb5b7f3a97f182ce4b433fb08f8126c76a" }
+"src/Raven.Client/Documents/Operations/ETL/EtlConfiguration.cs" = { rust = [], status = "todo", blob = "421106630e06617be1f20484fad094b06218e338" }
+"src/Raven.Client/Documents/Operations/ETL/EtlConfigurationCompareDifferences.cs" = { rust = [], status = "todo", blob = "5a07f3209dd449a0e891c5df84c76c61dfeae678" }
 "src/Raven.Client/Documents/Operations/ETL/EtlProcessState.cs" = { rust = [], status = "todo", blob = "0bf97d912444e505af3c07751d421d8263ffc95a" }
-"src/Raven.Client/Documents/Operations/ETL/EtlType.cs" = { rust = [], status = "todo", blob = "68f61d966b8e8e5a9fddf67527b7d50b56467656" }
-"src/Raven.Client/Documents/Operations/ETL/OLAP/OlapConnectionString.cs" = { rust = [], status = "todo", blob = "460035fa2555cfcfcdfa583def37beaa8b770a51" }
-"src/Raven.Client/Documents/Operations/ETL/OLAP/OlapEtlConfiguration.cs" = { rust = [], status = "todo", blob = "c0edd7816ca0f6616d2f0e7fd967f1668110b1ab" }
+"src/Raven.Client/Documents/Operations/ETL/EtlType.cs" = { rust = [], status = "todo", blob = "7cb74abd8da61ded88e52bed3088ed46733d5fd4" }
+"src/Raven.Client/Documents/Operations/ETL/OLAP/OlapConnectionString.cs" = { rust = [], status = "todo", blob = "ef370305cccd2a2be7fbb0fef47d9bf0c52afab5" }
+"src/Raven.Client/Documents/Operations/ETL/OLAP/OlapEtlConfiguration.cs" = { rust = [], status = "todo", blob = "3e95b94e5eea08cf6cac1f93a4f79c495d7ca765" }
 "src/Raven.Client/Documents/Operations/ETL/OLAP/OlapFileFormat.cs" = { rust = [], status = "todo", blob = "430c64154df2e967f5ccf58f5109eb15c5da2cd3" }
-"src/Raven.Client/Documents/Operations/ETL/Queue/AzureQueueStorageConnectionSettings.cs" = { rust = [], status = "todo", blob = "22f1c7160fb0ed7abd8459c7d3be4400a2a28c18" }
-"src/Raven.Client/Documents/Operations/ETL/Queue/KafkaConnectionSettings.cs" = { rust = [], status = "todo", blob = "51f2424438c7d033e6a47e9825cff624e57616e8" }
-"src/Raven.Client/Documents/Operations/ETL/Queue/QueueBrokerType.cs" = { rust = [], status = "todo", blob = "ec72741e82873bc99e7e0a472398697aed8caedd" }
-"src/Raven.Client/Documents/Operations/ETL/Queue/QueueConnectionString.cs" = { rust = [], status = "todo", blob = "447ae15c562c068379b57d717d3063fb3a30eba4" }
-"src/Raven.Client/Documents/Operations/ETL/Queue/QueueEtlConfiguration.cs" = { rust = [], status = "todo", blob = "0b94bf6961c90a8642a61dedc7ab4d4fb1eef43a" }
+"src/Raven.Client/Documents/Operations/ETL/Queue/AmazonSqsConnectionSettings.cs" = { rust = [], status = "todo", blob = "6619dd997168b39670894695849e082426632327" }
+"src/Raven.Client/Documents/Operations/ETL/Queue/AzureQueueStorageConnectionSettings.cs" = { rust = [], status = "todo", blob = "c57803529ab273a445e06c5d79aab4f46deedc9a" }
+"src/Raven.Client/Documents/Operations/ETL/Queue/AzureServiceBusConnectionSettings.cs" = { rust = [], status = "todo", blob = "3421b0710b918c87307405c262542d84c8068294" }
+"src/Raven.Client/Documents/Operations/ETL/Queue/KafkaConnectionSettings.cs" = { rust = [], status = "todo", blob = "27a157bb4802562d3e73d1e121dddbe5ae62f0d9" }
+"src/Raven.Client/Documents/Operations/ETL/Queue/QueueBrokerType.cs" = { rust = [], status = "todo", blob = "c76646343c0bdcd6f842f8300e8cfff781b7e390" }
+"src/Raven.Client/Documents/Operations/ETL/Queue/QueueConnectionString.cs" = { rust = [], status = "todo", blob = "0ec186e159d828cd9b0268abdcd8e7c862d33c3f" }
+"src/Raven.Client/Documents/Operations/ETL/Queue/QueueEtlConfiguration.cs" = { rust = [], status = "todo", blob = "06c4521d94634bd97a98535c79bc36cd4ebd863e" }
 "src/Raven.Client/Documents/Operations/ETL/Queue/RabbitMqConnectionSettings.cs" = { rust = [], status = "todo", blob = "4b471d4de9fed3efd5080e4326d7d62b09ba236f" }
-"src/Raven.Client/Documents/Operations/ETL/RavenConnectionString.cs" = { rust = [], status = "todo", blob = "b4d0b58b9ac6939eceea0321b390e8967609a0bb" }
-"src/Raven.Client/Documents/Operations/ETL/RavenEtlConfiguration.cs" = { rust = [], status = "todo", blob = "228acd7f5c413df91c11dbb6ab4ed71db5347e0a" }
+"src/Raven.Client/Documents/Operations/ETL/RavenConnectionString.cs" = { rust = [], status = "todo", blob = "70e3189f7eb570c2c12e33b8f928fe9392b16879" }
+"src/Raven.Client/Documents/Operations/ETL/RavenEtlConfiguration.cs" = { rust = [], status = "todo", blob = "5d47743c559c05d727b2e34934189a3c512dde93" }
 "src/Raven.Client/Documents/Operations/ETL/ResetEtlOperation.cs" = { rust = [], status = "todo", blob = "7f1c308ced09e25d945372f732bfa6a93fbf0d85" }
-"src/Raven.Client/Documents/Operations/ETL/SQL/SqlConnectionString.cs" = { rust = [], status = "todo", blob = "c3bbf21162fd9cd9681948fe2656621843ffdf87" }
+"src/Raven.Client/Documents/Operations/ETL/SQL/SqlConnectionString.cs" = { rust = [], status = "todo", blob = "355b976d266cf64f793edd6809cf743e5f8c4e1c" }
 "src/Raven.Client/Documents/Operations/ETL/SQL/SqlConnectionStringParser.cs" = { rust = [], status = "todo", blob = "2cbb18b9f9f205ae495a8b3416fd7639f03bbaf7" }
-"src/Raven.Client/Documents/Operations/ETL/SQL/SqlEtlConfiguration.cs" = { rust = [], status = "todo", blob = "75a3b09f9c7f51eb75d8a4ef1110c8920aae9514" }
+"src/Raven.Client/Documents/Operations/ETL/SQL/SqlEtlConfiguration.cs" = { rust = [], status = "todo", blob = "c62288ed8b526d994bfd4c640a239882196799a1" }
 "src/Raven.Client/Documents/Operations/ETL/SQL/SqlProvider.cs" = { rust = [], status = "todo", blob = "81971049a230b5f3d3d874fb2b20f539afa5738f" }
 "src/Raven.Client/Documents/Operations/ETL/SQL/SqlProviderParser.cs" = { rust = [], status = "todo", blob = "b2850197385d6c9531d02493aa2dbb4e4017d0ec" }
-"src/Raven.Client/Documents/Operations/ETL/Transformation.cs" = { rust = [], status = "todo", blob = "b89eb8af5584b25765fe5b34c5b8562fc28456c8" }
-"src/Raven.Client/Documents/Operations/ETL/UpdateEtlOperation.cs" = { rust = [], status = "todo", blob = "c4b4eb80bea105e0f0d06b66bd39048883a9267b" }
+"src/Raven.Client/Documents/Operations/ETL/Snowflake/SnowflakeConnectionString.cs" = { rust = [], status = "todo", blob = "2fea18e124f02e13514cef05fe68823f55cc47c5" }
+"src/Raven.Client/Documents/Operations/ETL/Snowflake/SnowflakeEtlConfiguration.cs" = { rust = [], status = "todo", blob = "6a1e2e8511feaaaa89b9f20730c5dc118eee36d4" }
+"src/Raven.Client/Documents/Operations/ETL/Transformation.cs" = { rust = [], status = "todo", blob = "c72e3b79f0e29c9d05fafde52f5fb1d7ad9cc3a3" }
+"src/Raven.Client/Documents/Operations/ETL/UpdateEtlOperation.cs" = { rust = [], status = "todo", blob = "b49629ec9e726c1cffe47fcecb1c39c8264e6260" }
 "src/Raven.Client/Documents/Operations/EssentialDatabaseStatistics.cs" = { rust = [], status = "todo", blob = "353ab4ccccad9b3ed85e3bd64a2b3067fb8396b2" }
 "src/Raven.Client/Documents/Operations/EssentialIndexInformation.cs" = { rust = [], status = "todo", blob = "303f7ce3ba61402819a7aa0e6bb3af37f3401ccc" }
 "src/Raven.Client/Documents/Operations/Expiration/ConfigureExpirationOperation.cs" = { rust = [], status = "todo", blob = "ee5eefe1bdee60730b1d82e8631e0311a2d68e9a" }
 "src/Raven.Client/Documents/Operations/Expiration/ConfigureExpirationOperationResult.cs" = { rust = [], status = "todo", blob = "e185a4a8660dd6f2ae705a33da70551b41b8ca18" }
 "src/Raven.Client/Documents/Operations/Expiration/ExpirationConfiguration.cs" = { rust = [], status = "todo", blob = "372795222b8e20c26541cba7bd043e291364b6e2" }
+"src/Raven.Client/Documents/Operations/GetCollectionRevisionsStatisticsOperation.cs" = { rust = [], status = "todo", blob = "e72048b15aae5ab370b93aa99ec9c2916ea53846" }
 "src/Raven.Client/Documents/Operations/GetCollectionStatisticsOperation.cs" = { rust = [], status = "todo", blob = "7e294bf76874ec9a71fb35138ff48b6251c2318e" }
 "src/Raven.Client/Documents/Operations/GetDetailedCollectionStatisticsOperation.cs" = { rust = [], status = "todo", blob = "9bcacba79004cb8ee15018ae0eac6d7dfc54d209" }
 "src/Raven.Client/Documents/Operations/GetDetailedStatisticsOperation.cs" = { rust = [], status = "todo", blob = "aeafa2dc222f63f9f5aa9951ba9980310b92b49f" }
@@ -332,11 +454,11 @@
 "src/Raven.Client/Documents/Operations/Integrations/PostgreSQL/ConfigurePostgreSqlOperation.cs" = { rust = [], status = "todo", blob = "da84023d3319f568240036befdbf5bfb2e52fbf4" }
 "src/Raven.Client/Documents/Operations/Integrations/PostgreSQL/ConfigurePostgreSqlOperationResult.cs" = { rust = [], status = "todo", blob = "399ae6f1a2fe6c3ca17e591577788ffd34063bb9" }
 "src/Raven.Client/Documents/Operations/JsonPatchOperation.cs" = { rust = [], status = "todo", blob = "f7e8b2758b5cfce3c7b3c87516670d32f87c6014" }
-"src/Raven.Client/Documents/Operations/MaintenanceOperationExecutor.cs" = { rust = [], status = "todo", blob = "d728a6706a0cb7e7bc6d4332594cd3ac2ce84b8b" }
+"src/Raven.Client/Documents/Operations/MaintenanceOperationExecutor.cs" = { rust = [], status = "todo", blob = "132a939c236b2320db732bd6f14b5adaa3ec066d" }
 "src/Raven.Client/Documents/Operations/OngoingTasks/DeleteOngoingTaskOperation.cs" = { rust = [], status = "todo", blob = "8e91fb1eb05a7eab2b7af7ab4e87606ed3019453" }
-"src/Raven.Client/Documents/Operations/OngoingTasks/GetOngoingTaskInfoOperation.cs" = { rust = [], status = "todo", blob = "232baffe41b3b9b989979fe0509a80ecc6600ff0" }
+"src/Raven.Client/Documents/Operations/OngoingTasks/GetOngoingTaskInfoOperation.cs" = { rust = [], status = "todo", blob = "312c571a1e4117d2ddd7bf157e02eb39f8cac623" }
 "src/Raven.Client/Documents/Operations/OngoingTasks/GetPullReplicationHubTasksInfoOperation.cs" = { rust = [], status = "todo", blob = "85a4326da0177f324283e75dcbe8a957b736c1f2" }
-"src/Raven.Client/Documents/Operations/OngoingTasks/GetTaskInfoResult.cs" = { rust = [], status = "todo", blob = "8010f5d43caa1344ea54d73dbbc95c857ac1b8af" }
+"src/Raven.Client/Documents/Operations/OngoingTasks/GetTaskInfoResult.cs" = { rust = [], status = "todo", blob = "c228101ec4ea1cffa31297cf4be25181bb0d20e1" }
 "src/Raven.Client/Documents/Operations/OngoingTasks/ToggleOngoingTaskStateOperation.cs" = { rust = [], status = "todo", blob = "3529f32051b03d4dc485d251fa473a7d9b7d9bf2" }
 "src/Raven.Client/Documents/Operations/Operation.cs" = { rust = [], status = "todo", blob = "9ba6975290cb5cc5dad12b39be8195e18b53f0d0" }
 "src/Raven.Client/Documents/Operations/OperationExceptionResult.cs" = { rust = [], status = "todo", blob = "061fb447efd1b44fe42dcf73049e1b02fff59547" }
@@ -353,7 +475,8 @@
 "src/Raven.Client/Documents/Operations/PatchRequest.cs" = { rust = [], status = "todo", blob = "ddec23fe827993977d10626967d54b4abde11562" }
 "src/Raven.Client/Documents/Operations/PatchResult.cs" = { rust = [], status = "todo", blob = "9838776371862c137d034aa7960eb9885b4d8b4f" }
 "src/Raven.Client/Documents/Operations/QueueSink/AddQueueSinkOperation.cs" = { rust = [], status = "todo", blob = "684e3d6a994c4ff290dbe441e01d25723d14e989" }
-"src/Raven.Client/Documents/Operations/QueueSink/QueueSinkConfiguration.cs" = { rust = [], status = "todo", blob = "475ad47f3f314560ca3f0b14720dba675ecd74c8" }
+"src/Raven.Client/Documents/Operations/QueueSink/AzureServiceBusSinkSource.cs" = { rust = [], status = "todo", blob = "c0fa75dc7cb09c3d7f890102efc4611039acab93" }
+"src/Raven.Client/Documents/Operations/QueueSink/QueueSinkConfiguration.cs" = { rust = [], status = "todo", blob = "bc9668e64cdcbda038c57278c6094bb3798d5b52" }
 "src/Raven.Client/Documents/Operations/QueueSink/QueueSinkConfigurationCompareDifferences.cs" = { rust = [], status = "todo", blob = "59ef5c2e47d2b454620cb3d9815cdd90555dcdf5" }
 "src/Raven.Client/Documents/Operations/QueueSink/QueueSinkProcessState.cs" = { rust = [], status = "todo", blob = "518392b9b5295abf350b9292b5334613331d8d29" }
 "src/Raven.Client/Documents/Operations/QueueSink/QueueSinkScript.cs" = { rust = [], status = "todo", blob = "5e5c11e4a74671281c4daa396e64f99324f83eb0" }
@@ -369,7 +492,7 @@
 "src/Raven.Client/Documents/Operations/Replication/IExternalReplication.cs" = { rust = [], status = "todo", blob = "df2ce4913bc9aae4f2334c632abdf50de4be631d" }
 "src/Raven.Client/Documents/Operations/Replication/InternalReplication.cs" = { rust = [], status = "todo", blob = "40c3828297dbbba73860a0f079858661307620da" }
 "src/Raven.Client/Documents/Operations/Replication/PullReplicationAsHub.cs" = { rust = [], status = "todo", blob = "635f6f8fe599fa5744f2f832ab52217d3efc7379" }
-"src/Raven.Client/Documents/Operations/Replication/PullReplicationAsSink.cs" = { rust = [], status = "todo", blob = "bf9f6bdf5dab5fc24382507914a54b62dbc24af9" }
+"src/Raven.Client/Documents/Operations/Replication/PullReplicationAsSink.cs" = { rust = [], status = "todo", blob = "64ef27ff8ecf724b6a573a58ec384d7baf9574e9" }
 "src/Raven.Client/Documents/Operations/Replication/PullReplicationDefinition.cs" = { rust = [], status = "todo", blob = "fb238a6f2def321e80eae9ba8d77049df742a951" }
 "src/Raven.Client/Documents/Operations/Replication/PullReplicationMode.cs" = { rust = [], status = "todo", blob = "e468079115293d2b958a6bb53c26f7ab5561c3c4" }
 "src/Raven.Client/Documents/Operations/Replication/PullReplicationPathFilterUtils.cs" = { rust = [], status = "todo", blob = "c2e2bdbc895392d45bdca7a427aeddfad0289bb3" }
@@ -380,24 +503,31 @@
 "src/Raven.Client/Documents/Operations/Replication/ReplicationHubAccessResult.cs" = { rust = [], status = "todo", blob = "87286ff8bffd4fdf8a7ac431cb613f3d5a4a82a1" }
 "src/Raven.Client/Documents/Operations/Replication/UnregisterReplicationHubAccessOperation.cs" = { rust = [], status = "todo", blob = "a07ad2e9f26d248cf87617261445310c04b8c967" }
 "src/Raven.Client/Documents/Operations/Replication/UpdateExternalReplicationOperation.cs" = { rust = [], status = "todo", blob = "232ff1ea7c17bedc45c2ab2eebeec0dfbb820aea" }
-"src/Raven.Client/Documents/Operations/Replication/UpdatePullReplicationAsSinkOperation.cs" = { rust = [], status = "todo", blob = "6bb74dbaa266efc32163864f7180b2ded37e1919" }
+"src/Raven.Client/Documents/Operations/Replication/UpdatePullReplicationAsSinkOperation.cs" = { rust = [], status = "todo", blob = "ea3ce78e9700955a6760cfbf89eb66a459d9e98c" }
 "src/Raven.Client/Documents/Operations/ResultsResponse.cs" = { rust = [], status = "todo", blob = "c03a3288a35ef70dc4ad51d8a5f8b4538a2c6038" }
 "src/Raven.Client/Documents/Operations/Revisions/AdoptOrphanedRevisionsOperation.cs" = { rust = [], status = "todo", blob = "ae23349608a3a762a0a3d1cccbb3f70d3bcfc025" }
 "src/Raven.Client/Documents/Operations/Revisions/ConfigureRevisionsBinCleanerOperation.cs" = { rust = [], status = "todo", blob = "bfaf0a834710ae170655c72848c5d97ebca441aa" }
 "src/Raven.Client/Documents/Operations/Revisions/ConfigureRevisionsBinCleanerOperationResult.cs" = { rust = [], status = "todo", blob = "e0555b5c3189c07501d29e433a1c5b6a3465bdfe" }
 "src/Raven.Client/Documents/Operations/Revisions/ConfigureRevisionsOperation.cs" = { rust = [], status = "todo", blob = "ad12811b33d9c8a98170bbb898c406c71c9dcaa9" }
 "src/Raven.Client/Documents/Operations/Revisions/DeleteRevisionsOperation.cs" = { rust = [], status = "todo", blob = "5b738f3ad9a93b8afd887836679abdc3fe529349" }
-"src/Raven.Client/Documents/Operations/Revisions/EnforceRevisionsConfigurationOperation.cs" = { rust = [], status = "todo", blob = "886d528e4c017cc07c3739f560314759bf24aac0" }
+"src/Raven.Client/Documents/Operations/Revisions/EnforceRevisionsConfigurationOperation.cs" = { rust = [], status = "todo", blob = "b3eea13f636c75c0e3da37c34bf6236a84f3fcc6" }
 "src/Raven.Client/Documents/Operations/Revisions/GetRevisionsOperation.cs" = { rust = [], status = "todo", blob = "6cfb5bfde30409e2c8367027a79635accbb3ff63" }
 "src/Raven.Client/Documents/Operations/Revisions/RevertResult.cs" = { rust = [], status = "todo", blob = "bbf2ea41fba084eac9f70b6e011610a57b3217b4" }
-"src/Raven.Client/Documents/Operations/Revisions/RevertRevisionsByIdOperation.cs" = { rust = [], status = "todo", blob = "690d114f228b9b3ba16e82dd9f9acbf4644dfdba" }
+"src/Raven.Client/Documents/Operations/Revisions/RevertRevisionsByIdOperation.cs" = { rust = [], status = "todo", blob = "8e347808f23000807a167b84e0398deec9e6d53e" }
 "src/Raven.Client/Documents/Operations/Revisions/RevisionIncludeResult.cs" = { rust = [], status = "todo", blob = "f0a6d2cbed24f8e3c6e5712394b613bbd18f9717" }
 "src/Raven.Client/Documents/Operations/Revisions/RevisionsBinConfiguration.cs" = { rust = [], status = "todo", blob = "45767794709433b501e1ce33ea3de8f1e82a40ae" }
-"src/Raven.Client/Documents/Operations/Revisions/RevisionsCollectionConfiguration.cs" = { rust = [], status = "todo", blob = "f43d73c742e0a4171b08b2459baa0b191795854e" }
-"src/Raven.Client/Documents/Operations/Revisions/RevisionsConfiguration.cs" = { rust = [], status = "todo", blob = "f46305b3a7758348e316aa2d65030c0c4953e5c6" }
+"src/Raven.Client/Documents/Operations/Revisions/RevisionsCollectionConfiguration.cs" = { rust = [], status = "todo", blob = "c72ba00179a5e836662300b5d722f6bee92e666d" }
+"src/Raven.Client/Documents/Operations/Revisions/RevisionsConfiguration.cs" = { rust = [], status = "todo", blob = "9c06a7ce4be02333ff2404925abb6b882c665131" }
 "src/Raven.Client/Documents/Operations/Revisions/RevisionsOperationContinuationParameters.cs" = { rust = [], status = "todo", blob = "eafdcab4a1b2ddc347a0f73219153869e2c086c4" }
 "src/Raven.Client/Documents/Operations/Revisions/RevisionsOperationParameters.cs" = { rust = [], status = "todo", blob = "3f386b7c203a6168a31ab65c26f0873160550329" }
 "src/Raven.Client/Documents/Operations/Revisions/RevisionsResult.cs" = { rust = [], status = "todo", blob = "d9c0d9fca1ee081a6ee8abaa1586d194970b4cbd" }
+"src/Raven.Client/Documents/Operations/SchemaValidation/ConfigureSchemaValidationOperation.cs" = { rust = [], status = "todo", blob = "d6563bee199c095aed3b56d3489a67be4e04b8fa" }
+"src/Raven.Client/Documents/Operations/SchemaValidation/ConfigureSchemaValidationOperationResult.cs" = { rust = [], status = "todo", blob = "cfe77ff8c1e8ff5059826c8111d5825e86b3a4a7" }
+"src/Raven.Client/Documents/Operations/SchemaValidation/GetSchemaValidationConfiguration.cs" = { rust = [], status = "todo", blob = "5bcd0f769b163935c52a07e2066ae4010bcb0b54" }
+"src/Raven.Client/Documents/Operations/SchemaValidation/SchemaDefinition.cs" = { rust = [], status = "todo", blob = "ef15c2b390da533a1cf37b2ddfbf237f4f873216" }
+"src/Raven.Client/Documents/Operations/SchemaValidation/SchemaValidationConfiguration.cs" = { rust = [], status = "todo", blob = "f23758307d95d0aa92c73849c932ef528ac82ef3" }
+"src/Raven.Client/Documents/Operations/SchemaValidation/StartSchemaValidationOperation.cs" = { rust = [], status = "todo", blob = "9a71fcadb70d02d4531268e27934141d590e3041" }
+"src/Raven.Client/Documents/Operations/SchemaValidation/ValidateSchemaResult.cs" = { rust = [], status = "todo", blob = "468e08e41474e95fa83a54ccf79a6f6000f98968" }
 "src/Raven.Client/Documents/Operations/Sorters/DeleteSorterOperation.cs" = { rust = [], status = "todo", blob = "4b692dd8009591fb0f60e5bd155e516fddc664b3" }
 "src/Raven.Client/Documents/Operations/Sorters/PutSortersOperation.cs" = { rust = [], status = "todo", blob = "df1394607f6ab3bd5b3a9fd857fca3d8ec648225" }
 "src/Raven.Client/Documents/Operations/TimeSeries/ConfigureTimeSeriesOperation.cs" = { rust = [], status = "todo", blob = "814c46db0296bc6dee83f5ee7330e5f3cab5e52e" }
@@ -448,7 +578,7 @@
 "src/Raven.Client/Documents/Queries/Highlighting/LinqQueryHighlightings.cs" = { rust = [], status = "n/a", blob = "650d22729f99e8cad582c26873bfd1beea462802", note = "highlighting helper for LINQ queries only; the query builder covers highlighting (PLAN §4.6)" }
 "src/Raven.Client/Documents/Queries/Highlighting/QueryHighlightings.cs" = { rust = [], status = "todo", blob = "bc9fc4c7ae46cb1ce6bd0d40099819919b26d1dc" }
 "src/Raven.Client/Documents/Queries/IndexPatchOptions.cs" = { rust = [], status = "todo", blob = "ab2fa2d363d3739f81386fec4aae3b707fe50846" }
-"src/Raven.Client/Documents/Queries/IndexQuery.cs" = { rust = [], status = "todo", blob = "8f14c62a51337aaa96b443b3acfa9de4596dced5" }
+"src/Raven.Client/Documents/Queries/IndexQuery.cs" = { rust = [], status = "todo", blob = "27e1923cfc5a4223412d59499820571c3ceca279" }
 "src/Raven.Client/Documents/Queries/MoreLikeThis/MoreLikeThisBase.cs" = { rust = [], status = "todo", blob = "1361a62fad773c14652c79b63e9b129e1ba32fe2" }
 "src/Raven.Client/Documents/Queries/MoreLikeThis/MoreLikeThisFactory.cs" = { rust = [], status = "todo", blob = "b6377994feea48317af8d239924413a33a3cfc62" }
 "src/Raven.Client/Documents/Queries/MoreLikeThis/MoreLikeThisOptions.cs" = { rust = [], status = "todo", blob = "f42158c34d2a998ecce8a06295b2b8e42582ef2f" }
@@ -461,7 +591,8 @@
 "src/Raven.Client/Documents/Queries/QueryOperator.cs" = { rust = [], status = "todo", blob = "e724e289a65768d421216c0e7fd6e5c61ef84d2c" }
 "src/Raven.Client/Documents/Queries/QueryResult.cs" = { rust = [], status = "todo", blob = "78a24ccc7ab94268bc1a4b31c2d6bdcc7490eb6a" }
 "src/Raven.Client/Documents/Queries/QueryResultBase.cs" = { rust = [], status = "todo", blob = "2c699b2bd1c81aca9453156aa990b643e1ff7265" }
-"src/Raven.Client/Documents/Queries/RavenQuery.cs" = { rust = [], status = "todo", blob = "2be4ff3c4eb6826494b3122bae0dd0c30ba5d9d9" }
+"src/Raven.Client/Documents/Queries/RavenDocumentQuery.cs" = { rust = [], status = "todo", blob = "13e56d24802750cdaf16e3a62160c3d18e0fd406" }
+"src/Raven.Client/Documents/Queries/RavenQuery.cs" = { rust = [], status = "todo", blob = "98a5c89a08255159d6932aaca8584ee00b44b002" }
 "src/Raven.Client/Documents/Queries/SearchOperator.cs" = { rust = [], status = "todo", blob = "8828c6f7fee73458a002a994b8a6d634af77cde0" }
 "src/Raven.Client/Documents/Queries/Sorting/SorterDefinition.cs" = { rust = [], status = "todo", blob = "d85497f7c53892073e64045b06352661c638a9f6" }
 "src/Raven.Client/Documents/Queries/Spatial/DynamicSpatialField.cs" = { rust = [], status = "todo", blob = "d20677ac686a29f89742045703e0c40f5acb5fc7" }
@@ -490,9 +621,12 @@
 "src/Raven.Client/Documents/Queries/TimeSeries/TimeSeriesWhereClauseVisitor.cs" = { rust = [], status = "todo", blob = "55925eec4d6d93d1f544ff65c37eb08e85b55c4c" }
 "src/Raven.Client/Documents/Queries/Timings/QueryInspectionNode.cs" = { rust = [], status = "todo", blob = "87a7c67fc3e8b1e9d3523df87cda4b821f7b641e" }
 "src/Raven.Client/Documents/Queries/Timings/QueryTimings.cs" = { rust = [], status = "todo", blob = "2bd75be809e51ea31a77d293d6a4d66ec0c7c79a" }
+"src/Raven.Client/Documents/Queries/Vector/VectorFieldFactory.cs" = { rust = [], status = "todo", blob = "39d1310914f8abb6ba30d1010344fd09b098eb19" }
+"src/Raven.Client/Documents/Queries/Vector/VectorQuantizer.cs" = { rust = [], status = "todo", blob = "c419a1dd588d6bb9a1cb55f4729ce83b90fc84a8" }
+"src/Raven.Client/Documents/RavenVector.cs" = { rust = [], status = "todo", blob = "7496425e60d8a9720eaf9b7d2966a1165032fca7" }
 "src/Raven.Client/Documents/Replication/IncomingReplicationPerformanceStats.cs" = { rust = [], status = "todo", blob = "0870a92df905f126cf645aa29b4f099960838ff0" }
-"src/Raven.Client/Documents/Replication/Messages/ReplicationLatestEtagRequest.cs" = { rust = [], status = "todo", blob = "3b01a28fb9b33e07db0fd7051c28989bdac43931" }
-"src/Raven.Client/Documents/Replication/Messages/ReplicationMessageHeader.cs" = { rust = [], status = "todo", blob = "c39898baf4be9b96bd4fbb870376624e83cefd9f" }
+"src/Raven.Client/Documents/Replication/Messages/ReplicationLatestEtagRequest.cs" = { rust = [], status = "todo", blob = "589c27f6aaee83e0d512f0d26e8c3732ec69119a" }
+"src/Raven.Client/Documents/Replication/Messages/ReplicationMessageHeader.cs" = { rust = [], status = "todo", blob = "5af7846b5cc28b65e9df757ce96873539e75318e" }
 "src/Raven.Client/Documents/Replication/OutgoingReplicationPerformanceStats.cs" = { rust = [], status = "todo", blob = "4667770ef10b3598c514ffa1d935ac8f220b03ca" }
 "src/Raven.Client/Documents/Replication/ReplicationClientConfiguration.cs" = { rust = [], status = "todo", blob = "5914c22c0c819c864b18b79a39598177f5b63476" }
 "src/Raven.Client/Documents/Replication/ReplicationError.cs" = { rust = [], status = "todo", blob = "d4e07d79a89072884c97eecf67608b5a8bd1e7fa" }
@@ -501,75 +635,75 @@
 "src/Raven.Client/Documents/Replication/ReplicationPerformanceOperation.cs" = { rust = [], status = "todo", blob = "c618e46657c1976895614aa8445ae8ec798a14bd" }
 "src/Raven.Client/Documents/Replication/StraightforwardConflictResolution.cs" = { rust = [], status = "todo", blob = "364092e92a2235e337d8acf032d5f92c12589593" }
 "src/Raven.Client/Documents/SearchOptions.cs" = { rust = [], status = "todo", blob = "2c46cb28e30946f4d9757bb7087f71bf62491c33" }
-"src/Raven.Client/Documents/Session/AbstractDocumentQuery.Customize.cs" = { rust = [], status = "todo", blob = "c9eb55d1e8dafe27d9597576e58d59d6f3437a4f" }
+"src/Raven.Client/Documents/Session/AbstractDocumentQuery.Customize.cs" = { rust = [], status = "todo", blob = "6a3621823abb30fbe8a3a9dcb234ec44b7f037cb" }
 "src/Raven.Client/Documents/Session/AbstractDocumentQuery.Explanations.cs" = { rust = [], status = "todo", blob = "247f28f63d1de09a9f807569b6919202cbfcd7ee" }
 "src/Raven.Client/Documents/Session/AbstractDocumentQuery.Facets.cs" = { rust = [], status = "todo", blob = "6dcea55469ff157195909837a255cfb4acc0b4af" }
 "src/Raven.Client/Documents/Session/AbstractDocumentQuery.Highlightings.cs" = { rust = [], status = "todo", blob = "01a98a4a532fa3417360043cc553aa16a9ade407" }
 "src/Raven.Client/Documents/Session/AbstractDocumentQuery.Includes.cs" = { rust = [], status = "todo", blob = "a5a1131683bdc2eb27db37add58725b7a867e80b" }
 "src/Raven.Client/Documents/Session/AbstractDocumentQuery.Sharding.cs" = { rust = [], status = "todo", blob = "99a9cf7365b632eb0d83f75423515c31465eb834" }
-"src/Raven.Client/Documents/Session/AbstractDocumentQuery.Spatial.cs" = { rust = [], status = "todo", blob = "270a814aa0ae3b07a0563ba321d0de658b08a1e3" }
+"src/Raven.Client/Documents/Session/AbstractDocumentQuery.Spatial.cs" = { rust = [], status = "todo", blob = "5f24f8ede2f6ae17b608250f83cf84d61e04edb9" }
 "src/Raven.Client/Documents/Session/AbstractDocumentQuery.Suggestions.cs" = { rust = [], status = "todo", blob = "88efb4cf0c7202637bd615872d39499bd9e01545" }
 "src/Raven.Client/Documents/Session/AbstractDocumentQuery.Timings.cs" = { rust = [], status = "todo", blob = "4ddb2e7bc49e8b60945228376507d33b5c8d5524" }
-"src/Raven.Client/Documents/Session/AbstractDocumentQuery.cs" = { rust = [], status = "todo", blob = "1cd265d930e74cd89ca41a05712409aed36b2f07" }
-"src/Raven.Client/Documents/Session/AdvancedSessionExtensionBase.cs" = { rust = [], status = "todo", blob = "0e9ca3bfedcf712f23d9ffbd5475a97a6259e2fb" }
+"src/Raven.Client/Documents/Session/AbstractDocumentQuery.cs" = { rust = [], status = "todo", blob = "4a6370f47ffbfc36c0152b16391d22393fbcfd5a" }
+"src/Raven.Client/Documents/Session/AdvancedSessionExtensionBase.cs" = { rust = [], status = "todo", blob = "24ef0ca2bbab652afd00feaab322c33c63f9a300" }
 "src/Raven.Client/Documents/Session/AsyncDocumentQuery.Facets.cs" = { rust = [], status = "todo", blob = "41a396a2986d1a5bb80b7133cfd3539614ed635c" }
 "src/Raven.Client/Documents/Session/AsyncDocumentQuery.Filter.cs" = { rust = [], status = "todo", blob = "91848b975fc9683aa85e0a3bf116f5f41b97ff9e" }
 "src/Raven.Client/Documents/Session/AsyncDocumentQuery.Highlightings.cs" = { rust = [], status = "todo", blob = "7ad2b8cc5969575fd4ce4a54e94704fa4590df83" }
 "src/Raven.Client/Documents/Session/AsyncDocumentQuery.MoreLikeThis.cs" = { rust = [], status = "todo", blob = "1816d64c84f32bb6698f333ff506113524e4e184" }
 "src/Raven.Client/Documents/Session/AsyncDocumentQuery.Sharding.cs" = { rust = [], status = "todo", blob = "096d4a761b2036736c29fb38635c7ad998bcb4c5" }
-"src/Raven.Client/Documents/Session/AsyncDocumentQuery.Spatial.cs" = { rust = [], status = "todo", blob = "c905abd101b809da7ba3221e3da81fcc17d1a176" }
+"src/Raven.Client/Documents/Session/AsyncDocumentQuery.Spatial.cs" = { rust = [], status = "todo", blob = "0be8f87ba3fd0887e76aa63def31e1f90887cc17" }
 "src/Raven.Client/Documents/Session/AsyncDocumentQuery.Suggestions.cs" = { rust = [], status = "todo", blob = "180f8611498d97905f7e5cc6f2af2098be8455f7" }
-"src/Raven.Client/Documents/Session/AsyncDocumentQuery.cs" = { rust = [], status = "todo", blob = "234bbd5e053ad98eaa8cea83c602d30d32197527" }
+"src/Raven.Client/Documents/Session/AsyncDocumentQuery.cs" = { rust = [], status = "todo", blob = "43202470ba1764b975548f92d026396fae4b0f95" }
 "src/Raven.Client/Documents/Session/AsyncDocumentSession.ConditionalLoad.cs" = { rust = [], status = "todo", blob = "8705cfdc97fdb0523cc31bfcf4bb273b5c5d5f53" }
 "src/Raven.Client/Documents/Session/AsyncDocumentSession.CountersFor.cs" = { rust = [], status = "todo", blob = "c8b4606606930747a3fb6cbd5ebd048d68f1e1d4" }
 "src/Raven.Client/Documents/Session/AsyncDocumentSession.Includes.cs" = { rust = [], status = "todo", blob = "eebc3e79ee2a0b98bcae2a9447714a570d4123eb" }
-"src/Raven.Client/Documents/Session/AsyncDocumentSession.Lazy.cs" = { rust = [], status = "todo", blob = "40475360adf12d42e92993e8fdfe8b0b537e38c2" }
+"src/Raven.Client/Documents/Session/AsyncDocumentSession.Lazy.cs" = { rust = [], status = "todo", blob = "2a6bde8e3ca2244735f93d21f029301e58711497" }
 "src/Raven.Client/Documents/Session/AsyncDocumentSession.Load.cs" = { rust = [], status = "todo", blob = "fde1a16faed89dc7dd65a95f345f9e30448a7e5b" }
-"src/Raven.Client/Documents/Session/AsyncDocumentSession.Query.cs" = { rust = [], status = "todo", blob = "a30d95a4ab3ee035d033739f1563dfe872f394ae" }
-"src/Raven.Client/Documents/Session/AsyncDocumentSession.RawQuery.cs" = { rust = [], status = "todo", blob = "917d533e95f761709333d50c102a94c52585d3a7" }
+"src/Raven.Client/Documents/Session/AsyncDocumentSession.Query.cs" = { rust = [], status = "todo", blob = "39deb90f2397b3a8e82b7a61d16ce51b05a72655" }
+"src/Raven.Client/Documents/Session/AsyncDocumentSession.RawQuery.cs" = { rust = [], status = "todo", blob = "bed517b825831b89f66607025ddac844551d00bf" }
 "src/Raven.Client/Documents/Session/AsyncDocumentSession.Stream.cs" = { rust = [], status = "todo", blob = "9978e0429d72c96211129f08a03c6f86a48612fa" }
 "src/Raven.Client/Documents/Session/AsyncDocumentSession.TimeSeriesFor.cs" = { rust = [], status = "todo", blob = "c54ce76d9132dfbcd4adcf08b6b54bf9939995e2" }
 "src/Raven.Client/Documents/Session/AsyncDocumentSession.TimeSeriesStream.cs" = { rust = [], status = "todo", blob = "bc84b9c15683cf108dfea8b14e234ad691afb249" }
-"src/Raven.Client/Documents/Session/AsyncDocumentSession.cs" = { rust = [], status = "todo", blob = "b132689d0338e9d89e4a019141fde11ad1d1ffa6" }
+"src/Raven.Client/Documents/Session/AsyncDocumentSession.cs" = { rust = [], status = "todo", blob = "fe95a3b1677484f5fa7809d01f425ced52b73537" }
 "src/Raven.Client/Documents/Session/AsyncSessionDocumentCounters.cs" = { rust = [], status = "todo", blob = "a98b11ba71847ffb6af85aba75dde87e36c4e564" }
 "src/Raven.Client/Documents/Session/AsyncSessionDocumentTimeSeries.cs" = { rust = [], status = "todo", blob = "c0ce89f8a2ca94c1ae558b070a50c25fff74173d" }
 "src/Raven.Client/Documents/Session/ClusterTransactionSession.cs" = { rust = [], status = "todo", blob = "f7564e9e7568d961f75f37edef7bd0b914d362c8" }
-"src/Raven.Client/Documents/Session/CmpXchg.cs" = { rust = [], status = "todo", blob = "3c578c3815f0dd43a7526b512bd4b6579ed64e11" }
-"src/Raven.Client/Documents/Session/ConcurrencyCheckMode.cs" = { rust = [], status = "todo", blob = "091306206e5659c8f2f12773eb562a5f44ed0f6b" }
-"src/Raven.Client/Documents/Session/DocumentInfo.cs" = { rust = [], status = "todo", blob = "35bf935321393e00ba558d0a801ea386ab6ccabf" }
+"src/Raven.Client/Documents/Session/CmpXchg.cs" = { rust = [], status = "todo", blob = "ed97928a975778226ae8642502457a3d38970631" }
+"src/Raven.Client/Documents/Session/ConcurrencyCheckMode.cs" = { rust = [], status = "todo", blob = "f42be78a4a0a9d4dc0b28f16f248d9046af6ea6c" }
+"src/Raven.Client/Documents/Session/DocumentInfo.cs" = { rust = [], status = "todo", blob = "5e2594917c31ec6b02a20e7b54ef0afbb46c8bf6" }
 "src/Raven.Client/Documents/Session/DocumentQuery.Facets.cs" = { rust = [], status = "merged", blob = "99e6f62785f3c9d940f6b50cd3589eb44aa87530", note = "sync counterpart of `AsyncDocumentQuery.Facets.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
 "src/Raven.Client/Documents/Session/DocumentQuery.Filter.cs" = { rust = [], status = "merged", blob = "533d9073a38fe05414454e6cbae346ffdfcb681a", note = "sync counterpart of `AsyncDocumentQuery.Filter.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
 "src/Raven.Client/Documents/Session/DocumentQuery.Highlightings.cs" = { rust = [], status = "merged", blob = "dfca69bd9735d3df982d31c87fc10e4a8b862a6c", note = "sync counterpart of `AsyncDocumentQuery.Highlightings.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
 "src/Raven.Client/Documents/Session/DocumentQuery.MoreLikeThis.cs" = { rust = [], status = "merged", blob = "ae5ad9adcb6f45afa09f1ed0e0d6b922ce02e920", note = "sync counterpart of `AsyncDocumentQuery.MoreLikeThis.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
 "src/Raven.Client/Documents/Session/DocumentQuery.Sharding.cs" = { rust = [], status = "merged", blob = "86e6b51fa563c66827f537415b2852a3afecc118", note = "sync counterpart of `AsyncDocumentQuery.Sharding.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
-"src/Raven.Client/Documents/Session/DocumentQuery.Spatial.cs" = { rust = [], status = "merged", blob = "65144d57a2611bd15bbb86f86f7929cd62c8f0cc", note = "sync counterpart of `AsyncDocumentQuery.Spatial.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
+"src/Raven.Client/Documents/Session/DocumentQuery.Spatial.cs" = { rust = [], status = "merged", blob = "3804912ca27ffd3a0cfd44e068fffb0070a350d9", note = "sync counterpart of `AsyncDocumentQuery.Spatial.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
 "src/Raven.Client/Documents/Session/DocumentQuery.Suggestions.cs" = { rust = [], status = "merged", blob = "7ca517fe2edaf89ac6e59f65d1ae487ef8550d39", note = "sync counterpart of `AsyncDocumentQuery.Suggestions.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
-"src/Raven.Client/Documents/Session/DocumentQuery.cs" = { rust = [], status = "merged", blob = "520245f8edaf5c575494808ee54cda56eab19358", note = "sync counterpart of `AsyncDocumentQuery.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
+"src/Raven.Client/Documents/Session/DocumentQuery.cs" = { rust = [], status = "merged", blob = "212ff9cbbe16a90b503da59fe34b918cf7891661", note = "sync counterpart of `AsyncDocumentQuery.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
 "src/Raven.Client/Documents/Session/DocumentQueryHelper.cs" = { rust = [], status = "todo", blob = "962764b29adb37e1364cfc3eebdfde63660e07ea" }
 "src/Raven.Client/Documents/Session/DocumentSession.ConditionalLoad.cs" = { rust = [], status = "merged", blob = "7e33ea309442eb61354f8cb5b79f5776a7d70bf4", note = "sync counterpart of `AsyncDocumentSession.ConditionalLoad.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
 "src/Raven.Client/Documents/Session/DocumentSession.CountersFor.cs" = { rust = [], status = "merged", blob = "8bc7a6248968cd5294416e2f667703cbfbbefed6", note = "sync counterpart of `AsyncDocumentSession.CountersFor.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
 "src/Raven.Client/Documents/Session/DocumentSession.Includes.cs" = { rust = [], status = "merged", blob = "f5013d3e0348bf9707328bb448295c625baf6d3f", note = "sync counterpart of `AsyncDocumentSession.Includes.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
-"src/Raven.Client/Documents/Session/DocumentSession.Lazy.cs" = { rust = [], status = "merged", blob = "c7c0ca3819e105f2d18dd0e220a583aa6b6916a2", note = "sync counterpart of `AsyncDocumentSession.Lazy.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
+"src/Raven.Client/Documents/Session/DocumentSession.Lazy.cs" = { rust = [], status = "merged", blob = "3b4a19f8bed5a94147f1ae6888e5b1e371efa9f4", note = "sync counterpart of `AsyncDocumentSession.Lazy.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
 "src/Raven.Client/Documents/Session/DocumentSession.Load.cs" = { rust = [], status = "merged", blob = "5f993cf1fc43f467dd48e1a63f7522fdeb4f14b9", note = "sync counterpart of `AsyncDocumentSession.Load.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
 "src/Raven.Client/Documents/Session/DocumentSession.Query.cs" = { rust = [], status = "merged", blob = "9a6b41b65ad9f57ba90bce68a24fd08b5f30d3e9", note = "sync counterpart of `AsyncDocumentSession.Query.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
 "src/Raven.Client/Documents/Session/DocumentSession.RawQuery.cs" = { rust = [], status = "merged", blob = "ac78d81b33e1eefd634bc9aed213d05e81b54291", note = "sync counterpart of `AsyncDocumentSession.RawQuery.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
 "src/Raven.Client/Documents/Session/DocumentSession.Stream.cs" = { rust = [], status = "merged", blob = "6652166006d15a49fe37ba13694e230761c0b57e", note = "sync counterpart of `AsyncDocumentSession.Stream.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
 "src/Raven.Client/Documents/Session/DocumentSession.TimeSeriesFor.cs" = { rust = [], status = "merged", blob = "478f64b69fe5d99f420f3b79033f6ea201ac1cef", note = "sync counterpart of `AsyncDocumentSession.TimeSeriesFor.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
 "src/Raven.Client/Documents/Session/DocumentSession.TimeSeriesStream.cs" = { rust = [], status = "merged", blob = "2663929929b3c6dd00cd9ef35ae391ee8a4df19d", note = "sync counterpart of `AsyncDocumentSession.TimeSeriesStream.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
-"src/Raven.Client/Documents/Session/DocumentSession.cs" = { rust = [], status = "merged", blob = "9d2d28c1d53d25b3201bc9d5725d587753bc8db7", note = "sync counterpart of `AsyncDocumentSession.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
-"src/Raven.Client/Documents/Session/DocumentSessionAttachments.cs" = { rust = [], status = "merged", blob = "a2619d2ef1dee9d672eec427db8450b9f1a6b33d", note = "sync counterpart of `DocumentSessionAttachmentsAsync.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
-"src/Raven.Client/Documents/Session/DocumentSessionAttachmentsAsync.cs" = { rust = [], status = "todo", blob = "cb3270a1d8da3cc15376117cabc9860a1c7fcb78" }
-"src/Raven.Client/Documents/Session/DocumentSessionAttachmentsBase.cs" = { rust = [], status = "todo", blob = "c9f8f239df2daddfe016bd7aded33b838e30fe8d" }
+"src/Raven.Client/Documents/Session/DocumentSession.cs" = { rust = [], status = "merged", blob = "785a12c9f54e26460de07e48c0fbdb06bdeaccd0", note = "sync counterpart of `AsyncDocumentSession.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
+"src/Raven.Client/Documents/Session/DocumentSessionAttachments.cs" = { rust = [], status = "merged", blob = "8e0107521bff86ad619f4ebb36073c72696c825b", note = "sync counterpart of `DocumentSessionAttachmentsAsync.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
+"src/Raven.Client/Documents/Session/DocumentSessionAttachmentsAsync.cs" = { rust = [], status = "todo", blob = "e5fe492d8f4c89e5416cbe22b7238c1c7b721a8d" }
+"src/Raven.Client/Documents/Session/DocumentSessionAttachmentsBase.cs" = { rust = [], status = "todo", blob = "2920d00974e6752feb023c414f100ed1882b4868" }
 "src/Raven.Client/Documents/Session/DocumentSessionRevisions.cs" = { rust = [], status = "merged", blob = "8c5a56c11cc2d4334dd56cee03402cda62f9bc1d", note = "sync counterpart of `DocumentSessionRevisionsAsync.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
 "src/Raven.Client/Documents/Session/DocumentSessionRevisionsAsync.cs" = { rust = [], status = "todo", blob = "c523dea7123f055b276a4a55f1163005f14aa2ea" }
 "src/Raven.Client/Documents/Session/DocumentsById.cs" = { rust = [], status = "todo", blob = "0f553ce7cee02b7362dc3bab83ed7d2b982c6fa1" }
 "src/Raven.Client/Documents/Session/DocumentsChanges.cs" = { rust = [], status = "todo", blob = "2d99db8f1a345d27ba6b04fee3d0d0672971e54a" }
 "src/Raven.Client/Documents/Session/Events.cs" = { rust = [], status = "todo", blob = "15a72f2baf26dfc3381c97d93ea4bb8aabe0e7fa" }
 "src/Raven.Client/Documents/Session/GroupByDocumentQuery.cs" = { rust = [], status = "todo", blob = "41013ea6b2723a31b0d36e06c23284d0777649b4" }
-"src/Raven.Client/Documents/Session/IAbstractDocumentQuery.cs" = { rust = [], status = "todo", blob = "37a486a1b644ea154ce0d5f7b67e64f4477ebe13" }
-"src/Raven.Client/Documents/Session/IAbstractDocumentQueryAccessor.cs" = { rust = [], status = "todo", blob = "8b0c2a6d5f05ac97889f2f40d22514dd72364986" }
+"src/Raven.Client/Documents/Session/IAbstractDocumentQuery.cs" = { rust = [], status = "todo", blob = "7bcabca42b51b207b0a43fb69fc47b57271f08bf" }
+"src/Raven.Client/Documents/Session/IAbstractDocumentQueryAccessor.cs" = { rust = [], status = "todo", blob = "cc6325808c222d680c7b8ce0fc87cdc60bc82424" }
 "src/Raven.Client/Documents/Session/IAbstractDocumentQueryImpl.cs" = { rust = [], status = "todo", blob = "e6e1e0f1f322b9cffc53e1b27e333e7868a7d3c8" }
-"src/Raven.Client/Documents/Session/IAdvancedDocumentSessionOperations.cs" = { rust = [], status = "todo", blob = "c6ced17aba0f949898ec2d66141662d4650d0288" }
+"src/Raven.Client/Documents/Session/IAdvancedDocumentSessionOperations.cs" = { rust = [], status = "todo", blob = "d7e94d520acd3095c454cf823b1b7d24cf4cff5f" }
 "src/Raven.Client/Documents/Session/IAdvancedSessionOperations.ConditionalLoad.cs" = { rust = [], status = "merged", blob = "64e23af7db5c6e4d0bee538ea094c46ff64412aa", note = "sync counterpart of `IAsyncAdvancedSessionOperations.ConditionalLoad.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
 "src/Raven.Client/Documents/Session/IAdvancedSessionOperations.Load.cs" = { rust = [], status = "merged", blob = "1d2a0abfb933edb03340d2cc98f8cb9f66d46b8f", note = "sync counterpart of `IAsyncAdvancedSessionOperations.Load.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
 "src/Raven.Client/Documents/Session/IAdvancedSessionOperations.Patch.cs" = { rust = [], status = "merged", blob = "dd4025faf5a449d49420998adef5b9dd4462db1d", note = "sync counterpart of `IAsyncAdvancedSessionOperations.Patch.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
@@ -592,12 +726,12 @@
 "src/Raven.Client/Documents/Session/IAsyncDocumentSessionImpl.cs" = { rust = [], status = "todo", blob = "2c33db2c3283202a1e50582aa43f27a318c0099a" }
 "src/Raven.Client/Documents/Session/IAsyncSessionDocumentCounters.cs" = { rust = [], status = "todo", blob = "346308313660b00d75415aca277e1ac88f2006a5" }
 "src/Raven.Client/Documents/Session/IAsyncSessionDocumentTimeSeries.cs" = { rust = [], status = "todo", blob = "a9fab0075947fb241916fad4dfd26effb6587c77" }
-"src/Raven.Client/Documents/Session/IAttachmentsSessionOperations.cs" = { rust = [], status = "merged", blob = "83b7ab72ea4a526874e1afe4e11d80d50fcf6ca6", note = "sync counterpart of `IAttachmentsSessionOperationsAsync.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
-"src/Raven.Client/Documents/Session/IAttachmentsSessionOperationsAsync.cs" = { rust = [], status = "todo", blob = "49876084afc6623233cb9cfa9c2b3a5c7bb889bb" }
-"src/Raven.Client/Documents/Session/IAttachmentsSessionOperationsBase.cs" = { rust = [], status = "todo", blob = "b1900a9c9dde08a07d4c9ab8e0f87483662c1e93" }
+"src/Raven.Client/Documents/Session/IAttachmentsSessionOperations.cs" = { rust = [], status = "merged", blob = "98fd73c0340ff9a8c83488997a68df25f391e4e6", note = "sync counterpart of `IAttachmentsSessionOperationsAsync.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
+"src/Raven.Client/Documents/Session/IAttachmentsSessionOperationsAsync.cs" = { rust = [], status = "todo", blob = "0866fe9dddb2db77b06d7613a5fc30ff350b0d28" }
+"src/Raven.Client/Documents/Session/IAttachmentsSessionOperationsBase.cs" = { rust = [], status = "todo", blob = "4502cd502a1b3f7c7e8b33b6da923a2eed8a6e1a" }
 "src/Raven.Client/Documents/Session/IDocumentQuery.cs" = { rust = [], status = "merged", blob = "1fd7e94f8ee45415a071426ccf5f4e472dc0e74f", note = "sync counterpart of `IAsyncDocumentQuery.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
-"src/Raven.Client/Documents/Session/IDocumentQueryBase.cs" = { rust = [], status = "todo", blob = "4078a24fef6d730120761cc7d58ca2de5dfd2f5e" }
-"src/Raven.Client/Documents/Session/IDocumentQueryCustomization.cs" = { rust = [], status = "todo", blob = "fa95346e4b387f8f76905fa598a4f8af115658c4" }
+"src/Raven.Client/Documents/Session/IDocumentQueryBase.cs" = { rust = [], status = "todo", blob = "c896d93096005d5cfa8795abb9a2762f02ec743e" }
+"src/Raven.Client/Documents/Session/IDocumentQueryCustomization.cs" = { rust = [], status = "todo", blob = "66624976e37c067416e3fddbf4f58b1ada38d9e0" }
 "src/Raven.Client/Documents/Session/IDocumentSession.CountersFor.cs" = { rust = [], status = "merged", blob = "97c824a8e3542f3743884bcc3d8981887c919c1b", note = "sync counterpart of `IAsyncDocumentSession.CountersFor.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
 "src/Raven.Client/Documents/Session/IDocumentSession.Include.cs" = { rust = [], status = "merged", blob = "496fa60ea2643c5f2dd87712522e5204d2068072", note = "sync counterpart of `IAsyncDocumentSession.Include.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
 "src/Raven.Client/Documents/Session/IDocumentSession.Load.cs" = { rust = [], status = "merged", blob = "931f50ed90b818cf21a0f8500252d2b2347f4a80", note = "sync counterpart of `IAsyncDocumentSession.Load.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
@@ -608,7 +742,7 @@
 "src/Raven.Client/Documents/Session/IGroupByDocumentQuery.cs" = { rust = [], status = "todo", blob = "9c05ad340f6e01fac04eda5c46a7c2bd564f4965" }
 "src/Raven.Client/Documents/Session/IMetadataDictionary.cs" = { rust = [], status = "todo", blob = "9c68e7ba2fd0da3a1c19a65b3b9448c222fb6e43" }
 "src/Raven.Client/Documents/Session/IPagingDocumentQueryBase.cs" = { rust = [], status = "todo", blob = "0a39dc3c851c986c7b692569465ba64fa647ff8e" }
-"src/Raven.Client/Documents/Session/IQueryBase.cs" = { rust = [], status = "todo", blob = "95b0761517315979f327765f25e8e9093141c912" }
+"src/Raven.Client/Documents/Session/IQueryBase.cs" = { rust = [], status = "todo", blob = "23b07524feb0cb983a8f5335ca02d87014161477" }
 "src/Raven.Client/Documents/Session/IRavenQueryInspector.cs" = { rust = [], status = "todo", blob = "0dea18d92751c626c2c75c505288f7a4584f8706" }
 "src/Raven.Client/Documents/Session/IRevisionsSessionOperations.cs" = { rust = [], status = "merged", blob = "c3d63865cad357ef6de8b7cd35aa32e35e6554d0", note = "sync counterpart of `IRevisionsSessionOperationsAsync.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
 "src/Raven.Client/Documents/Session/IRevisionsSessionOperationsAsync.cs" = { rust = [], status = "todo", blob = "cce2b7f812547d18fae2a422cd416ebf83f40b3d" }
@@ -616,8 +750,8 @@
 "src/Raven.Client/Documents/Session/ISessionDocumentCountersBase.cs" = { rust = [], status = "todo", blob = "e29216c5a1b0ef20ffa053d4a74e585b237bf4cc" }
 "src/Raven.Client/Documents/Session/ISessionDocumentTimeSeries.cs" = { rust = [], status = "merged", blob = "f0ebc8b1c34010760f214a4143d29441025c99a0", note = "sync counterpart of `IAsyncSessionDocumentTimeSeries.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
 "src/Raven.Client/Documents/Session/ISessionDocumentTimeSeriesBase.cs" = { rust = [], status = "todo", blob = "e4151966ffb3b058d21905de8301e24b75533024" }
-"src/Raven.Client/Documents/Session/InMemoryDocumentSessionOperations.Patch.cs" = { rust = [], status = "todo", blob = "a03b8398bd22a4ff3841cea9f2d417a795c48585" }
-"src/Raven.Client/Documents/Session/InMemoryDocumentSessionOperations.cs" = { rust = [], status = "todo", blob = "2025f3fc55f023edb1e0c8d261919a54587428cb" }
+"src/Raven.Client/Documents/Session/InMemoryDocumentSessionOperations.Patch.cs" = { rust = [], status = "todo", blob = "d9de30f548a44dde57e99b10b2d5127f7dcc0fac" }
+"src/Raven.Client/Documents/Session/InMemoryDocumentSessionOperations.cs" = { rust = [], status = "todo", blob = "2a327176a5a2e29208c1573dfd6ca34ee14fcb97" }
 "src/Raven.Client/Documents/Session/IncludesUtil.cs" = { rust = [], status = "todo", blob = "09dfd8348902b353e5dcad402e7f543e40678365" }
 "src/Raven.Client/Documents/Session/IndexMetadataCache.cs" = { rust = [], status = "todo", blob = "b6753d26b3e0a441863a8ba21034a38b832012bc" }
 "src/Raven.Client/Documents/Session/Loaders/AsyncMultiLoaderWithInclude.cs" = { rust = [], status = "todo", blob = "b9070a8b46a0e7b46b54c70a80f06731143f183f" }
@@ -628,27 +762,27 @@
 "src/Raven.Client/Documents/Session/Loaders/LazyMultiLoaderWithInclude.cs" = { rust = [], status = "todo", blob = "65b1a35c9d1690eb387873f8fa172df5c72134a9" }
 "src/Raven.Client/Documents/Session/Loaders/MultiLoaderWithInclude.cs" = { rust = [], status = "merged", blob = "85780e32de1c4d378bf013f9a15390abc79be002", note = "sync counterpart of `AsyncMultiLoaderWithInclude.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
 "src/Raven.Client/Documents/Session/MethodCall.cs" = { rust = [], status = "todo", blob = "12bfb6c86fab7d5ee84be7cd3e63cf7fb87b888f" }
-"src/Raven.Client/Documents/Session/Operations/BatchOperation.cs" = { rust = [], status = "todo", blob = "ea3b3609f7de0d54b8f1e9364ea4ce98e5b8325a" }
+"src/Raven.Client/Documents/Session/Operations/BatchOperation.cs" = { rust = [], status = "todo", blob = "ec7ff8abb13dd0aa300c02b350807114970aa0ca" }
 "src/Raven.Client/Documents/Session/Operations/GetRevisionOperation.cs" = { rust = [], status = "todo", blob = "bbe8d39bde76515e990d7d3eaaef72c3a7017ed5" }
 "src/Raven.Client/Documents/Session/Operations/Lazy/ILazyOperation.cs" = { rust = [], status = "todo", blob = "647e9355c839478c522406df415d119c1e88be6a" }
 "src/Raven.Client/Documents/Session/Operations/Lazy/ILazySessionOperations.cs" = { rust = [], status = "todo", blob = "8cea96d25b299f11a39ccbb5fcf9a14b59ec8514" }
 "src/Raven.Client/Documents/Session/Operations/Lazy/IndexQueryContent.cs" = { rust = [], status = "todo", blob = "39c0cf417926ff10769390755bc60c2f40f695d5" }
-"src/Raven.Client/Documents/Session/Operations/Lazy/LazyAggregationQueryOperation.cs" = { rust = [], status = "todo", blob = "74afd07616f007f94df191b68a2cc09e5dbafca4" }
+"src/Raven.Client/Documents/Session/Operations/Lazy/LazyAggregationQueryOperation.cs" = { rust = [], status = "todo", blob = "8d6902224b231351dae3188c2e970635eb48fa26" }
 "src/Raven.Client/Documents/Session/Operations/Lazy/LazyConditionalLoadOperation.cs" = { rust = [], status = "todo", blob = "391e3fe6e7f8c03366545efeea96427e6fdf58cf" }
 "src/Raven.Client/Documents/Session/Operations/Lazy/LazyGetCompareExchangeValueOperation.cs" = { rust = [], status = "todo", blob = "ba3203dde88f731599363f8afa869c1419449f46" }
 "src/Raven.Client/Documents/Session/Operations/Lazy/LazyGetCompareExchangeValuesOperation.cs" = { rust = [], status = "todo", blob = "0a62350f3bb409acc31955b32eee7ee8601efa3a" }
 "src/Raven.Client/Documents/Session/Operations/Lazy/LazyLoadOperation.cs" = { rust = [], status = "todo", blob = "15ca191ee56ca7aa1c422b0b2d58b15778a6ba6e" }
-"src/Raven.Client/Documents/Session/Operations/Lazy/LazyQueryOperation.cs" = { rust = [], status = "todo", blob = "f4401474b3bdd8d657005995f06fadbecab1b3a3" }
+"src/Raven.Client/Documents/Session/Operations/Lazy/LazyQueryOperation.cs" = { rust = [], status = "todo", blob = "9d6ffc9af0fe0706b8b838b7d75d2a3161e7e177" }
 "src/Raven.Client/Documents/Session/Operations/Lazy/LazyRevisionOperation.cs" = { rust = [], status = "todo", blob = "4609ddde0d8a7ace90c723db763ad051cca58ec7" }
 "src/Raven.Client/Documents/Session/Operations/Lazy/LazyStartsWithOperation.cs" = { rust = [], status = "todo", blob = "be78814ef367e2aabf28caa02a8c700772d239b1" }
-"src/Raven.Client/Documents/Session/Operations/Lazy/LazySuggestionQueryOperation.cs" = { rust = [], status = "todo", blob = "ef0083f2a35047642fcd7e843648de0c5e95e863" }
-"src/Raven.Client/Documents/Session/Operations/LoadOperation.cs" = { rust = [], status = "todo", blob = "14e0f427c6b47713798f4520706ab18d04080a75" }
-"src/Raven.Client/Documents/Session/Operations/LoadStartingWithOperation.cs" = { rust = [], status = "todo", blob = "b88bafcc47e724994318ac7545421a8aeefde1a7" }
+"src/Raven.Client/Documents/Session/Operations/Lazy/LazySuggestionQueryOperation.cs" = { rust = [], status = "todo", blob = "c624dcaa9fa5026fc140c5dad85309c2d296c31f" }
+"src/Raven.Client/Documents/Session/Operations/LoadOperation.cs" = { rust = [], status = "todo", blob = "f29474189da4a23004971af0d1e8b99aba9f19d5" }
+"src/Raven.Client/Documents/Session/Operations/LoadStartingWithOperation.cs" = { rust = [], status = "todo", blob = "7738f2ffd0f684f3a9a75abe95f41d1904b1dca5" }
 "src/Raven.Client/Documents/Session/Operations/MultiGetOperation.cs" = { rust = [], status = "todo", blob = "8aa28a2cb9e7a61d6f84aad96ad9452b1d314377" }
-"src/Raven.Client/Documents/Session/Operations/QueryOperation.cs" = { rust = [], status = "todo", blob = "a9044218db33b58b53b543a1ef21988c7c0dee75" }
+"src/Raven.Client/Documents/Session/Operations/QueryOperation.cs" = { rust = [], status = "todo", blob = "f8e03bc185211ead828575ea74ef732bb35c4b3a" }
 "src/Raven.Client/Documents/Session/Operations/SessionOperationExecutor.cs" = { rust = [], status = "todo", blob = "2558def1cd2c7d4efa6fa5a2883e8bcc8f12b9fd" }
-"src/Raven.Client/Documents/Session/Operations/StreamOperation.cs" = { rust = [], status = "todo", blob = "e4e4bef62c1d9a4d85b3a43266745b7bcd416406" }
-"src/Raven.Client/Documents/Session/Ordering.cs" = { rust = [], status = "todo", blob = "74ee4096452490a3b8acc80d7dd9e668fe7137da" }
+"src/Raven.Client/Documents/Session/Operations/StreamOperation.cs" = { rust = [], status = "todo", blob = "5e6fde2c2578ebda9d9cd99257362c01cbd0c4da" }
+"src/Raven.Client/Documents/Session/Ordering.cs" = { rust = [], status = "todo", blob = "324e745f5c2038e4210c149ce593ed3e0838c5c1" }
 "src/Raven.Client/Documents/Session/QueryStatistics.cs" = { rust = [], status = "todo", blob = "e4837b321f66b86a76db5eca9f0954b4fdd66c0e" }
 "src/Raven.Client/Documents/Session/Querying/Sharding/IQueryShardedContextBuilder.cs" = { rust = [], status = "todo", blob = "256a2970ac6ad5ee79c58948b28219f683c4b256" }
 "src/Raven.Client/Documents/Session/Querying/Sharding/QueryShardedContextBuilder.cs" = { rust = [], status = "todo", blob = "0a07dd72bdeaabd0522edc60d0810db529c494ca" }
@@ -657,7 +791,7 @@
 "src/Raven.Client/Documents/Session/SessionDocumentCounters.cs" = { rust = [], status = "merged", blob = "02f6fad3f502a498f36eacfaeaf5b5605fc7c49c", note = "sync counterpart of `AsyncSessionDocumentCounters.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
 "src/Raven.Client/Documents/Session/SessionDocumentTimeSeries.cs" = { rust = [], status = "merged", blob = "9953800e57600a78e8f145dcab9fb31f3a86f284", note = "sync counterpart of `AsyncSessionDocumentTimeSeries.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
 "src/Raven.Client/Documents/Session/SessionInfo.cs" = { rust = [], status = "todo", blob = "7b0d99ee39e11c4856a87c84ecd72db070b9ee9c" }
-"src/Raven.Client/Documents/Session/SessionOptions.cs" = { rust = [], status = "todo", blob = "011133ae136dd657665bdd29e8c89f38cd8ac626" }
+"src/Raven.Client/Documents/Session/SessionOptions.cs" = { rust = [], status = "todo", blob = "9d62406cb0e384e5bbbb49977fee37745bef6457" }
 "src/Raven.Client/Documents/Session/SessionTimeSeriesBase.cs" = { rust = [], status = "todo", blob = "802f0667874890c9be992172482007547c6826c7" }
 "src/Raven.Client/Documents/Session/StreamQueryStatistics.cs" = { rust = [], status = "todo", blob = "0ed612519457101dd3225ed238230d231066155b" }
 "src/Raven.Client/Documents/Session/TimeSeries/TimeSeriesEntry.cs" = { rust = [], status = "todo", blob = "af2f39f4b85c9c0091866c83471d3ca1f5bb12ac" }
@@ -677,10 +811,10 @@
 "src/Raven.Client/Documents/Session/Tokens/HighlightingToken.cs" = { rust = [], status = "todo", blob = "8b2448198e5d3a6c1b6347cdb6effc2843d9258c" }
 "src/Raven.Client/Documents/Session/Tokens/IntersectMarkerToken.cs" = { rust = [], status = "todo", blob = "6b0df4649c69447a3f830d049c5d593c89be919e" }
 "src/Raven.Client/Documents/Session/Tokens/LoadToken.cs" = { rust = [], status = "todo", blob = "da8bb59f594e137514d56d0b02d618d041c51127" }
-"src/Raven.Client/Documents/Session/Tokens/MoreLikeThisToken.cs" = { rust = [], status = "todo", blob = "786e0468c70f9db3a045f26a363140cb12a78c2c" }
+"src/Raven.Client/Documents/Session/Tokens/MoreLikeThisToken.cs" = { rust = [], status = "todo", blob = "affe3aee08ffebf30f68050da0f019ae9985fcb3" }
 "src/Raven.Client/Documents/Session/Tokens/NegateToken.cs" = { rust = [], status = "todo", blob = "c33a6b4c7dc04197d965ccdee36f8bd92132d886" }
 "src/Raven.Client/Documents/Session/Tokens/OpenSubclauseToken.cs" = { rust = [], status = "todo", blob = "3513017c646832ab965e7a0074c9b416a4443452" }
-"src/Raven.Client/Documents/Session/Tokens/OrderByToken.cs" = { rust = [], status = "todo", blob = "40f35d4d7b1b28d6862d141779b4efba7565ea17" }
+"src/Raven.Client/Documents/Session/Tokens/OrderByToken.cs" = { rust = [], status = "todo", blob = "586fe39683845035f9fd99d4e8040702a687ece5" }
 "src/Raven.Client/Documents/Session/Tokens/QueryOperatorToken.cs" = { rust = [], status = "todo", blob = "1fc44f8c2bd4aedf1e882371d7fd12dcfd340dcd" }
 "src/Raven.Client/Documents/Session/Tokens/QueryToken.cs" = { rust = [], status = "todo", blob = "98ba558f6e0f2df1cf482a5173cbbcee9d982e0e" }
 "src/Raven.Client/Documents/Session/Tokens/RevisionIncludesToken.cs" = { rust = [], status = "todo", blob = "f6045e1b34ebeb7a9d66f65663553fba7361ef9e" }
@@ -689,36 +823,41 @@
 "src/Raven.Client/Documents/Session/Tokens/TimeSeriesIncludesToken.cs" = { rust = [], status = "todo", blob = "7c015ecc748ba73fa05557dc172fa14052e04dff" }
 "src/Raven.Client/Documents/Session/Tokens/TimingsToken.cs" = { rust = [], status = "todo", blob = "cc127a257c9b718a146ab8fa4a12a95f3ff2d3c5" }
 "src/Raven.Client/Documents/Session/Tokens/TrueToken.cs" = { rust = [], status = "todo", blob = "b20e4b7944503b5307817a9ba0ae1c27fe2b19f3" }
-"src/Raven.Client/Documents/Session/Tokens/WhereOperator.cs" = { rust = [], status = "todo", blob = "2c942526633b4099a2a01b991df62c062dc2aabe" }
-"src/Raven.Client/Documents/Session/Tokens/WhereToken.cs" = { rust = [], status = "todo", blob = "756cbe1df24969e0b247dbf4fb85e997cbe83c14" }
+"src/Raven.Client/Documents/Session/Tokens/VectorSearchToken.cs" = { rust = [], status = "todo", blob = "f008754d8b003aaaf6c266f0b54694ffc361fd97" }
+"src/Raven.Client/Documents/Session/Tokens/WhereOperator.cs" = { rust = [], status = "todo", blob = "7d6bc6ab5ce8c5ffdaaa62322e744267412d3164" }
+"src/Raven.Client/Documents/Session/Tokens/WhereToken.cs" = { rust = [], status = "todo", blob = "b612caca86fb3d281b4edca1ba771e23b71b38ee" }
 "src/Raven.Client/Documents/Session/WhereEqualsParams.cs" = { rust = [], status = "todo", blob = "8651ed0627e4a93034362e927068ef2e1ce4ec94" }
 "src/Raven.Client/Documents/Smuggler/BackupUtils.cs" = { rust = [], status = "todo", blob = "d56e7e1b70de90fa4f04cea23c46adeaa459ea4e" }
-"src/Raven.Client/Documents/Smuggler/DatabaseItemType.cs" = { rust = [], status = "todo", blob = "3c32ec219900fed910d56bff6f4bfd8e401f0660" }
-"src/Raven.Client/Documents/Smuggler/DatabaseSmuggler.cs" = { rust = [], status = "todo", blob = "2bf4ddc9357d1c3c6d61e2bf9f56935ec9fbb21e" }
+"src/Raven.Client/Documents/Smuggler/DatabaseItemType.cs" = { rust = [], status = "todo", blob = "a249d9607e7622eed4b3cb942a51b2c75eb5d8dc" }
+"src/Raven.Client/Documents/Smuggler/DatabaseSmuggler.cs" = { rust = [], status = "todo", blob = "78cfeb5342de60502918481841197cd3202044dc" }
 "src/Raven.Client/Documents/Smuggler/DatabaseSmugglerExportOptions.cs" = { rust = [], status = "todo", blob = "40c37c109d120392040ee0522f487e0056ab0a3c" }
 "src/Raven.Client/Documents/Smuggler/DatabaseSmugglerImportOptions.cs" = { rust = [], status = "todo", blob = "0b8336997a1713a100e3c2cca3b346adc1888835" }
-"src/Raven.Client/Documents/Smuggler/DatabaseSmugglerOptions.cs" = { rust = [], status = "todo", blob = "d43eecf94be719b5e22a444b9c3e41008c5a4eb4" }
+"src/Raven.Client/Documents/Smuggler/DatabaseSmugglerOptions.cs" = { rust = [], status = "todo", blob = "def8ca39fdc4849e72e37d4055dc2b09632b1fa8" }
 "src/Raven.Client/Documents/Smuggler/OfflineMigrationProgress.cs" = { rust = [], status = "todo", blob = "51f59796178be321fdd0e1977bfe90fd17dfb828" }
 "src/Raven.Client/Documents/Smuggler/OfflineMigrationResult.cs" = { rust = [], status = "todo", blob = "8eec6b32f9844386b2fa40630ab1e52333a0266d" }
 "src/Raven.Client/Documents/Smuggler/PeriodicBackupFileExtensionComparer.cs" = { rust = [], status = "todo", blob = "0b1b362e8209cb2a642fd02d34a4aae0b2218c16" }
 "src/Raven.Client/Documents/Smuggler/ShardedSmugglerProgress.cs" = { rust = [], status = "todo", blob = "512922d95ccbd27ddc431df8d08c22c7a424bf8f" }
 "src/Raven.Client/Documents/Smuggler/ShardedSmugglerResult.cs" = { rust = [], status = "todo", blob = "13f5585f7fd099162744df037bdc0711c966562f" }
-"src/Raven.Client/Documents/Smuggler/SmugglerProgressBase.cs" = { rust = [], status = "todo", blob = "78a52e1975c175c5bb86e8f28a76c436b28fbfd7" }
+"src/Raven.Client/Documents/Smuggler/SmugglerProgressBase.cs" = { rust = [], status = "todo", blob = "bdf0800cdb2f9dd941655a4627aa79347bfee835" }
 "src/Raven.Client/Documents/Smuggler/SmugglerResult.cs" = { rust = [], status = "todo", blob = "36b39e003f47968cedcf8f7ccb605c411f1d8036" }
-"src/Raven.Client/Documents/Subscriptions/AbstractSubscriptionWorker.cs" = { rust = [], status = "todo", blob = "a07c63ad56380ad02e1a077b8ccee662cdb81c93" }
-"src/Raven.Client/Documents/Subscriptions/CreateSubscriptionResult.cs" = { rust = [], status = "todo", blob = "a452b10d6a33ac9a8c530ed6c01e6be37d7d20d3" }
-"src/Raven.Client/Documents/Subscriptions/DocumentSubscriptions.cs" = { rust = [], status = "todo", blob = "9b930cb181931288ef25823f46e59e2c9afab451" }
-"src/Raven.Client/Documents/Subscriptions/GetSubscriptionsResult.cs" = { rust = [], status = "todo", blob = "cf1d70f746ce074391ef2c2a28147f091c8fab0f" }
-"src/Raven.Client/Documents/Subscriptions/SubscriptionBatch.cs" = { rust = [], status = "todo", blob = "7faf9c3840e421bbc9fa3c8d1e7713e756adc0be" }
-"src/Raven.Client/Documents/Subscriptions/SubscriptionBatchBase.cs" = { rust = [], status = "todo", blob = "a5e589c7c6859da89b8297bdc508c31ca71e3182" }
-"src/Raven.Client/Documents/Subscriptions/SubscriptionCriteria.cs" = { rust = [], status = "todo", blob = "e897d5cd48f498459bacb529b419a0b073221dd9" }
-"src/Raven.Client/Documents/Subscriptions/SubscriptionMode.cs" = { rust = [], status = "todo", blob = "41d5de3973b595ce5bac29511001a665eb863ae5" }
-"src/Raven.Client/Documents/Subscriptions/SubscriptionOpeningStrategy.cs" = { rust = [], status = "todo", blob = "b5e548e12dc0d5be0a1c118bb22517fcd155e3c1" }
-"src/Raven.Client/Documents/Subscriptions/SubscriptionShardingState.cs" = { rust = [], status = "todo", blob = "840aa4f0b2e8e7c0c2f00f0026986b956a26e142" }
-"src/Raven.Client/Documents/Subscriptions/SubscriptionState.cs" = { rust = [], status = "todo", blob = "1e7e359a99537c09c6e9502c019c59c3f58e6eb7" }
-"src/Raven.Client/Documents/Subscriptions/SubscriptionWorker.cs" = { rust = [], status = "todo", blob = "d82f23a30a5587ac9254c959cd0e5325c22d88f6" }
-"src/Raven.Client/Documents/Subscriptions/SubscriptionWorkerOptions.cs" = { rust = [], status = "todo", blob = "c258f4826d3b747067f64cb69c9e65df13f43635" }
+"src/Raven.Client/Documents/StartingPointChangeVector.cs" = { rust = [], status = "todo", blob = "fff1d05d4ba88e15a18fc7bf1be560049b5e4f40" }
+"src/Raven.Client/Documents/Subscriptions/AbstractSubscriptionWorker.cs" = { rust = [], status = "todo", blob = "b4fa7a226c04512bf468c554fcce56a07b55340a" }
+"src/Raven.Client/Documents/Subscriptions/CreateSubscriptionResult.cs" = { rust = [], status = "todo", blob = "1f39d7bdcf6554e2e768ef20b85d6c7e1cd2c0cd" }
+"src/Raven.Client/Documents/Subscriptions/DocumentSubscriptions.cs" = { rust = [], status = "todo", blob = "d631238b5c0b2c3437e813eb47f5665f89a57ee5" }
+"src/Raven.Client/Documents/Subscriptions/GetSubscriptionsResult.cs" = { rust = [], status = "todo", blob = "371ce63bbede9a3e28d37efb4562d4164210a6c5" }
+"src/Raven.Client/Documents/Subscriptions/SubscriptionBatch.cs" = { rust = [], status = "todo", blob = "4bbf84c2219a31f03b46588eb4b7edfc0d726d4d" }
+"src/Raven.Client/Documents/Subscriptions/SubscriptionBatchBase.cs" = { rust = [], status = "todo", blob = "6b3e26f84466ea6b7b37bc956845a4979a091a67" }
+"src/Raven.Client/Documents/Subscriptions/SubscriptionCriteria.cs" = { rust = [], status = "todo", blob = "5268dc38cf5ab71da52a486df36b9add1948937c" }
+"src/Raven.Client/Documents/Subscriptions/SubscriptionMode.cs" = { rust = [], status = "todo", blob = "88486150bff390e06c0a3e7f7e02f541a8f6e7a4" }
+"src/Raven.Client/Documents/Subscriptions/SubscriptionOpeningStrategy.cs" = { rust = [], status = "todo", blob = "749e148c32b4979bfb2b5355bce43fded5c67b78" }
+"src/Raven.Client/Documents/Subscriptions/SubscriptionShardingState.cs" = { rust = [], status = "todo", blob = "24514dd7a9f885cbe3a8c8978ba4eeafb5a07c84" }
+"src/Raven.Client/Documents/Subscriptions/SubscriptionState.cs" = { rust = [], status = "todo", blob = "d0f34e003b1bb4061ff38a4d5da0a95ab03299ae" }
+"src/Raven.Client/Documents/Subscriptions/SubscriptionWorker.cs" = { rust = [], status = "todo", blob = "f64e87f717badb14c00db2e3e0d07e8154354acf" }
+"src/Raven.Client/Documents/Subscriptions/SubscriptionWorkerOptions.cs" = { rust = [], status = "todo", blob = "4bacb9737bece4ffabdf2995a3f8569d7b83861c" }
+"src/Raven.Client/Documents/Subscriptions/SubscriptionWorkerState.cs" = { rust = [], status = "todo", blob = "6a72bf90efad08bcc026892cfc51bf8988304fa1" }
+"src/Raven.Client/Documents/Subscriptions/SubscriptionWorkerStatus.cs" = { rust = [], status = "todo", blob = "603843598cfbb9794ffac381241b2c9647b4c550" }
 "src/Raven.Client/Documents/TimeSeries/TimeSeriesOperations.cs" = { rust = [], status = "todo", blob = "d0ed12f884bf196004e68dd2fb40fe420fb501f2" }
+"src/Raven.Client/Exceptions/AiExceptions.cs" = { rust = [], status = "todo", blob = "4810e0e6f4bfb27663f6110ff95d96553a3fccf3" }
 "src/Raven.Client/Exceptions/AllTopologyNodesDownException.cs" = { rust = [], status = "todo", blob = "2ec3a2d10ab763b631a64360bca33b3710968492" }
 "src/Raven.Client/Exceptions/BadRequestException.cs" = { rust = [], status = "todo", blob = "9e092ac2f0d1f4eb68a1f164217156b400e1b034" }
 "src/Raven.Client/Exceptions/BadResponseException.cs" = { rust = [], status = "todo", blob = "5bdef1da882e23af6a32732c2a23c7fba56232dc" }
@@ -730,9 +869,9 @@
 "src/Raven.Client/Exceptions/ClusterTransactionConcurrencyException.cs" = { rust = [], status = "todo", blob = "fe5e6da2bc4d42398407474a43cbe5e57cebb5fc" }
 "src/Raven.Client/Exceptions/Commercial/LicenseActivationException.cs" = { rust = [], status = "todo", blob = "6e68cbb4fcc6bf3f7b232e011a5ecf151e5118b5" }
 "src/Raven.Client/Exceptions/Commercial/LicenseLimitException.cs" = { rust = [], status = "todo", blob = "409acc93fa6f88d44f68241aa4048f5ba87b448c" }
-"src/Raven.Client/Exceptions/Commercial/LimitType.cs" = { rust = [], status = "todo", blob = "709cee851ccc4aa703a263536ff8044db00a2c16" }
+"src/Raven.Client/Exceptions/Commercial/LimitType.cs" = { rust = [], status = "todo", blob = "fda8b109551a74a6b432369309bae8cd6c4daf66" }
 "src/Raven.Client/Exceptions/Commercial/PortInUseException.cs" = { rust = [], status = "todo", blob = "b6c5058fc6868e0ec7daf399472f0883443d4bb0" }
-"src/Raven.Client/Exceptions/CompareExchangeInvalidKeyException.cs" = { rust = [], status = "todo", blob = "46d01d02fb936dd89a3cc19dfd62499783ecb720" }
+"src/Raven.Client/Exceptions/CompareExchangeInvalidKeyException.cs" = { rust = [], status = "todo", blob = "fda38d16c540633012d8661fe20e4f64af108bf7" }
 "src/Raven.Client/Exceptions/CompareExchangeKeyTooBigException.cs" = { rust = [], status = "todo", blob = "34798fd7dbfc92c47a5fc8e9abd0f37198992fac" }
 "src/Raven.Client/Exceptions/Compilation/CompilationException.cs" = { rust = [], status = "todo", blob = "8b70b99e47f81c0f3b3adb690fd147921cb82de4" }
 "src/Raven.Client/Exceptions/ConcurrencyException.cs" = { rust = [], status = "todo", blob = "409fc6e7a1c0a45b652998b4cf3de1410a1c807c" }
@@ -750,14 +889,14 @@
 "src/Raven.Client/Exceptions/Database/DatabaseRestoringException.cs" = { rust = [], status = "todo", blob = "7c3376309a70908226a850abd16e50e589512457" }
 "src/Raven.Client/Exceptions/Database/DatabaseSchemaErrorException.cs" = { rust = [], status = "todo", blob = "6e6bc359bb1cd9be13a225b34bd309acd00b8a8c" }
 "src/Raven.Client/Exceptions/Documents/Analyzers/AnalyzerDoesNotExistException.cs" = { rust = [], status = "todo", blob = "b00f7b4c7a2a47000f76542e4a39e17679474ee0" }
-"src/Raven.Client/Exceptions/Documents/Attachments/AttachmentDoesNotExistException.cs" = { rust = [], status = "todo", blob = "61774512e8fcc2d17a9784f0ed7c67bb2c1dea32" }
+"src/Raven.Client/Exceptions/Documents/Attachments/AttachmentDoesNotExistException.cs" = { rust = [], status = "todo", blob = "b1f8e947968b1e5b418f7282b289327b859cfb7a" }
 "src/Raven.Client/Exceptions/Documents/Attachments/InvalidAttachmentRangeException.cs" = { rust = [], status = "todo", blob = "d4466af6f9259f65b3361914db6393401ad4a6d0" }
 "src/Raven.Client/Exceptions/Documents/BulkInsert/BulkInsertAbortedException.cs" = { rust = [], status = "todo", blob = "d0c169cf1b3d870b534bf98cede5d7222699a32f" }
 "src/Raven.Client/Exceptions/Documents/BulkInsert/BulkInsertClientException.cs" = { rust = [], status = "todo", blob = "cd20dc85c4b840e952e3302084a4255819c0273c" }
 "src/Raven.Client/Exceptions/Documents/BulkInsert/BulkInsertInvalidOperationException.cs" = { rust = [], status = "todo", blob = "099035c4783384bada526903e4b74af996fef382" }
 "src/Raven.Client/Exceptions/Documents/BulkInsert/BulkInsertProtocolViolationException.cs" = { rust = [], status = "todo", blob = "99d881a638ab06e4735dd14cb4208006296d093d" }
 "src/Raven.Client/Exceptions/Documents/Compilation/AnalyzerCompilationException.cs" = { rust = [], status = "todo", blob = "09209f51c7543b8038ee466820ac7ef75ad7f523" }
-"src/Raven.Client/Exceptions/Documents/Compilation/IndexCompilationException.cs" = { rust = [], status = "todo", blob = "c4475348ff18d6363ba19f3d11cfa9fd4fa79732" }
+"src/Raven.Client/Exceptions/Documents/Compilation/IndexCompilationException.cs" = { rust = [], status = "todo", blob = "512392712b8ca94073eb4be2527230dc22d9f7a5" }
 "src/Raven.Client/Exceptions/Documents/Compilation/SorterCompilationException.cs" = { rust = [], status = "todo", blob = "47b7f9ac94dbf82afb45b6a08e31d4222c70faff" }
 "src/Raven.Client/Exceptions/Documents/Counters/CounterOverflowException.cs" = { rust = [], status = "todo", blob = "57ee043a6f607fde70d6bf04f57fd0af33478cc4" }
 "src/Raven.Client/Exceptions/Documents/DocumentCollectionMismatchException.cs" = { rust = [], status = "todo", blob = "fb931cafe8acd7ab8a9aa7b73ee56c973d910f7a" }
@@ -788,15 +927,16 @@
 "src/Raven.Client/Exceptions/Documents/Subscriptions/SubscriptionInvalidStateException.cs" = { rust = [], status = "todo", blob = "5058303d612f5b3ada8d3bb4d42a783f1aba0a38" }
 "src/Raven.Client/Exceptions/Documents/Subscriptions/SubscriptionMessageTypeException.cs" = { rust = [], status = "todo", blob = "783e1eb0f7225af8ec5af5650f650da55fc38b01" }
 "src/Raven.Client/Exceptions/Documents/Subscriptions/SubscriptionNameException.cs" = { rust = [], status = "todo", blob = "21b4adb9ae2edbbb4caeac93bc8473650416fcd1" }
-"src/Raven.Client/Exceptions/ExceptionDispatcher.cs" = { rust = [], status = "todo", blob = "1e33b5e059e2a152d7d1cf094293a872f3e2418d" }
+"src/Raven.Client/Exceptions/ExceptionDispatcher.cs" = { rust = [], status = "todo", blob = "7100628242322fea7c8c49d807192b2e6dbe9e5f" }
 "src/Raven.Client/Exceptions/InvalidNetworkTopologyException.cs" = { rust = [], status = "todo", blob = "83076b3120aeb5018602caf42ae176bf405d66ab" }
 "src/Raven.Client/Exceptions/InvalidQueryException.cs" = { rust = [], status = "todo", blob = "7032e803b2777336be907d6577ac5550608bfc43" }
 "src/Raven.Client/Exceptions/LegacyReplicationViolationException.cs" = { rust = [], status = "todo", blob = "f74ca60d1463ccdb8d51f9e55792cbaca1f0339e" }
 "src/Raven.Client/Exceptions/RavenException.cs" = { rust = [], status = "todo", blob = "c9d260ffaca64c33770d128449701aa8b2bcb020" }
-"src/Raven.Client/Exceptions/RavenTimeoutException.cs" = { rust = [], status = "todo", blob = "ede0d01f2465ebba2435f8711e11595cbdb90c63" }
+"src/Raven.Client/Exceptions/RavenTimeoutException.cs" = { rust = [], status = "todo", blob = "e311a15584b7047a13083844d4a8d81e06689900" }
 "src/Raven.Client/Exceptions/ReplicationHubNotFoundException.cs" = { rust = [], status = "todo", blob = "d43ae7e74dc6260f664dcb118ee2898b4c8bf691" }
 "src/Raven.Client/Exceptions/RequestedNodeUnavailableException.cs" = { rust = [], status = "todo", blob = "1b154d288e9f2be28358aea3490ef458fa04cb3e" }
 "src/Raven.Client/Exceptions/Routing/RouteNotFoundException.cs" = { rust = [], status = "todo", blob = "e5359c21e75129191b223b8f88a10cea3f6914a5" }
+"src/Raven.Client/Exceptions/SchemaValidation/SchemaValidationException.cs" = { rust = [], status = "todo", blob = "fd233cd10b16160d8f575a1df0fe04605cf56dd3" }
 "src/Raven.Client/Exceptions/Security/AuthenticationException.cs" = { rust = [], status = "todo", blob = "11c413dcb45144ea811c70b3ecec3d49b5292069" }
 "src/Raven.Client/Exceptions/Security/AuthorizationException.cs" = { rust = [], status = "todo", blob = "521426e716a2114d1952a65090530a96df027ebf" }
 "src/Raven.Client/Exceptions/Security/CertificateNameMismatchException.cs" = { rust = [], status = "todo", blob = "8c59a067f4ab96cfe55f184f5b3de2361a668f95" }
@@ -815,7 +955,7 @@
 "src/Raven.Client/Extensions/CharExtensions.cs" = { rust = [], status = "todo", blob = "8836ff68f8e5fc8ac145419ef62bfc80a5d8970c" }
 "src/Raven.Client/Extensions/DictionaryExtensions.cs" = { rust = [], status = "todo", blob = "002831077757104aba23ad1cedaa5ee8642511da" }
 "src/Raven.Client/Extensions/DocumentStoreExtensions.cs" = { rust = [], status = "todo", blob = "8b834b97609a271172b72fbad0829ebde88d21b3" }
-"src/Raven.Client/Extensions/EnumerableExtension.cs" = { rust = [], status = "todo", blob = "9f6babdd0d2235eeb2f49f4695560ae4bc43bf85" }
+"src/Raven.Client/Extensions/EnumerableExtension.cs" = { rust = [], status = "todo", blob = "ec2e15e33cdada72c8e8e7e4c7b47b6d86e14b7f" }
 "src/Raven.Client/Extensions/ExceptionExtensions.cs" = { rust = [], status = "todo", blob = "a4f0f732a2869b63ac755583d4f7714b510d3ad7" }
 "src/Raven.Client/Extensions/ExpressionExtensions.cs" = { rust = [], status = "n/a", blob = "4c467c96ac24d50d9642bf7ba0b7926fd22b0f79", note = "expression-tree helpers for LINQ; Rust has no expression trees (PLAN §4.6)" }
 "src/Raven.Client/Extensions/HttpExtensions.cs" = { rust = [], status = "todo", blob = "ddadf49e5d3c715c755ebca320f2974b006f29b3" }
@@ -824,6 +964,7 @@
 "src/Raven.Client/Extensions/MemberInfoExtensions.cs" = { rust = [], status = "todo", blob = "e4fdce27db308cae13c44ab5cd7894724fe96d4d" }
 "src/Raven.Client/Extensions/PropertyNameConventionJavaScriptCompilationExtension.cs" = { rust = [], status = "n/a", blob = "6cef9872b94f75f1cb3dec525a14f8b047e431f1", note = "Lambda2Js expression-to-JavaScript translation; Rust uses JavaScript patch scripts (PLAN §4.6)" }
 "src/Raven.Client/Extensions/ReflectionExtensions.cs" = { rust = [], status = "todo", blob = "48af715571658ca472200c7bc5805e3a1f10d549" }
+"src/Raven.Client/Extensions/RemoteAttachmentExtensions.cs" = { rust = [], status = "todo", blob = "9e813b91f92681ce8d8fae5605463d918a70391d" }
 "src/Raven.Client/Extensions/Streams/BufferSharedPools.cs" = { rust = [], status = "todo", blob = "1500fe6a4e96983df90195221dd47d6672d6013a" }
 "src/Raven.Client/Extensions/Streams/StreamExtensions.cs" = { rust = [], status = "todo", blob = "923fa1f58d4e06b2dd1318704e778bade3995e1a" }
 "src/Raven.Client/Extensions/StringExtensions.cs" = { rust = [], status = "todo", blob = "fe414cdf534367aaa203854a2748e16686d32a61" }
@@ -834,27 +975,27 @@
 "src/Raven.Client/Http/AttachmentStreamContent.cs" = { rust = [], status = "todo", blob = "d124a4ca6167cd444e8c7ac9af4db7341eec1495" }
 "src/Raven.Client/Http/Behaviors/AbstractCommandResponseBehavior.cs" = { rust = [], status = "todo", blob = "96949aebf57bdd86f52533390e84579b5d1f37cd" }
 "src/Raven.Client/Http/Behaviors/DefaultCommandResponseBehavior.cs" = { rust = [], status = "todo", blob = "7ff4364e61db6214ac80b544ee8c093cbd1c0f67" }
-"src/Raven.Client/Http/ClusterRequestExecutor.cs" = { rust = [], status = "todo", blob = "d5ec4cfc18a5c8d1812bb9f8a86f2b3609ac7c43" }
+"src/Raven.Client/Http/ClusterRequestExecutor.cs" = { rust = [], status = "todo", blob = "6cee9b381bd4fd1d99b311c7e6a7fc209d05940d" }
 "src/Raven.Client/Http/ClusterTopology.cs" = { rust = [], status = "todo", blob = "44bb0eb5b69ad463943a1b597300d5bf155c6872" }
-"src/Raven.Client/Http/ClusterTopologyLocalCache.cs" = { rust = [], status = "todo", blob = "8233e45e681dd3cf2a05d13c75ace3ef850bde3b" }
+"src/Raven.Client/Http/ClusterTopologyLocalCache.cs" = { rust = [], status = "todo", blob = "c65e2d641766ac5a4e99742931883fa1f79ee8be" }
 "src/Raven.Client/Http/ClusterTopologyResponse.cs" = { rust = [], status = "todo", blob = "9f49833941d727049320840f4e40a487bd771e5c" }
-"src/Raven.Client/Http/DatabaseTopologyLocalCache.cs" = { rust = [], status = "todo", blob = "67f2d31a0d0192d0a5002a25ee7c8f9cfc6d48a1" }
-"src/Raven.Client/Http/DefaultRavenHttpClientFactory.cs" = { rust = [], status = "todo", blob = "40dea453695cbbdc0fb7fe55851318073ddb1b2b" }
-"src/Raven.Client/Http/HttpCache.cs" = { rust = [], status = "todo", blob = "12aa8483defcf261cb5ce2028f00671e57599706" }
-"src/Raven.Client/Http/HttpClientCacheKey.cs" = { rust = [], status = "todo", blob = "cbba35aa82d7747497fa43093572f1368a8fa038" }
+"src/Raven.Client/Http/DatabaseTopologyLocalCache.cs" = { rust = [], status = "todo", blob = "753c4558e844cb7c59a324c024445242f804136f" }
+"src/Raven.Client/Http/DefaultRavenHttpClientFactory.cs" = { rust = [], status = "todo", blob = "144c4d39870917485df42c17bad56470697abec7" }
+"src/Raven.Client/Http/HttpCache.cs" = { rust = [], status = "todo", blob = "a08cdc47f5c878254cb88fa14ce8f6c9f50e9b4c" }
+"src/Raven.Client/Http/HttpClientCacheKey.cs" = { rust = [], status = "todo", blob = "e1d355ad8838c133e6d8efb90db0cc5bded5895d" }
 "src/Raven.Client/Http/HttpCompressionAlgorithm.cs" = { rust = [], status = "todo", blob = "ff78db17a3e1316c6fc7d01ae5d0be138af9b697" }
 "src/Raven.Client/Http/IRavenHttpClientFactory.cs" = { rust = [], status = "todo", blob = "861ffcf17bcc65f343f2303db45e449ff4a1c000" }
 "src/Raven.Client/Http/LoadBalanceBehavior.cs" = { rust = [], status = "todo", blob = "1a47974d9b62b988dd5b2653236e8789b8f4a129" }
 "src/Raven.Client/Http/NodeSelector.cs" = { rust = [], status = "todo", blob = "6580250eea891694c50e544ecb887188efacad91" }
-"src/Raven.Client/Http/RavenCommand.cs" = { rust = [], status = "todo", blob = "fcf90b21ecf4c89eefbaa26a6ce609a3d6a829d2" }
+"src/Raven.Client/Http/RavenCommand.cs" = { rust = [], status = "todo", blob = "136ff0cdffc9a74dbeac04c215483e7500546734" }
 "src/Raven.Client/Http/ReadBalanceBehavior.cs" = { rust = [], status = "todo", blob = "8ef4832760d875fcb6c852b8ceef95b055ba7adf" }
-"src/Raven.Client/Http/RequestExecutor.cs" = { rust = [], status = "todo", blob = "f323a1c469fe1793d793997b9a438fb72e86160e" }
+"src/Raven.Client/Http/RequestExecutor.cs" = { rust = [], status = "todo", blob = "9a27c176588b2a4635cda22ac79d5d3254b580da" }
 "src/Raven.Client/Http/ServerNode.cs" = { rust = [], status = "todo", blob = "92ba068e28030fe871ddc04782a0b80e847a9a6a" }
 "src/Raven.Client/Http/Topology.cs" = { rust = [], status = "todo", blob = "24d6146fe600d96de0fef9f5f28712cfcde071d1" }
 "src/Raven.Client/Http/TopologyHash.cs" = { rust = [], status = "todo", blob = "2949d3c098ff499434478acdb5ff5b143fa22c38" }
 "src/Raven.Client/Json/BlittableArrayResult.cs" = { rust = [], status = "todo", blob = "9d00349d7830170721ae1be9734f3051c1e76d8b" }
 "src/Raven.Client/Json/BlittableExtensions.cs" = { rust = [], status = "todo", blob = "68f4bc0928d17df6cf5f0d6aa1de284fdfbee89f" }
-"src/Raven.Client/Json/BlittableJsonContent.cs" = { rust = [], status = "todo", blob = "35bb4f8e26d3b60c7e35e9a8a1ca9b3a1fc26a9a" }
+"src/Raven.Client/Json/BlittableJsonContent.cs" = { rust = [], status = "todo", blob = "fe9b4bb8b8f0457ae17797235d7a8d2daba53fa2" }
 "src/Raven.Client/Json/BlittableOperation.cs" = { rust = [], status = "todo", blob = "d1881a855790b4946314d3ede84333ea2558c929" }
 "src/Raven.Client/Json/BlittablePath.cs" = { rust = [], status = "todo", blob = "a5b4add3e04607f4724c6711402d8d7488194ad8" }
 "src/Raven.Client/Json/ExpressionHelper.cs" = { rust = [], status = "todo", blob = "aa3ddd1ae779db5e05e7a482650482f7f9f60a6c" }
@@ -866,7 +1007,7 @@
 "src/Raven.Client/Json/Serialization/IJsonSerializer.cs" = { rust = [], status = "todo", blob = "b061307eed722d2cea5ea6bcbaa76d00732d63c0" }
 "src/Raven.Client/Json/Serialization/IJsonWriter.cs" = { rust = [], status = "todo", blob = "20f3a44aac1814d437243c39532d7e018dd0c6d8" }
 "src/Raven.Client/Json/Serialization/ISerializationConventions.cs" = { rust = [], status = "todo", blob = "5432bd63f468ee370542dce1d617e16751ad0aa7" }
-"src/Raven.Client/Json/Serialization/JsonDeserializationClient.cs" = { rust = [], status = "todo", blob = "d7b87650037dab14a50968a057ed5b7b4ebfb415" }
+"src/Raven.Client/Json/Serialization/JsonDeserializationClient.cs" = { rust = [], status = "todo", blob = "061e98afb0e461ee64361b5c1f933fc63ab5c860" }
 "src/Raven.Client/Json/Serialization/NewtonsoftJson/DefaultRavenContractResolver.cs" = { rust = [], status = "n/a", blob = "c5d3760e45bf6acf59e6d94dfe2d8ebad119aabc", note = "Newtonsoft.Json serialization glue; replaced by serde (PLAN §4.6)" }
 "src/Raven.Client/Json/Serialization/NewtonsoftJson/DefaultRavenSerializationBinder.cs" = { rust = [], status = "n/a", blob = "6183001668bbf4d4cb399743751670f29145f6c9", note = "Newtonsoft.Json serialization glue; replaced by serde (PLAN §4.6)" }
 "src/Raven.Client/Json/Serialization/NewtonsoftJson/Internal/BlittableJsonConverter.cs" = { rust = [], status = "n/a", blob = "312abbde0603e831f67edcf92e34446d690bba81", note = "Newtonsoft.Json serialization glue; replaced by serde (PLAN §4.6)" }
@@ -887,6 +1028,7 @@
 "src/Raven.Client/Json/Serialization/NewtonsoftJson/Internal/Converters/SizeConverter.cs" = { rust = [], status = "n/a", blob = "12382d1ea47a4780f4b354ae61532dcdd1f0bb4b", note = "Newtonsoft.Json serialization glue; replaced by serde (PLAN §4.6)" }
 "src/Raven.Client/Json/Serialization/NewtonsoftJson/Internal/Converters/StringDictionaryConverter.cs" = { rust = [], status = "n/a", blob = "4dd721c3e17db71ecc797faf12a91a870176a33c", note = "Newtonsoft.Json serialization glue; replaced by serde (PLAN §4.6)" }
 "src/Raven.Client/Json/Serialization/NewtonsoftJson/Internal/Converters/TimeOnlyConverter.cs" = { rust = [], status = "n/a", blob = "d155b8ce2c29bfe443d29db22073c2c8cf88a85d", note = "Newtonsoft.Json serialization glue; replaced by serde (PLAN §4.6)" }
+"src/Raven.Client/Json/Serialization/NewtonsoftJson/Internal/Converters/VectorConverter.cs" = { rust = [], status = "n/a", blob = "0247706eb03f9477fba293544a987c168103decc", note = "Newtonsoft.Json serialization glue; replaced by serde (PLAN §4.6)" }
 "src/Raven.Client/Json/Serialization/NewtonsoftJson/Internal/NewtonsoftJsonBlittableEntitySerializer.cs" = { rust = [], status = "n/a", blob = "87d81b8d380c7f32c914438b1b83b8eba11a3e30", note = "Newtonsoft.Json serialization glue; replaced by serde (PLAN §4.6)" }
 "src/Raven.Client/Json/Serialization/NewtonsoftJson/Internal/NewtonsoftJsonJsonSerializer.cs" = { rust = [], status = "n/a", blob = "80012ba9f9c5e98879af60e0c8b7b22801be28db", note = "Newtonsoft.Json serialization glue; replaced by serde (PLAN §4.6)" }
 "src/Raven.Client/Json/Serialization/NewtonsoftJson/Internal/SessionBlittableJsonConverter.cs" = { rust = [], status = "n/a", blob = "2641577745ebf06d7894a51f5704bb60b3ab4a69", note = "Newtonsoft.Json serialization glue; replaced by serde (PLAN §4.6)" }
@@ -894,10 +1036,12 @@
 "src/Raven.Client/Json/Serialization/NewtonsoftJson/NewtonsoftJsonSerializationConventions.cs" = { rust = [], status = "n/a", blob = "56d68967bae65101bc8c95ec17f051d691a6152f", note = "Newtonsoft.Json serialization glue; replaced by serde (PLAN §4.6)" }
 "src/Raven.Client/Json/Serialization/TypeNameHandling.cs" = { rust = [], status = "todo", blob = "14b27b83e3d452e4b93c44746a2479983eae7118" }
 "src/Raven.Client/Json/TypeConverter.cs" = { rust = [], status = "todo", blob = "5abe6f6bd145bfa94b9037e4106d5b0b22e042b8" }
-"src/Raven.Client/Parameters.cs" = { rust = [], status = "todo", blob = "01f51af16de82993c3ace0756d6287be7cbffd91" }
+"src/Raven.Client/Logging/RavenLogManagerClientExtensions.cs" = { rust = [], status = "n/a", blob = "826f8db9f2aa4355f2ae32e2aae48c38387153dc", note = "Sparrow logging infrastructure; the Rust client uses tracing (PLAN §4.3)" }
+"src/Raven.Client/Parameters.cs" = { rust = [], status = "todo", blob = "46dc1bf19013fe319af14f1395d02adef58a7caf" }
 "src/Raven.Client/Properties/AssemblyInfo.Linux.cs" = { rust = [], status = "n/a", blob = "09a918707741c714ba88b34d08c263e2097882a6", note = "assembly attributes (InternalsVisibleTo, platform); nothing to port" }
 "src/Raven.Client/Properties/AssemblyInfo.Windows.cs" = { rust = [], status = "n/a", blob = "172b168e0ffde497817b3af13afd38a304135058", note = "assembly attributes (InternalsVisibleTo, platform); nothing to port" }
 "src/Raven.Client/Properties/VersionInfo.cs" = { rust = [], status = "n/a", blob = "e00b49a062c2487eb07abcb6a135076243c7fa71", note = "assembly version attributes; replaced by RAVENDB_CLIENT_VERSION, set by `upstream bump`" }
+"src/Raven.Client/README.md" = { rust = [], status = "n/a", blob = "14108f0406a8647eaa2e72cd41f1bc594b7a2a26", note = "NuGet package README; nothing to port" }
 "src/Raven.Client/Raven.Client.csproj" = { rust = [], status = "n/a", blob = "5deb62e929d88ac5bc58529d701b0a312582e151", note = "MSBuild/NuGet packaging file; nothing to port (check changes for new dependencies)" }
 "src/Raven.Client/ServerWide/Commands/Cluster/AddClusterNodeCommand.cs" = { rust = [], status = "todo", blob = "b4077f348fc8202db09451385cb86887dd23f501" }
 "src/Raven.Client/ServerWide/Commands/Cluster/DemoteClusterNodeCommand.cs" = { rust = [], status = "todo", blob = "9ccedb399c0bfdc1f23d50ae09a1fa438dfe0a35" }
@@ -914,19 +1058,19 @@
 "src/Raven.Client/ServerWide/Commands/TopologyCommandHelper.cs" = { rust = [], status = "todo", blob = "5869d36df0b487c8f15e7ec1171771b73e704d72" }
 "src/Raven.Client/ServerWide/Commands/WaitForRaftIndexCommand.cs" = { rust = [], status = "todo", blob = "ac43fb6ecad134fab4cf68d038ef00302c798b5f" }
 "src/Raven.Client/ServerWide/CompactSettings.cs" = { rust = [], status = "todo", blob = "e1ece44f4dfb69faa38c52dc7cd965dacc524547" }
-"src/Raven.Client/ServerWide/ConflictSolver.cs" = { rust = [], status = "todo", blob = "033c42f3bd77b4f30cb5ada43dd7a372ade499c1" }
-"src/Raven.Client/ServerWide/DatabaseRecord.cs" = { rust = [], status = "todo", blob = "1acf52ae819a1145f31af5c86a9ee647a38da4b8" }
+"src/Raven.Client/ServerWide/ConflictSolver.cs" = { rust = [], status = "todo", blob = "d1e9c5c8651af7d7446fad1e86e1317ce03ae85b" }
+"src/Raven.Client/ServerWide/DatabaseRecord.cs" = { rust = [], status = "todo", blob = "c154bfad6e1b75b9b9d4daf61145c672c28c2bab" }
 "src/Raven.Client/ServerWide/DatabaseTopology.cs" = { rust = [], status = "todo", blob = "e4c1d81682445ee50bbd670501d8f6e626882016" }
 "src/Raven.Client/ServerWide/Helpers.cs" = { rust = [], status = "todo", blob = "80d93ab0663db11d17ed96e7a48cac4ceb4ae90a" }
 "src/Raven.Client/ServerWide/Operations/AddDatabaseNodeOperation.cs" = { rust = [], status = "todo", blob = "79eb6ddca88266038750c97c8bac13e9be7466b2" }
 "src/Raven.Client/ServerWide/Operations/Analyzers/DeleteServerWideAnalyzerOperation.cs" = { rust = [], status = "todo", blob = "121c20be6a7fabbee10cea113cb008a2d325ab50" }
 "src/Raven.Client/ServerWide/Operations/Analyzers/PutServerWideAnalyzersOperation.cs" = { rust = [], status = "todo", blob = "54fdfd1fd0ec11ee6eeb61b2484edcbb14cab66f" }
 "src/Raven.Client/ServerWide/Operations/BuildNumber.cs" = { rust = [], status = "todo", blob = "f3bbfb1c6286e552f9fcfbd268e331674f54a71d" }
-"src/Raven.Client/ServerWide/Operations/Certificates/CertificateDefinition.cs" = { rust = [], status = "todo", blob = "b7607e88dca7eeff287e2fdc9fd659f3d2621d22" }
+"src/Raven.Client/ServerWide/Operations/Certificates/CertificateDefinition.cs" = { rust = [], status = "todo", blob = "5ba92dbaed4c84e6052b54bdcf6392af6e1ef62f" }
 "src/Raven.Client/ServerWide/Operations/Certificates/ClientCertificateGenerationResult.cs" = { rust = [], status = "todo", blob = "6be3808a8b0191af75dd10ac58f0005d7894a483" }
 "src/Raven.Client/ServerWide/Operations/Certificates/CreateClientCertificateOperation.cs" = { rust = [], status = "todo", blob = "5448e85947d4733c3a99f006c148b65aa14a3f8b" }
 "src/Raven.Client/ServerWide/Operations/Certificates/DeleteCertificateOperation.cs" = { rust = [], status = "todo", blob = "f4de0f7036cfe9384c063f61bed2209a604a3e80" }
-"src/Raven.Client/ServerWide/Operations/Certificates/EditClientCertificateOperation.cs" = { rust = [], status = "todo", blob = "9d3d847c827ec3c4c2a442105cab2f621b4d205f" }
+"src/Raven.Client/ServerWide/Operations/Certificates/EditClientCertificateOperation.cs" = { rust = [], status = "todo", blob = "c43fc78b4b9f43e0cf6119e2ebe68bb916df9107" }
 "src/Raven.Client/ServerWide/Operations/Certificates/GetCertificateMetadataOperation.cs" = { rust = [], status = "todo", blob = "8ac0b8d20a69514ceae1d3d8ddff9a0f364eceee" }
 "src/Raven.Client/ServerWide/Operations/Certificates/GetCertificateOperation.cs" = { rust = [], status = "todo", blob = "f6ff8edbc5f6d7594cce6ef9e355833aec7bb3bb" }
 "src/Raven.Client/ServerWide/Operations/Certificates/GetCertificatesMetadataOperation.cs" = { rust = [], status = "todo", blob = "cdc1ff751316d72d2c08ea950c714bd9efde4941" }
@@ -949,10 +1093,14 @@
 "src/Raven.Client/ServerWide/Operations/Configuration/ServerWideStudioConfiguration.cs" = { rust = [], status = "todo", blob = "a0996ef57a889982585eae8af117ffec2cb27c39" }
 "src/Raven.Client/ServerWide/Operations/ConfigureRevisionsForConflictsOperation.cs" = { rust = [], status = "todo", blob = "fec6cde9dbf943a1151865d3cb017a1591a57e70" }
 "src/Raven.Client/ServerWide/Operations/ConfigureRevisionsForConflictsResult.cs" = { rust = [], status = "todo", blob = "85f50a5db30b0bed54d9329c30f4733e3ac9c5bd" }
+"src/Raven.Client/ServerWide/Operations/ConnectionStrings/GetServerWideConnectionStringsOperation.cs" = { rust = [], status = "todo", blob = "f73227620f07fa90474c6855b1e61cac857dfc78" }
+"src/Raven.Client/ServerWide/Operations/ConnectionStrings/PutServerWideConnectionStringOperation.cs" = { rust = [], status = "todo", blob = "1de8e112584082f0d9bf1ece44c5c55eb979292f" }
+"src/Raven.Client/ServerWide/Operations/ConnectionStrings/RemoveServerWideConnectionStringOperation.cs" = { rust = [], status = "todo", blob = "563be52aee72be22ea98f1fa0b5bf982742c8bac" }
+"src/Raven.Client/ServerWide/Operations/ConnectionStrings/ServerWideConnectionString.cs" = { rust = [], status = "todo", blob = "627336f1f6f1f178898c7801f322fe7e904f249e" }
 "src/Raven.Client/ServerWide/Operations/CreateDatabaseOperation.cs" = { rust = [], status = "todo", blob = "74d9678a540a88001713a227c7fdbf1c1432838e" }
 "src/Raven.Client/ServerWide/Operations/DatabasePutResult.cs" = { rust = [], status = "todo", blob = "ca6d59298a250f1ae45070b3202203e2657a9924" }
-"src/Raven.Client/ServerWide/Operations/DatabaseRecordBuilder.cs" = { rust = [], status = "todo", blob = "afa61d5377b83e94b5e950dd3be967a92d75caf6" }
-"src/Raven.Client/ServerWide/Operations/DatabasesInfo.cs" = { rust = [], status = "todo", blob = "d627aea2fb4720b638f3582f1add009e0bee3b34" }
+"src/Raven.Client/ServerWide/Operations/DatabaseRecordBuilder.cs" = { rust = [], status = "todo", blob = "4f8e1e9c91af87aff9c253956424e0c8bd372960" }
+"src/Raven.Client/ServerWide/Operations/DatabasesInfo.cs" = { rust = [], status = "todo", blob = "7624b227ca6087c8322503eb549cf2d6082c0e7f" }
 "src/Raven.Client/ServerWide/Operations/DeleteDatabaseResult.cs" = { rust = [], status = "todo", blob = "71952f28330af32261a5c3b48c3c4c8d4bd894e5" }
 "src/Raven.Client/ServerWide/Operations/DeleteDatabasesOperation.cs" = { rust = [], status = "todo", blob = "42092d47cd3a6fe7a822e8633bf4647e5c457b29" }
 "src/Raven.Client/ServerWide/Operations/DisableDatabaseToggleResult.cs" = { rust = [], status = "todo", blob = "9787d4fe03f59cc78a307813228c6fec26dcef10" }
@@ -968,8 +1116,8 @@
 "src/Raven.Client/ServerWide/Operations/Integrations/PostgreSQL/PostgreSqlAuthenticationConfiguration.cs" = { rust = [], status = "todo", blob = "36983ee8f2ce71f2ce10898c54a4b040c6baaf40" }
 "src/Raven.Client/ServerWide/Operations/Integrations/PostgreSQL/PostgreSqlConfiguration.cs" = { rust = [], status = "todo", blob = "096ea32b30942711a5cfe4bc18c2fb842c57ee90" }
 "src/Raven.Client/ServerWide/Operations/Integrations/PostgreSQL/PostgreSqlUser.cs" = { rust = [], status = "todo", blob = "23ce9c8b0f70652c6de57af4b2af16d3dea3ebe3" }
-"src/Raven.Client/ServerWide/Operations/Logs/GetLogsConfigurationOperation.cs" = { rust = [], status = "todo", blob = "000a083533feab91e212c53feb843cbfcd5562ed" }
-"src/Raven.Client/ServerWide/Operations/Logs/SetLogsConfigurationOperation.cs" = { rust = [], status = "todo", blob = "c6c01ad0de54270c21dfdf394b848fb86cfce814" }
+"src/Raven.Client/ServerWide/Operations/Logs/GetLogsConfigurationOperation.cs" = { rust = [], status = "todo", blob = "4737e64694c60e4fb1331d94f62de8c3b62d36f4" }
+"src/Raven.Client/ServerWide/Operations/Logs/SetLogsConfigurationOperation.cs" = { rust = [], status = "todo", blob = "549ac37b8eff66249b2e70a1c3f36cbfb59e722d" }
 "src/Raven.Client/ServerWide/Operations/Migration/OfflineMigrationConfiguration.cs" = { rust = [], status = "todo", blob = "af5d83a8c8660d2c88fbee313c766dcedcf171ef" }
 "src/Raven.Client/ServerWide/Operations/Migration/OfflineMigrationOperation.cs" = { rust = [], status = "todo", blob = "35423e387db8b020f105401cd9fc3ede1a8405bf" }
 "src/Raven.Client/ServerWide/Operations/ModifyConflictSolverOperation.cs" = { rust = [], status = "todo", blob = "064437c5773ea0d3f33eb2b1f570abed8010ef78" }
@@ -1017,19 +1165,20 @@
 "src/Raven.Client/ServerWide/Sharding/ShardingConfiguration.cs" = { rust = [], status = "todo", blob = "aedfd6c1ffb4ff22f847c0f916373521bff79290" }
 "src/Raven.Client/ServerWide/Sharding/UpdatePrefixedShardingSettingOperation.cs" = { rust = [], status = "todo", blob = "7e3bfeb4f626a32f1e36143aca6ba1808b29173a" }
 "src/Raven.Client/ServerWide/Tcp/LicensedFeatures.cs" = { rust = [], status = "todo", blob = "a59af648bc4d0b0f270e7e9cee956e4fa6bf083f" }
-"src/Raven.Client/ServerWide/Tcp/TcpConnectionHeader.cs" = { rust = [], status = "todo", blob = "5dd34b16b40f889ed384b37ef0186408a00889a4" }
+"src/Raven.Client/ServerWide/Tcp/TcpConnectionHeader.cs" = { rust = [], status = "todo", blob = "becf3467c859194eb9effddec60aed2c5e065ce4" }
 "src/Raven.Client/ServerWide/Tcp/TcpConnectionHeaderResponse.cs" = { rust = [], status = "todo", blob = "08cfe12674f403ee591f2f5dceb8ca48815d9bb1" }
-"src/Raven.Client/ServerWide/Tcp/TcpNegotiation.cs" = { rust = [], status = "todo", blob = "629288e72f89b413e6e3155d62e566c558872e6b" }
-"src/Raven.Client/Util/AsyncHelpers.cs" = { rust = [], status = "todo", blob = "b94932794da91d06e9ab58473db8566dcd8e0802" }
+"src/Raven.Client/ServerWide/Tcp/TcpNegotiation.cs" = { rust = [], status = "todo", blob = "7e77d0f3863c8bd9d826938dc1473051f59f1318" }
+"src/Raven.Client/Util/AsyncHelpers.cs" = { rust = [], status = "todo", blob = "a8d858a4bece13d67a42a7e88044c05e0f49c6f5" }
 "src/Raven.Client/Util/CSharpClassName.cs" = { rust = [], status = "todo", blob = "6a0d4eccc33c26ff798100e47438094986388b9e" }
-"src/Raven.Client/Util/CertificateLoaderUtil.cs" = { rust = [], status = "todo", blob = "b6f074ca263a8720cd70952f287f169c9d704a1f" }
+"src/Raven.Client/Util/CertificateLoaderUtil.cs" = { rust = [], status = "todo", blob = "0c6521f7b00efb16cbedfa1a85936923221cb2db" }
 "src/Raven.Client/Util/ClientShardHelper.cs" = { rust = [], status = "todo", blob = "6eb6f5886c73df939f3b8129d32277fdce26ea44" }
 "src/Raven.Client/Util/ClusterWideTransactionHelper.cs" = { rust = [], status = "todo", blob = "e728de1de0616659e32c4714f02d5cb1056f2c0d" }
 "src/Raven.Client/Util/DisposableAction.cs" = { rust = [], status = "todo", blob = "7354f8ba3ec610ea417f5fb1c74aee7deed13bfe" }
-"src/Raven.Client/Util/HttpClientHandlerHelper.cs" = { rust = [], status = "todo", blob = "ea83a480bf1bbe9db54aef021064ff21ba59b6e2" }
+"src/Raven.Client/Util/HttpClientHandlerHelper.cs" = { rust = [], status = "todo", blob = "e7fed57937c9f4beaa02e85fb66dd6bf2c231c2b" }
 "src/Raven.Client/Util/HttpMethods.cs" = { rust = [], status = "todo", blob = "4ad68bafe55a40cf74204c0bcd6469ae76e57ced" }
 "src/Raven.Client/Util/IDisposalNotification.cs" = { rust = [], status = "todo", blob = "2de1c7b7845b4b98056702e61955ec4180813ee5" }
 "src/Raven.Client/Util/JavascriptConversionExtensions.cs" = { rust = [], status = "n/a", blob = "dc78674e365457c36000ff6542974d12215a514c", note = "Lambda2Js expression-to-JavaScript translation; Rust uses JavaScript patch scripts (PLAN §4.6)" }
+"src/Raven.Client/Util/LeaveOpenStream.cs" = { rust = [], status = "n/a", blob = "73d97693de2a5fb01fb7955d6017ed71ebc3517e", note = ".NET Stream wrapper that skips disposal; Rust streams are owned values" }
 "src/Raven.Client/Util/Metrics/AtomicLong.cs" = { rust = [], status = "todo", blob = "98a2d9137c7af60f302fe07cd7c5da37222977fa" }
 "src/Raven.Client/Util/Metrics/EWMA.cs" = { rust = [], status = "todo", blob = "dd428c888bab45462857fe5dc4c73f76e7fd552b" }
 "src/Raven.Client/Util/Metrics/TimeUnit.cs" = { rust = [], status = "todo", blob = "8f288494e48354c8af9a438dc8048fa2c5b8131c" }
@@ -1041,15 +1190,19 @@
 "src/Raven.Client/Util/ResourceNameValidator.cs" = { rust = [], status = "todo", blob = "5fc91f39dd5e5cf74279f508cd3993041b3aa53a" }
 "src/Raven.Client/Util/RunningOn.cs" = { rust = [], status = "todo", blob = "c114583fc5e5831a091ffffc2cf92d038e5183d4" }
 "src/Raven.Client/Util/Size.cs" = { rust = [], status = "todo", blob = "b6b0f38934582adb9a98d189c59b9c7fa15ae1b0" }
-"src/Raven.Client/Util/StreamExposerContent.cs" = { rust = [], status = "todo", blob = "30c26547e1a411be24018da7fb636c3bdadf95b2" }
+"src/Raven.Client/Util/StreamExposerContent.cs" = { rust = [], status = "todo", blob = "a14812484227f8873b382567ad3f9c28f4e9fd0d" }
 "src/Raven.Client/Util/StreamWithTimeout.cs" = { rust = [], status = "todo", blob = "af8b2d0aa8bb5578b889eb704dea82c88308c759" }
 "src/Raven.Client/Util/SystemTime.cs" = { rust = [], status = "todo", blob = "403f3f33cfce0035e1c67715837004ecf3b260d6" }
-"src/Raven.Client/Util/TcpUtils.cs" = { rust = [], status = "todo", blob = "b3078d8b946b81c3565474be49ed169382392e62" }
+"src/Raven.Client/Util/TaskCompletionSource.cs" = { rust = [], status = "n/a", blob = "aeef393cb96755bcb1e1d4591326d83c315112dc", note = ".NET TaskCompletionSource shim; Rust uses tokio channels" }
+"src/Raven.Client/Util/TcpUtils.cs" = { rust = [], status = "todo", blob = "8bf985078964a87939577cbc5a559267a6d2d9c2" }
+"src/Raven.Client/Util/ValidationMethods.cs" = { rust = [], status = "n/a", blob = "49e97bc223b68c310b405aaa55a1335415eadd59", note = "null-or-empty argument helper; its checks are ported inline where C# calls it" }
 "src/Raven.Client/Util/WeakReferencingTimer.cs" = { rust = [], status = "todo", blob = "adb739345cb72eb5729611cad38799435ef19468" }
-"src/Raven.Client/Util/WebSocketStream.cs" = { rust = [], status = "todo", blob = "e735c22233f01513df5463d57ba638a88083287d" }
+"src/Raven.Client/Util/WebSocketStream.cs" = { rust = [], status = "todo", blob = "aedcba479fa4537773aba98aaf9b5d636e9bc84a" }
 "src/Raven.Embedded/DatabaseOptions.cs" = { rust = [], status = "deferred", blob = "c27d294c6dd37a22197c08c20af66981d0973f5c", note = "Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)" }
 "src/Raven.Embedded/EmbeddedServer.cs" = { rust = [], status = "deferred", blob = "d7aa587068f9337955d6432e2671189cfb69a7de", note = "Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)" }
+"src/Raven.Embedded/Logging/RavenLogManagerEmbeddedExtensions.cs" = { rust = [], status = "n/a", blob = "dfc1cdad34b421d511f57b68890043265fd3e9bd", note = "Raven.Embedded ships a .NET server; a later ravendb-embedded crate downloads and runs the server binary instead (PLAN §4.6)" }
 "src/Raven.Embedded/ProcessHelper.cs" = { rust = [], status = "deferred", blob = "160da2a785bfb62882752414f4855ff49bcc2b17", note = "Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)" }
+"src/Raven.Embedded/README.md" = { rust = [], status = "n/a", blob = "cd8476f0397d4523496a0341438d5420cc517ca4", note = "Raven.Embedded ships a .NET server; a later ravendb-embedded crate downloads and runs the server binary instead (PLAN §4.6)" }
 "src/Raven.Embedded/Raven.Embedded.csproj" = { rust = [], status = "n/a", blob = "58f50c56cfc96bce1ae0ca628a708b8e7e47996e", note = "MSBuild/NuGet packaging file; nothing to port (check changes for new dependencies)" }
 "src/Raven.Embedded/Raven.Embedded.nuspec.template" = { rust = [], status = "n/a", blob = "3b260ed8dee2e63424ab2c2744207c3f4333528d", note = "MSBuild/NuGet packaging file; nothing to port (check changes for new dependencies)" }
 "src/Raven.Embedded/RavenDB.Embedded.targets" = { rust = [], status = "n/a", blob = "b5d83abce7519f62410393e910a013807b3ffdc5", note = "MSBuild/NuGet packaging file; nothing to port (check changes for new dependencies)" }
@@ -1058,6 +1211,7 @@
 "src/Raven.Embedded/ServerOptions.cs" = { rust = [], status = "deferred", blob = "1460d147ef7d4c74a71e74483e958e62237102e8", note = "Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)" }
 "src/Raven.Embedded/ServerProcessExitedEventArgs.cs" = { rust = [], status = "deferred", blob = "bcb06693ad4303e9d250637af84c54803c092898", note = "Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)" }
 "src/Raven.TestDriver/GetDocumentStoreOptions.cs" = { rust = [], status = "todo", blob = "39217b6096bc06fd74029733f51a1aa262f57c5e" }
+"src/Raven.TestDriver/README.md" = { rust = [], status = "n/a", blob = "9ed587aee1eb7f59312b89ffdf008ed3dd2bf524", note = "NuGet package README; nothing to port" }
 "src/Raven.TestDriver/Raven.TestDriver.csproj" = { rust = [], status = "n/a", blob = "6801464fc655b344e39a28616adac9d9e9a49bfb", note = "MSBuild/NuGet packaging file; nothing to port (check changes for new dependencies)" }
 "src/Raven.TestDriver/RavenTestDriver.cs" = { rust = [], status = "todo", blob = "620579bb09cda240fd55934d0d73ed251f2c3bdb" }
 "src/Raven.TestDriver/TestServerOptions.cs" = { rust = [], status = "todo", blob = "210502d4df736e090a4bf3e1ffc25a45df1fbfff" }
@@ -1065,22 +1219,23 @@
 "src/Sparrow/Backups/BackupCompressionAlgorithm.cs" = { rust = [], status = "todo", blob = "625cdc9632f89088f151dd2b0f9407f1d937f30e" }
 "src/Sparrow/Backups/SnapshotBackupCompressionAlgorithm.cs" = { rust = [], status = "todo", blob = "de5d421f9f2f002b02c6063fd73215059a90a4ae" }
 "src/Sparrow/Binary/BitVector.cs" = { rust = [], status = "todo", blob = "cee99606162e0089054a3e452cd8055409d8f9be" }
-"src/Sparrow/Binary/Bits.cs" = { rust = [], status = "todo", blob = "100c8aba211bf5b009d8b95a1640ba7b7540c9cf" }
+"src/Sparrow/Binary/Bits.cs" = { rust = [], status = "todo", blob = "f36869ea3762cd1409527c1a88e19b1e233db63d" }
 "src/Sparrow/Binary/Numbers.cs" = { rust = [], status = "todo", blob = "1da71acfca260d4688c4de0bbf603ff43410cead" }
 "src/Sparrow/Binary/PtrBitVector.cs" = { rust = [], status = "todo", blob = "f60ce208ec981c3f838f939233ba8e175950c84e" }
 "src/Sparrow/Branchless.cs" = { rust = [], status = "todo", blob = "8670ac0635fae1f893f20e6e3ffafac99443b5d9" }
 "src/Sparrow/Collections/ConcurrentSet.cs" = { rust = [], status = "todo", blob = "fd281c3bcbfd1353c9bb76fcc572c70f34965db5" }
-"src/Sparrow/Collections/FastList.cs" = { rust = [], status = "todo", blob = "9af49c30bba2a303a44e9d65c61c7066fe738537" }
-"src/Sparrow/Collections/FastStack.cs" = { rust = [], status = "todo", blob = "2d7df3bc23a86fb07d0a4ced6a2bf2e662018fd3" }
+"src/Sparrow/Collections/FastList.cs" = { rust = [], status = "todo", blob = "ec5e0461de208e8d9dac99ef889b7d7660414748" }
+"src/Sparrow/Collections/FastStack.cs" = { rust = [], status = "todo", blob = "5739050ef6303b6f2a2af1dc0529ef4bea6d77c0" }
 "src/Sparrow/Collections/LimitedConcurrentSet.cs" = { rust = [], status = "todo", blob = "f4c12594a0ae9b939f70f8cebb56a171c94d9e93" }
 "src/Sparrow/Comparers.cs" = { rust = [], status = "todo", blob = "74eaa124acd0ba47cde301c4ab0c5f649c320978" }
 "src/Sparrow/Compression/LZ4.cs" = { rust = [], status = "todo", blob = "aa74f1becd43027abd67f51fea8b2276d0407166" }
 "src/Sparrow/Compression/SmallStringCompression.cs" = { rust = [], status = "todo", blob = "30177348b606dc0ee6be15005c1af7741f9c7570" }
 "src/Sparrow/Compression/VariableSizeEncoding.cs" = { rust = [], status = "todo", blob = "f505f60ae7870d78dc8a392fa60fce99c4ebd97f" }
 "src/Sparrow/Compression/ZigZagEncoding.cs" = { rust = [], status = "todo", blob = "5020d98a3620725538504d75b70e1d575fa4084f" }
-"src/Sparrow/Constants.cs" = { rust = [], status = "todo", blob = "c3b1871a893e3da3da0aeed55f0e769a1ec26168" }
+"src/Sparrow/Constants.cs" = { rust = [], status = "todo", blob = "f58f8ae088aaf6d66bc9fa6f32addad4cef46ccf" }
 "src/Sparrow/Debugging/DebugStuff.cs" = { rust = [], status = "todo", blob = "d69a3885297c76f37202f31a7f97fc8595d99b72" }
 "src/Sparrow/DefaultFormat.cs" = { rust = [], status = "todo", blob = "ca14feb583fd9bd2a6e73de05613ac60b76b3ee6" }
+"src/Sparrow/DisposableExceptions.cs" = { rust = [], status = "n/a", blob = "943bdd00d70fa4f4d4af001b6cf611ad7e33a5a9", note = "disposed-object checks of the .NET runtime; Rust ownership rules them out" }
 "src/Sparrow/Encodings.cs" = { rust = [], status = "todo", blob = "c2fd4c080d1b7cee5becd9ee3f415610f9ce70da" }
 "src/Sparrow/EnumerableExtensions.cs" = { rust = [], status = "todo", blob = "aba36911df666abf5901018b421529f45d63b15c" }
 "src/Sparrow/Exceptions/InvalidStartOfObjectException.cs" = { rust = [], status = "todo", blob = "7e991d23ae0e9927a27d7b09a6034a5ac9e38887" }
@@ -1092,8 +1247,9 @@
 "src/Sparrow/Extensions/StringExtensions.cs" = { rust = [], status = "todo", blob = "bbccf764359bc97c5db4c8d4a90c4d12408f9746" }
 "src/Sparrow/Extensions/TypeExtensions.cs" = { rust = [], status = "todo", blob = "baa0c8e9854a3f883e195b1267a2cd40a2602ddf" }
 "src/Sparrow/Extensions/WebSocketExtensions.cs" = { rust = [], status = "todo", blob = "2f783fc86b4990b132774515979d26fe2cf01a81" }
-"src/Sparrow/Hashing.Streamed.cs" = { rust = [], status = "todo", blob = "48beeb2acc1999e8f4c6cfa4d7b583c0f78d5625" }
-"src/Sparrow/Hashing.cs" = { rust = [], status = "todo", blob = "48e6efe482fbbae8f78c4150063fedebd6f1ae8a" }
+"src/Sparrow/Hashing.Streamed.cs" = { rust = [], status = "todo", blob = "a7238fda0c35e1c24dbde76c97b2d2312c6e9d2d" }
+"src/Sparrow/Hashing.cs" = { rust = [], status = "todo", blob = "351d50ccc3ac361c93185c76322d5d52e0a2ac1f" }
+"src/Sparrow/IDisposableQueryable.cs" = { rust = [], status = "n/a", blob = "8237a6a219aaab4355512dfc322868e158149dd6", note = "IDisposable marker for LINQ queryables; replaced by the query builder (PLAN §4.6)" }
 "src/Sparrow/Json/AbstractBlittableJsonDocumentBuilder.cs" = { rust = [], status = "n/a", blob = "e85f5a6cf833dd37b30938cd95aaf873630521be", note = "Sparrow blittable JSON format and JSON context machinery; replaced by serde (PLAN §4.6)" }
 "src/Sparrow/Json/AbstractBlittableJsonTextWriter.cs" = { rust = [], status = "n/a", blob = "4fc488d4236f0c0518d42a2a64e502562d2984b7", note = "Sparrow blittable JSON format and JSON context machinery; replaced by serde (PLAN §4.6)" }
 "src/Sparrow/Json/ArenaMemoryAllocator.cs" = { rust = [], status = "n/a", blob = "add00992f88e530fcf9ade728536201e0be41624", note = "Sparrow blittable JSON format and JSON context machinery; replaced by serde (PLAN §4.6)" }
@@ -1102,6 +1258,7 @@
 "src/Sparrow/Json/BlittableJsonReaderArray.cs" = { rust = [], status = "n/a", blob = "d3378a863f0f10c96830349fa150c2d3de660b0a", note = "Sparrow blittable JSON format and JSON context machinery; replaced by serde (PLAN §4.6)" }
 "src/Sparrow/Json/BlittableJsonReaderBase.cs" = { rust = [], status = "n/a", blob = "8bfce0f36934d98dc03af5461cb1e80a96c569e9", note = "Sparrow blittable JSON format and JSON context machinery; replaced by serde (PLAN §4.6)" }
 "src/Sparrow/Json/BlittableJsonReaderObject.cs" = { rust = [], status = "n/a", blob = "96f2b4ba797f5e50f3ad167866ac90adc3016d6f", note = "Sparrow blittable JSON format and JSON context machinery; replaced by serde (PLAN §4.6)" }
+"src/Sparrow/Json/BlittableJsonReaderVector.cs" = { rust = [], status = "n/a", blob = "614b74d1e45d0a3daf12564b41564552ad2386e4", note = "Sparrow blittable JSON format and JSON context machinery; replaced by serde (PLAN §4.6)" }
 "src/Sparrow/Json/BlittableJsonTextWriterExtensions.cs" = { rust = [], status = "n/a", blob = "2c4348b71199f535577806ce2af61331d0f6a526", note = "Sparrow blittable JSON format and JSON context machinery; replaced by serde (PLAN §4.6)" }
 "src/Sparrow/Json/BlittableJsonToken.cs" = { rust = [], status = "n/a", blob = "aa5526b9fba058abea67e876c78155cfe7aebaac", note = "Sparrow blittable JSON format and JSON context machinery; replaced by serde (PLAN §4.6)" }
 "src/Sparrow/Json/BlittableWriter.cs" = { rust = [], status = "n/a", blob = "839d78a5f633baa2319f526d72dbdbe85d4a8a8a", note = "Sparrow blittable JSON format and JSON context machinery; replaced by serde (PLAN §4.6)" }
@@ -1111,6 +1268,7 @@
 "src/Sparrow/Json/IBlittableJsonContainer.cs" = { rust = [], status = "n/a", blob = "a6c38f2ca5a67d567b013ddb48241daea59e75b1", note = "Sparrow blittable JSON format and JSON context machinery; replaced by serde (PLAN §4.6)" }
 "src/Sparrow/Json/IBlittableJsonTextWriter.cs" = { rust = [], status = "n/a", blob = "24c3b8860bf350c088608c3ecf6d9c05d6df8fac", note = "Sparrow blittable JSON format and JSON context machinery; replaced by serde (PLAN §4.6)" }
 "src/Sparrow/Json/IFillFromBlittableJson.cs" = { rust = [], status = "n/a", blob = "c6762391704ca26617387e14e47e6d9721f6e354", note = "Sparrow blittable JSON format and JSON context machinery; replaced by serde (PLAN §4.6)" }
+"src/Sparrow/Json/IMemoryContextPool.cs" = { rust = [], status = "n/a", blob = "db203e09750a16f8d25ac8460d124d60b0445bd1", note = "Sparrow blittable JSON format and JSON context machinery; replaced by serde (PLAN §4.6)" }
 "src/Sparrow/Json/JsonContextPool.cs" = { rust = [], status = "n/a", blob = "9d5cff8fa481a1ef8e391a304a34f9c41fe6e006", note = "Sparrow blittable JSON format and JSON context machinery; replaced by serde (PLAN §4.6)" }
 "src/Sparrow/Json/JsonContextPoolBase.cs" = { rust = [], status = "n/a", blob = "c69e34ad290713422430fa62d41216d85ec9c584", note = "Sparrow blittable JSON format and JSON context machinery; replaced by serde (PLAN §4.6)" }
 "src/Sparrow/Json/JsonDeserializationBase.cs" = { rust = [], status = "n/a", blob = "5a304b17e398135dc26bc5a297e66aa64f5b8e7a", note = "Sparrow blittable JSON format and JSON context machinery; replaced by serde (PLAN §4.6)" }
@@ -1132,14 +1290,17 @@
 "src/Sparrow/Json/PathCache.cs" = { rust = [], status = "n/a", blob = "a303a274ecad107ec2ded5227b402d0440459cdb", note = "Sparrow blittable JSON format and JSON context machinery; replaced by serde (PLAN §4.6)" }
 "src/Sparrow/Json/PerCoreContainer.cs" = { rust = [], status = "n/a", blob = "d359a856c7afeb539808f3d9cffc909d5421c7f2", note = "Sparrow blittable JSON format and JSON context machinery; replaced by serde (PLAN §4.6)" }
 "src/Sparrow/Json/Sync/BlittableJsonTextWriter.cs" = { rust = [], status = "n/a", blob = "a65de05765b976cfcc2ed54716d27d5f28a05533", note = "Sparrow blittable JSON format and JSON context machinery; replaced by serde (PLAN §4.6)" }
+"src/Sparrow/Json/Sync/JsonOperationSyncExtensions.cs" = { rust = [], status = "n/a", blob = "a7556d7a541f949a460eb696860a8f5a6550eed4", note = "Sparrow blittable JSON format and JSON context machinery; replaced by serde (PLAN §4.6)" }
 "src/Sparrow/Json/UnmanagedBuffersPool.cs" = { rust = [], status = "n/a", blob = "c7e87d671697f0f8c86b262d652ad5f974737145", note = "Sparrow blittable JSON format and JSON context machinery; replaced by serde (PLAN §4.6)" }
 "src/Sparrow/Json/UnmanagedWriteBuffer.cs" = { rust = [], status = "n/a", blob = "57bec582402971f1fe7c44e7de4f2536347876f8", note = "Sparrow blittable JSON format and JSON context machinery; replaced by serde (PLAN §4.6)" }
-"src/Sparrow/Logging/LogEntry.cs" = { rust = [], status = "n/a", blob = "0914a8057899e8fc6d0b41dcde7c3af653972e1b", note = "Sparrow logging infrastructure; the Rust client uses tracing (PLAN §4.3)" }
-"src/Sparrow/Logging/LogMessageEntry.cs" = { rust = [], status = "n/a", blob = "87fb6969fe9002b15b9a831e206d643e56cd5f2b", note = "Sparrow logging infrastructure; the Rust client uses tracing (PLAN §4.3)" }
-"src/Sparrow/Logging/LogMode.cs" = { rust = [], status = "n/a", blob = "8d64dfe3602de09e846ed8d11a92bbeb02a8ba91", note = "Sparrow logging infrastructure; the Rust client uses tracing (PLAN §4.3)" }
-"src/Sparrow/Logging/Logger.cs" = { rust = [], status = "n/a", blob = "016eb51f787a193e3c8a3ae7f026ef4f0d951519", note = "Sparrow logging infrastructure; the Rust client uses tracing (PLAN §4.3)" }
-"src/Sparrow/Logging/LoggingFilter.cs" = { rust = [], status = "n/a", blob = "6dbb8b56a2dbe4b115d5c998505229e54ba0336e", note = "Sparrow logging infrastructure; the Rust client uses tracing (PLAN §4.3)" }
-"src/Sparrow/Logging/LoggingSource.cs" = { rust = [], status = "n/a", blob = "2c88c5ba105e6e85487e3f6395eaead7824e4f5a", note = "Sparrow logging infrastructure; the Rust client uses tracing (PLAN §4.3)" }
+"src/Sparrow/Logging/IRavenLogManager.cs" = { rust = [], status = "n/a", blob = "3c6a60850af8798abb53bbca9ff25fce304a217c", note = "Sparrow logging infrastructure; the Rust client uses tracing (PLAN §4.3)" }
+"src/Sparrow/Logging/IRavenLogger.cs" = { rust = [], status = "n/a", blob = "bda0021c273936d8ab067585e0e57526822a4709", note = "Sparrow logging infrastructure; the Rust client uses tracing (PLAN §4.3)" }
+"src/Sparrow/Logging/LogFilter.cs" = { rust = [], status = "n/a", blob = "deafc4155cdce4e0ef52a0d176f5ae558363dc45", note = "Sparrow logging infrastructure; the Rust client uses tracing (PLAN §4.3)" }
+"src/Sparrow/Logging/LogLevel.cs" = { rust = [], status = "n/a", blob = "7c7673fb0cb5f44b0e34848a614e4fc497bb13b3", note = "Sparrow logging infrastructure; the Rust client uses tracing (PLAN §4.3)" }
+"src/Sparrow/Logging/RavenLogManager.cs" = { rust = [], status = "n/a", blob = "0c560d983c5d873ee9ce18c3ec821d733f19b0ca", note = "Sparrow logging infrastructure; the Rust client uses tracing (PLAN §4.3)" }
+"src/Sparrow/Logging/RavenLogManagerSparrowExtensions.cs" = { rust = [], status = "n/a", blob = "7d56f23f1f426d102053f1049229a423787e6f32", note = "Sparrow logging infrastructure; the Rust client uses tracing (PLAN §4.3)" }
+"src/Sparrow/Logging/RavenLoggingConfigurationChangedEventArgs.cs" = { rust = [], status = "n/a", blob = "84df23363c40b8411fbba3398ee20e19eb25ba31", note = "Sparrow logging infrastructure; the Rust client uses tracing (PLAN §4.3)" }
+"src/Sparrow/Logging/RavenNullLogManager.cs" = { rust = [], status = "n/a", blob = "bc206477db0304e2fc3cebe21f00b9934a80777d", note = "Sparrow logging infrastructure; the Rust client uses tracing (PLAN §4.3)" }
 "src/Sparrow/LowMemory/AbstractLowMemoryMonitor.cs" = { rust = [], status = "n/a", blob = "07f30046b5a58347df1a673d67c284f42f56bf3e", note = "process low-memory monitoring for the server; not part of a Rust client" }
 "src/Sparrow/LowMemory/DirtyMemoryState.cs" = { rust = [], status = "n/a", blob = "67a98d7afb179055127f83b0829c50bc7334fed8", note = "process low-memory monitoring for the server; not part of a Rust client" }
 "src/Sparrow/LowMemory/HighDirtyMemoryException.cs" = { rust = [], status = "n/a", blob = "0e2d323b7aee19ce97a386b5622f294475145122", note = "process low-memory monitoring for the server; not part of a Rust client" }
@@ -1151,14 +1312,16 @@
 "src/Sparrow/Memory.cs" = { rust = [], status = "n/a", blob = "883eecfe7a3e105720b375f03473352821e0d781", note = "unmanaged-memory, SIMD and native-library primitives of the .NET runtime; Rust manages memory itself" }
 "src/Sparrow/ObjectPool.cs" = { rust = [], status = "todo", blob = "32561e8f6b5bfcb83a843c47779a896be3701357" }
 "src/Sparrow/PeepingTomStream.cs" = { rust = [], status = "todo", blob = "6885336467a272a92555bf397ee8b368ab2394d7" }
-"src/Sparrow/Platform/PlatformDetails.cs" = { rust = [], status = "todo", blob = "6d9f32d3a483f5e67feda24f40fae4a077f1ec08" }
+"src/Sparrow/Platform/PlatformDetails.cs" = { rust = [], status = "todo", blob = "19bd854589af03005a7284f88c5be6e0c239506d" }
 "src/Sparrow/Platform/Sodium.Additional.cs" = { rust = [], status = "n/a", blob = "a398e4612ff15e814914f38ed824988aaca63e52", note = "libsodium P/Invoke bindings used by the server; not part of a Rust client" }
 "src/Sparrow/Platform/Sodium.cs" = { rust = [], status = "n/a", blob = "32553ee2b6f15a5eac5064869daa3938607cf915", note = "libsodium P/Invoke bindings used by the server; not part of a Rust client" }
+"src/Sparrow/PortableExceptions.cs" = { rust = [], status = "n/a", blob = "10cf00c4931e2d9cf10c3b19fc5c7a7b346b05b0", note = "argument-check throw helpers of the .NET runtime; Rust code returns Error values (porting guide §5)" }
+"src/Sparrow/PortableIntrinsics.cs" = { rust = [], status = "n/a", blob = "2fa50a5d29e7dc4c75c5036159250d8811c724cf", note = "unmanaged-memory, SIMD and native-library primitives of the .NET runtime; Rust manages memory itself" }
 "src/Sparrow/Properties/AssemblyInfo.Linux.cs" = { rust = [], status = "n/a", blob = "57175e76276e5b3483f1236d4472c6a92e5db70c", note = "assembly attributes (InternalsVisibleTo, platform); nothing to port" }
 "src/Sparrow/Properties/AssemblyInfo.Windows.cs" = { rust = [], status = "n/a", blob = "04be978795d6970ce4338192cae49e47c0a05df6", note = "assembly attributes (InternalsVisibleTo, platform); nothing to port" }
-"src/Sparrow/RecyclableMemoryStreamFactory.cs" = { rust = [], status = "todo", blob = "60ab8d81a3f6ad6d0789b230b76891bd777acf30" }
+"src/Sparrow/RecyclableMemoryStreamFactory.cs" = { rust = [], status = "todo", blob = "7a3b174b6787cefc37e4a3e42c3273e05ecfaf27" }
 "src/Sparrow/Size.cs" = { rust = [], status = "todo", blob = "674ac65bad0c5278691495f1ffcdbc12a90608f0" }
-"src/Sparrow/Sorter.cs" = { rust = [], status = "todo", blob = "443e0ae56bac1f840161631eb3be1ca9988a2fd6" }
+"src/Sparrow/Sorter.cs" = { rust = [], status = "todo", blob = "afb3966657ce13c3f3a994e9d4fe5d8f4910fcfc" }
 "src/Sparrow/SpanEnumerators.cs" = { rust = [], status = "todo", blob = "6da4d4b510af4cc9acda2c503dd5cc270dca47a5" }
 "src/Sparrow/Sparrow.csproj" = { rust = [], status = "n/a", blob = "e68df15ad649dfd2e7e5a03fbe5a62d7847ac62e", note = "MSBuild/NuGet packaging file; nothing to port (check changes for new dependencies)" }
 "src/Sparrow/StringComparer.cs" = { rust = [], status = "todo", blob = "336aff8c1d1a94eaf5389f3394c26be63caf8bf6" }
@@ -1173,14 +1336,14 @@
 "src/Sparrow/TypesHelper.cs" = { rust = [], status = "todo", blob = "b0c45efebd5e68134f963154d9de444009ebb14d" }
 "src/Sparrow/UnmanagedMemory.cs" = { rust = [], status = "n/a", blob = "f38cef1d5616e264de72da718405018551e73732", note = "unmanaged-memory, SIMD and native-library primitives of the .NET runtime; Rust manages memory itself" }
 "src/Sparrow/UnmanagedPointer.cs" = { rust = [], status = "n/a", blob = "6b836e765d2ec63fce8ac6e1e7ab95197ff49107", note = "unmanaged-memory, SIMD and native-library primitives of the .NET runtime; Rust manages memory itself" }
-"src/Sparrow/Utils/CancellationTokenSourceExtensions.cs" = { rust = [], status = "todo", blob = "180871ddd92790bb91f7b2e4c578a7b6d1b2788b" }
-"src/Sparrow/Utils/ClientChangeVectorUtils.cs" = { rust = [], status = "todo", blob = "2bbf8a6897485805214f27034165a1966e464e4b" }
+"src/Sparrow/Utils/CancellationTokenSourceExtensions.cs" = { rust = [], status = "todo", blob = "cd71efab1ba39595a6c7ab4d1916009f0b590079" }
+"src/Sparrow/Utils/ClientChangeVectorUtils.cs" = { rust = [], status = "todo", blob = "6d3a05fd3515272492d9d9055ab544da3cf17302" }
 "src/Sparrow/Utils/CommandLineArgumentEscaper.cs" = { rust = [], status = "todo", blob = "c3ed6381fd9cbe53f965f572347e070ef40c33dd" }
 "src/Sparrow/Utils/ConcatStream.cs" = { rust = [], status = "todo", blob = "886ac86299b2a1776de5b68914586683c95b6244" }
 "src/Sparrow/Utils/CountingConcurrentStack.cs" = { rust = [], status = "todo", blob = "39b1cf062ed390d4900e85ca75f377925add0bcc" }
 "src/Sparrow/Utils/CurrentProcessorIdHelper.cs" = { rust = [], status = "todo", blob = "f622b9dda841802e935721c9566925b29000f8eb" }
 "src/Sparrow/Utils/DecimalHelper.cs" = { rust = [], status = "todo", blob = "0ac6764a975a8c4a4a7af459e2df443804b903ce" }
-"src/Sparrow/Utils/DevelopmentHelper.cs" = { rust = [], status = "todo", blob = "4ddc54732e0ead9b41dc9589f2bda153241b29b7" }
+"src/Sparrow/Utils/DevelopmentHelper.cs" = { rust = [], status = "todo", blob = "3ce567787093bb5162d09630e4dcd1d444985c9c" }
 "src/Sparrow/Utils/DisposeLock.cs" = { rust = [], status = "todo", blob = "600ce51b6a424781efa01f4043250b2711ea2754" }
 "src/Sparrow/Utils/DynamicNativeLibraryResolver.cs" = { rust = [], status = "n/a", blob = "d9a4df45bc1a19b8e765dba81abe235cfa009cd0", note = "unmanaged-memory, SIMD and native-library primitives of the .NET runtime; Rust manages memory itself" }
 "src/Sparrow/Utils/FifoSemaphore.cs" = { rust = [], status = "todo", blob = "d47e1d231f8eef02dfb489ad48593e239018b1fd" }
@@ -1191,7 +1354,7 @@
 "src/Sparrow/Utils/NativeMemoryCleaner.cs" = { rust = [], status = "n/a", blob = "2bc2f63541d6b1b076e619d9bde9a2879d181f63", note = "unmanaged-memory, SIMD and native-library primitives of the .NET runtime; Rust manages memory itself" }
 "src/Sparrow/Utils/PooledItem.cs" = { rust = [], status = "todo", blob = "736e01ab0232d3f2f54d146edfe93435459578f8" }
 "src/Sparrow/Utils/ProcessorInfo.cs" = { rust = [], status = "todo", blob = "eb528295edfa702cedc83739e078acbba89f610e" }
-"src/Sparrow/Utils/ReadWriteCompressedStream.cs" = { rust = [], status = "todo", blob = "e012baf0781501e578144573cd463a89c06e4e4a" }
+"src/Sparrow/Utils/ReadWriteCompressedStream.cs" = { rust = [], status = "todo", blob = "53f4fdc4bb6ec95bbfed321fd8d11334d3a4146d" }
 "src/Sparrow/Utils/ReferenceEqualityComparer.cs" = { rust = [], status = "todo", blob = "0cf9b292ec7dc2a7837d684c04cf978868620c02" }
 "src/Sparrow/Utils/SafeFileStream.cs" = { rust = [], status = "todo", blob = "3d98371cfade65c3085c40cd95511519122358d9" }
 "src/Sparrow/Utils/Sizes.cs" = { rust = [], status = "todo", blob = "a68227700cd25b80718b0817a7fd177e524c662b" }
@@ -1201,9 +1364,9 @@
 "src/Sparrow/Utils/StringUtils.cs" = { rust = [], status = "todo", blob = "eeb2352c2f78c7d56abe0ac0d45ea86e10e2b399" }
 "src/Sparrow/Utils/ThreadLocalCleanup.cs" = { rust = [], status = "todo", blob = "66c3fd90e77e8ba82147ee11c023bdf873621e6d" }
 "src/Sparrow/Utils/ThreadingHelper.cs" = { rust = [], status = "todo", blob = "c21da5c340a1ca8accc7682cb8c85497ac2e4b4e" }
-"src/Sparrow/Utils/TimeoutManager.cs" = { rust = [], status = "todo", blob = "271b789d3f3e501891770d9ad997432d6ff14e71" }
-"src/Sparrow/Utils/TypeCache.cs" = { rust = [], status = "todo", blob = "e0d3ca574096d6457b5aaa44f70fc9ccc09ed17a" }
-"src/Sparrow/Utils/TypeUtils.cs" = { rust = [], status = "todo", blob = "411b08555d95f19eab05685d6fcb6ee74d67bea8" }
+"src/Sparrow/Utils/TimeoutManager.cs" = { rust = [], status = "todo", blob = "75872c0df72a0bb088497f64ef9a25b3974d528b" }
+"src/Sparrow/Utils/TypeCache.cs" = { rust = [], status = "todo", blob = "90599e7defbfff4f1f6040a05f283ddd8e68e103" }
+"src/Sparrow/Utils/TypeUtils.cs" = { rust = [], status = "todo", blob = "d449ed506fa702a7187b3164a85f8ae89ccca2b6" }
 "src/Sparrow/Utils/WhoIsLocking.cs" = { rust = [], status = "todo", blob = "a7b8ce0f01c8ad8c46bd57c8b8acca0fc4ba344a" }
-"src/Sparrow/Utils/ZstdLib.cs" = { rust = [], status = "todo", blob = "c55c179ccf1a157ed1eca4443235239f99c7cd7a" }
-"src/Sparrow/Utils/ZstdStream.cs" = { rust = [], status = "todo", blob = "ed3f38f55f012fc93cdc48298fd4f3455b9ac3bd" }
+"src/Sparrow/Utils/ZstdLib.cs" = { rust = [], status = "todo", blob = "c4dd3be30f0c66c1a89ef5a300c80619f8d2a72b" }
+"src/Sparrow/Utils/ZstdStream.cs" = { rust = [], status = "todo", blob = "c0b495d6f02a62c479ef8e178843942ac447c94c" }

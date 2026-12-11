@@ -987,22 +987,22 @@ dependencies = [
 
 [[package]]
 name = "ravendb-book-examples"
-version = "6.2.0-alpha.0"
+version = "7.2.0-alpha.0"
 dependencies = [
  "ravendb-client",
 ]
 
 [[package]]
 name = "ravendb-client"
-version = "6.2.0-alpha.0"
+version = "7.2.0-alpha.0"
 
 [[package]]
 name = "ravendb-client-derive"
-version = "6.2.0-alpha.0"
+version = "7.2.0-alpha.0"
 
 [[package]]
 name = "ravendb-test-driver"
-version = "6.2.0-alpha.0"
+version = "7.2.0-alpha.0"
 dependencies = [
  "reqwest",
  "serde",
@@ -1966,7 +1966,7 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 
 [[package]]
 name = "xtask"
-version = "6.2.0-alpha.0"
+version = "7.2.0-alpha.0"
 dependencies = [
  "anyhow",
  "clap",
