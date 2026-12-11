@@ -11,11 +11,22 @@
 //! stack trace), and its short `Message` for conflicts (HTTP 409).
 //!
 //! The mapping from the server's `Type` field to a variant is in `dispatcher`, a port of
-//! `Exceptions/ExceptionDispatcher.cs`.
+//! `Exceptions/ExceptionDispatcher.cs`. It resolves names the way C#'s `Type.GetType` does:
+//! the `RavenException` subclasses of `Raven.Client` become their variants; other exception
+//! types C# can create from the name (`System.ArgumentException`, or one of the few
+//! `Raven.Client` exceptions that don't derive from `RavenException`, such as
+//! `AllTopologyNodesDownException`) are wrapped, as C# wraps them in a `RavenException`; and
+//! names C# can't resolve (server-side types such as `Raven.Server.…`) become a generic
+//! `RavenException`. Both of the last two are [`Error::Server`].
+//!
+//! Not ported: `UnsuccessfulFileAccessException` (internal to the topology cache, which isn't
+//! ported) and `RavenException.ReachedLeader` (only the server sets it).
 
+pub mod commercial;
 pub(crate) mod dispatcher;
 
 use crate::http::Topology;
+pub use commercial::LimitType;
 
 /// A boxed error from a dependency or the operating system. Dependency error types are never
 /// part of the public API (ADR-0007); they are only reachable as a `source`.
@@ -114,13 +125,25 @@ pub enum Error {
         message: String,
     },
 
-    /// A server error whose `Type` has no variant (C# wraps those in a `RavenException`).
+    /// A server error whose `Type` has no variant: C#'s plain `RavenException`.
+    ///
+    /// C# throws a `RavenException` for these in two ways, and `message` follows it:
+    ///
+    /// - The type is an exception C# can create from its name but that isn't a
+    ///   `RavenException`, such as `System.ArgumentException`: C# wraps it, with the server's
+    ///   `Error` text as the message.
+    /// - C# can't resolve the type (server-side types such as
+    ///   `Raven.Server.Documents.Queries.Parser.QueryParser+ParseException`): the message is
+    ///   `"{Error}. Response: {body}"` (`RavenException.Generic`).
+    ///
+    /// For a node that failed during failover, `message` is
+    /// `"{Error}\nThe server at {Url} responded with status code: {status}."` in both cases.
     #[error("{message}")]
     #[non_exhaustive]
     Server {
         /// The .NET type name the server sent, such as `System.ArgumentException`.
         type_name: String,
-        /// The error text (the server's `Error` field).
+        /// The error text, as described above.
         message: String,
         /// The HTTP status of the response.
         status: http::StatusCode,
@@ -322,8 +345,9 @@ pub enum Error {
     LicenseLimit {
         /// The error message.
         message: String,
-        /// The limit that was hit (`LimitType`), as the server names it.
-        limit_type: Option<String>,
+        /// The limit that was hit (`LimitType`); [`LimitType::InvalidLicense`] when the server
+        /// didn't say, as in C#.
+        limit_type: LimitType,
     },
 
     /// `PortInUseException`.
@@ -797,12 +821,20 @@ pub enum Error {
     },
 
     // ----- Raven.Client.Exceptions.Sharding -----
-    /// `ExecutionForShardException`.
+    /// A request to one shard of a sharded database failed (`ExecutionForShardException`).
+    ///
+    /// Only the client raises it; C# can't create it from a server error, so a server error
+    /// naming it becomes [`Error::Server`].
     #[error("{message}")]
     #[non_exhaustive]
     ExecutionForShard {
-        /// The error message.
+        /// `Shard {shard_number} execution failed with an exception`.
         message: String,
+        /// The shard that failed.
+        shard_number: i32,
+        /// Why it failed.
+        #[source]
+        source: Option<Box<Error>>,
     },
 
     /// `NotSupportedInShardingException`.
@@ -840,21 +872,42 @@ pub enum Error {
 
 /// One failed check of a cluster-wide transaction
 /// (`ClusterTransactionConcurrencyException.ConcurrencyViolation`).
-#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
-#[serde(rename_all = "PascalCase")]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 #[non_exhaustive]
 pub struct ConcurrencyViolation {
+    /// What the check was on (C#'s `Type`).
+    pub violation_type: ViolationOnType,
     /// The document id or compare-exchange key.
     pub id: Option<String>,
-    /// What the check was on, such as `Document` or `CompareExchange`.
-    #[serde(rename = "Type")]
-    pub violation_type: Option<String>,
     /// The expected index.
-    #[serde(default)]
     pub expected: i64,
     /// The actual index.
-    #[serde(default)]
     pub actual: i64,
+}
+
+/// Port of `ClusterTransactionConcurrencyException.ViolationOnType`: what a failed check of a
+/// cluster-wide transaction was on.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
+#[non_exhaustive]
+pub enum ViolationOnType {
+    /// A document (the default when the server doesn't say, as in C#).
+    #[default]
+    Document,
+    /// A compare-exchange value.
+    CompareExchange,
+    /// A value this version doesn't know, as the server sent it.
+    Unknown(String),
+}
+
+impl ViolationOnType {
+    /// Reads the name (`CompareExchange`) or the numeric value (`1`) the server sends.
+    pub(crate) fn parse(value: &str) -> ViolationOnType {
+        match value.trim() {
+            "Document" | "0" => ViolationOnType::Document,
+            "CompareExchange" | "1" => ViolationOnType::CompareExchange,
+            _ => ViolationOnType::Unknown(value.to_owned()),
+        }
+    }
 }
 
 impl Error {
@@ -869,6 +922,15 @@ impl Error {
         )
     }
 
+    /// Whether this is a C# `ConcurrencyException`: [`Error::Concurrency`] or its subclass
+    /// [`Error::ClusterTransactionConcurrency`].
+    pub fn is_concurrency(&self) -> bool {
+        matches!(
+            self,
+            Error::Concurrency { .. } | Error::ClusterTransactionConcurrency { .. }
+        )
+    }
+
     /// Whether this is one of C#'s `SecurityException` subclasses.
     pub fn is_security(&self) -> bool {
         matches!(
@@ -877,6 +939,87 @@ impl Error {
                 | Error::Authorization { .. }
                 | Error::CertificateNameMismatch { .. }
                 | Error::InsufficientTransportLayerProtection { .. }
+        )
+    }
+
+    /// Whether this is a C# `AuthenticationException`: [`Error::Authentication`] or its
+    /// subclass [`Error::CertificateNameMismatch`].
+    pub fn is_authentication(&self) -> bool {
+        matches!(
+            self,
+            Error::Authentication { .. } | Error::CertificateNameMismatch { .. }
+        )
+    }
+
+    /// Whether this is one of C#'s `CompilationException` subclasses:
+    /// [`Error::AnalyzerCompilation`], [`Error::IndexCompilation`] or
+    /// [`Error::SorterCompilation`].
+    pub fn is_compilation(&self) -> bool {
+        matches!(
+            self,
+            Error::AnalyzerCompilation { .. }
+                | Error::IndexCompilation { .. }
+                | Error::SorterCompilation { .. }
+        )
+    }
+
+    /// Whether this is a C# `JavaScriptException`: [`Error::JavaScript`] or its subclass
+    /// [`Error::JavaScriptParse`].
+    pub fn is_javascript(&self) -> bool {
+        matches!(
+            self,
+            Error::JavaScript { .. } | Error::JavaScriptParse { .. }
+        )
+    }
+
+    /// Whether this is one of C#'s `BulkInsertClientException` subclasses
+    /// ([`Error::BulkInsertInvalidOperation`]).
+    pub fn is_bulk_insert_client(&self) -> bool {
+        matches!(self, Error::BulkInsertInvalidOperation { .. })
+    }
+
+    /// Whether this is one of C#'s `SubscriptionException` subclasses.
+    pub fn is_subscription(&self) -> bool {
+        matches!(
+            self,
+            Error::DocumentUnderActiveMigration { .. }
+                | Error::SubscriberError { .. }
+                | Error::SubscriptionChangeVectorUpdateConcurrency { .. }
+                | Error::SubscriptionClosed { .. }
+                | Error::SubscriptionConnectionDown { .. }
+                | Error::SubscriptionCreation { .. }
+                | Error::SubscriptionDoesNotBelongToNode { .. }
+                | Error::SubscriptionDoesNotExist { .. }
+                | Error::SubscriptionInUse { .. }
+                | Error::SubscriptionInvalidState { .. }
+                | Error::SubscriptionMessageType { .. }
+                | Error::SubscriptionName { .. }
+        )
+    }
+
+    /// Whether C# would throw this as a `RavenException` (or a subclass), the type most C#
+    /// code catches. False for the client-side errors ([`Error::InvalidArgument`],
+    /// [`Error::InvalidOperation`], [`Error::NotSupported`], [`Error::Serialization`],
+    /// [`Error::InvalidData`], [`Error::Transport`], [`Error::Timeout`]) and for the
+    /// `Raven.Client` exceptions that derive from `System.Exception` directly
+    /// ([`Error::AllTopologyNodesDown`], [`Error::InvalidNetworkTopology`],
+    /// [`Error::LegacyReplicationViolation`], [`Error::RequestedNodeUnavailable`],
+    /// [`Error::UnsuccessfulRequest`]).
+    pub fn is_raven(&self) -> bool {
+        !matches!(
+            self,
+            Error::InvalidArgument { .. }
+                | Error::InvalidOperation { .. }
+                | Error::NotSupported { .. }
+                | Error::Serialization { .. }
+                | Error::InvalidData { .. }
+                | Error::Transport { .. }
+                | Error::Timeout { .. }
+                | Error::AllTopologyNodesDown { .. }
+                | Error::InvalidNetworkTopology { .. }
+                | Error::LegacyReplicationViolation { .. }
+                | Error::RequestedNodeUnavailable { .. }
+                | Error::UnsuccessfulRequest { .. }
         )
     }
 
@@ -964,12 +1107,83 @@ mod tests {
             actual_change_vector: None,
         };
         assert!(concurrency.is_conflict());
+        assert!(concurrency.is_concurrency());
         assert!(!concurrency.is_security());
         let auth = Error::Authorization {
             message: "x".into(),
         };
         assert!(auth.is_security());
+        assert!(!auth.is_authentication());
         assert!(!auth.is_conflict());
+        let conflict = Error::DocumentConflict {
+            message: "x".into(),
+            doc_id: None,
+            largest_etag: 0,
+        };
+        assert!(conflict.is_conflict());
+        assert!(!conflict.is_concurrency());
+    }
+
+    // Each helper mirrors a C# base class; `is_raven` mirrors `RavenException`.
+    #[test]
+    fn base_class_helpers_match_the_csharp_hierarchy() {
+        let m = || "x".to_owned();
+        assert!(Error::CertificateNameMismatch { message: m() }.is_authentication());
+        assert!(Error::CertificateNameMismatch { message: m() }.is_security());
+        assert!(
+            Error::IndexCompilation {
+                message: m(),
+                index_definition_property: None,
+                problematic_text: None
+            }
+            .is_compilation()
+        );
+        assert!(Error::SorterCompilation { message: m() }.is_compilation());
+        assert!(Error::JavaScriptParse { message: m() }.is_javascript());
+        assert!(Error::BulkInsertInvalidOperation { message: m() }.is_bulk_insert_client());
+        assert!(!Error::BulkInsertAborted { message: m() }.is_bulk_insert_client());
+        assert!(Error::SubscriptionClosed { message: m() }.is_subscription());
+        assert!(!Error::ChangeProcessing { message: m() }.is_subscription());
+
+        assert!(Error::DatabaseDoesNotExist { message: m() }.is_raven());
+        assert!(
+            Error::Server {
+                type_name: m(),
+                message: m(),
+                status: http::StatusCode::INTERNAL_SERVER_ERROR
+            }
+            .is_raven()
+        );
+        assert!(!Error::invalid_operation("x").is_raven());
+        assert!(!Error::RequestedNodeUnavailable { message: m() }.is_raven());
+        assert!(
+            !Error::AllTopologyNodesDown {
+                message: m(),
+                failed_topology: None,
+                inner: Vec::new()
+            }
+            .is_raven()
+        );
+    }
+
+    #[test]
+    fn violation_types_parse_names_and_numbers() {
+        assert_eq!(
+            ViolationOnType::parse("Document"),
+            ViolationOnType::Document
+        );
+        assert_eq!(
+            ViolationOnType::parse("CompareExchange"),
+            ViolationOnType::CompareExchange
+        );
+        assert_eq!(
+            ViolationOnType::parse("1"),
+            ViolationOnType::CompareExchange
+        );
+        assert_eq!(
+            ViolationOnType::parse("Other"),
+            ViolationOnType::Unknown("Other".into())
+        );
     }
 
     #[test]

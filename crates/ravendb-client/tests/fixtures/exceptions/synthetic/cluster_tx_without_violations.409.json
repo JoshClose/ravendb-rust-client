@@ -1,0 +1,1 @@
+{"Url":"/databases/db/bulk_docs","Type":"Raven.Client.Exceptions.ClusterTransactionConcurrencyException","Message":"Failed to execute cluster transaction","Error":"Raven.Client.Exceptions.ClusterTransactionConcurrencyException: Failed to execute cluster transaction","Id":"users/1","ExpectedChangeVector":"RAFT:1-x","ActualChangeVector":"RAFT:2-x"}

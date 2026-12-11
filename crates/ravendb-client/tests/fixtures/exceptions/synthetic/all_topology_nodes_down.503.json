@@ -1,0 +1,1 @@
+{"Url":"/topology","Type":"Raven.Client.Exceptions.AllTopologyNodesDownException","Message":"All nodes are down","Error":"Raven.Client.Exceptions.AllTopologyNodesDownException: All nodes are down"}
