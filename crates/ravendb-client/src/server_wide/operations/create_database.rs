@@ -1,7 +1,5 @@
 //! Port of `Raven.Client/ServerWide/Operations/CreateDatabaseOperation.cs` and
 //! `DatabasePutResult.cs`.
-//!
-//! The `DatabaseRecordBuilder` constructor is added by the server operations work (agent c).
 
 use super::ServerOperation;
 use crate::documents::conventions::DocumentConventions;
@@ -45,9 +43,12 @@ pub struct CreateDatabaseOperation {
 }
 
 impl CreateDatabaseOperation {
-    /// Port of `CreateDatabaseOperation(DatabaseRecord)`: the replication factor is the
-    /// record's (or 1).
-    pub fn new(database_record: DatabaseRecord) -> Result<Self> {
+    /// Port of `CreateDatabaseOperation(DatabaseRecord)` and
+    /// `CreateDatabaseOperation(Action<IDatabaseRecordBuilderInitializer>)`: takes a
+    /// [`DatabaseRecord`] or a [`DatabaseRecordBuilder`](super::DatabaseRecordBuilder). The
+    /// replication factor is the topology's, or 1.
+    pub fn new(database_record: impl Into<DatabaseRecord>) -> Result<Self> {
+        let database_record = database_record.into();
         ResourceNameValidator::assert_valid_database_name(&database_record.database_name)?;
         let replication_factor = database_record
             .topology
@@ -63,9 +64,10 @@ impl CreateDatabaseOperation {
 
     /// Port of `CreateDatabaseOperation(DatabaseRecord, int replicationFactor)`.
     pub fn with_replication_factor(
-        database_record: DatabaseRecord,
+        database_record: impl Into<DatabaseRecord>,
         replication_factor: i32,
     ) -> Result<Self> {
+        let database_record = database_record.into();
         if replication_factor <= 0 {
             return Err(Error::invalid_argument("replicationFactor"));
         }

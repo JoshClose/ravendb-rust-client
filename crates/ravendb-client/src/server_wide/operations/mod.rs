@@ -1,22 +1,34 @@
 //! Port of `Raven.Client.ServerWide.Operations`: operations on the server or cluster, sent
 //! with [`ServerOperationExecutor`] (`store.maintenance().server()`).
 //!
-//! Owned by the server operations work (agent c), which adds the remaining operations one
-//! file each.
+//! Phase 1 has the database lifecycle the tests need (create, delete, record, names), the
+//! build number, compaction and the server-wide operation state; Phase 5 adds the rest.
 
 mod build_number;
+mod compact_database;
 mod create_database;
+mod database_record_builder;
 mod delete_databases;
+mod get_build_number;
 mod get_database_names;
+mod get_database_record;
+mod get_server_wide_operation_state;
 mod server_operation_executor;
 
 pub use build_number::BuildNumber;
+pub use compact_database::{CompactDatabaseCommand, CompactDatabaseOperation};
 pub use create_database::{CreateDatabaseCommand, CreateDatabaseOperation, DatabasePutResult};
+pub use database_record_builder::{DatabaseRecordBuilder, TopologyConfigurationBuilder};
 pub use delete_databases::{
     DeleteDatabaseCommand, DeleteDatabaseResult, DeleteDatabasesOperation,
     DeleteDatabasesParameters,
 };
+pub use get_build_number::{GetBuildNumberCommand, GetBuildNumberOperation};
 pub use get_database_names::{GetDatabaseNamesCommand, GetDatabaseNamesOperation};
+pub use get_database_record::{GetDatabaseRecordCommand, GetDatabaseRecordOperation};
+pub use get_server_wide_operation_state::{
+    GetServerWideOperationStateCommand, GetServerWideOperationStateOperation,
+};
 pub use server_operation_executor::ServerOperationExecutor;
 
 use crate::documents::conventions::DocumentConventions;

@@ -2,9 +2,15 @@
 //! operations.
 
 pub mod commands;
+mod compact_settings;
 mod database_record;
 pub mod operations;
 mod rachis_state;
 
-pub use database_record::{DatabaseRecord, DatabaseTopology};
+pub use compact_settings::CompactSettings;
+pub use database_record::{
+    DatabaseLockMode, DatabasePromotionStatus, DatabaseRecord, DatabaseRecordWithEtag,
+    DatabaseStateStatus, DatabaseTopology, DeletionInProgressStatus,
+    DocumentsCompressionConfiguration, LeaderStamp,
+};
 pub use rachis_state::RachisState;

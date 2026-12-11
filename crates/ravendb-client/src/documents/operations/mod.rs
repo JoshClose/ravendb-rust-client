@@ -9,19 +9,41 @@
 //! | `MaintenanceOperationExecutor` | [`MaintenanceOperationExecutor`] |
 //! | `Operation` (the handle for long-running operations) | [`OperationHandle`] |
 //! | `OperationIdResult` | [`OperationIdResult`] |
+//! | `OperationState`, `IOperationResult`, `IOperationProgress` | [`OperationState`], [`OperationResult`], [`OperationProgress`] |
 //!
 //! Owned by the operations work (agent c), except `configuration` and
 //! `database_health_check` operations, which belong to the request-executor work (agent a).
 
+mod by_query;
 pub mod configuration;
+pub mod counters;
 pub(crate) mod database_health_check;
+pub(crate) mod get_operation_state;
+pub mod identities;
 mod maintenance_operation_executor;
 mod operation;
 mod operation_executor;
+mod operation_state;
+mod patch_request;
+mod statistics;
+pub mod time_series;
 
+pub use by_query::{
+    DeleteByQueryCommand, DeleteByQueryOperation, PatchByQueryCommand, PatchByQueryOperation,
+};
+pub use get_operation_state::{GetOperationStateCommand, GetOperationStateOperation};
 pub use maintenance_operation_executor::MaintenanceOperationExecutor;
 pub use operation::{OperationHandle, OperationIdResult};
 pub use operation_executor::OperationExecutor;
+pub use operation_state::{
+    BulkInsertProgress, BulkOperationResult, DeterminateProgress, IndeterminateProgress,
+    IndeterminateProgressCount, OperationExceptionResult, OperationMultipleExceptionsResult,
+    OperationProgress, OperationResult, OperationState, OperationStatus,
+};
+pub use patch_request::PatchRequest;
+pub use statistics::{
+    DatabaseStatistics, GetStatisticsCommand, GetStatisticsOperation, IndexInformation,
+};
 
 use crate::documents::DocumentStore;
 use crate::documents::conventions::DocumentConventions;

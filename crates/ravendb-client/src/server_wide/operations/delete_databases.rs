@@ -1,7 +1,6 @@
 //! Port of `Raven.Client/ServerWide/Operations/DeleteDatabasesOperation.cs` and
-//! `DeleteDatabaseResult.cs`.
-//!
-//! The shard constructor (`databaseName, shardNumber, …`) is added with sharding support.
+//! `DeleteDatabaseResult.cs` (with the shard-name helpers of `Util/ClientShardHelper.cs` it
+//! uses).
 
 use super::ServerOperation;
 use crate::documents::conventions::DocumentConventions;
@@ -84,24 +83,97 @@ pub struct DeleteDatabasesOperation {
 }
 
 impl DeleteDatabasesOperation {
-    /// Port of `DeleteDatabasesOperation(databaseName, hardDelete, fromNode,
-    /// timeToWaitForConfirmation)`.
+    /// Port of `DeleteDatabasesOperation(databaseName, hardDelete)`; add a node with
+    /// [`from_node`](Self::from_node) and a timeout with
+    /// [`time_to_wait_for_confirmation`](Self::time_to_wait_for_confirmation).
     pub fn new(database_name: impl Into<String>, hard_delete: bool) -> Self {
         Self {
             parameters: DeleteDatabasesParameters::new([database_name.into()], hard_delete),
         }
     }
 
-    /// Port of `DeleteDatabasesOperation(Parameters)`: validates the names.
+    /// Port of `DeleteDatabasesOperation(databaseName, shardNumber, hardDelete, fromNode,
+    /// timeToWaitForConfirmation)`: deletes one shard of a sharded database from a node.
+    pub fn for_shard(
+        database_name: &str,
+        shard_number: i32,
+        hard_delete: bool,
+        from_node: impl Into<String>,
+    ) -> Result<Self> {
+        Ok(
+            Self::new(to_shard_name(database_name, shard_number)?, hard_delete)
+                .from_node(from_node),
+        )
+    }
+
+    /// Port of the `fromNode` argument: delete the database only from this node.
+    #[must_use]
+    pub fn from_node(mut self, node_tag: impl Into<String>) -> Self {
+        self.parameters.from_nodes = Some(vec![node_tag.into()]);
+        self
+    }
+
+    /// Port of the `timeToWaitForConfirmation` argument.
+    #[must_use]
+    pub fn time_to_wait_for_confirmation(mut self, timeout: Duration) -> Self {
+        self.parameters.time_to_wait_for_confirmation = Some(timeout);
+        self
+    }
+
+    /// Port of `DeleteDatabasesOperation(Parameters)`: validates the names. Shards
+    /// (`name$1`) need [`from_nodes`](DeleteDatabasesParameters::from_nodes).
     pub fn with_parameters(parameters: DeleteDatabasesParameters) -> Result<Self> {
         if parameters.database_names.is_empty() {
-            return Err(Error::invalid_argument("DatabaseNames"));
+            return Err(Error::invalid_argument(
+                "Value cannot be null. (Parameter 'DatabaseNames')",
+            ));
         }
         for name in &parameters.database_names {
-            ResourceNameValidator::assert_valid_database_name(name)?;
+            let mut database_name = name.as_str();
+            if let Some((name, _)) = shard_number_and_database_name(name)? {
+                database_name = name;
+                if parameters.from_nodes.is_none() {
+                    return Err(Error::invalid_argument(
+                        "Must specify node when deleting a shard.",
+                    ));
+                }
+            }
+            ResourceNameValidator::assert_valid_database_name(database_name)?;
         }
         Ok(Self { parameters })
     }
+
+    /// The parameters sent to the server.
+    pub fn parameters(&self) -> &DeleteDatabasesParameters {
+        &self.parameters
+    }
+}
+
+/// Port of `ClientShardHelper.ToShardName`.
+fn to_shard_name(database_name: &str, shard_number: i32) -> Result<String> {
+    if database_name.contains('$') {
+        return Err(Error::invalid_argument(format!(
+            "Expected a non shard name but got {database_name}"
+        )));
+    }
+    ResourceNameValidator::assert_valid_database_name(database_name)?;
+    if shard_number < 0 {
+        return Err(Error::invalid_argument("Shard number must be non-negative"));
+    }
+    Ok(format!("{database_name}${shard_number}"))
+}
+
+/// Port of `ClientShardHelper.TryGetShardNumberAndDatabaseName`.
+fn shard_number_and_database_name(name: &str) -> Result<Option<(&str, i32)>> {
+    let Some((database_name, shard)) = name.split_once('$') else {
+        return Ok(None);
+    };
+    let shard_number = shard.parse().map_err(|_| {
+        Error::invalid_argument(format!(
+            "Unable to parse sharded database name: {database_name}"
+        ))
+    })?;
+    Ok(Some((database_name, shard_number)))
 }
 
 impl ServerOperation for DeleteDatabasesOperation {
@@ -196,6 +268,34 @@ mod tests {
                 true
             ))
             .is_err()
+        );
+    }
+
+    #[test]
+    fn validates_shards() {
+        let operation = DeleteDatabasesOperation::for_shard("db", 1, true, "A").unwrap();
+        assert_eq!(operation.parameters().database_names, ["db$1"]);
+        assert_eq!(
+            operation.parameters().from_nodes,
+            Some(vec!["A".to_owned()])
+        );
+        assert!(DeleteDatabasesOperation::for_shard("db$1", 1, true, "A").is_err());
+        assert!(DeleteDatabasesOperation::for_shard("db", -1, true, "A").is_err());
+        assert!(matches!(
+            DeleteDatabasesOperation::with_parameters(DeleteDatabasesParameters::new(["db$1"], true)),
+            Err(Error::InvalidArgument { message, .. }) if message == "Must specify node when deleting a shard."
+        ));
+        assert!(
+            DeleteDatabasesOperation::with_parameters(
+                DeleteDatabasesParameters::new(["db$x"], true).from_nodes(["A"])
+            )
+            .is_err()
+        );
+        assert!(
+            DeleteDatabasesOperation::with_parameters(
+                DeleteDatabasesParameters::new(["db$0"], true).from_nodes(["A"])
+            )
+            .is_ok()
         );
     }
 

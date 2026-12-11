@@ -1,20 +1,43 @@
 //! Port of `Raven.Client.Documents.Commands`: raw document commands, run with
 //! [`RequestExecutor::execute`](crate::http::RequestExecutor::execute).
 //!
-//! Owned by the raw-commands work (agent c), which adds the remaining commands
-//! (`HeadDocumentCommand`, `GetRevisionsCommand`, `NextIdentityForCommand`, …) as one file
-//! each. The exceptions are `next_hilo.rs` and `hilo_return.rs`, which belong to the identity
-//! work (agent b).
+//! | C# | Rust |
+//! |---|---|
+//! | `GetDocumentsCommand`, `GetDocumentsResult` | [`GetDocumentsCommand`], [`GetDocumentsResult`] |
+//! | `ConditionalGetDocumentsCommand`, `ConditionalGetResult` | [`ConditionalGetDocumentsCommand`], [`ConditionalGetResult`] |
+//! | `HeadDocumentCommand` | [`HeadDocumentCommand`] |
+//! | `PutDocumentCommand` | [`PutDocumentCommand`] |
+//! | `DeleteDocumentCommand` | [`DeleteDocumentCommand`] |
+//! | `NextIdentityForCommand`, `SeedIdentityForCommand` | [`NextIdentityForCommand`], [`SeedIdentityForCommand`] |
+//! | `GetNextOperationIdCommand`, `KillOperationCommand` | [`GetNextOperationIdCommand`], [`KillOperationCommand`] |
+//! | `Batches.*` | [`batches`] |
+//!
+//! `next_hilo.rs` and `hilo_return.rs` belong to the identity work (agent b).
 
 pub mod batches;
+mod conditional_get_documents;
 mod delete_document;
+#[cfg(test)]
+mod fixture_tests;
 mod get_documents;
+mod get_next_operation_id;
+mod head_document;
 mod hilo_return;
+mod kill_operation;
 pub(crate) mod next_hilo;
+mod next_identity_for;
 mod put_document;
+mod seed_identity_for;
 
+pub use conditional_get_documents::{ConditionalGetDocumentsCommand, ConditionalGetResult};
 pub use delete_document::DeleteDocumentCommand;
 pub use get_documents::{GetDocumentsCommand, GetDocumentsResult};
+pub use get_next_operation_id::GetNextOperationIdCommand;
+pub use head_document::HeadDocumentCommand;
 pub use hilo_return::HiLoReturnCommand;
+pub use kill_operation::KillOperationCommand;
+pub(crate) use kill_operation::KillServerOperationCommand;
 pub use next_hilo::NextHiLoCommand;
+pub use next_identity_for::NextIdentityForCommand;
 pub use put_document::PutDocumentCommand;
+pub use seed_identity_for::SeedIdentityForCommand;

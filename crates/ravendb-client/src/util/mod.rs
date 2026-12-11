@@ -4,11 +4,14 @@
 //!   that commands use to build query strings.
 //! - `raft_id_generator`: `Util/RaftIdGenerator.cs`.
 //! - `resource_name_validator`: `Util/ResourceNameValidator.cs`.
+//! - `size`: `Util/Size.cs`.
 
 mod raft_id_generator;
 mod resource_name_validator;
+mod size;
 mod url_encoding;
 
 pub use raft_id_generator::RaftIdGenerator;
 pub use resource_name_validator::ResourceNameValidator;
+pub use size::Size;
 pub use url_encoding::{escape_data_string, unescape_data_string, url_encode};

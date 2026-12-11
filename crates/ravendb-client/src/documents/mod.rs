@@ -3,8 +3,11 @@
 pub mod commands;
 pub mod conventions;
 mod document_store;
+mod events;
 pub mod identity;
 pub mod operations;
+pub mod queries;
 pub mod session;
 
-pub use document_store::{DocumentStore, DocumentStoreBuilder};
+pub use document_store::{DocumentStore, DocumentStoreBuilder, RequestTimeoutGuard};
+pub use events::EventRegistration;

@@ -1,4 +1,6 @@
-//! Port of `Raven.Client/Documents/Operations/OperationExecutor.cs`.
+//! Port of `Raven.Client/Documents/Operations/OperationExecutor.cs` and
+//! `OperationExecutor.Operations.cs`. The patch helpers of `OperationExecutor.Patching.cs`
+//! arrive with `PatchOperation` (Phase 3).
 
 use super::{Operation, OperationHandle, OperationIdResult};
 use crate::documents::DocumentStore;
@@ -45,6 +47,18 @@ impl OperationExecutor {
         self.store.request_executor(Some(database_name))
     }
 
+    async fn execute<O: Operation>(
+        &self,
+        executor: &RequestExecutor,
+        operation: O,
+        session_info: Option<&SessionInfo>,
+    ) -> Result<O::Command> {
+        let mut command =
+            operation.get_command(&self.store, executor.conventions(), executor.cache())?;
+        executor.execute(&mut command, session_info).await?;
+        Ok(command)
+    }
+
     /// Port of `SendAsync`: runs the operation's command and returns its result.
     pub async fn send<O: Operation>(
         &self,
@@ -60,10 +74,10 @@ impl OperationExecutor {
         session_info: Option<&SessionInfo>,
     ) -> Result<<O::Command as RavenCommand>::Result> {
         let executor = self.request_executor()?;
-        let mut command =
-            operation.get_command(&self.store, executor.conventions(), executor.cache())?;
-        executor.execute(&mut command, session_info).await?;
-        Ok(command.into_result())
+        Ok(self
+            .execute(&executor, operation, session_info)
+            .await?
+            .into_result())
     }
 
     /// Port of the `SendAsync` overload for operations returning `OperationIdResult`: starts
@@ -73,10 +87,25 @@ impl OperationExecutor {
         O: Operation,
         O::Command: RavenCommand<Result = OperationIdResult>,
     {
-        let result = self.send(operation).await?;
-        Ok(OperationHandle::new(
-            result.operation_id,
-            result.operation_node_tag,
-        ))
+        self.start_with_session_info(operation, None).await
+    }
+
+    /// Port of `SendAsync(IOperation<OperationIdResult>, sessionInfo)`.
+    pub async fn start_with_session_info<O>(
+        &self,
+        operation: O,
+        session_info: Option<&SessionInfo>,
+    ) -> Result<OperationHandle>
+    where
+        O: Operation,
+        O::Command: RavenCommand<Result = OperationIdResult>,
+    {
+        let executor = self.request_executor()?;
+        let command = self.execute(&executor, operation, session_info).await?;
+        let selected = command.selected_node_tag().map(str::to_owned);
+        let result = command.into_result();
+        // C#: command.SelectedNodeTag ?? command.Result.OperationNodeTag.
+        let node = selected.or(result.operation_node_tag);
+        Ok(OperationHandle::new(executor, result.operation_id, node))
     }
 }

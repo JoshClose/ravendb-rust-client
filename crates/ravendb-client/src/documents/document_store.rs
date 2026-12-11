@@ -1,11 +1,13 @@
 //! Port of `Raven.Client/Documents/DocumentStore.cs` and `DocumentStoreBase.cs` (with
 //! `Extensions/DocumentStoreExtensions.GetDatabase`).
 //!
-//! Phase 1 has initialization, request executors per database, the operation executors, the
-//! HiLo id generator and `close`. Sessions (Phase 2), changes, subscriptions, bulk insert and
-//! aggressive caching come later.
+//! Phase 1 has initialization, request executors per database, the operation executors,
+//! `SetRequestTimeout`, the store's own events, the HiLo id generator and `close`. Sessions
+//! and their events (Phase 2), changes, subscriptions, bulk insert, smuggler and aggressive
+//! caching (Phase 6) come later.
 
 use crate::documents::conventions::DocumentConventions;
+use crate::documents::events::{Event, EventRegistration};
 use crate::documents::identity::MultiDatabaseHiLoIdGenerator;
 use crate::documents::operations::{MaintenanceOperationExecutor, OperationExecutor};
 use crate::exceptions::{Error, Result};
@@ -14,6 +16,7 @@ use crate::http::{Certificate, ClusterRequestExecutor, RequestExecutor};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, Weak};
+use std::time::Duration;
 
 /// The entry point to a RavenDB database: holds the server URLs, the default database, the
 /// conventions and one [`RequestExecutor`] per database.
@@ -51,6 +54,11 @@ struct StoreInner {
     identifier: Option<String>,
     request_executors: Mutex<HashMap<String, Arc<RequestExecutor>>>,
     cluster_request_executor: Mutex<Option<ClusterRequestExecutor>>,
+    /// The executors of `ServerOperationExecutor::for_node`, by lowercase node tag (C#'s
+    /// `ServerOperationExecutor._cache`).
+    server_node_executors: Mutex<HashMap<String, (String, ClusterRequestExecutor)>>,
+    events: StoreEvents,
+    closing: AtomicBool,
     disposed: AtomicBool,
     /// Port of `_asyncMultiDbHiLo`: `None` when the conventions brought their own id
     /// generator.
@@ -67,6 +75,13 @@ impl WeakDocumentStore {
     pub(crate) fn upgrade(&self) -> Option<DocumentStore> {
         self.inner.upgrade().map(|inner| DocumentStore { inner })
     }
+}
+
+#[derive(Debug)]
+struct StoreEvents {
+    before_close: Event<DocumentStore>,
+    after_close: Event<DocumentStore>,
+    request_executor_created: Event<RequestExecutor>,
 }
 
 /// Builds a [`DocumentStore`]; see [`DocumentStore::builder`].
@@ -116,9 +131,11 @@ impl DocumentStoreBuilder {
         self
     }
 
-    /// Port of `Initialize`: validates the settings and creates the store. No requests are
-    /// sent until the store is used.
+    /// Port of `Initialize`: validates the settings (URLs are absolute, without a mix of HTTP
+    /// and HTTPS, and HTTPS when there is a certificate) and creates the store. No requests
+    /// are sent until the store is used.
     pub fn initialize(self) -> Result<DocumentStore> {
+        // Port of AssertValidConfiguration.
         if self.urls.is_empty() {
             return Err(Error::invalid_argument(
                 "Document store URLs cannot be empty",
@@ -153,11 +170,34 @@ impl DocumentStoreBuilder {
                     identifier: self.identifier,
                     request_executors: Mutex::new(HashMap::new()),
                     cluster_request_executor: Mutex::new(None),
+                    server_node_executors: Mutex::new(HashMap::new()),
+                    events: StoreEvents {
+                        before_close: Event::new(),
+                        after_close: Event::new(),
+                        request_executor_created: Event::new(),
+                    },
+                    closing: AtomicBool::new(false),
                     disposed: AtomicBool::new(false),
                     hilo_id_generator,
                 }
             }),
         })
+    }
+}
+
+/// Restores a request executor's previous default timeout when dropped; returned by
+/// [`DocumentStore::set_request_timeout`] (C# returns an `IDisposable`).
+#[derive(Debug)]
+#[must_use = "the previous timeout is restored when the guard is dropped"]
+pub struct RequestTimeoutGuard {
+    executor: Arc<RequestExecutor>,
+    previous: Option<Duration>,
+}
+
+impl Drop for RequestTimeoutGuard {
+    fn drop(&mut self) {
+        // The previous value was accepted before, so this can't fail.
+        let _ = self.executor.set_default_timeout(self.previous);
     }
 }
 
@@ -206,23 +246,29 @@ impl DocumentStore {
         self.assert_not_disposed()?;
         let database = self.get_database(database)?;
         let key = database.to_lowercase();
-        let mut executors = lock(&self.inner.request_executors);
-        if let Some(executor) = executors.get(&key) {
-            return Ok(executor.clone());
-        }
-        let conventions = self.inner.conventions.clone();
-        let certificate = self.inner.certificate.clone();
-        let executor = if conventions.disable_topology_updates() {
-            RequestExecutor::create_for_single_node_with_configuration_updates(
-                &self.inner.urls[0],
-                database,
-                certificate,
-                conventions,
-            )?
-        } else {
-            RequestExecutor::create(&self.inner.urls, database, certificate, conventions)?
+        let executor = {
+            let mut executors = lock(&self.inner.request_executors);
+            if let Some(executor) = executors.get(&key) {
+                return Ok(executor.clone());
+            }
+            let conventions = self.inner.conventions.clone();
+            let certificate = self.inner.certificate.clone();
+            let executor = if conventions.disable_topology_updates() {
+                RequestExecutor::create_for_single_node_with_configuration_updates(
+                    &self.inner.urls[0],
+                    database,
+                    certificate,
+                    conventions,
+                )?
+            } else {
+                RequestExecutor::create(&self.inner.urls, database, certificate, conventions)?
+            };
+            // RegisterEvents(requestExecutor) (OnBeforeRequest, OnSucceedRequest,
+            // OnFailedRequest, OnTopologyUpdated): request-executor work (agent a).
+            executors.insert(key, executor.clone());
+            executor
         };
-        executors.insert(key, executor.clone());
+        self.inner.events.request_executor_created.invoke(&executor);
         Ok(executor)
     }
 
@@ -249,6 +295,35 @@ impl DocumentStore {
         Ok(executor)
     }
 
+    /// The cached executor of `ServerOperationExecutor::for_node` for `node_tag`, with the
+    /// node's tag as the topology spells it.
+    pub(crate) fn server_executor_for_node(
+        &self,
+        node_tag: &str,
+    ) -> Option<(String, ClusterRequestExecutor)> {
+        lock(&self.inner.server_node_executors)
+            .get(&node_tag.to_lowercase())
+            .cloned()
+    }
+
+    /// Caches the executor of `ServerOperationExecutor::for_node` for `node_tag`; if another
+    /// call cached one first, that one is kept and returned (C#'s `GetOrAdd`).
+    pub(crate) fn add_server_executor_for_node(
+        &self,
+        node_tag: &str,
+        executor: ClusterRequestExecutor,
+    ) -> Result<ClusterRequestExecutor> {
+        self.assert_not_disposed()?;
+        let mut executors = lock(&self.inner.server_node_executors);
+        let (_, cached) = executors
+            .entry(node_tag.to_lowercase())
+            .or_insert_with(|| (node_tag.to_owned(), executor.clone()));
+        if !Arc::ptr_eq(cached.executor(), executor.executor()) {
+            executor.close();
+        }
+        Ok(cached.clone())
+    }
+
     /// Port of `Operations`: sends operations to the default database.
     pub fn operations(&self) -> OperationExecutor {
         OperationExecutor::new(self.clone(), None)
@@ -257,7 +332,7 @@ impl DocumentStore {
     /// Port of `Maintenance`: sends maintenance operations to the default database, and
     /// server operations through [`server`](MaintenanceOperationExecutor::server).
     pub fn maintenance(&self) -> MaintenanceOperationExecutor {
-        MaintenanceOperationExecutor::new(self.clone(), None)
+        MaintenanceOperationExecutor::new(self.clone(), None, None)
     }
 
     /// Port of `HiLoIdGenerator`: the store's HiLo id generator. Fails when the conventions
@@ -270,20 +345,66 @@ impl DocumentStore {
         })
     }
 
-    /// Port of `Dispose`: returns the unused HiLo ranges and closes the request executors.
-    /// Requests through this store (and its clones) fail afterwards.
+    /// Port of `SetRequestTimeout`: changes the default timeout of `database`'s request
+    /// executor (the default database when `None`) until the returned guard is dropped.
+    ///
+    /// Fails if `timeout` is longer than the conventions' `global_http_client_timeout`.
+    pub fn set_request_timeout(
+        &self,
+        timeout: Duration,
+        database: Option<&str>,
+    ) -> Result<RequestTimeoutGuard> {
+        let executor = self.request_executor(database)?;
+        let previous = executor.default_timeout();
+        executor.set_default_timeout(Some(timeout))?;
+        Ok(RequestTimeoutGuard { executor, previous })
+    }
+
+    /// Port of the `BeforeDispose` event: `handler` runs at the start of
+    /// [`close`](Self::close), while the store still works.
+    pub fn on_before_close(
+        &self,
+        handler: impl Fn(&DocumentStore) + Send + Sync + 'static,
+    ) -> EventRegistration {
+        self.inner.events.before_close.add(handler)
+    }
+
+    /// Port of the `AfterDispose` event: `handler` runs in [`close`](Self::close) once the
+    /// store is marked closed, before its request executors are closed.
+    pub fn on_after_close(
+        &self,
+        handler: impl Fn(&DocumentStore) + Send + Sync + 'static,
+    ) -> EventRegistration {
+        self.inner.events.after_close.add(handler)
+    }
+
+    /// Port of the `RequestExecutorCreated` event: `handler` runs each time the store creates
+    /// the request executor of a database.
+    pub fn on_request_executor_created(
+        &self,
+        handler: impl Fn(&RequestExecutor) + Send + Sync + 'static,
+    ) -> EventRegistration {
+        self.inner.events.request_executor_created.add(handler)
+    }
+
+    /// Port of `Dispose`: runs the before-close handlers, marks the store closed, runs the
+    /// after-close handlers and closes the request executors. Requests through this store
+    /// (and its clones) fail afterwards. Calling it again does nothing.
     pub async fn close(&self) {
-        if self.is_closed() {
+        if self.inner.closing.swap(true, Ordering::AcqRel) {
             return;
         }
-        // Return unused HiLo ranges while the executors still work; failures are ignored
-        // (the server may be down).
+        self.inner.events.before_close.invoke(self);
+
+        // Port of AsyncMultiDatabaseHiLoIdGenerator.ReturnUnusedRange: return unused HiLo
+        // ranges while the executors still work; failures are ignored (the server may be down).
         if let Some(generator) = &self.inner.hilo_id_generator {
             let _ = generator.return_unused_range().await;
         }
-        if self.inner.disposed.swap(true, Ordering::AcqRel) {
-            return;
-        }
+
+        self.inner.disposed.store(true, Ordering::Release);
+        self.inner.events.after_close.invoke(self);
+
         let executors: Vec<_> = lock(&self.inner.request_executors)
             .drain()
             .map(|(_, executor)| executor)
@@ -292,6 +413,9 @@ impl DocumentStore {
             executor.close();
         }
         if let Some(executor) = lock(&self.inner.cluster_request_executor).take() {
+            executor.close();
+        }
+        for (_, (_, executor)) in lock(&self.inner.server_node_executors).drain() {
             executor.close();
         }
     }
@@ -329,6 +453,7 @@ fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::atomic::AtomicUsize;
 
     #[test]
     fn initialize_validates_urls() {
@@ -338,6 +463,12 @@ mod tests {
         ));
         assert!(matches!(
             DocumentStore::builder().urls(["nope"]).initialize(),
+            Err(Error::InvalidOperation { .. })
+        ));
+        assert!(matches!(
+            DocumentStore::builder()
+                .urls(["https://a:443", "http://b:8080"])
+                .initialize(),
             Err(Error::InvalidOperation { .. })
         ));
     }
@@ -351,11 +482,18 @@ mod tests {
             .unwrap();
         assert_eq!(store.urls(), ["http://localhost:8080"]);
         assert_eq!(store.identifier(), "http://localhost:8080 (DB: Northwind)");
+        let created = Arc::new(AtomicUsize::new(0));
+        let counter = created.clone();
+        let registration = store.on_request_executor_created(move |_| {
+            counter.fetch_add(1, Ordering::SeqCst);
+        });
         let a = store.request_executor(None).unwrap();
         let b = store.request_executor(Some("northwind")).unwrap();
         assert!(Arc::ptr_eq(&a, &b));
         let c = store.request_executor(Some("Other")).unwrap();
         assert_eq!(c.database_name(), Some("Other"));
+        assert_eq!(created.load(Ordering::SeqCst), 2);
+        registration.unregister();
         let clone = store.clone();
         store.close().await;
         assert!(a.is_disposed());
@@ -364,6 +502,57 @@ mod tests {
             clone.request_executor(None),
             Err(Error::InvalidOperation { .. })
         ));
+    }
+
+    #[tokio::test]
+    async fn close_runs_the_events_in_order() {
+        let store = DocumentStore::builder()
+            .urls(["http://localhost:8080"])
+            .database("db")
+            .identifier("mine")
+            .initialize()
+            .unwrap();
+        assert_eq!(store.identifier(), "mine");
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let before = log.clone();
+        let _before = store.on_before_close(move |store| {
+            // The store still works here.
+            assert!(store.request_executor(None).is_ok());
+            lock(&before).push("before");
+        });
+        let after = log.clone();
+        let _after = store.on_after_close(move |store| {
+            assert!(store.is_closed());
+            lock(&after).push("after");
+        });
+        let removed = store.on_after_close(|_| panic!("unregistered"));
+        removed.unregister();
+        store.close().await;
+        store.close().await;
+        assert_eq!(*lock(&log), ["before", "after"]);
+    }
+
+    #[test]
+    fn request_timeouts_are_restored() {
+        let store = DocumentStore::builder()
+            .urls(["http://localhost:8080"])
+            .database("db")
+            .initialize()
+            .unwrap();
+        let executor = store.request_executor(None).unwrap();
+        let original = executor.default_timeout();
+        {
+            let _guard = store
+                .set_request_timeout(Duration::from_secs(5), None)
+                .unwrap();
+            assert_eq!(executor.default_timeout(), Some(Duration::from_secs(5)));
+        }
+        assert_eq!(executor.default_timeout(), original);
+        assert!(
+            store
+                .set_request_timeout(Duration::from_secs(10 * 24 * 3600), None)
+                .is_err()
+        );
     }
 
     #[test]
@@ -398,6 +587,12 @@ mod tests {
         assert_send(executor.preferred_node());
         let names = crate::server_wide::operations::GetDatabaseNamesOperation::new(0, 1);
         assert_send(store.maintenance().server().send(&names));
+        assert_send(store.maintenance().server().for_node("A"));
+        let handle = crate::documents::operations::OperationHandle::new(executor.clone(), 1, None);
+        assert_send(handle.wait_for_completion());
+        assert_send(handle.kill());
+        let stats = crate::documents::operations::GetStatisticsOperation::new();
+        assert_send(store.maintenance().send(&stats));
         assert_send(store.close());
     }
 }
