@@ -1,0 +1,3 @@
+# The error bodies are compared byte for byte: keep them exactly as captured.
+bodies/** -text
+synthetic/** -text

@@ -6,11 +6,12 @@ decisions to make early; §11 records the project-level decisions already taken.
 | ADR | Title | Status |
 |---|---|---|
 | [0001](0001-session-model.md) | Session model and unit of work | Accepted |
-| [0002](0002-query-api.md) | Query API | Proposed |
-| [0003](0003-indexes.md) | Index definitions | Proposed |
-| [0004](0004-conventions-and-interop.md) | Conventions and .NET interop | Proposed |
+| [0002](0002-query-api.md) | Query API | Accepted |
+| [0003](0003-indexes.md) | Index definitions | Accepted |
+| [0004](0004-conventions-and-interop.md) | Conventions and .NET interop | Accepted |
 | [0005](0005-blocking-api.md) | Blocking API | Accepted |
-| [0006](0006-date-library.md) | Date and time library | Proposed |
+| [0006](0006-date-library.md) | Date and time library | Accepted |
+| [0007](0007-transport-and-commands.md) | Transport, commands and operations | Accepted |
 
 ## Process
 

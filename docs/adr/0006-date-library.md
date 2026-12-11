@@ -1,6 +1,6 @@
 # ADR-0006: Date and time library
 
-- **Status:** Proposed
+- **Status:** Accepted (recommended option, 2026-12-11)
 - **Date:** 2026-12-11
 - **Related:** PLAN.md §4.3, §4.4, §4.5 item 6
 

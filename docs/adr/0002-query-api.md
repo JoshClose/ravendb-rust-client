@@ -1,6 +1,6 @@
 # ADR-0002: Query API
 
-- **Status:** Proposed
+- **Status:** Accepted (recommended option, 2026-12-11)
 - **Date:** 2026-12-11
 - **Related:** PLAN.md §1, §4.5 item 2, §4.6, Phase 3; ADR-0001
 

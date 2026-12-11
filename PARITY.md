@@ -7,15 +7,15 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Totals
 
-**184 of 1363 files done (13.5 %).**
+**337 of 1363 files done (24.7 %).**
 
 | Status | Files |
 |---|---:|
-| todo | 1172 |
-| ported | 0 |
-| partial | 0 |
+| todo | 1007 |
+| ported | 152 |
+| partial | 12 |
 | merged | 48 |
-| n/a | 136 |
+| n/a | 137 |
 | deferred | 7 |
 | **total** | **1363** |
 
@@ -29,31 +29,31 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | Documents/Attachments | 6 | 6 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Documents/BulkInsert | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Documents/Changes | 20 | 20 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Documents/Commands | 65 | 65 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
+| Documents/Commands | 65 | 38 | 26 | 1 | 0 | 0 | 0 | 40.0 % |
 | Documents/Conventions | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Documents/DataArchival | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Documents/Identity | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
+| Documents/Identity | 7 | 6 | 1 | 0 | 0 | 0 | 0 | 14.3 % |
 | Documents/Indexes | 79 | 76 | 0 | 0 | 0 | 3 | 0 | 3.8 % |
 | Documents/Linq | 11 | 0 | 0 | 0 | 0 | 11 | 0 | 100.0 % |
-| Documents/Operations | 329 | 329 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Documents/Queries | 74 | 68 | 0 | 0 | 5 | 1 | 0 | 8.1 % |
+| Documents/Operations | 329 | 313 | 12 | 4 | 0 | 0 | 0 | 3.6 % |
+| Documents/Queries | 74 | 67 | 1 | 0 | 5 | 1 | 0 | 9.5 % |
 | Documents/Replication | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Documents/Session | 192 | 149 | 0 | 0 | 43 | 0 | 0 | 22.4 % |
+| Documents/Session | 192 | 147 | 1 | 1 | 43 | 0 | 0 | 22.9 % |
 | Documents/Smuggler | 13 | 13 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Documents/Subscriptions | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Documents/TimeSeries | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Exceptions | 93 | 93 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
+| Exceptions | 93 | 8 | 84 | 0 | 0 | 1 | 0 | 91.4 % |
 | Extensions | 20 | 18 | 0 | 0 | 0 | 2 | 0 | 10.0 % |
-| Http | 23 | 23 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
+| Http | 23 | 9 | 11 | 3 | 0 | 0 | 0 | 47.8 % |
 | Json | 43 | 17 | 0 | 0 | 0 | 26 | 0 | 60.5 % |
 | Logging | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 100.0 % |
 | Properties | 3 | 0 | 0 | 0 | 0 | 3 | 0 | 100.0 % |
-| ServerWide | 6 | 6 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| ServerWide/Commands | 14 | 14 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| ServerWide/Operations | 88 | 88 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
+| ServerWide | 6 | 4 | 0 | 2 | 0 | 0 | 0 | 0.0 % |
+| ServerWide/Commands | 14 | 9 | 5 | 0 | 0 | 0 | 0 | 35.7 % |
+| ServerWide/Operations | 88 | 79 | 8 | 1 | 0 | 0 | 0 | 9.1 % |
 | ServerWide/Sharding | 13 | 13 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | ServerWide/Tcp | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Util | 30 | 26 | 0 | 0 | 0 | 4 | 0 | 13.3 % |
+| Util | 30 | 23 | 3 | 0 | 0 | 4 | 0 | 23.3 % |
 | Sparrow | 28 | 19 | 0 | 0 | 0 | 9 | 0 | 32.1 % |
 | Sparrow/Backups | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Sparrow/Binary | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
@@ -75,6 +75,18 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Partial and deferred
 
+- `src/Raven.Client/Documents/Commands/GetDocumentsCommand.cs` (partial): time-series includes come with Phase 2 (session)
+- `src/Raven.Client/Documents/Operations/DeleteByQueryOperation.cs` (partial): the LINQ overloads are n/a; the sharded operation id comes with Phase 5 (server-wide, cluster, sharding)
+- `src/Raven.Client/Documents/Operations/GetStatisticsOperation.cs` (partial): index states, types and priorities are strings until Phase 4 (indexes and maintenance operations)
+- `src/Raven.Client/Documents/Operations/Operation.cs` (partial): polls for completion; the Changes API mode comes with Phase 6 (streaming subsystems)
+- `src/Raven.Client/Documents/Operations/PatchByQueryOperation.cs` (partial): the LINQ overloads are n/a; the sharded operation id comes with Phase 5 (server-wide, cluster, sharding)
+- `src/Raven.Client/Documents/Session/Events.cs` (partial): the request executor's events; the session events come with Phase 2 (session)
+- `src/Raven.Client/Http/Behaviors/AbstractCommandResponseBehavior.cs` (partial): the default response behavior is inlined; replaceable behaviors (used by sharding) come with Phase 5 (server-wide, cluster, sharding)
+- `src/Raven.Client/Http/Behaviors/DefaultCommandResponseBehavior.cs` (partial): the default response behavior is inlined; replaceable behaviors (used by sharding) come with Phase 5 (server-wide, cluster, sharding)
+- `src/Raven.Client/Http/IRavenHttpClientFactory.cs` (partial): the factory is built in; a user-supplied factory (C#'s HttpClientFactory convention) can follow in Phase 8
+- `src/Raven.Client/ServerWide/CompactSettings.cs` (partial): the compaction result is untyped until Phase 5 (server-wide, cluster, sharding)
+- `src/Raven.Client/ServerWide/DatabaseTopology.cs` (partial): the topology DTO is complete; the server-side helpers (WhoseTaskIsIt and others) are not part of the client
+- `src/Raven.Client/ServerWide/Operations/CompactDatabaseOperation.cs` (partial): the compaction result is untyped until Phase 5 (server-wide, cluster, sharding)
 - `src/Raven.Embedded/DatabaseOptions.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)
 - `src/Raven.Embedded/EmbeddedServer.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)
 - `src/Raven.Embedded/ProcessHelper.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)

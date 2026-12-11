@@ -1,0 +1,9 @@
+GET /databases/fixtures/operations/state?id=999999
+HTTP/1.1 404 Not Found
+Content-Length: 0
+Content-Type: application/json; charset=utf-8
+Date: Fri, 11 Dec 2026 22:29:15 GMT
+Raven-Server-Version: 6.2.24.62114
+Database-Cluster-Tx-Id: 9k0YJadqyUOQAwMsydV0VQ
+
+(empty body, 0 bytes)

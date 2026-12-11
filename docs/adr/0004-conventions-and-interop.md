@@ -1,6 +1,6 @@
 # ADR-0004: Conventions and .NET interop
 
-- **Status:** Proposed
+- **Status:** Accepted (recommended option, 2026-12-11)
 - **Date:** 2026-12-11
 - **Related:** PLAN.md §4.4, §4.5 item 4, Phase 1; ADR-0001
 

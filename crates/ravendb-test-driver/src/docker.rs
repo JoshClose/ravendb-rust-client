@@ -39,7 +39,7 @@ pub(crate) async fn docker(args: &[&str]) -> Result<String> {
 
 /// Runs `docker <args>` with extra environment variables for the CLI process. Values passed
 /// this way (with `-e NAME` in `args`) never appear on a command line.
-async fn docker_with_env(args: &[&str], env: &[(&str, &str)]) -> Result<String> {
+pub(crate) async fn docker_with_env(args: &[&str], env: &[(&str, &str)]) -> Result<String> {
     let mut cmd = tokio::process::Command::new("docker");
     cmd.args(args).stdin(Stdio::null()).kill_on_drop(true);
     for (k, v) in env {
@@ -310,16 +310,32 @@ pub(crate) fn server_env(http_port: u16, tcp_port: u16) -> Vec<(String, String)>
 
 /// Two distinct free ports on the loopback interface.
 fn free_ports() -> Result<(u16, u16)> {
-    let io = |e: std::io::Error| Error::Docker(format!("could not find a free port: {e}"));
-    let a = TcpListener::bind(("127.0.0.1", 0)).map_err(io)?;
-    let b = TcpListener::bind(("127.0.0.1", 0)).map_err(io)?;
-    Ok((
-        a.local_addr().map_err(io)?.port(),
-        b.local_addr().map_err(io)?.port(),
-    ))
+    let ports = free_port_list(2)?;
+    Ok((ports[0], ports[1]))
 }
 
-static CONTAINER_COUNTER: AtomicU32 = AtomicU32::new(0);
+/// `count` distinct free ports on the loopback interface.
+pub(crate) fn free_port_list(count: usize) -> Result<Vec<u16>> {
+    let io = |e: std::io::Error| Error::Docker(format!("could not find a free port: {e}"));
+    // Hold every listener until all ports are chosen, so they differ.
+    let listeners = (0..count)
+        .map(|_| TcpListener::bind(("127.0.0.1", 0)).map_err(io))
+        .collect::<Result<Vec<_>>>()?;
+    listeners
+        .iter()
+        .map(|l| l.local_addr().map(|a| a.port()).map_err(io))
+        .collect()
+}
+
+/// Whether `docker run` failed because a published port was taken.
+pub(crate) fn is_port_clash(error: &Error) -> bool {
+    let text = error.to_string();
+    text.contains("port is already allocated")
+        || text.contains("address already in use")
+        || text.contains("Only one usage of each socket address")
+}
+
+pub(crate) static CONTAINER_COUNTER: AtomicU32 = AtomicU32::new(0);
 
 /// Starts a RavenDB container and returns it with its URL. Does not wait for readiness.
 pub(crate) async fn run_server(spec: &ServerSpec<'_>) -> Result<(Container, String)> {
@@ -369,11 +385,7 @@ pub(crate) async fn run_server(spec: &ServerSpec<'_>) -> Result<(Container, Stri
             Err(e) => {
                 // `docker run` creates the container before it fails to bind the port.
                 remove_container_blocking(&name);
-                let text = e.to_string();
-                let port_clash = text.contains("port is already allocated")
-                    || text.contains("address already in use")
-                    || text.contains("Only one usage of each socket address");
-                if !port_clash {
+                if !is_port_clash(&e) {
                     return Err(e);
                 }
                 last_error = Some(e);
@@ -421,5 +433,9 @@ mod tests {
     fn free_ports_are_distinct() {
         let (a, b) = free_ports().unwrap();
         assert_ne!(a, b);
+        let mut ports = free_port_list(6).unwrap();
+        ports.sort_unstable();
+        ports.dedup();
+        assert_eq!(ports.len(), 6);
     }
 }

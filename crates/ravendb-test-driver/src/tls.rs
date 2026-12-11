@@ -75,6 +75,16 @@ impl TlsOptions {
         self.ca_pem.as_deref()
     }
 
+    /// The client certificate for `ravendb_client`, trusting the CA certificate if one was
+    /// given.
+    pub fn certificate(&self) -> Result<ravendb_client::Certificate> {
+        let mut certificate = ravendb_client::Certificate::from_pem(&self.client_pem)?;
+        if let Some(ca) = &self.ca_pem {
+            certificate = certificate.with_trusted_ca(ca)?;
+        }
+        Ok(certificate)
+    }
+
     /// Applies the settings to an HTTP client builder.
     pub(crate) fn apply(&self, builder: reqwest::ClientBuilder) -> Result<reqwest::ClientBuilder> {
         let identity = reqwest::Identity::from_pem(&self.client_pem).map_err(|e| {

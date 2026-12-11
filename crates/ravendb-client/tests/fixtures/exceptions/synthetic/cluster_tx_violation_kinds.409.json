@@ -1,0 +1,1 @@
+{"Url":"/databases/db/bulk_docs","Type":"Raven.Client.Exceptions.ClusterTransactionConcurrencyException","Message":"Failed","Error":"Failed","ConcurrencyViolations":[{"Type":"Document","Id":"users/1","Expected":3,"Actual":4},{"Id":"users/2"},42,{"Type":1,"Id":"emails/x","Expected":1,"Actual":2}]}
