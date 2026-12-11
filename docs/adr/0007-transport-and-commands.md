@@ -157,3 +157,23 @@ TLS client certificates load from PEM; PFX support can follow in a later phase.
 - HEAD-style and streaming commands override `process_response` or `set_response_raw`; the
   rest only implement `create_request` and `set_response`.
 - Public signatures mention `http` and `bytes` types, both stable 1.x crates.
+
+## Refinements made while building Phase 1
+
+Recorded here so the ADR matches the code; none changes the decision.
+
+- `set_response` has a default (it reports an invalid response, as C#'s base method does).
+- There is no `BroadcastCommand` trait. Commands get a defaulted
+  `prepare_to_broadcast() -> Option<Self>`: the executor needs a runtime check, and Rust has
+  no specialization.
+- `into_result` returns `T` for commands whose result is always present (documented to
+  panic if called before a successful `execute`) and `Option<T>` where C# can leave
+  `Result` null.
+- C#'s `Operation` class is `OperationHandle`, so it doesn't clash with the `Operation`
+  trait. `start(op)` returns it.
+- `DocumentConventions::builder().build()` returns `Result`; `RequestExecutor::create`
+  validates URLs up front, where C# reports bad URLs from the first topology update.
+- The first topology update runs on the first request, so building a store needs no runtime.
+- `ClusterRequestExecutor` wraps an `Arc<RequestExecutor>` and derefs to it.
+- When every node fails during the first topology update the error is
+  `Error::AllTopologyNodesDown`, where C# throws an `AggregateException`.
