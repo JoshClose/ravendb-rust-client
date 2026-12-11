@@ -10,5 +10,8 @@
 //! - Each module tests its samples. Samples that need a running server are marked
 //!   `#[ignore = "requires a RavenDB server"]`; samples that don't run normally.
 
+pub mod conventions;
 pub mod document_store;
 pub mod getting_started;
+pub mod operations;
+pub mod security;
