@@ -1,0 +1,6 @@
+/target
+/.upstream
+/book/book
+/tools/**/bin/
+/tools/**/obj/
+/spikes/**/target
