@@ -14,7 +14,8 @@
 #   RAVENDB_IMAGE                         server image, test_image from upstream/upstream.toml
 #   RAVENDB_PORT_A/B/C                    HTTP ports (default 8081, 8082, 8083)
 #   RAVENDB_TCP_PORT_A/B/C                TCP ports, HTTP port + 30808 (default 38889-38891)
-#   RAVEN_License                         optional; passed through when set
+#   RAVEN_License                         the license JSON; xtask sets it from RAVEN_License or
+#                                         ravendb-license.json (RAVENDB_TEST_LICENSE_FILE)
 
 name: ravendb-rust-test-cluster
 

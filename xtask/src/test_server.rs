@@ -54,7 +54,7 @@ pub enum Cmd {
 
 #[derive(Debug, Args)]
 pub struct UpArgs {
-    /// Start a 3-node cluster (docker/cluster/compose.yml). Needs RAVEN_License.
+    /// Start a 3-node cluster (docker/cluster/compose.yml). Needs a license (RAVEN_License or ravendb-license.json).
     #[arg(long, conflicts_with = "secure")]
     cluster: bool,
     /// Start a TLS-secured server with generated certificates (client-certificate auth).
@@ -207,7 +207,7 @@ fn ensure_container(
         args.push("--env".into());
         args.push(format!("{k}={v}"));
     }
-    if license_is_set() {
+    if license()?.is_some() {
         // By name only: Docker reads the value from its own environment, which we inherit,
         // so the license never appears on a command line.
         args.push("--env".into());
@@ -376,14 +376,17 @@ fn shell_path(path: &Path) -> String {
 // up --cluster
 
 fn up_cluster(image: &str, base_port: u16) -> Result<()> {
-    if !license_is_set() {
+    if license()?.is_none() {
         bail!(
-            "a 3-node cluster needs a RavenDB license, and RAVEN_License is not set.\n\
+            "a 3-node cluster needs a RavenDB license, and none was found: RAVEN_License is not \
+             set and the file named by RAVENDB_TEST_LICENSE_FILE (ravendb-license.json in the \
+             workspace root, through .cargo/config.toml) does not exist.\n\
              An unlicensed server runs under the AGPL license (MaxClusterSize 1) and refuses \
              to add nodes: PUT /admin/cluster/node answers 402 LicenseLimitException \"Your \
              current license (None) does not allow adding nodes to the cluster\".\n\
-             Get a free developer license from https://ravendb.net/buy and export its JSON \
-             text as RAVEN_License, then run this again."
+             Get a free developer license from https://ravendb.net/buy, save it as \
+             ravendb-license.json in the workspace root (or export its JSON text as \
+             RAVEN_License), then run this again."
         );
     }
     let ports: Vec<u16> = (0..3u16)
@@ -587,6 +590,11 @@ fn docker(args: &[&str]) -> Result<String> {
 fn run_docker(args: &[&str], env: &[(String, String)]) -> Result<String> {
     let mut cmd = Command::new("docker");
     cmd.args(args).stdin(Stdio::null());
+    // Containers and compose files take the license by name (`--env RAVEN_License`), so the
+    // value travels only through this process's environment, never a command line.
+    if let Some(license) = license()? {
+        cmd.env("RAVEN_License", license);
+    }
     for (k, v) in env {
         cmd.env(k, v);
     }
@@ -657,8 +665,28 @@ fn logs_tail(name: &str) -> String {
         .unwrap_or_default()
 }
 
-fn license_is_set() -> bool {
-    std::env::var("RAVEN_License").is_ok_and(|v| !v.trim().is_empty())
+/// The RavenDB license: `RAVEN_License` (its JSON text), else the file named by
+/// `RAVENDB_TEST_LICENSE_FILE`, which `.cargo/config.toml` points at the gitignored
+/// `ravendb-license.json` in the workspace root. A missing file means no license.
+fn license() -> Result<Option<String>> {
+    if let Ok(v) = std::env::var("RAVEN_License")
+        && !v.trim().is_empty()
+    {
+        return Ok(Some(v));
+    }
+    let Some(path) = std::env::var_os("RAVENDB_TEST_LICENSE_FILE").filter(|p| !p.is_empty()) else {
+        return Ok(None);
+    };
+    let path = PathBuf::from(path);
+    let text = match std::fs::read_to_string(&path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(e).with_context(|| format!("reading {}", path.display())),
+    };
+    let json: serde_json::Value = serde_json::from_str(&text)
+        .with_context(|| format!("{} is not a RavenDB license (not JSON)", path.display()))?;
+    // One line, so it passes cleanly through environment variables.
+    Ok(Some(json.to_string()))
 }
 
 // ---------------------------------------------------------------------------------------------

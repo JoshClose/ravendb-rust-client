@@ -86,6 +86,9 @@ cargo test -p ravendb-book-examples       # docs samples
   fresh database from `ravendb_test_driver::database()`. The driver uses `RAVENDB_TEST_URL`
   if set, otherwise starts a Docker container from this branch's pinned image. CI runs them
   with `-- --include-ignored` against a service container.
+- A RavenDB license is in the gitignored `ravendb-license.json` (read through
+  `RAVENDB_TEST_LICENSE_FILE`, set in `.cargo/config.toml`). It enables `test-server up
+  --cluster` and licensed features. Never print, copy or commit its contents.
 - User-visible changes update the guide page and its sample in `book/examples`.
 
 ## Skills (`.claude/skills/`)

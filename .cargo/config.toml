@@ -1,2 +1,7 @@
 [alias]
 xtask = "run --quiet --package xtask --"
+
+[env]
+# The test tooling reads a RavenDB license from this file when RAVEN_License is unset (the
+# file is gitignored; without it, servers run unlicensed and `test-server up --cluster` fails).
+RAVENDB_TEST_LICENSE_FILE = { value = "ravendb-license.json", relative = true }

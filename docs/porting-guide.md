@@ -199,6 +199,12 @@ cargo test --workspace -- --include-ignored
 cargo xtask test-server up      # prints the RAVENDB_TEST_URL=… line to export
 ```
 
+Cluster and licensed-feature tests need a RavenDB license; a free developer license works. Save
+it as `ravendb-license.json` in the workspace root. The file is gitignored, and
+`.cargo/config.toml` points `RAVENDB_TEST_LICENSE_FILE` at it, so `cargo test` and
+`cargo xtask test-server up --cluster` both pick it up. `RAVEN_License` (the license JSON
+itself) takes precedence when set; CI sets it from the `RAVEN_License` repository secret.
+
 ### Where ported tests come from
 
 - Port tests from the **Node.js, Python and Java** clients. They are MIT-licensed ports of

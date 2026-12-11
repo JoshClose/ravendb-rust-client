@@ -77,6 +77,7 @@
 //! | `RAVENDB_TEST_URL` | Use this server (for example `http://127.0.0.1:8080`) instead of Docker |
 //! | `RAVENDB_TEST_IMAGE` | Start this image instead of [`DEFAULT_IMAGE`] |
 //! | `RAVEN_License` | A RavenDB license (JSON), passed to containers the driver starts |
+//! | `RAVENDB_TEST_LICENSE_FILE` | A file with the license JSON, used when `RAVEN_License` is unset; a missing file means no license |
 //! | `RAVENDB_TEST_CLIENT_CERT` | For an `https` `RAVENDB_TEST_URL`: a PEM file with the client certificate and key |
 //! | `RAVENDB_TEST_CA_CERT` | For an `https` `RAVENDB_TEST_URL`: a PEM file with the CA certificate to trust |
 //! | `RAVENDB_TEST_REAPER` | `off` disables the reaper |

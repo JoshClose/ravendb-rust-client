@@ -17,13 +17,18 @@ pub const URL_ENV: &str = "RAVENDB_TEST_URL";
 pub const IMAGE_ENV: &str = "RAVENDB_TEST_IMAGE";
 /// A RavenDB license (the JSON text) passed through to containers the driver starts.
 pub const LICENSE_ENV: &str = "RAVEN_License";
+/// A file holding a RavenDB license, read when [`LICENSE_ENV`] is unset. A missing file means
+/// no license. This repository's `.cargo/config.toml` points it at `ravendb-license.json` in the
+/// workspace root (gitignored).
+pub const LICENSE_FILE_ENV: &str = "RAVENDB_TEST_LICENSE_FILE";
 
 const DEFAULT_STARTUP_TIMEOUT: Duration = Duration::from_secs(120);
 
 /// How to start a dedicated server with [`TestServer::start_with`].
 ///
 /// [`ServerOptions::default`] reads the environment: the image from `RAVENDB_TEST_IMAGE`
-/// (else [`DEFAULT_IMAGE`]) and the license from `RAVEN_License`.
+/// (else [`DEFAULT_IMAGE`]) and the license from `RAVEN_License`, else from the file named by
+/// `RAVENDB_TEST_LICENSE_FILE`.
 #[derive(Clone)]
 pub struct ServerOptions {
     image: String,
@@ -35,7 +40,7 @@ impl Default for ServerOptions {
     fn default() -> Self {
         Self {
             image: non_empty_env(IMAGE_ENV).unwrap_or_else(|| DEFAULT_IMAGE.to_owned()),
-            license: non_empty_env(LICENSE_ENV),
+            license: license_from_env(),
             startup_timeout: DEFAULT_STARTUP_TIMEOUT,
         }
     }
@@ -380,6 +385,31 @@ fn non_empty_env(name: &str) -> Option<String> {
     std::env::var(name).ok().filter(|v| !v.trim().is_empty())
 }
 
+/// `RAVEN_License`, else the contents of the file named by `RAVENDB_TEST_LICENSE_FILE`.
+fn license_from_env() -> Option<String> {
+    non_empty_env(LICENSE_ENV).or_else(|| license_from_file(&non_empty_env(LICENSE_FILE_ENV)?))
+}
+
+fn license_from_file(path: &str) -> Option<String> {
+    match std::fs::read_to_string(path) {
+        Ok(text) if !text.trim().is_empty() => Some(compact_json(&text)),
+        Ok(_) => None,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(e) => {
+            eprintln!("ravendb-test-driver: ignoring the license file {path}: {e}");
+            None
+        }
+    }
+}
+
+/// The license as one line of JSON, so it passes cleanly through environment variables. Text
+/// that isn't JSON is passed on as is, for the server to reject with its own message.
+fn compact_json(text: &str) -> String {
+    serde_json::from_str::<serde_json::Value>(text)
+        .map(|v| v.to_string())
+        .unwrap_or_else(|_| text.trim().to_owned())
+}
+
 /// Checks that `url` is an absolute http(s) URL and strips trailing slashes.
 pub(crate) fn normalize_url(url: &str) -> Result<String> {
     let trimmed = url.trim().trim_end_matches('/');
@@ -501,6 +531,28 @@ mod tests {
         let (type_name, message) = parse_error_body("  plain text  ");
         assert_eq!(type_name, None);
         assert_eq!(message, "plain text");
+    }
+
+    #[test]
+    fn license_file_is_compacted_and_missing_file_is_none() {
+        let dir =
+            std::env::temp_dir().join(format!("ravendb-license-test-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("license.json");
+        std::fs::write(
+            &path,
+            "{\n  \"Id\": \"x\",\n  \"Keys\": [\"a\", \"b\"]\n}\n",
+        )
+        .unwrap();
+        assert_eq!(
+            super::license_from_file(path.to_str().unwrap()).as_deref(),
+            Some(r#"{"Id":"x","Keys":["a","b"]}"#)
+        );
+        assert_eq!(
+            super::license_from_file(dir.join("absent.json").to_str().unwrap()),
+            None
+        );
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
