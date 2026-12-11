@@ -22,7 +22,7 @@ pub const LICENSE_ENV: &str = "RAVEN_License";
 /// workspace root (gitignored).
 pub const LICENSE_FILE_ENV: &str = "RAVENDB_TEST_LICENSE_FILE";
 
-const DEFAULT_STARTUP_TIMEOUT: Duration = Duration::from_secs(120);
+pub(crate) const DEFAULT_STARTUP_TIMEOUT: Duration = Duration::from_secs(120);
 
 /// How to start a dedicated server with [`TestServer::start_with`].
 ///
@@ -215,19 +215,29 @@ impl TestServer {
     /// A `ravendb_client::DocumentStore` for the server, without a default database (for
     /// server operations). Each call creates a new store.
     ///
-    /// For a secured server the store uses the client certificate from [`tls`](Self::tls).
-    /// Trusting a private CA is not supported by `ravendb-client` yet, so the server
-    /// certificate must be trusted by the operating system.
+    /// For a secured server the store uses the client certificate from [`tls`](Self::tls),
+    /// and trusts its CA certificate, if it has one.
     pub fn store(&self) -> Result<ravendb_client::DocumentStore> {
         Ok(self.store_builder()?.initialize()?)
     }
 
-    pub(crate) fn store_builder(&self) -> Result<ravendb_client::DocumentStoreBuilder> {
+    /// A store builder for the server, with its URL and, for a secured server, the client
+    /// certificate set. Add settings (database, conventions) and call `initialize`.
+    pub fn store_builder(&self) -> Result<ravendb_client::DocumentStoreBuilder> {
         let mut builder = ravendb_client::DocumentStore::builder().urls([self.url()]);
         if let Some(tls) = self.tls() {
-            builder = builder.certificate(ravendb_client::Certificate::from_pem(tls.client_pem())?);
+            builder = builder.certificate(tls.certificate()?);
         }
         Ok(builder)
+    }
+
+    /// A handle for a server this crate didn't start and doesn't wait for (cluster nodes).
+    pub(crate) fn unmanaged(url: String) -> Result<TestServer> {
+        Self::from_inner(Arc::new(Inner {
+            url,
+            tls: None,
+            container: None,
+        }))
     }
 
     /// The name of the container this crate started for the server, if it started one.
@@ -312,7 +322,7 @@ impl TestServer {
     }
 
     /// Waits until the server answers `GET /setup/alive` and `GET /databases`.
-    async fn wait_until_ready(&self, timeout: Duration) -> Result<()> {
+    pub(crate) async fn wait_until_ready(&self, timeout: Duration) -> Result<()> {
         let started = Instant::now();
         let mut last_container_check = Instant::now();
         loop {
@@ -399,12 +409,12 @@ async fn start_container(options: &ServerOptions) -> Result<Inner> {
     Ok(inner)
 }
 
-fn non_empty_env(name: &str) -> Option<String> {
+pub(crate) fn non_empty_env(name: &str) -> Option<String> {
     std::env::var(name).ok().filter(|v| !v.trim().is_empty())
 }
 
 /// `RAVEN_License`, else the contents of the file named by `RAVENDB_TEST_LICENSE_FILE`.
-fn license_from_env() -> Option<String> {
+pub(crate) fn license_from_env() -> Option<String> {
     non_empty_env(LICENSE_ENV).or_else(|| license_from_file(&non_empty_env(LICENSE_FILE_ENV)?))
 }
 
@@ -473,7 +483,11 @@ pub(crate) async fn send(
     check(response, method, url).await
 }
 
-async fn check(response: reqwest::Response, method: &str, url: &str) -> Result<reqwest::Response> {
+pub(crate) async fn check(
+    response: reqwest::Response,
+    method: &str,
+    url: &str,
+) -> Result<reqwest::Response> {
     let status = response.status();
     if status.is_success() {
         return Ok(response);

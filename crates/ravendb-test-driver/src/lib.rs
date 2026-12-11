@@ -60,6 +60,31 @@
 //! [`TestServer::start`] starts a dedicated server the same way, for tests that need one to
 //! themselves.
 //!
+//! # Clusters
+//!
+//! [`cluster`] gives a test the process's three-node cluster ([`TestCluster`], nodes `A`, `B`
+//! and `C`), started on first use from the same image, with an exclusive lease while the
+//! handle lives. A cluster needs a license: without `RAVEN_License` or
+//! `RAVENDB_TEST_LICENSE_FILE`, [`cluster`] prints a note and returns `Ok(None)`, and the test
+//! returns early.
+//!
+//! ```no_run
+//! #[tokio::test]
+//! #[ignore = "requires a RavenDB server"]
+//! async fn survives_a_node_going_down() -> Result<(), Box<dyn std::error::Error>> {
+//!     let Some(cluster) = ravendb_test_driver::cluster().await? else {
+//!         return Ok(());
+//!     };
+//!     let db = cluster.create_database().await?; // replicated to all three nodes
+//!     let store = db.store()?;
+//!     cluster.stop_node("A").await?;
+//!     // ... the store fails over to B or C ...
+//!     store.close().await;
+//!     Ok(())
+//! }
+//! # fn main() {}
+//! ```
+//!
 //! # Cleanup
 //!
 //! The driver uses the `docker` CLI. Every container it starts is labelled
@@ -97,6 +122,7 @@
 
 #![warn(missing_docs)]
 
+mod cluster;
 mod database;
 mod default_image;
 mod docker;
@@ -104,6 +130,7 @@ mod error;
 mod server;
 mod tls;
 
+pub use cluster::{CLUSTER_TAGS, TestCluster};
 pub use database::TestDatabase;
 pub use default_image::DEFAULT_IMAGE;
 pub use error::{Error, Result};
@@ -115,4 +142,12 @@ pub use tls::{CA_CERT_ENV, CLIENT_CERT_ENV, TlsOptions};
 /// Shorthand for `TestServer::shared().await?.create_database().await`.
 pub async fn database() -> Result<TestDatabase> {
     TestServer::shared().await?.create_database().await
+}
+
+/// The process's three-node test cluster, leased to the caller until the handle is dropped.
+/// `Ok(None)` (after a note on standard error) when no license is configured.
+///
+/// Shorthand for [`TestCluster::shared`].
+pub async fn cluster() -> Result<Option<TestCluster>> {
+    TestCluster::shared().await
 }
