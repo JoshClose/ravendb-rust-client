@@ -5,7 +5,9 @@
 //! - `raft_id_generator`: `Util/RaftIdGenerator.cs`.
 //! - `resource_name_validator`: `Util/ResourceNameValidator.cs`.
 //! - `size`: `Util/Size.cs`.
+//! - `macros`: `server_enum!` and `debug_with_secrets!` for DTO modules (not a C# port).
 
+pub(crate) mod macros;
 mod raft_id_generator;
 mod resource_name_validator;
 mod size;

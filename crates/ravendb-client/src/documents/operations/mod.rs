@@ -12,20 +12,30 @@
 //! | `OperationState`, `IOperationResult`, `IOperationProgress` | [`OperationState`], [`OperationResult`], [`OperationProgress`] |
 //!
 //! Owned by the operations work (agent c), except `configuration` and
-//! `database_health_check` operations, which belong to the request-executor work (agent a).
+//! `database_health_check` operations, which belong to the request-executor work (agent a),
+//! and the ongoing tasks of Phase 7 (`backups`, `connection_strings`, `etl`, `ongoing_tasks`,
+//! `queue_sink`, `replication`).
 
+pub mod backups;
 mod by_query;
 pub mod configuration;
+pub mod connection_strings;
 pub mod counters;
 pub(crate) mod database_health_check;
+pub mod etl;
 pub(crate) mod get_operation_state;
 pub mod identities;
 mod maintenance_operation_executor;
+pub mod ongoing_tasks;
 mod operation;
 mod operation_executor;
 mod operation_state;
 mod patch_request;
+pub mod queue_sink;
+pub mod replication;
 mod statistics;
+#[cfg(test)]
+pub(crate) mod task_fixtures;
 pub mod time_series;
 
 pub use by_query::{

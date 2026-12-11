@@ -1,0 +1,52 @@
+{
+  "requests": {
+    "delete_ongoing_task": {
+      "method": "DELETE",
+      "url": "http://127.0.0.1:8080/databases/db/admin/tasks?id=5&type=ElasticSearchEtl",
+      "headers": {},
+      "body": null,
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": true
+    },
+    "toggle_ongoing_task_disable": {
+      "method": "POST",
+      "url": "http://127.0.0.1:8080/databases/db/admin/tasks/state?key=5&type=Backup&disable=True",
+      "headers": {},
+      "body": null,
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": true
+    },
+    "toggle_ongoing_task_enable": {
+      "method": "POST",
+      "url": "http://127.0.0.1:8080/databases/db/admin/tasks/state?key=7&type=QueueSink&disable=False",
+      "headers": {},
+      "body": null,
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": true
+    },
+    "toggle_ongoing_task_by_name": {
+      "method": "POST",
+      "url": "http://127.0.0.1:8080/databases/db/admin/tasks/state?key=0&type=RavenEtl&disable=True&taskName=my%20task%2F%C3%BC",
+      "headers": {},
+      "body": null,
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": true
+    },
+    "toggle_ongoing_task_by_blank_name": {
+      "error": "ArgumentException: Value cannot be null or whitespace. (Parameter 'taskName')"
+    }
+  },
+  "json": {}
+}
