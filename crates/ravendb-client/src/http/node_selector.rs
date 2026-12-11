@@ -1,19 +1,34 @@
 //! Port of `Raven.Client/Http/NodeSelector.cs`: picks the node for each request.
 //!
-//! Phase 1 ports the selection logic. The one-minute speed-test timer
-//! (`ScheduleSpeedTest`'s `Timer`) is owned by the request-executor work (agent a): today
-//! [`NodeSelector::schedule_speed_test`] only switches to the speed-test phase once.
+//! The speed-test timer (`ScheduleSpeedTest`'s one-minute `Timer`) is a tokio task holding a
+//! weak reference to the selector's state; it stops when the selector is dropped or
+//! disposed, or when the runtime shuts down. Without a runtime, scheduling a speed test only
+//! switches to the speed-test phase once.
 
 use crate::exceptions::{Error, Result};
 use crate::http::{ServerNode, ServerNodeRole, Topology};
 use std::sync::atomic::{AtomicBool, AtomicI32, AtomicUsize, Ordering};
-use std::sync::{Arc, RwLock};
+use std::sync::{Arc, Mutex, RwLock, Weak};
+use std::time::Duration;
+
+/// How often C# switches back to the speed-test phase.
+const SPEED_TEST_PERIOD: Duration = Duration::from_secs(60);
+
+type SharedState = RwLock<Arc<NodeSelectorState>>;
 
 /// Chooses nodes from a topology, tracking failures per node.
 #[derive(Debug)]
 pub struct NodeSelector {
-    state: RwLock<Arc<NodeSelectorState>>,
+    state: Arc<SharedState>,
+    /// Set while a speed test is scheduled (C#: `_updateFastestNodeTimer != null`).
     speed_test_scheduled: AtomicBool,
+    update_fastest_node_timer: Mutex<Option<tokio::task::AbortHandle>>,
+}
+
+impl Drop for NodeSelector {
+    fn drop(&mut self) {
+        self.dispose();
+    }
 }
 
 /// Port of `NodeSelector.NodeSelectorState`: replaced as a whole on topology updates.
@@ -90,16 +105,14 @@ impl NodeSelector {
     /// A selector over the given topology.
     pub fn new(topology: Topology) -> Self {
         Self {
-            state: RwLock::new(Arc::new(NodeSelectorState::new(topology))),
+            state: Arc::new(RwLock::new(Arc::new(NodeSelectorState::new(topology)))),
             speed_test_scheduled: AtomicBool::new(false),
+            update_fastest_node_timer: Mutex::new(None),
         }
     }
 
     pub(crate) fn state(&self) -> Arc<NodeSelectorState> {
-        self.state
-            .read()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .clone()
+        read_state(&self.state)
     }
 
     /// The current topology.
@@ -287,33 +300,43 @@ impl NodeSelector {
     }
 
     fn switch_to_speed_test_phase(&self) {
-        let state = self.state();
-        if state
-            .speed_test_mode
-            .compare_exchange(0, 1, Ordering::Relaxed, Ordering::Relaxed)
-            .is_err()
-        {
-            return;
-        }
-        for record in &state.fastest_records {
-            record.store(0, Ordering::Relaxed);
-        }
-        state.speed_test_mode.fetch_add(1, Ordering::Relaxed);
+        switch_to_speed_test_phase(&self.state());
     }
 
-    /// Port of `ScheduleSpeedTest`. The periodic re-test every minute is not wired yet
-    /// (request-executor work, agent a).
+    /// Port of `ScheduleSpeedTest`: switches to the speed-test phase now and every minute
+    /// after (on the current tokio runtime, if any).
     pub fn schedule_speed_test(&self) {
         if self.speed_test_scheduled.swap(true, Ordering::AcqRel) {
             return;
         }
         self.switch_to_speed_test_phase();
+        let Ok(runtime) = tokio::runtime::Handle::try_current() else {
+            return;
+        };
+        let state: Weak<SharedState> = Arc::downgrade(&self.state);
+        let task = runtime.spawn(async move {
+            let start = tokio::time::Instant::now() + SPEED_TEST_PERIOD;
+            let mut timer = tokio::time::interval_at(start, SPEED_TEST_PERIOD);
+            loop {
+                timer.tick().await;
+                let Some(state) = state.upgrade() else {
+                    return;
+                };
+                switch_to_speed_test_phase(&read_state(&state));
+            }
+        });
+        let previous = lock(&self.update_fastest_node_timer).replace(task.abort_handle());
+        if let Some(previous) = previous {
+            previous.abort();
+        }
     }
 
-    /// Port of `DisableFastestNodeReadBalance`, used by client configuration updates
-    /// (request-executor work, agent a).
-    #[allow(dead_code)]
+    /// Port of `DisableFastestNodeReadBalance`: stops speed tests, used when the server's
+    /// client configuration turns `FastestNode` off.
     pub(crate) fn disable_fastest_node_read_balance(&self) {
+        if let Some(timer) = lock(&self.update_fastest_node_timer).take() {
+            timer.abort();
+        }
         if !self.speed_test_scheduled.swap(false, Ordering::AcqRel) {
             return;
         }
@@ -323,6 +346,41 @@ impl NodeSelector {
             record.store(0, Ordering::Relaxed);
         }
     }
+
+    /// Port of `Dispose`: stops the speed-test timer.
+    pub(crate) fn dispose(&self) {
+        if let Some(timer) = lock(&self.update_fastest_node_timer).take() {
+            timer.abort();
+        }
+    }
+}
+
+fn read_state(state: &SharedState) -> Arc<NodeSelectorState> {
+    state
+        .read()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .clone()
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    mutex
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// Port of `SwitchToSpeedTestPhase`.
+fn switch_to_speed_test_phase(state: &NodeSelectorState) {
+    if state
+        .speed_test_mode
+        .compare_exchange(0, 1, Ordering::Relaxed, Ordering::Relaxed)
+        .is_err()
+    {
+        return;
+    }
+    for record in &state.fastest_records {
+        record.store(0, Ordering::Relaxed);
+    }
+    state.speed_test_mode.fetch_add(1, Ordering::Relaxed);
 }
 
 #[cfg(test)]
@@ -421,5 +479,30 @@ mod tests {
         }
         assert!(!s.in_speed_test_phase());
         assert_eq!(s.fastest_node().unwrap().0, 1);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn speed_tests_repeat_every_minute_until_disabled() {
+        let s = selector();
+        s.schedule_speed_test();
+        assert!(s.in_speed_test_phase());
+        for _ in 0..10 {
+            s.record_fastest(1, &node("B", ServerNodeRole::Member));
+        }
+        assert!(!s.in_speed_test_phase());
+        tokio::time::sleep(SPEED_TEST_PERIOD + Duration::from_millis(10)).await;
+        assert!(s.in_speed_test_phase(), "the timer starts a new speed test");
+
+        s.disable_fastest_node_read_balance();
+        assert!(!s.in_speed_test_phase());
+        tokio::time::sleep(SPEED_TEST_PERIOD * 2).await;
+        assert!(!s.in_speed_test_phase(), "no timer after disabling");
+
+        // Dropping the selector stops its timer.
+        s.schedule_speed_test();
+        let state = Arc::downgrade(&s.state);
+        drop(s);
+        tokio::time::sleep(SPEED_TEST_PERIOD * 2).await;
+        assert!(state.upgrade().is_none());
     }
 }

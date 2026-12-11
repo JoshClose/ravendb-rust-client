@@ -1154,6 +1154,7 @@ dependencies = [
  "ravendb-test-driver",
  "regex",
  "reqwest",
+ "rustls",
  "serde",
  "serde_json",
  "thiserror",

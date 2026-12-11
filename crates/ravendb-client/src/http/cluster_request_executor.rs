@@ -2,10 +2,11 @@
 //! operations, which follows the cluster topology (`GET /cluster/topology`) instead of a
 //! database group's.
 //!
-//! The cluster-specific behavior lives in `RequestExecutor` behind its kind (topology
-//! command, `Cluster-Topology-Etag` header, no client configuration, error message). Health
-//! checks with `GetTcpInfoCommand` and the cluster topology cache are request-executor work
-//! (agent a).
+//! The cluster-specific behavior lives in `RequestExecutor` behind its kind: the topology
+//! command (`UpdateTopologyAsync`), the `Cluster-Topology-Etag` header, no client
+//! configuration (`UpdateClientConfigurationAsync`), the health check with
+//! `GetTcpInfoCommand` (`PerformHealthCheck`), the cluster topology cache
+//! (`TryLoadFromCacheAsync`) and the error message (`ThrowExceptions`).
 
 use crate::documents::conventions::DocumentConventions;
 use crate::exceptions::Result;
@@ -30,11 +31,7 @@ impl ClusterRequestExecutor {
         conventions: DocumentConventions,
     ) -> Result<Self> {
         Ok(Self {
-            inner: Arc::new(RequestExecutor::create_cluster(
-                initial_urls,
-                certificate,
-                conventions,
-            )?),
+            inner: RequestExecutor::create_cluster(initial_urls, certificate, conventions)?,
         })
     }
 
@@ -45,13 +42,14 @@ impl ClusterRequestExecutor {
         conventions: DocumentConventions,
     ) -> Result<Self> {
         Ok(Self {
-            inner: Arc::new(RequestExecutor::single_node(
+            inner: RequestExecutor::single_node(
                 ExecutorKind::Cluster,
                 url,
                 None,
                 certificate,
                 conventions,
-            )?),
+            )?
+            .into_arc(),
         })
     }
 

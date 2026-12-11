@@ -14,7 +14,7 @@
 //! `database_health_check` operations, which belong to the request-executor work (agent a).
 
 pub mod configuration;
-mod database_health_check;
+pub(crate) mod database_health_check;
 mod maintenance_operation_executor;
 mod operation;
 mod operation_executor;
