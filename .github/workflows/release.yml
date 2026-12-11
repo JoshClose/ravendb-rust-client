@@ -1,0 +1,257 @@
+# Publishes a release from a line tag (v6.2.x, v7.2.x). See PLAN.md §3 and §8.
+#
+# Until the first real release this is a dry run: `cargo publish --dry-run`, and the release
+# notes go to the job summary instead of a GitHub Release. To publish for real, set the
+# repository variable CRATES_IO_PUBLISH to "true".
+#
+# One-time setup for real publishing:
+#   - On crates.io, add a trusted publisher to each crate: this repository, workflow
+#     `release.yml`, environment `crates-io`. crates.io only offers this for a crate that
+#     already exists, so the very first version of each crate may need a token-based publish.
+#   - Add new publishable crates to CRATES below, in dependency order.
+name: Release
+
+on:
+  push:
+    tags:
+      - "v6.2.*"
+      - "v7.2.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to release, for example v6.2.0-alpha.1
+        required: true
+        type: string
+      dry_run:
+        description: Dry run (cargo publish --dry-run, no GitHub Release)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  TAG: ${{ inputs.tag || github.ref_name }}
+  DRY_RUN: ${{ vars.CRATES_IO_PUBLISH != 'true' || (github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+  # Publishable crates, in dependency order.
+  CRATES: ravendb-client-derive ravendb-client ravendb-test-driver
+
+jobs:
+  verify:
+    name: verify tag, version, changelog and CI
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read # to look up CI runs
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      sha: ${{ steps.meta.outputs.sha }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+      latest: ${{ steps.meta.outputs.latest }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          fetch-depth: 0 # to check the tag is on its line branch
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Check the tag against the workspace, pin, branch and CHANGELOG
+        id: meta
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          python3 - <<'EOF'
+          import json, os, re, subprocess, sys, tomllib
+
+          def run(*args):
+              return subprocess.run(args, check=True, text=True, capture_output=True).stdout
+
+          tag, crates = os.environ["TAG"], os.environ["CRATES"].split()
+          errors = []
+          if not re.fullmatch(r"v\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?", tag):
+              print(f"::error::tag {tag!r} is not v<MAJOR>.<MINOR>.<PATCH>[-pre]")
+              sys.exit(1)
+          version = tag[1:]
+          line = ".".join(version.split(".")[:2])
+
+          # Every publishable workspace crate is at the tag's version.
+          meta = json.loads(run("cargo", "metadata", "--no-deps", "--format-version", "1", "--locked"))
+          publishable = {p["name"]: p["version"] for p in meta["packages"] if p.get("publish") != []}
+          for name, v in sorted(publishable.items()):
+              if v != version:
+                  errors.append(f"{name} is at version {v}, but the tag is {tag}")
+          if set(publishable) != set(crates):
+              errors.append(f"publishable crates {sorted(publishable)} differ from CRATES {sorted(crates)}")
+
+          # The branch's pin is for the tag's line, and the tagged commit is on that line's branch.
+          with open("upstream/upstream.toml", "rb") as f:
+              pin = tomllib.load(f)["ravendb"]
+          if pin["line"] != line:
+              errors.append(f"upstream.toml pins line {pin['line']}, but the tag is for line {line}")
+          sha = run("git", "rev-parse", "HEAD").strip()
+          if subprocess.run(["git", "merge-base", "--is-ancestor", sha, f"origin/v{line}"]).returncode:
+              errors.append(f"{tag} ({sha[:12]}) is not on branch v{line}")
+
+          # The line is in lines.toml (default branch); only the newest supported line is "Latest".
+          lines = tomllib.loads(run("git", "show", f"origin/{os.environ['DEFAULT_BRANCH']}:upstream/lines.toml"))["line"]
+          if line not in [l["line"] for l in lines]:
+              errors.append(f"line {line} is not in upstream/lines.toml")
+          key = lambda s: tuple(int(p) for p in s.split("."))
+          supported = sorted((l["line"] for l in lines if l.get("status") == "supported"), key=key)
+          prerelease = "-" in version
+          latest = bool(supported) and line == supported[-1] and not prerelease
+
+          # The CHANGELOG has a section for this version: "## <version>" or "## [<version>]".
+          text = open("CHANGELOG.md", encoding="utf-8").read()
+          m = re.search(rf"^## \[?{re.escape(version)}\]?(?![\w.-])[^\n]*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+          notes = m.group(1).strip() if m else ""
+          if not notes:
+              errors.append(f"CHANGELOG.md has no non-empty '## {version}' section")
+          with open("release-notes.md", "w", encoding="utf-8") as f:
+              f.write(notes + "\n")
+
+          for e in errors:
+              print(f"::error::{e}")
+          if errors:
+              sys.exit(1)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"version={version}\nsha={sha}\n")
+              out.write(f"prerelease={str(prerelease).lower()}\nlatest={str(latest).lower()}\n")
+          print(f"{tag}: version {version}, line {line}, commit {sha}, prerelease={prerelease}, latest={latest}")
+          EOF
+
+      - name: Check that CI passed for the tagged commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.meta.outputs.sha }}
+        run: |
+          # Waits up to 30 minutes if CI for the commit is still running.
+          for _ in $(seq 1 60); do
+            runs="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$SHA" \
+              --limit 50 --json status,conclusion,event,url)"
+            if jq -e 'any(.[]; .conclusion == "success")' <<<"$runs" >/dev/null; then
+              echo "CI passed: $(jq -r '[.[] | select(.conclusion == "success")][0].url' <<<"$runs")"
+              exit 0
+            fi
+            if jq -e 'any(.[]; .status != "completed")' <<<"$runs" >/dev/null; then
+              echo "CI is still running for $SHA; waiting."
+              sleep 30
+              continue
+            fi
+            echo "::error::No successful CI run for $SHA. Runs found: $runs"
+            exit 1
+          done
+          echo "::error::Timed out waiting for CI on $SHA"
+          exit 1
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-notes
+          path: release-notes.md
+
+  publish:
+    name: publish crates
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: crates-io
+    permissions:
+      contents: read
+      id-token: write # crates.io trusted publishing
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ env.TAG }}
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Skip crates already published at this version
+        id: todo
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          # Lets a failed run be re-run after some crates were published.
+          python3 - <<'EOF'
+          import json, os, urllib.error, urllib.request
+
+          def index_path(name):
+              n = name.lower()
+              if len(n) <= 2:
+                  return f"{len(n)}/{n}"
+              if len(n) == 3:
+                  return f"3/{n[0]}/{n}"
+              return f"{n[:2]}/{n[2:4]}/{n}"
+
+          version, todo = os.environ["VERSION"], []
+          for name in os.environ["CRATES"].split():
+              try:
+                  with urllib.request.urlopen(f"https://index.crates.io/{index_path(name)}") as r:
+                      published = {json.loads(l)["vers"] for l in r.read().decode().splitlines() if l}
+              except urllib.error.HTTPError as e:
+                  if e.code != 404:
+                      raise
+                  published = set()
+              if version in published:
+                  print(f"{name} {version} is already on crates.io; skipping")
+              else:
+                  todo.append(name)
+          args = " ".join(f"-p {n}" for n in todo)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"packages={args}\n")
+          print(f"to publish: {args or '(nothing)'}")
+          EOF
+
+      - name: cargo publish --dry-run
+        if: env.DRY_RUN == 'true' && steps.todo.outputs.packages != ''
+        run: cargo publish --dry-run --locked ${{ steps.todo.outputs.packages }}
+
+      - name: Authenticate with crates.io
+        if: env.DRY_RUN != 'true' && steps.todo.outputs.packages != ''
+        id: auth
+        uses: rust-lang/crates-io-auth-action@v1
+
+      - name: cargo publish
+        if: env.DRY_RUN != 'true' && steps.todo.outputs.packages != ''
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+        run: cargo publish --locked ${{ steps.todo.outputs.packages }}
+
+  github-release:
+    name: GitHub Release
+    needs: [verify, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the release
+      actions: write # start docs.yml (events from GITHUB_TOKEN don't trigger workflows)
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-notes
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.verify.outputs.version }}
+          PRERELEASE: ${{ needs.verify.outputs.prerelease }}
+          LATEST: ${{ needs.verify.outputs.latest }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            {
+              echo "### Dry run: release notes for $TAG"
+              echo
+              cat release-notes.md
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "Dry run: no GitHub Release created."
+            exit 0
+          fi
+          flags=(--latest="$LATEST")
+          if [ "$PRERELEASE" = "true" ]; then flags+=(--prerelease); fi
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "ravendb-client $VERSION" --notes-file release-notes.md "${flags[@]}"
+          # A release created with GITHUB_TOKEN doesn't trigger `release: published`
+          # workflows, so start the docs rebuild explicitly.
+          gh workflow run docs.yml --repo "$GITHUB_REPOSITORY" --ref "$DEFAULT_BRANCH"
