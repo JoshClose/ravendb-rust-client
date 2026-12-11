@@ -3,11 +3,14 @@
 //!
 //! Owned by the raw-commands work (agent c), which adds the remaining commands
 //! (`HeadDocumentCommand`, `GetRevisionsCommand`, `NextIdentityForCommand`, …) as one file
-//! each.
+//! each. The exceptions are `next_hilo.rs` and `hilo_return.rs`, which belong to the identity
+//! work (agent b).
 
 pub mod batches;
 mod delete_document;
 mod get_documents;
+mod hilo_return;
+mod next_hilo;
 mod put_document;
 
 pub use delete_document::DeleteDocumentCommand;
