@@ -1,6 +1,7 @@
 // Generates requests.json, database_record_default.json and database_record_full.json in
 // this directory from RavenDB.Client (the version in FixtureGen.csproj): each case builds the
-// C# command and records its method, URL, headers, body and properties. Run
+// C# command and records its method, URL, headers, body and properties. The document
+// operations of Phase 4b write one file per area (requests_<area>.json, see Area below). Run
 // `dotnet run -- <output directory>` (.NET 8 SDK or later). The files in responses/ were
 // captured with curl from a server of the same version; responses/headers.txt lists the
 // requests. Regenerate both when the upstream pin moves.
@@ -17,9 +18,17 @@ using Raven.Client.Documents.Commands.Batches;
 using Raven.Client.Documents.Conventions;
 using Raven.Client.Documents.Operations;
 using Raven.Client;
+using Raven.Client.Documents.Attachments;
+using Raven.Client.Documents.Operations.Attachments;
+using Raven.Client.Documents.Operations.CompareExchange;
 using Raven.Client.Documents.Operations.Counters;
+using Raven.Client.Documents.Operations.DataArchival;
+using Raven.Client.Documents.Operations.Expiration;
 using Raven.Client.Documents.Operations.Identities;
+using Raven.Client.Documents.Operations.Refresh;
+using Raven.Client.Documents.Operations.Revisions;
 using Raven.Client.Documents.Operations.TimeSeries;
+using Raven.Client.Documents.Operations.TransactionsRecording;
 using Raven.Client.Documents.Queries;
 using Raven.Client.Documents.Session;
 using Raven.Client.Http;
@@ -42,6 +51,15 @@ var clientAsm = typeof(DocumentConventions).Assembly;
 const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
 
 var results = new JsonObject();
+var current = results;
+var areaFiles = new List<(string File, JsonObject Cases)>();
+
+// Starts an area whose cases go to their own file.
+void Area(string file)
+{
+    current = new JsonObject();
+    areaFiles.Add((file, current));
+}
 
 object? GetProp(object obj, string name)
 {
@@ -134,7 +152,7 @@ async Task Case(string name, Func<object> make, bool useAtomic = false, string? 
             entry["note"] = note;
         Console.Error.WriteLine($"{name}: {e}");
     }
-    results[name] = entry;
+    current[name] = entry;
 }
 
 DynamicJsonValue Djv(params (string, object?)[] props)
@@ -386,6 +404,32 @@ await Case("delete_by_query_options", () => new DeleteByQueryOperation(new Index
 }).GetCommand(null, conventions, ctx, null));
 await Case("patch_by_query", () => new PatchByQueryOperation("from Users update { this.X = 1 }").GetCommand(null, conventions, ctx, null));
 
+// ================================================================ Phase 4b: document operations
+// One file per area, so each area's cases can be regenerated and reviewed apart.
+
+// ---------------------------------------------------------------- attachments
+Area("requests_attachments.json");
+
+// ---------------------------------------------------------------- compare exchange
+Area("requests_compare_exchange.json");
+
+// ---------------------------------------------------------------- counters
+Area("requests_counters.json");
+
+// ---------------------------------------------------------------- time series
+Area("requests_time_series.json");
+
+// ---------------------------------------------------------------- revisions
+Area("requests_revisions.json");
+
+// ---------------------------------------------------------------- expiration, refresh, data archival, transactions recording
+Area("requests_document_settings.json");
+
+// ---------------------------------------------------------------- statistics, patching and other document commands
+Area("requests_document_operations.json");
+
+current = results;
+
 // ---------------------------------------------------------------- write
 var jsonOptions = new JsonSerializerOptions
 {
@@ -395,6 +439,8 @@ var jsonOptions = new JsonSerializerOptions
 var noBom = new UTF8Encoding(false);
 var text = results.ToJsonString(jsonOptions).Replace("\r\n", "\n") + "\n";
 File.WriteAllText(Path.Combine(outDir, "requests.json"), text, noBom);
+foreach (var (file, cases) in areaFiles)
+    File.WriteAllText(Path.Combine(outDir, file), cases.ToJsonString(jsonOptions).Replace("\r\n", "\n") + "\n", noBom);
 
 // Database records exactly as C# serializes them.
 var defaultConventions = (DocumentConventions)typeof(DocumentConventions).GetField("Default", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
@@ -414,4 +460,4 @@ var full = new DatabaseRecord("db")
 using (var fullRecord = converter.ToBlittable(full, ctx))
     File.WriteAllText(Path.Combine(outDir, "database_record_full.json"), fullRecord.ToString(), noBom);
 
-Console.WriteLine($"wrote {results.Count} cases");
+Console.WriteLine($"wrote {results.Count + areaFiles.Sum(a => a.Cases.Count)} cases");

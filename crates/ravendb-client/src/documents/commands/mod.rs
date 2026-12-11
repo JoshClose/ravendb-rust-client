@@ -17,16 +17,26 @@
 pub mod batches;
 mod conditional_get_documents;
 mod delete_document;
+mod delete_revisions;
 #[cfg(test)]
 mod fixture_tests;
+mod get_collection_fields;
+mod get_conflicts;
+mod get_document_size;
 mod get_documents;
 mod get_next_operation_id;
+mod get_next_server_operation_id;
+mod get_revisions;
+mod get_revisions_bin_entry;
+mod head_attachment;
 mod head_document;
 mod hilo_return;
 mod kill_operation;
 pub(crate) mod next_hilo;
 mod next_identity_for;
+mod preview_collection;
 mod put_document;
+mod revert_revisions_by_id;
 mod seed_identity_for;
 
 pub use conditional_get_documents::{ConditionalGetDocumentsCommand, ConditionalGetResult};

@@ -201,8 +201,8 @@ impl<C: RavenCommand> RavenCommand for OnNode<C> {
         self.inner.raft_unique_request_id()
     }
 
-    fn on_response_failure(&mut self, response_status: http::StatusCode) {
-        self.inner.on_response_failure(response_status);
+    fn on_response_failure(&mut self, response_status: http::StatusCode) -> Result<()> {
+        self.inner.on_response_failure(response_status)
     }
 
     fn prepare_to_broadcast(&self) -> Option<Self> {

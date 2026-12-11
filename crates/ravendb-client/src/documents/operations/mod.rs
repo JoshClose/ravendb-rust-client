@@ -14,10 +14,16 @@
 //! Owned by the operations work (agent c), except `configuration` and
 //! `database_health_check` operations, which belong to the request-executor work (agent a).
 
+pub mod attachments;
 mod by_query;
+pub mod compare_exchange;
 pub mod configuration;
 pub mod counters;
+pub mod data_archival;
 pub(crate) mod database_health_check;
+pub mod expiration;
+#[cfg(test)]
+pub(crate) mod fixture_support;
 pub(crate) mod get_operation_state;
 pub mod identities;
 mod maintenance_operation_executor;
@@ -25,8 +31,11 @@ mod operation;
 mod operation_executor;
 mod operation_state;
 mod patch_request;
+pub mod refresh;
+pub mod revisions;
 mod statistics;
 pub mod time_series;
+pub mod transactions_recording;
 
 pub use by_query::{
     DeleteByQueryCommand, DeleteByQueryOperation, PatchByQueryCommand, PatchByQueryOperation,

@@ -1877,7 +1877,7 @@ impl RequestExecutor {
             // 409 (TryHandleConflictAsync) and everything else
             // (TryHandleUnsuccessfulResponseAsync) go through the dispatcher.
             _ => {
-                command.on_response_failure(status);
+                command.on_response_failure(status)?;
                 Err(dispatcher::throw(response).await)
             }
         }
@@ -2299,6 +2299,17 @@ async fn send_http(
             };
         }
         Some(RequestBody::Bytes(bytes)) => builder = builder.body(bytes),
+        Some(RequestBody::Stream(body)) => match body.take() {
+            Some(stream) => builder = builder.body(reqwest::Body::wrap_stream(stream)),
+            None => {
+                return Err(SendError::new(
+                    Error::invalid_operation(
+                        "The request body stream was already sent and cannot be sent again.",
+                    ),
+                    false,
+                ));
+            }
+        },
         None => {}
     }
     builder
