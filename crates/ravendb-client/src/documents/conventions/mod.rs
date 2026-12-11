@@ -1,9 +1,11 @@
-//! Port of `Raven.Client.Documents.Conventions`.
-//!
-//! Owned by the conventions work (agent b): `document_conventions.rs` grows the remaining
-//! conventions, `inflector.rs` ports `Inflector.cs` for collection names.
+//! Port of `Raven.Client.Documents.Conventions`: [`DocumentConventions`], collection names
+//! (with a port of `Inflector.cs`) and the hooks for document ids and type names.
 
+mod casing;
+mod collection_name;
 mod document_conventions;
+mod entity;
 mod inflector;
 
 pub use document_conventions::{DocumentConventions, DocumentConventionsBuilder};
+pub use entity::{EntityRef, EntityType};
