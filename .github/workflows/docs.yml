@@ -12,7 +12,8 @@ name: docs
 
 on:
   push:
-    branches: ["v*"]
+    # Line branches only (v6.2, v7.2, …), not work branches such as v7.2-phase-1.
+    branches: ["v[0-9]+.[0-9]+"]
   release:
     types: [published]
   workflow_dispatch:
@@ -41,6 +42,15 @@ jobs:
         with:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
+
+      # Until the default branch has the tooling (before a new line's setup PR merges),
+      # build with the triggering commit's copy. Lines without a book/ are skipped.
+      - name: Fall back to the triggering commit's tooling
+        run: |
+          if [ ! -f xtask/Cargo.toml ]; then
+            echo "::notice::${{ github.event.repository.default_branch }} has no xtask yet; using ${{ github.sha }}"
+            git checkout --quiet "${{ github.sha }}"
+          fi
 
       # Nightly builds the API reference the way docs.rs does; stable (installed last, so
       # it is the default) builds everything else.
