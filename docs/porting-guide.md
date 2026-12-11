@@ -152,10 +152,10 @@ per line, sorted by path (which keeps merges between branches clean):
 |---|---|---|
 | `todo` | Not started | No |
 | `ported` | Fully ported and tested | No |
-| `partial` | Some of it ported; the note says what is missing | Yes, plus an issue link |
+| `partial` | Some of it ported; the note says what is missing | Yes: what is missing and the phase or issue that completes it |
 | `merged` | Covered by another entry's Rust code (for example the sync twin of an async file) | No, but `rust` lists the shared path |
 | `n/a` | Deliberately not ported (§6) | Yes |
-| `deferred` | Will be ported later, or a sync change postponed | Yes, plus an issue link |
+| `deferred` | Will be ported later, or a sync change postponed | Yes: why, and the phase or issue that will port it |
 
 Updating it after you port something:
 

@@ -71,6 +71,15 @@ pub enum Error {
         message: String,
     },
 
+    /// A server operation was canceled while waiting for it (C#'s `TaskCanceledException`
+    /// from `Operation.WaitForCompletionAsync`).
+    #[error("{message}")]
+    #[non_exhaustive]
+    OperationCanceled {
+        /// Which operation, as C# words it ("Operation '…' was canceled.").
+        message: String,
+    },
+
     /// The operation isn't supported (C#'s `NotSupportedException`).
     #[error("{message}")]
     #[non_exhaustive]

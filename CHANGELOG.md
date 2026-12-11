@@ -8,3 +8,9 @@ GitHub Release notes.
 ## Unreleased
 
 - Project scaffolding (Phase 0). Synced to RavenDB.Client 6.2.24.
+- Transport and document store (Phase 1): `DocumentStore`, the request executor (topology
+  discovery and refresh, failover, read and load balancing, the HTTP cache, compression,
+  client configuration, TLS client certificates), `DocumentConventions` with the ported
+  inflector, HiLo id generation, the raw document commands and batches, operation
+  executors and handles, the database lifecycle operations, and the full error mapping.
+  `ravendb-test-driver` can start a three-node cluster.

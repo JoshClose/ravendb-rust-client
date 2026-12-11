@@ -7,15 +7,15 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Totals
 
-**166 of 1200 files done (13.8 %).**
+**344 of 1200 files done (28.7 %).**
 
 | Status | Files |
 |---|---:|
-| todo | 1027 |
-| ported | 0 |
-| partial | 0 |
+| todo | 826 |
+| ported | 177 |
+| partial | 23 |
 | merged | 48 |
-| n/a | 118 |
+| n/a | 119 |
 | deferred | 7 |
 | **total** | **1200** |
 
@@ -23,35 +23,35 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 | Area | Files | todo | ported | partial | merged | n/a | deferred | Done |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| (root) | 5 | 4 | 0 | 0 | 0 | 1 | 0 | 20.0 % |
-| Documents | 5 | 4 | 0 | 0 | 0 | 1 | 0 | 20.0 % |
+| (root) | 5 | 3 | 1 | 0 | 0 | 1 | 0 | 40.0 % |
+| Documents | 5 | 2 | 0 | 2 | 0 | 1 | 0 | 20.0 % |
 | Documents/Attachments | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Documents/BulkInsert | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Documents/Changes | 20 | 20 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Documents/Commands | 64 | 64 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Documents/Conventions | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
+| Documents/Commands | 64 | 31 | 30 | 3 | 0 | 0 | 0 | 46.9 % |
+| Documents/Conventions | 2 | 1 | 0 | 1 | 0 | 0 | 0 | 0.0 % |
 | Documents/DataArchival | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Documents/Identity | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
+| Documents/Identity | 7 | 2 | 5 | 0 | 0 | 0 | 0 | 71.4 % |
 | Documents/Indexes | 73 | 70 | 0 | 0 | 0 | 3 | 0 | 4.1 % |
 | Documents/Linq | 11 | 0 | 0 | 0 | 0 | 11 | 0 | 100.0 % |
-| Documents/Operations | 221 | 221 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Documents/Queries | 71 | 65 | 0 | 0 | 5 | 1 | 0 | 8.5 % |
+| Documents/Operations | 221 | 201 | 15 | 5 | 0 | 0 | 0 | 6.8 % |
+| Documents/Queries | 71 | 63 | 1 | 1 | 5 | 1 | 0 | 9.9 % |
 | Documents/Replication | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Documents/Session | 191 | 148 | 0 | 0 | 43 | 0 | 0 | 22.5 % |
+| Documents/Session | 191 | 145 | 1 | 2 | 43 | 0 | 0 | 23.0 % |
 | Documents/Smuggler | 13 | 13 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Documents/Subscriptions | 13 | 13 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Documents/TimeSeries | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Exceptions | 91 | 91 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
+| Exceptions | 91 | 0 | 90 | 0 | 0 | 1 | 0 | 100.0 % |
 | Extensions | 19 | 17 | 0 | 0 | 0 | 2 | 0 | 10.5 % |
-| Http | 23 | 23 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
+| Http | 23 | 1 | 18 | 4 | 0 | 0 | 0 | 78.3 % |
 | Json | 42 | 17 | 0 | 0 | 0 | 25 | 0 | 59.5 % |
 | Properties | 3 | 0 | 0 | 0 | 0 | 3 | 0 | 100.0 % |
-| ServerWide | 6 | 6 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| ServerWide/Commands | 14 | 14 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| ServerWide/Operations | 84 | 84 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
+| ServerWide | 6 | 3 | 0 | 3 | 0 | 0 | 0 | 0.0 % |
+| ServerWide/Commands | 14 | 9 | 5 | 0 | 0 | 0 | 0 | 35.7 % |
+| ServerWide/Operations | 84 | 74 | 8 | 2 | 0 | 0 | 0 | 9.5 % |
 | ServerWide/Sharding | 13 | 13 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | ServerWide/Tcp | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Util | 27 | 26 | 0 | 0 | 0 | 1 | 0 | 3.7 % |
+| Util | 27 | 23 | 3 | 0 | 0 | 1 | 0 | 14.8 % |
 | Sparrow | 24 | 19 | 0 | 0 | 0 | 5 | 0 | 20.8 % |
 | Sparrow/Backups | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Sparrow/Binary | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
@@ -72,6 +72,29 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Partial and deferred
 
+- `src/Raven.Client/Documents/Commands/Batches/BatchCommand.cs` (partial): attachments are sent from memory and the multipart JSON part is not compressed (streamed uploads come with Phase 2 (session)); the cluster-wide batch is crate-private until the session uses it
+- `src/Raven.Client/Documents/Commands/Batches/ICommandData.cs` (partial): the OnBeforeSaveChanges hook comes with Phase 2 (session)
+- `src/Raven.Client/Documents/Commands/GetDocumentsCommand.cs` (partial): time-series includes come with Phase 2 (session)
+- `src/Raven.Client/Documents/Conventions/DocumentConventions.cs` (partial): the session conventions (FindIdentityProperty, ShouldIgnoreEntityChanges, FindClrType, serialization hooks) come with Phase 2 (session); OperationStatusFetchMode and Sharding.BatchBehavior with Phases 5 and 6; the LINQ, Newtonsoft and HttpClient hooks are n/a
+- `src/Raven.Client/Documents/DocumentStore.cs` (partial): sessions come with Phase 2 (session); changes, subscriptions, bulk insert, smuggler and aggressive caching with Phase 6 (streaming subsystems)
+- `src/Raven.Client/Documents/DocumentStoreBase.cs` (partial): sessions come with Phase 2 (session); changes, subscriptions, bulk insert, smuggler and aggressive caching with Phase 6 (streaming subsystems)
+- `src/Raven.Client/Documents/Operations/DeleteByQueryOperation.cs` (partial): the LINQ overloads are n/a; the sharded operation id comes with Phase 5 (server-wide, cluster, sharding)
+- `src/Raven.Client/Documents/Operations/GetStatisticsOperation.cs` (partial): index states, types and priorities are strings until Phase 4 (indexes and maintenance operations)
+- `src/Raven.Client/Documents/Operations/MaintenanceOperationExecutor.cs` (partial): ForShard comes with Phase 5 (server-wide, cluster, sharding)
+- `src/Raven.Client/Documents/Operations/Operation.cs` (partial): polls for completion; the Changes API mode comes with Phase 6 (streaming subsystems)
+- `src/Raven.Client/Documents/Operations/PatchByQueryOperation.cs` (partial): the LINQ overloads are n/a; the sharded operation id comes with Phase 5 (server-wide, cluster, sharding)
+- `src/Raven.Client/Documents/Queries/IndexQuery.cs` (partial): query text, parameters and the wait/skip flags; the rest comes with Phase 3 (queries)
+- `src/Raven.Client/Documents/Session/Events.cs` (partial): the request executor's events; the session events come with Phase 2 (session)
+- `src/Raven.Client/Documents/Session/SessionOptions.cs` (partial): TransactionMode and the batch behaviors; SessionOptions itself comes with Phase 2 (session)
+- `src/Raven.Client/Http/Behaviors/AbstractCommandResponseBehavior.cs` (partial): the default response behavior is inlined; replaceable behaviors (used by sharding) come with Phase 5 (server-wide, cluster, sharding)
+- `src/Raven.Client/Http/Behaviors/DefaultCommandResponseBehavior.cs` (partial): the default response behavior is inlined; replaceable behaviors (used by sharding) come with Phase 5 (server-wide, cluster, sharding)
+- `src/Raven.Client/Http/IRavenHttpClientFactory.cs` (partial): the factory is built in; a user-supplied factory (C#'s HttpClientFactory convention) can follow in Phase 8
+- `src/Raven.Client/Http/RequestExecutor.cs` (partial): aggressive caching per async flow comes with Phase 6 (streaming subsystems); ForTestingPurposes, ForgetAbout, UpdateConnectionLimit and ConfigureHttpMessageHandler are .NET-specific
+- `src/Raven.Client/ServerWide/CompactSettings.cs` (partial): the compaction result is untyped until Phase 5 (server-wide, cluster, sharding)
+- `src/Raven.Client/ServerWide/DatabaseRecord.cs` (partial): configuration types owned by later phases are serde_json::Value until those phases type them; the server-side helpers are not part of the client
+- `src/Raven.Client/ServerWide/DatabaseTopology.cs` (partial): the topology DTO is complete; the server-side helpers (WhoseTaskIsIt and others) are not part of the client
+- `src/Raven.Client/ServerWide/Operations/CompactDatabaseOperation.cs` (partial): the compaction result is untyped until Phase 5 (server-wide, cluster, sharding)
+- `src/Raven.Client/ServerWide/Operations/DatabaseRecordBuilder.cs` (partial): regular databases only; sharded databases and later-phase configuration come with Phase 5 (server-wide, cluster, sharding)
 - `src/Raven.Embedded/DatabaseOptions.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)
 - `src/Raven.Embedded/EmbeddedServer.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)
 - `src/Raven.Embedded/ProcessHelper.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)

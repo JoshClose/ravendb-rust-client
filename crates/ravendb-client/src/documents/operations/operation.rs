@@ -131,7 +131,7 @@ impl OperationHandle {
     /// completes, and returns its result.
     ///
     /// A faulted operation returns the error the server reported (mapped as the request
-    /// executor maps errors); a killed one returns [`Error::InvalidOperation`]
+    /// executor maps errors); a killed one returns [`Error::OperationCanceled`]
     /// ("Operation '…' was canceled.").
     pub async fn wait_for_completion(&self) -> Result<Option<OperationResult>> {
         loop {
@@ -151,10 +151,9 @@ impl OperationHandle {
                 OperationStatus::Completed => return Ok(state.result),
                 OperationStatus::Faulted => return Err(self.fault(state.result)),
                 OperationStatus::Canceled => {
-                    return Err(Error::invalid_operation(format!(
-                        "Operation '{}' was canceled.",
-                        self.id
-                    )));
+                    return Err(Error::OperationCanceled {
+                        message: format!("Operation '{}' was canceled.", self.id),
+                    });
                 }
                 OperationStatus::Unknown(status) => {
                     return Err(Error::invalid_operation(format!(
