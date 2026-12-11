@@ -1,0 +1,5 @@
+# mdBook output of a plain `mdbook build` or `mdbook serve`.
+/book/
+# Pages that `cargo xtask docs site` / `docs check` generate before building. They live
+# outside src/ so mdBook doesn't copy them into the site as static files.
+/generated/

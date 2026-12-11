@@ -1,0 +1,16 @@
+# Every RavenDB line this project ships, mirroring RavenDB's support policy
+# (https://ravendb.net/legal/cloud/support-policy). Read from the default branch. See PLAN.md §3.
+
+[[line]]
+line           = "6.2"
+branch         = "v6.2"
+kind           = "LTS"
+status         = "supported"   # or "eol": still on the docs site, with a banner
+end_of_support = "2027-06-30"
+
+[[line]]
+line           = "7.2"
+branch         = "v7.2"
+kind           = "LTS"
+status         = "supported"
+end_of_support = ""            # set once the next LTS ships

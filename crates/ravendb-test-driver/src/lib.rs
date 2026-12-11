@@ -1,0 +1,114 @@
+//! Test servers and per-test databases for applications using `ravendb-client`.
+//!
+//! This is an unofficial crate, not affiliated with RavenDB Ltd. It plays the role of the
+//! official `RavenDB.TestDriver` package: it gives each test process one RavenDB server and
+//! each test its own database.
+//!
+//! # Example
+//!
+//! ```no_run
+//! use ravendb_test_driver::TestServer;
+//!
+//! #[tokio::test]
+//! #[ignore = "requires a RavenDB server"]
+//! async fn stores_a_document() -> Result<(), Box<dyn std::error::Error>> {
+//!     // Starts (or attaches to) the server shared by every test in this process.
+//!     let server = TestServer::shared().await?;
+//!     // A fresh database with a unique name.
+//!     let db = server.create_database().await?;
+//!
+//!     println!("testing against {} at {}", db.name(), db.server_url());
+//!     // ... point a client at `db.server_url()` and `db.name()` ...
+//!
+//!     // Optional: dropping `db` also deletes it, even when the test panics.
+//!     db.delete().await?;
+//!     Ok(())
+//! }
+//! # fn main() {}
+//! ```
+//!
+//! [`database`] is a shortcut for `TestServer::shared().await?.create_database().await`.
+//!
+//! # Where the server comes from
+//!
+//! [`TestServer::shared`] decides once per process:
+//!
+//! - If `RAVENDB_TEST_URL` is set, it uses that server, such as one started with
+//!   `cargo xtask test-server up` or a CI service container.
+//! - Otherwise it starts a Docker container from `RAVENDB_TEST_IMAGE`, or from
+//!   [`DEFAULT_IMAGE`] (the server release this crate is synced to), publishes it on a free
+//!   port of `127.0.0.1`, and waits until `GET /setup/alive` and `GET /databases` succeed.
+//!
+//! The container runs an unsecured server configured through these environment variables
+//! (the ports are the free ports chosen on the host; the server listens on the same ports
+//! inside the container, so the URLs it reports in its topology work from the host):
+//!
+//! | Variable | Value |
+//! |---|---|
+//! | `RAVEN_Setup_Mode` | `None` |
+//! | `RAVEN_License_Eula_Accepted` | `true` |
+//! | `RAVEN_Security_UnsecuredAccessAllowed` | `PublicNetwork` |
+//! | `RAVEN_ServerUrl` | `http://0.0.0.0:<port>` |
+//! | `RAVEN_PublicServerUrl` | `http://127.0.0.1:<port>` |
+//! | `RAVEN_ServerUrl_Tcp` | `tcp://0.0.0.0:<tcp port>` |
+//! | `RAVEN_PublicServerUrl_Tcp` | `tcp://127.0.0.1:<tcp port>` |
+//! | `RAVEN_License` | passed through from the test process when set |
+//!
+//! [`TestServer::start`] starts a dedicated server the same way, for tests that need one to
+//! themselves.
+//!
+//! # Cleanup
+//!
+//! The driver uses the `docker` CLI. Every container it starts is labelled
+//! `ravendb-rust-test=true` and `ravendb-rust-test.session=<id>`. Before starting the first
+//! one, it starts the Testcontainers reaper ([Ryuk](https://github.com/testcontainers/moby-ryuk),
+//! image `testcontainers/ryuk`) and holds a connection to it. When the test process ends, in
+//! any way, including panics, aborts and being killed, the connection closes and the reaper
+//! removes the process's containers about ten seconds later. Dedicated servers are also removed
+//! as soon as their last [`TestServer`] handle is dropped.
+//!
+//! Set `RAVENDB_TEST_REAPER=off` where the reaper can't run (it needs the Docker socket). The
+//! containers are then left behind; `cargo xtask test-server down --all` removes them.
+//!
+//! # Environment variables
+//!
+//! | Variable | Effect |
+//! |---|---|
+//! | `RAVENDB_TEST_URL` | Use this server (for example `http://127.0.0.1:8080`) instead of Docker |
+//! | `RAVENDB_TEST_IMAGE` | Start this image instead of [`DEFAULT_IMAGE`] |
+//! | `RAVEN_License` | A RavenDB license (JSON), passed to containers the driver starts |
+//! | `RAVENDB_TEST_CLIENT_CERT` | For an `https` `RAVENDB_TEST_URL`: a PEM file with the client certificate and key |
+//! | `RAVENDB_TEST_CA_CERT` | For an `https` `RAVENDB_TEST_URL`: a PEM file with the CA certificate to trust |
+//! | `RAVENDB_TEST_REAPER` | `off` disables the reaper |
+//!
+//! # Conventions for tests in this repository
+//!
+//! - A test that needs a server is marked `#[ignore = "requires a RavenDB server"]`, so a plain
+//!   `cargo test` runs only unit tests and needs no Docker.
+//! - Run everything with `cargo test --workspace -- --include-ignored`. CI's integration job does
+//!   exactly that, with `RAVENDB_TEST_URL` pointing at a service container.
+//! - Locally, either let the driver start a container, or run `cargo xtask test-server up`
+//!   once; it prints the `RAVENDB_TEST_URL=…` line to export.
+//! - Each test creates its own database and never relies on another test's data.
+
+#![warn(missing_docs)]
+
+mod database;
+mod default_image;
+mod docker;
+mod error;
+mod server;
+mod tls;
+
+pub use database::TestDatabase;
+pub use default_image::DEFAULT_IMAGE;
+pub use error::{Error, Result};
+pub use server::{IMAGE_ENV, LICENSE_ENV, ServerOptions, ServerVersion, TestServer, URL_ENV};
+pub use tls::{CA_CERT_ENV, CLIENT_CERT_ENV, TlsOptions};
+
+/// Creates a database with a unique name on the shared server.
+///
+/// Shorthand for `TestServer::shared().await?.create_database().await`.
+pub async fn database() -> Result<TestDatabase> {
+    TestServer::shared().await?.create_database().await
+}
