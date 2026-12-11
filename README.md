@@ -1,29 +1,71 @@
 # RavenDB Rust Client (unofficial)
 
-A planned full-featured, async Rust client for [RavenDB](https://ravendb.net), ported from
-the official C# client (`RavenDB.Client`).
+An async Rust client for [RavenDB](https://ravendb.net), ported feature by feature from the
+official C# client (`RavenDB.Client`). The crate is `ravendb-client`, imported as
+`ravendb_client`.
 
-> **Status: planning.** There is no usable code yet. [PLAN.md](PLAN.md) describes the design,
-> the roadmap, and how the client will be kept in sync with upstream RavenDB releases.
+> **Unofficial.** This project is not affiliated with, endorsed by, or supported by RavenDB
+> Ltd. "RavenDB" is a trademark of RavenDB Ltd., used here only to name the database this
+> client talks to. See [NOTICE](NOTICE).
+
+## Status
+
+**Pre-alpha, Phase 0** (foundations and sync tooling). There is no usable client code yet and
+nothing is published on crates.io. The first releases, `6.2.0-alpha.N` and `7.2.0-alpha.N`,
+are planned during Phase 1. [PLAN.md](PLAN.md) has the design and the roadmap;
+[PARITY.md](PARITY.md) (generated from the port map) shows how much of the C# client is
+ported.
 
 ## Supported RavenDB lines
 
-There will be one release series of the `ravendb-client` crate for each RavenDB line that
-RavenDB supports:
+There is one release series of `ravendb-client` for each RavenDB line that RavenDB supports.
+Each series is built from its own branch and tested against that line's server.
 
-| RavenDB line | Crate series | RavenDB support ends |
-|---|---|---|
-| 7.2 (LTS) | `ravendb-client = "~7.2"` | not yet announced |
-| 6.2 (LTS) | `ravendb-client = "~6.2"` | 2027-06-30 |
+| RavenDB line | Branch | Dependency | RavenDB support ends |
+|---|---|---|---|
+| 7.2 (LTS) | `v7.2` | `ravendb-client = "~7.2"` | not announced (when the next LTS ships) |
+| 6.2 (LTS) | `v6.2` | `ravendb-client = "~6.2"` | 2027-06-30 |
 
-Pin the series with a tilde (`~`). A plain `"7.2"` would also accept a future 7.3 series,
-and RavenDB doesn't guarantee that a newer client works with an older server.
+`MAJOR.MINOR` of the crate is the RavenDB line; `PATCH` is this project's own release counter.
+The exact upstream version a release is synced to is in its CHANGELOG entry and in
+`ravendb_client::RAVENDB_CLIENT_VERSION`. The list of lines lives in
+[`upstream/lines.toml`](upstream/lines.toml).
 
-## Not affiliated with RavenDB Ltd
+### Pin the line with a tilde
 
-This is an unofficial project. It is not affiliated with, endorsed by, or supported by
-RavenDB Ltd. "RavenDB" is a trademark of RavenDB Ltd. See [NOTICE](NOTICE).
+```toml
+[dependencies]
+ravendb-client = "~7.2"
+```
+
+Use the series that matches your server's line. RavenDB only guarantees that a client works
+with servers of its own version or newer, so a 7.2 client is not guaranteed to work with a 6.2
+server. A plain `"7.2"` is a caret requirement and would also accept a future 7.3 series;
+`"~7.2"` stays on 7.2.x.
+
+An application that talks to servers on two lines can depend on both series under different
+names, because 6.x and 7.x are different semver majors:
+
+```toml
+[dependencies]
+ravendb_62 = { package = "ravendb-client", version = "~6.2" }
+ravendb_72 = { package = "ravendb-client", version = "~7.2" }
+```
+
+## Links
+
+- Documentation site: <https://joshclose.github.io/ravendb-rust-client/> (a guide and API
+  reference per line)
+- [PLAN.md](PLAN.md): design, roadmap and decisions
+- [PARITY.md](PARITY.md): what is ported, per area
+- [CHANGELOG.md](CHANGELOG.md)
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the [porting guide](docs/porting-guide.md). Changes
+that both lines need go to the `v6.2` branch and are merged forward to `v7.2`.
 
 ## License
 
-[MIT](LICENSE).
+[MIT](LICENSE), the same license as the upstream C# client. Portions are derived from
+`RavenDB.Client`, Copyright (c) RavenDB Ltd.; see [NOTICE](NOTICE).

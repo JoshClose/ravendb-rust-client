@@ -1,0 +1,178 @@
+# Checks for every pull request and every push to a line branch. See PLAN.md §5.6 and §8.
+# Shared by all lines: edit on v6.2 and merge forward.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: "1"
+
+jobs:
+  fmt:
+    name: rustfmt
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - run: cargo fmt --all --check
+
+  clippy:
+    name: clippy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+
+  test:
+    name: unit tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      # Tests that need a server are #[ignore]d, so this runs without one.
+      - run: cargo test --workspace --locked
+
+  setup:
+    # `services:` can't read files, so read the pinned test image here and pass it on.
+    name: read the upstream pin
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.pin.outputs.version }}
+      test_image: ${{ steps.pin.outputs.test_image }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: pin
+        run: |
+          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
+          import tomllib
+          with open("upstream/upstream.toml", "rb") as f:
+              pin = tomllib.load(f)["ravendb"]
+          print(f"version={pin['version']}")
+          print(f"test_image={pin['test_image']}")
+          EOF
+          cat "$GITHUB_OUTPUT"
+
+  integration:
+    name: integration tests (RavenDB ${{ needs.setup.outputs.version }})
+    needs: setup
+    runs-on: ubuntu-latest
+    services:
+      ravendb:
+        image: ${{ needs.setup.outputs.test_image }}
+        ports:
+          - 8080:8080
+          - 38888:38888
+        env:
+          RAVEN_Setup_Mode: None
+          RAVEN_License_Eula_Accepted: "true"
+          RAVEN_Security_UnsecuredAccessAllowed: PublicNetwork
+          RAVEN_ServerUrl: http://0.0.0.0:8080
+          # The server reports these in its topology; the runner reaches the container on 127.0.0.1.
+          # Same settings as crates/ravendb-test-driver uses for the containers it starts.
+          RAVEN_PublicServerUrl: http://127.0.0.1:8080
+          RAVEN_ServerUrl_Tcp: tcp://0.0.0.0:38888
+          RAVEN_PublicServerUrl_Tcp: tcp://127.0.0.1:38888
+    env:
+      RAVENDB_TEST_URL: http://127.0.0.1:8080
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build tests while the server starts
+        run: cargo test --workspace --locked --no-run
+      - name: Wait for RavenDB
+        run: |
+          for _ in $(seq 1 90); do
+            if curl -fsS "$RAVENDB_TEST_URL/build/version"; then echo; exit 0; fi
+            sleep 2
+          done
+          echo "::error::RavenDB did not answer on $RAVENDB_TEST_URL/build/version"
+          exit 1
+      # Includes the docs samples in ravendb-book-examples that need a server.
+      - run: cargo test --workspace --locked -- --include-ignored
+
+  upstream:
+    name: upstream verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/cache@v6
+        with:
+          path: .upstream
+          key: upstream-${{ hashFiles('upstream/upstream.toml') }}
+          restore-keys: upstream-
+      # verify only needs ravendb/ravendb at the pin, not the reference clients.
+      - run: cargo xtask upstream fetch --skip-reference-clients && cargo xtask upstream verify
+
+  docs:
+    name: docs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: mdbook@0.5,lychee
+      # Book build, offline link check with lychee, rustdoc -D warnings.
+      - run: cargo xtask docs check
+      # Samples that need a server run in the integration job.
+      - run: cargo test -p ravendb-book-examples --locked
+
+  msrv:
+    name: MSRV
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - id: msrv
+        run: |
+          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
+          import tomllib
+          with open("Cargo.toml", "rb") as f:
+              print(f"version={tomllib.load(f)['workspace']['package']['rust-version']}")
+          EOF
+          cat "$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ steps.msrv.outputs.version }}
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --workspace --all-features --locked
+
+  # One required check for branch protection and for release.yml.
+  ci-passed:
+    name: CI passed
+    if: always()
+    needs: [fmt, clippy, test, setup, integration, upstream, docs, msrv]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check job results
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
+        run: |
+          echo "::error::One or more CI jobs did not succeed."
+          exit 1
+      - run: echo "All CI jobs succeeded."

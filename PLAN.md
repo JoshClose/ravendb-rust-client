@@ -264,7 +264,7 @@ The modules mirror C# namespaces so the C# → Rust mapping is obvious to both p
 | Sync API duplicates | Rust doesn't need both | A single async API, plus the optional blocking facade |
 | `Raven.Embedded` | It ships a .NET server | A later `ravendb-embedded` crate that downloads and runs the server binary |
 
-Each of these is still listed in the port map, with status `n/a` and a reason, so upstream changes to them are still seen.
+Each of these is still listed in the port map, with status `n/a` and a reason, so upstream changes to them are still seen. `Raven.Embedded` is the exception: its files are `deferred`, because Phase 8 ports their server-launch logic into `ravendb-embedded`.
 
 ## 5. Keeping the client up to date (the core of the plan)
 
