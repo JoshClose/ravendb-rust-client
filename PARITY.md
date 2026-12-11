@@ -7,13 +7,13 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Totals
 
-**344 of 1200 files done (28.7 %).**
+**350 of 1200 files done (29.2 %).**
 
 | Status | Files |
 |---|---:|
-| todo | 826 |
-| ported | 177 |
-| partial | 23 |
+| todo | 816 |
+| ported | 183 |
+| partial | 27 |
 | merged | 48 |
 | n/a | 119 |
 | deferred | 7 |
@@ -34,7 +34,7 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | Documents/Identity | 7 | 2 | 5 | 0 | 0 | 0 | 0 | 71.4 % |
 | Documents/Indexes | 73 | 70 | 0 | 0 | 0 | 3 | 0 | 4.1 % |
 | Documents/Linq | 11 | 0 | 0 | 0 | 0 | 11 | 0 | 100.0 % |
-| Documents/Operations | 221 | 201 | 15 | 5 | 0 | 0 | 0 | 6.8 % |
+| Documents/Operations | 221 | 191 | 21 | 9 | 0 | 0 | 0 | 9.5 % |
 | Documents/Queries | 71 | 63 | 1 | 1 | 5 | 1 | 0 | 9.9 % |
 | Documents/Replication | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Documents/Session | 191 | 145 | 1 | 2 | 43 | 0 | 0 | 23.0 % |
@@ -78,10 +78,14 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 - `src/Raven.Client/Documents/Conventions/DocumentConventions.cs` (partial): the session conventions (FindIdentityProperty, ShouldIgnoreEntityChanges, FindClrType, serialization hooks) come with Phase 2 (session); OperationStatusFetchMode and Sharding.BatchBehavior with Phases 5 and 6; the LINQ, Newtonsoft and HttpClient hooks are n/a
 - `src/Raven.Client/Documents/DocumentStore.cs` (partial): sessions come with Phase 2 (session); changes, subscriptions, bulk insert, smuggler and aggressive caching with Phase 6 (streaming subsystems)
 - `src/Raven.Client/Documents/DocumentStoreBase.cs` (partial): sessions come with Phase 2 (session); changes, subscriptions, bulk insert, smuggler and aggressive caching with Phase 6 (streaming subsystems)
+- `src/Raven.Client/Documents/Operations/DatabaseStatistics.cs` (partial): index states, types and priorities are strings until Phase 4 (indexes) adds their enums
 - `src/Raven.Client/Documents/Operations/DeleteByQueryOperation.cs` (partial): the LINQ overloads are n/a; the sharded operation id comes with Phase 5 (server-wide, cluster, sharding)
 - `src/Raven.Client/Documents/Operations/GetStatisticsOperation.cs` (partial): index states, types and priorities are strings until Phase 4 (indexes and maintenance operations)
+- `src/Raven.Client/Documents/Operations/IOperationProgress.cs` (partial): results and progress of operations owned by later phases (indexes, smuggler, backups, sharding) arrive as the Other variant until those phases type them
+- `src/Raven.Client/Documents/Operations/IndexInformation.cs` (partial): index states, types and priorities are strings until Phase 4 (indexes) adds their enums
 - `src/Raven.Client/Documents/Operations/MaintenanceOperationExecutor.cs` (partial): ForShard comes with Phase 5 (server-wide, cluster, sharding)
 - `src/Raven.Client/Documents/Operations/Operation.cs` (partial): polls for completion; the Changes API mode comes with Phase 6 (streaming subsystems)
+- `src/Raven.Client/Documents/Operations/OperationState.cs` (partial): results and progress of operations owned by later phases (indexes, smuggler, backups, sharding) arrive as the Other variant until those phases type them
 - `src/Raven.Client/Documents/Operations/PatchByQueryOperation.cs` (partial): the LINQ overloads are n/a; the sharded operation id comes with Phase 5 (server-wide, cluster, sharding)
 - `src/Raven.Client/Documents/Queries/IndexQuery.cs` (partial): query text, parameters and the wait/skip flags; the rest comes with Phase 3 (queries)
 - `src/Raven.Client/Documents/Session/Events.cs` (partial): the request executor's events; the session events come with Phase 2 (session)

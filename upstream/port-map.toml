@@ -234,7 +234,7 @@
 "src/Raven.Client/Documents/Operations/Backups/UpdatePeriodicBackupOperation.cs" = { rust = [], status = "todo", blob = "8ed3b65391654562e0038b9c3a3eeab1012b05dc" }
 "src/Raven.Client/Documents/Operations/Backups/UpdatePeriodicBackupOperationResult.cs" = { rust = [], status = "todo", blob = "1146d5442d4c15c41e9210fae33826cf70603569" }
 "src/Raven.Client/Documents/Operations/BulkInsertObserver.cs" = { rust = [], status = "todo", blob = "db18bdb4328701754a29f7e53a8811dec45c1245" }
-"src/Raven.Client/Documents/Operations/BulkOperationResult.cs" = { rust = [], status = "todo", blob = "ee414470c2362a277f0462fcabf4883a3a9e38e1" }
+"src/Raven.Client/Documents/Operations/BulkOperationResult.cs" = { rust = ["crates/ravendb-client/src/documents/operations/operation_state.rs"], status = "ported", blob = "ee414470c2362a277f0462fcabf4883a3a9e38e1" }
 "src/Raven.Client/Documents/Operations/CollectionStatistics.cs" = { rust = [], status = "todo", blob = "2f644e8a376ee8f3f5c5a58e8e5fac070451a910" }
 "src/Raven.Client/Documents/Operations/CompareExchange/CompareExchangeResult.cs" = { rust = [], status = "todo", blob = "e73302d1bd2cdc154c39ca40e7b1d94e8b8f141e" }
 "src/Raven.Client/Documents/Operations/CompareExchange/CompareExchangeValue.cs" = { rust = [], status = "todo", blob = "9141db2a3624ceaba58532bddb899c7373613433" }
@@ -260,7 +260,7 @@
 "src/Raven.Client/Documents/Operations/DataArchival/ConfigureDataArchivalOperationResult.cs" = { rust = [], status = "todo", blob = "5296170cf8fe1a55a1f99bee6120d7f59c891003" }
 "src/Raven.Client/Documents/Operations/DataArchival/DataArchivalConfiguration.cs" = { rust = [], status = "todo", blob = "bc103fbdac15241439164f96e535ce8cdcc7282c" }
 "src/Raven.Client/Documents/Operations/DatabaseHealthCheckOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/database_health_check.rs"], status = "ported", blob = "4f121401cea9045b83cd5ff86cdc9b9414c48bc0" }
-"src/Raven.Client/Documents/Operations/DatabaseStatistics.cs" = { rust = [], status = "todo", blob = "bc399de5c635bc3efbd178a2895d946765ab7503" }
+"src/Raven.Client/Documents/Operations/DatabaseStatistics.cs" = { rust = ["crates/ravendb-client/src/documents/operations/statistics.rs"], status = "partial", blob = "bc399de5c635bc3efbd178a2895d946765ab7503", note = "index states, types and priorities are strings until Phase 4 (indexes) adds their enums" }
 "src/Raven.Client/Documents/Operations/DeleteByQueryOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/by_query.rs"], status = "partial", blob = "677477b32fa22e6e1cb6723b5618a000fe85dd6f", note = "the LINQ overloads are n/a; the sharded operation id comes with Phase 5 (server-wide, cluster, sharding)" }
 "src/Raven.Client/Documents/Operations/DetailedDatabaseStatistics.cs" = { rust = [], status = "todo", blob = "14569210bd31eeb10bbdbc09726d12fea79e4999" }
 "src/Raven.Client/Documents/Operations/ETL/AddEtlOperation.cs" = { rust = [], status = "todo", blob = "745c43a95ffacce156cd075b8dafb5550be84222" }
@@ -300,13 +300,13 @@
 "src/Raven.Client/Documents/Operations/GetEssentialStatisticsOperation.cs" = { rust = [], status = "todo", blob = "bd32e452214347d7bc393f44a9ce41c099ec2b50" }
 "src/Raven.Client/Documents/Operations/GetOperationStateOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/get_operation_state.rs"], status = "ported", blob = "21a4984be5058be9c967ec0a63dd00cc9fcd5f6f" }
 "src/Raven.Client/Documents/Operations/GetStatisticsOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/statistics.rs"], status = "partial", blob = "71e5e697267ba06a3b1e0aa3bc6a15be6d8dcfb2", note = "index states, types and priorities are strings until Phase 4 (indexes and maintenance operations)" }
-"src/Raven.Client/Documents/Operations/IMaintenanceOperation.cs" = { rust = [], status = "todo", blob = "8c3a16ca4911b7e41b96f3cdd7ed6ccf92ea2cf0" }
-"src/Raven.Client/Documents/Operations/IOperation.cs" = { rust = [], status = "todo", blob = "6b912fa7c1a34e11aee8597bea138b328139f6cb" }
-"src/Raven.Client/Documents/Operations/IOperationProgress.cs" = { rust = [], status = "todo", blob = "2facba76d46cbdba83731629520824eb14d5ec46" }
+"src/Raven.Client/Documents/Operations/IMaintenanceOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/mod.rs"], status = "ported", blob = "8c3a16ca4911b7e41b96f3cdd7ed6ccf92ea2cf0" }
+"src/Raven.Client/Documents/Operations/IOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/mod.rs"], status = "ported", blob = "6b912fa7c1a34e11aee8597bea138b328139f6cb" }
+"src/Raven.Client/Documents/Operations/IOperationProgress.cs" = { rust = ["crates/ravendb-client/src/documents/operations/operation_state.rs"], status = "partial", blob = "2facba76d46cbdba83731629520824eb14d5ec46", note = "results and progress of operations owned by later phases (indexes, smuggler, backups, sharding) arrive as the Other variant until those phases type them" }
 "src/Raven.Client/Documents/Operations/Identities/GetIdentitiesOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/identities/get_identities.rs", "crates/ravendb-client/src/documents/operations/identities/next_identity_for.rs", "crates/ravendb-client/src/documents/operations/identities/seed_identity_for.rs"], status = "ported", blob = "d4dd7fccc46a07f4d4179d4dbedeac9ec14f2687" }
 "src/Raven.Client/Documents/Operations/Identities/NextIdentityForOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/identities/get_identities.rs", "crates/ravendb-client/src/documents/operations/identities/next_identity_for.rs", "crates/ravendb-client/src/documents/operations/identities/seed_identity_for.rs"], status = "ported", blob = "ea8f23aefab63607d5dea90e8bfd498895c048ce" }
 "src/Raven.Client/Documents/Operations/Identities/SeedIdentityForOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/identities/get_identities.rs", "crates/ravendb-client/src/documents/operations/identities/next_identity_for.rs", "crates/ravendb-client/src/documents/operations/identities/seed_identity_for.rs"], status = "ported", blob = "a8bdab8c5a46de37291e020f01b5f57d9cfabc97" }
-"src/Raven.Client/Documents/Operations/IndexInformation.cs" = { rust = [], status = "todo", blob = "b2551256c66e32130eef041f1c7d9a8a7c148857" }
+"src/Raven.Client/Documents/Operations/IndexInformation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/statistics.rs"], status = "partial", blob = "b2551256c66e32130eef041f1c7d9a8a7c148857", note = "index states, types and priorities are strings until Phase 4 (indexes) adds their enums" }
 "src/Raven.Client/Documents/Operations/Indexes/DeleteIndexErrorsOperation.cs" = { rust = [], status = "todo", blob = "d9c7552eaeea4060bf1b104f5f352d7ed92da992" }
 "src/Raven.Client/Documents/Operations/Indexes/DeleteIndexOperation.cs" = { rust = [], status = "todo", blob = "21fde4a154dfa60eea19fb0f2b51ff755c206e74" }
 "src/Raven.Client/Documents/Operations/Indexes/DisableIndexOperation.cs" = { rust = [], status = "todo", blob = "2e61171d2516c617739d240402aa8fcd5f36b2de" }
@@ -339,13 +339,13 @@
 "src/Raven.Client/Documents/Operations/OngoingTasks/GetTaskInfoResult.cs" = { rust = [], status = "todo", blob = "8010f5d43caa1344ea54d73dbbc95c857ac1b8af" }
 "src/Raven.Client/Documents/Operations/OngoingTasks/ToggleOngoingTaskStateOperation.cs" = { rust = [], status = "todo", blob = "3529f32051b03d4dc485d251fa473a7d9b7d9bf2" }
 "src/Raven.Client/Documents/Operations/Operation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/operation.rs"], status = "partial", blob = "9ba6975290cb5cc5dad12b39be8195e18b53f0d0", note = "polls for completion; the Changes API mode comes with Phase 6 (streaming subsystems)" }
-"src/Raven.Client/Documents/Operations/OperationExceptionResult.cs" = { rust = [], status = "todo", blob = "061fb447efd1b44fe42dcf73049e1b02fff59547" }
+"src/Raven.Client/Documents/Operations/OperationExceptionResult.cs" = { rust = ["crates/ravendb-client/src/documents/operations/operation_state.rs"], status = "ported", blob = "061fb447efd1b44fe42dcf73049e1b02fff59547" }
 "src/Raven.Client/Documents/Operations/OperationExecutor.Operations.cs" = { rust = ["crates/ravendb-client/src/documents/operations/operation_executor.rs"], status = "ported", blob = "4a0efc38d01b7563aa59363f52ca62f19386bd63" }
 "src/Raven.Client/Documents/Operations/OperationExecutor.Patching.cs" = { rust = [], status = "todo", blob = "5e738a5e54b780961d2d0a9d242acb8c50411132" }
 "src/Raven.Client/Documents/Operations/OperationExecutor.cs" = { rust = ["crates/ravendb-client/src/documents/operations/operation_executor.rs"], status = "ported", blob = "31e5c8a23576013bc99c43c999e9547db71b0b52" }
-"src/Raven.Client/Documents/Operations/OperationIdResult.cs" = { rust = [], status = "todo", blob = "2d28e88669ac763f8f76a12e8e3d148d963891be" }
-"src/Raven.Client/Documents/Operations/OperationMultipleExceptionsResult.cs" = { rust = [], status = "todo", blob = "28478c5af2ce2660a4f32e5d78848052097401a7" }
-"src/Raven.Client/Documents/Operations/OperationState.cs" = { rust = [], status = "todo", blob = "ad2f9701dd81259e4b7d8c46935d1aae1cf1547e" }
+"src/Raven.Client/Documents/Operations/OperationIdResult.cs" = { rust = ["crates/ravendb-client/src/documents/operations/operation.rs"], status = "ported", blob = "2d28e88669ac763f8f76a12e8e3d148d963891be" }
+"src/Raven.Client/Documents/Operations/OperationMultipleExceptionsResult.cs" = { rust = ["crates/ravendb-client/src/documents/operations/operation_state.rs"], status = "ported", blob = "28478c5af2ce2660a4f32e5d78848052097401a7" }
+"src/Raven.Client/Documents/Operations/OperationState.cs" = { rust = ["crates/ravendb-client/src/documents/operations/operation_state.rs"], status = "partial", blob = "ad2f9701dd81259e4b7d8c46935d1aae1cf1547e", note = "results and progress of operations owned by later phases (indexes, smuggler, backups, sharding) arrive as the Other variant until those phases type them" }
 "src/Raven.Client/Documents/Operations/OperationStatusChange.cs" = { rust = [], status = "todo", blob = "c42f28b49f71da4d28b1b1d515f16ca4103500b2" }
 "src/Raven.Client/Documents/Operations/OperationStatusFetchMode.cs" = { rust = [], status = "todo", blob = "9fb19696da809f715986db378da95e7edd28c44b" }
 "src/Raven.Client/Documents/Operations/PatchByQueryOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/by_query.rs"], status = "partial", blob = "4c9ddf605a37a329e6cd5ae9e110a1c2273c8b13", note = "the LINQ overloads are n/a; the sharded operation id comes with Phase 5 (server-wide, cluster, sharding)" }
