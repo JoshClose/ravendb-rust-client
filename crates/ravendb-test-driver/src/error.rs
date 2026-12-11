@@ -63,4 +63,8 @@ pub enum Error {
     /// remembered, so every test in the process fails fast with the same message.
     #[error("the shared RavenDB test server is unavailable: {0}")]
     SharedServer(String),
+
+    /// Creating a `ravendb_client::DocumentStore` failed.
+    #[error(transparent)]
+    Client(#[from] ravendb_client::Error),
 }

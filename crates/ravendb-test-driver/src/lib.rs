@@ -18,7 +18,10 @@
 //!     let db = server.create_database().await?;
 //!
 //!     println!("testing against {} at {}", db.name(), db.server_url());
-//!     // ... point a client at `db.server_url()` and `db.name()` ...
+//!     // A ravendb_client::DocumentStore with this database as its default.
+//!     let store = db.store()?;
+//!     // ... use the store ...
+//!     store.close().await;
 //!
 //!     // Optional: dropping `db` also deletes it, even when the test panics.
 //!     db.delete().await?;

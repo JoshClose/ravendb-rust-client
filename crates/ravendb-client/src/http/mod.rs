@@ -1,0 +1,52 @@
+//! Port of `Raven.Client.Http`: commands, the request executor, nodes and topology, the
+//! HTTP cache and their settings (ADR-0007).
+//!
+//! Owned by the request-executor work (agent a), except `raven_command.rs`, `request.rs` and
+//! `response.rs`, whose shapes are fixed by ADR-0007.
+//!
+//! | C# | Rust |
+//! |---|---|
+//! | `RavenCommand<T>`, `RavenCommandResponseType`, `ResponseDisposeHandling` | [`RavenCommand`], [`ResponseType`], [`ResponseDisposeHandling`] |
+//! | `HttpRequestMessage` / `HttpResponseMessage` | [`RavenRequest`] / [`RavenResponse`] |
+//! | `RequestExecutor`, `UpdateTopologyParameters` | [`RequestExecutor`], [`UpdateTopologyParameters`] |
+//! | `ClusterRequestExecutor` | [`ClusterRequestExecutor`] |
+//! | `ServerNode`, `ServerNode.Role` | [`ServerNode`], [`ServerNodeRole`] |
+//! | `Topology`, `ClusterTopology`, `ClusterTopologyResponse`, `NodeStatus` | [`Topology`], [`ClusterTopology`], [`ClusterTopologyResponse`], [`NodeStatus`] |
+//! | `NodeSelector` | [`NodeSelector`] |
+//! | `HttpCache`, `HttpCache.ReleaseCacheItem` | [`HttpCache`], [`ReleaseCacheItem`] |
+//! | `ReadBalanceBehavior`, `LoadBalanceBehavior` | [`ReadBalanceBehavior`], [`LoadBalanceBehavior`] |
+//! | `AggressiveCacheMode`, `AggressiveCacheOptions` | [`AggressiveCacheMode`], [`AggressiveCacheOptions`] |
+//! | `HttpCompressionAlgorithm` | [`HttpCompressionAlgorithm`] |
+//! | `X509Certificate2` (client certificate) | [`Certificate`] |
+
+mod aggressive_cache;
+mod certificate;
+mod cluster_request_executor;
+pub(crate) mod cluster_topology;
+mod http_cache;
+mod http_compression_algorithm;
+mod load_balance_behavior;
+mod node_selector;
+pub(crate) mod raven_command;
+mod read_balance_behavior;
+mod request;
+pub(crate) mod request_executor;
+pub(crate) mod response;
+pub(crate) mod server_node;
+pub(crate) mod topology;
+
+pub use aggressive_cache::{AggressiveCacheMode, AggressiveCacheOptions};
+pub use certificate::Certificate;
+pub use cluster_request_executor::ClusterRequestExecutor;
+pub use cluster_topology::{ClusterTopology, ClusterTopologyResponse, NodeStatus};
+pub use http_cache::{HttpCache, HttpCacheItem, HttpCacheItemFlags, ReleaseCacheItem};
+pub use http_compression_algorithm::HttpCompressionAlgorithm;
+pub use load_balance_behavior::LoadBalanceBehavior;
+pub use node_selector::NodeSelector;
+pub use raven_command::{RavenCommand, ResponseDisposeHandling, ResponseType};
+pub use read_balance_behavior::ReadBalanceBehavior;
+pub use request::{RavenRequest, RequestBody};
+pub use request_executor::{RequestExecutor, UpdateTopologyParameters};
+pub use response::{RavenResponse, status_code_name};
+pub use server_node::{ServerNode, ServerNodeRole};
+pub use topology::Topology;

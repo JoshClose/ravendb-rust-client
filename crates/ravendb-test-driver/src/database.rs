@@ -51,6 +51,17 @@ impl TestDatabase {
         &self.server
     }
 
+    /// A `ravendb_client::DocumentStore` for the server with this database as its default
+    /// database. Each call creates a new store; close it with `store.close().await` when the
+    /// test is done with it.
+    pub fn store(&self) -> Result<ravendb_client::DocumentStore> {
+        Ok(self
+            .server
+            .store_builder()?
+            .database(self.name())
+            .initialize()?)
+    }
+
     /// Hard-deletes the database (`DELETE /admin/databases` with `HardDelete: true`) and waits
     /// until the server no longer lists it.
     pub async fn delete(mut self) -> Result<()> {

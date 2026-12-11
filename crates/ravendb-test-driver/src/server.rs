@@ -212,6 +212,24 @@ impl TestServer {
         self.inner.tls.as_ref()
     }
 
+    /// A `ravendb_client::DocumentStore` for the server, without a default database (for
+    /// server operations). Each call creates a new store.
+    ///
+    /// For a secured server the store uses the client certificate from [`tls`](Self::tls).
+    /// Trusting a private CA is not supported by `ravendb-client` yet, so the server
+    /// certificate must be trusted by the operating system.
+    pub fn store(&self) -> Result<ravendb_client::DocumentStore> {
+        Ok(self.store_builder()?.initialize()?)
+    }
+
+    pub(crate) fn store_builder(&self) -> Result<ravendb_client::DocumentStoreBuilder> {
+        let mut builder = ravendb_client::DocumentStore::builder().urls([self.url()]);
+        if let Some(tls) = self.tls() {
+            builder = builder.certificate(ravendb_client::Certificate::from_pem(tls.client_pem())?);
+        }
+        Ok(builder)
+    }
+
     /// The name of the container this crate started for the server, if it started one.
     pub fn container_name(&self) -> Option<&str> {
         self.inner.container.as_ref().map(|c| c.name.as_str())
