@@ -70,10 +70,45 @@ impl MultiDatabaseHiLoIdGenerator {
         database: Option<&str>,
         entity: EntityRef<'_>,
     ) -> impl Future<Output = Result<Option<String>>> + Send + use<> {
+        // C# 7.2 keeps calling the obsolete entity overload here until RavenDB 8.0.
+        #[allow(deprecated)]
         let future = self
             .generator_for(database)
             .map(|generator| generator.generate_document_id(entity));
         async move { future?.await }
+    }
+
+    /// Port of `GenerateDocumentIdAsync(database, Type)`: the next id for the collection of a
+    /// type (from the store's conventions). `None` when the type has no collection.
+    pub async fn generate_document_id_for_type(
+        &self,
+        database: Option<&str>,
+        entity_type: &EntityType,
+    ) -> Result<Option<String>> {
+        let collection_name = self
+            .store
+            .get()?
+            .conventions()
+            .collection_name(entity_type)?;
+        let Some(collection_name) = collection_name else {
+            return Ok(None);
+        };
+        self.generate_document_id_for_collection(database, &collection_name)
+            .await
+    }
+
+    /// Port of `GenerateDocumentIdAsync(database, collectionName)`: the next id for a
+    /// collection in `database` (the store's database when `None`), such as `users/1-A` for
+    /// `Users`. `None` for an empty name.
+    pub async fn generate_document_id_for_collection(
+        &self,
+        database: Option<&str>,
+        collection_name: &str,
+    ) -> Result<Option<String>> {
+        let generator = self.generator_for(database)?;
+        generator
+            .generate_document_id_for_collection(collection_name)
+            .await
     }
 
     /// Port of `GenerateNextIdForAsync(database, collectionName)`: the next number for a

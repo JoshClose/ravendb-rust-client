@@ -17,6 +17,7 @@
 
 use super::{ConcurrencyViolation, Error, LimitType, ViolationOnType};
 use crate::http::{RavenResponse, status_code_name};
+use crate::serde::parse_time_span;
 use http::StatusCode;
 use serde_json::{Map, Value};
 
@@ -336,6 +337,38 @@ fn concurrency_violation(violation: &Map<String, Value>) -> ConcurrencyViolation
 /// Port of `FillException`: copies the type-specific properties of the error body.
 fn fill_exception(error: &mut Error, json: &Map<String, Value>) {
     match error {
+        Error::RateLimit {
+            status_code,
+            retry_after,
+            ..
+        } => {
+            *status_code = Some(StatusCode::TOO_MANY_REQUESTS);
+            // C#'s TimeSpan.TryParse; the server writes the constant ("c") format.
+            if let Some(value) = get_string(json, "RetryAfter")
+                && let Ok(value) = parse_time_span(&value)
+            {
+                *retry_after = Some(value);
+            }
+        }
+        Error::UnsuccessfulAiRequest { status_code, .. }
+        | Error::TooManyRequests { status_code, .. }
+        | Error::InsufficientQuota { status_code, .. }
+        | Error::TooManyTokens { status_code, .. } => {
+            // Only a string: C#'s TryGet(name, out string) ignores a JSON number.
+            if let Some(code) = get_string(json, "StatusCode")
+                && let Some(parsed) = parse_http_status_code(&code)
+            {
+                *status_code = parsed;
+            }
+        }
+        Error::RefusedToAnswer {
+            refusal,
+            finish_reason,
+            ..
+        } => {
+            *refusal = get_string(json, "Refusal");
+            *finish_reason = get_string(json, "FinishReason");
+        }
         Error::IndexCompilation {
             index_definition_property,
             problematic_text,
@@ -368,6 +401,103 @@ fn fill_exception(error: &mut Error, json: &Map<String, Value>) {
     }
 }
 
+/// .NET's `HttpStatusCode` names, aliases included (`Enum.GetNames` on .NET 10).
+const HTTP_STATUS_CODES: &[(&str, u16)] = &[
+    ("Continue", 100),
+    ("SwitchingProtocols", 101),
+    ("Processing", 102),
+    ("EarlyHints", 103),
+    ("OK", 200),
+    ("Created", 201),
+    ("Accepted", 202),
+    ("NonAuthoritativeInformation", 203),
+    ("NoContent", 204),
+    ("ResetContent", 205),
+    ("PartialContent", 206),
+    ("MultiStatus", 207),
+    ("AlreadyReported", 208),
+    ("IMUsed", 226),
+    ("MultipleChoices", 300),
+    ("Ambiguous", 300),
+    ("MovedPermanently", 301),
+    ("Moved", 301),
+    ("Found", 302),
+    ("Redirect", 302),
+    ("SeeOther", 303),
+    ("RedirectMethod", 303),
+    ("NotModified", 304),
+    ("UseProxy", 305),
+    ("Unused", 306),
+    ("TemporaryRedirect", 307),
+    ("RedirectKeepVerb", 307),
+    ("PermanentRedirect", 308),
+    ("BadRequest", 400),
+    ("Unauthorized", 401),
+    ("PaymentRequired", 402),
+    ("Forbidden", 403),
+    ("NotFound", 404),
+    ("MethodNotAllowed", 405),
+    ("NotAcceptable", 406),
+    ("ProxyAuthenticationRequired", 407),
+    ("RequestTimeout", 408),
+    ("Conflict", 409),
+    ("Gone", 410),
+    ("LengthRequired", 411),
+    ("PreconditionFailed", 412),
+    ("RequestEntityTooLarge", 413),
+    ("RequestUriTooLong", 414),
+    ("UnsupportedMediaType", 415),
+    ("RequestedRangeNotSatisfiable", 416),
+    ("ExpectationFailed", 417),
+    ("MisdirectedRequest", 421),
+    ("UnprocessableEntity", 422),
+    ("UnprocessableContent", 422),
+    ("Locked", 423),
+    ("FailedDependency", 424),
+    ("UpgradeRequired", 426),
+    ("PreconditionRequired", 428),
+    ("TooManyRequests", 429),
+    ("RequestHeaderFieldsTooLarge", 431),
+    ("UnavailableForLegalReasons", 451),
+    ("InternalServerError", 500),
+    ("NotImplemented", 501),
+    ("BadGateway", 502),
+    ("ServiceUnavailable", 503),
+    ("GatewayTimeout", 504),
+    ("HttpVersionNotSupported", 505),
+    ("VariantAlsoNegotiates", 506),
+    ("InsufficientStorage", 507),
+    ("LoopDetected", 508),
+    ("NotExtended", 510),
+    ("NetworkAuthenticationRequired", 511),
+];
+
+/// Port of `Enum.TryParse<HttpStatusCode>(code, out status)`: `None` when it fails, and
+/// otherwise the parsed value, itself `None` when [`StatusCode`] can't hold it (outside
+/// 100-999; C# keeps such numbers, 0 included).
+///
+/// Like .NET it accepts a case-sensitive name, several names separated by commas (OR-ed
+/// together) or an integer, with white space around each part.
+fn parse_http_status_code(value: &str) -> Option<Option<StatusCode>> {
+    let trimmed = value.trim();
+    let number = if trimmed.starts_with(|c: char| c.is_ascii_digit() || c == '+' || c == '-') {
+        trimmed.parse::<i32>().ok()?
+    } else {
+        let mut number = 0;
+        for name in trimmed.split(',') {
+            let name = name.trim();
+            let (_, code) = HTTP_STATUS_CODES.iter().find(|(known, _)| *known == name)?;
+            number |= i32::from(*code);
+        }
+        number
+    };
+    Some(
+        u16::try_from(number)
+            .ok()
+            .and_then(|code| StatusCode::from_u16(code).ok()),
+    )
+}
+
 /// Creates the error for a message (C#'s `Activator.CreateInstance(type, message)`).
 pub(crate) type CreateError = fn(String) -> Error;
 
@@ -377,6 +507,13 @@ pub(crate) type CreateError = fn(String) -> Error;
 /// without a message constructor (`DocumentConflictException`, `ExecutionForShardException`)
 /// are missing on purpose: C# can't create them either.
 pub(crate) const RAVEN_TYPES: &[(&str, CreateError)] = &[
+    (
+        "Raven.Client.Exceptions.AiAgentParameterCollisionException",
+        |message| Error::AiAgentParameterCollision { message },
+    ),
+    ("Raven.Client.Exceptions.AiException", |message| Error::Ai {
+        message,
+    }),
     ("Raven.Client.Exceptions.BadRequestException", |message| {
         Error::BadRequest { message }
     }),
@@ -413,8 +550,30 @@ pub(crate) const RAVEN_TYPES: &[(&str, CreateError)] = &[
             actual_change_vector: None,
         }
     }),
+    (
+        "Raven.Client.Exceptions.InsufficientQuotaException",
+        |message| Error::InsufficientQuota {
+            message,
+            status_code: Some(StatusCode::TOO_MANY_REQUESTS),
+        },
+    ),
     ("Raven.Client.Exceptions.InvalidQueryException", |message| {
         Error::InvalidQuery { message }
+    }),
+    (
+        "Raven.Client.Exceptions.MissingAiAgentParameterException",
+        |message| Error::MissingAiAgentParameter { message },
+    ),
+    (
+        "Raven.Client.Exceptions.QueryToolFailedException",
+        |message| Error::QueryToolFailed { message },
+    ),
+    ("Raven.Client.Exceptions.RateLimitException", |message| {
+        Error::RateLimit {
+            message,
+            status_code: Some(StatusCode::TOO_MANY_REQUESTS),
+            retry_after: None,
+        }
     }),
     ("Raven.Client.Exceptions.RavenTimeoutException", |message| {
         Error::RavenTimeout {
@@ -423,8 +582,41 @@ pub(crate) const RAVEN_TYPES: &[(&str, CreateError)] = &[
         }
     }),
     (
+        "Raven.Client.Exceptions.RefusedToAnswerException",
+        |message| Error::RefusedToAnswer {
+            message,
+            refusal: None,
+            finish_reason: None,
+        },
+    ),
+    (
         "Raven.Client.Exceptions.ReplicationHubNotFoundException",
         |message| Error::ReplicationHubNotFound { message },
+    ),
+    (
+        "Raven.Client.Exceptions.TooManyRequestsException",
+        |message| Error::TooManyRequests {
+            message,
+            status_code: Some(StatusCode::TOO_MANY_REQUESTS),
+        },
+    ),
+    (
+        "Raven.Client.Exceptions.TooManyTokensException",
+        |message| Error::TooManyTokens {
+            message,
+            status_code: Some(StatusCode::TOO_MANY_REQUESTS),
+        },
+    ),
+    (
+        "Raven.Client.Exceptions.UnsuccessfulAiRequestException",
+        |message| Error::UnsuccessfulAiRequest {
+            message,
+            status_code: None,
+        },
+    ),
+    (
+        "Raven.Client.Exceptions.UnsupportedAiQueryParameterException",
+        |message| Error::UnsupportedAiQueryParameter { message },
     ),
     (
         "Raven.Client.Exceptions.Changes.ChangeProcessingException",
@@ -664,6 +856,10 @@ pub(crate) const RAVEN_TYPES: &[(&str, CreateError)] = &[
     (
         "Raven.Client.Exceptions.Routing.RouteNotFoundException",
         |message| Error::RouteNotFound { message },
+    ),
+    (
+        "Raven.Client.Exceptions.SchemaValidation.SchemaValidationException",
+        |message| Error::SchemaValidation { message },
     ),
     (
         "Raven.Client.Exceptions.Security.AuthenticationException",

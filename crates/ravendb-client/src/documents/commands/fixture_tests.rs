@@ -1,16 +1,16 @@
 //! Checks every request in `tests/fixtures/commands/requests.json` against the Rust command
-//! built from the same inputs. The fixtures were captured from `RavenDB.Client` 6.2.24 (the
+//! built from the same inputs. The fixtures were captured from `RavenDB.Client` 7.2.11 (the
 //! C# client builds each command and records the method, URL, headers, body and command
 //! properties); the inputs of each case are repeated here.
 
 use crate::documents::DocumentStore;
 use crate::documents::commands::batches::{
-    BatchOptions, BatchPatchCommandData, CommandData, CopyAttachmentCommandData,
-    CopyTimeSeriesCommandData, CountersBatchCommandData, DeleteAttachmentCommandData,
-    DeleteCommandData, DeleteCompareExchangeCommandData, DeletePrefixedCommandData,
-    ForceRevisionCommandData, IncrementalTimeSeriesBatchCommandData, IndexBatchOptions,
-    JsonPatchCommandData, JsonPatchDocument, MoveAttachmentCommandData, PatchCommandData,
-    PutAttachmentCommandData, PutCommandData, PutCompareExchangeCommandData,
+    BatchOptions, BatchPatchCommandData, BatchTrackChangesCommandData, CommandData,
+    CopyAttachmentCommandData, CopyTimeSeriesCommandData, CountersBatchCommandData,
+    DeleteAttachmentCommandData, DeleteCommandData, DeleteCompareExchangeCommandData,
+    DeletePrefixedCommandData, ForceRevisionCommandData, IncrementalTimeSeriesBatchCommandData,
+    IndexBatchOptions, JsonPatchCommandData, JsonPatchDocument, MoveAttachmentCommandData,
+    PatchCommandData, PutAttachmentCommandData, PutCommandData, PutCompareExchangeCommandData,
     ReplicationBatchOptions, ShardedBatchOptions, SingleNodeBatchCommand,
     TimeSeriesBatchCommandData,
 };
@@ -20,6 +20,7 @@ use crate::documents::commands::{
     PutDocumentCommand, SeedIdentityForCommand,
 };
 use crate::documents::conventions::DocumentConventions;
+use crate::documents::operations::attachments::RemoteAttachmentParameters;
 use crate::documents::operations::counters::CounterOperation;
 use crate::documents::operations::identities::GetIdentitiesOperation;
 use crate::documents::operations::time_series::{
@@ -658,6 +659,51 @@ fn batches() {
                 .unwrap()
                 .remove("/Age"),
         ))]),
+        &legacy,
+    );
+    check(
+        "batch_put_attachment_remote",
+        &batch(vec![Box::new(
+            PutAttachmentCommandData::new(
+                "users/1",
+                "photo.png",
+                vec![1u8, 2, 3, 4],
+                Some("image/png"),
+                None,
+            )
+            .unwrap()
+            .with_remote_parameters(
+                RemoteAttachmentParameters::new(
+                    "my-s3",
+                    ticks(utc(2025, 1, 2, 3, 4, 5), 1_234_567),
+                )
+                .unwrap(),
+            ),
+        )]),
+        &legacy,
+    );
+    check(
+        "batch_put_skip_overwrite_if_unchanged",
+        &batch(vec![Box::new(
+            PutCommandData::new("users/1", None, &Named { name: "John" })
+                .unwrap()
+                .skip_overwrite_if_unchanged(true),
+        )]),
+        &legacy,
+    );
+    check(
+        "batch_track_changes",
+        &batch(vec![
+            Box::new(PutCommandData::new("users/1", None, &Named { name: "John" }).unwrap()),
+            Box::new(BatchTrackChangesCommandData::new(
+                vec![
+                    ("users/1".to_owned(), "A:1-x".to_owned()),
+                    ("users/2".to_owned(), "A:2-y".to_owned()),
+                    ("users/3".to_owned(), "A:3-z".to_owned()),
+                ],
+                ["users/2".to_owned()],
+            )),
+        ]),
         &legacy,
     );
     let force = || -> Vec<Box<dyn CommandData>> {

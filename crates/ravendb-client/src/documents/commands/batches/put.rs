@@ -24,6 +24,7 @@ pub struct PutCommandData {
     original_change_vector: Option<String>,
     document: Box<RawValue>,
     force_revision_creation_strategy: ForceRevisionStrategy,
+    skip_overwrite_if_unchanged: bool,
 }
 
 impl PutCommandData {
@@ -41,6 +42,7 @@ impl PutCommandData {
             original_change_vector: change_vector.map(str::to_owned),
             document: document_to_raw(document, "the document")?,
             force_revision_creation_strategy: ForceRevisionStrategy::None,
+            skip_overwrite_if_unchanged: false,
         })
     }
 
@@ -61,6 +63,14 @@ impl PutCommandData {
     pub fn document(&self) -> &RawValue {
         &self.document
     }
+
+    /// Port of the internal `SkipOverwriteIfUnchanged`: the server leaves the document alone
+    /// when its content is unchanged. Only the server's Raven ETL sets it in C#.
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub(crate) fn skip_overwrite_if_unchanged(mut self, skip: bool) -> Self {
+        self.skip_overwrite_if_unchanged = skip;
+        self
+    }
 }
 
 #[derive(Serialize)]
@@ -75,6 +85,8 @@ struct Json<'a> {
     original_change_vector: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     force_revision_creation_strategy: Option<String>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    skip_overwrite_if_unchanged: bool,
 }
 
 impl CommandData for PutCommandData {
@@ -100,6 +112,7 @@ impl CommandData for PutCommandData {
             force_revision_creation_strategy: (self.force_revision_creation_strategy
                 != ForceRevisionStrategy::None)
                 .then(|| self.force_revision_creation_strategy.to_string()),
+            skip_overwrite_if_unchanged: self.skip_overwrite_if_unchanged,
         })
     }
 }
@@ -128,5 +141,25 @@ mod tests {
         assert_eq!(put.id(), Some("users/1"));
         assert_eq!(put.change_vector(), Some("A:1-x"));
         assert_eq!(put.command_type(), CommandType::Put);
+    }
+
+    #[test]
+    fn writes_skip_overwrite_if_unchanged_only_when_set() {
+        let conventions = DocumentConventions::default();
+        let put = PutCommandData::new("users/1", None, &json!({"Name": "John"}))
+            .unwrap()
+            .force_revision_creation_strategy(ForceRevisionStrategy::Before)
+            .skip_overwrite_if_unchanged(true);
+        assert_eq!(
+            put.to_json(&conventions).unwrap().get(),
+            r#"{"Id":"users/1","ChangeVector":null,"Document":{"Name":"John"},"Type":"PUT","ForceRevisionCreationStrategy":"Before","SkipOverwriteIfUnchanged":true}"#
+        );
+        let put = put.skip_overwrite_if_unchanged(false);
+        assert!(
+            !put.to_json(&conventions)
+                .unwrap()
+                .get()
+                .contains("SkipOverwriteIfUnchanged")
+        );
     }
 }

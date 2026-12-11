@@ -836,11 +836,13 @@ impl RequestExecutor {
                     node.cluster_tag.as_deref().unwrap_or_default()
                 ));
             if let Err(e) = self.update_topology(parameters).await {
-                tracing::info!(
-                    node = node.cluster_tag.as_deref().unwrap_or_default(),
-                    error = %e,
-                    "couldn't update the topology from the topology timer"
-                );
+                let node = node.cluster_tag.as_deref().unwrap_or_default();
+                // C# 7.2 logs timeouts at debug level and other failures as warnings.
+                if matches!(e, Error::Timeout { .. }) {
+                    tracing::debug!(node, error = %e, "couldn't update the topology from the topology timer");
+                } else {
+                    tracing::warn!(node, error = %e, "couldn't update the topology from the topology timer");
+                }
             }
         }
     }
@@ -917,7 +919,7 @@ impl RequestExecutor {
                 }
                 Err(e) => {
                     server_node.cluster_tag = Some("!".to_owned());
-                    tracing::info!(
+                    tracing::warn!(
                         url = %url,
                         error = %e,
                         "error occurred while attempting to fetch the cluster tag in single_topology_update"
@@ -2099,7 +2101,7 @@ impl RequestExecutor {
                 }
             };
         if let Err(e) = self.perform_health_check(&node, index).await {
-            tracing::info!(
+            tracing::warn!(
                 node = node.cluster_tag.as_deref().unwrap_or_default(),
                 error = %e,
                 "the node is still down"
@@ -2482,7 +2484,8 @@ mod tests {
         let h = &request.headers;
         assert_eq!(h["If-None-Match"], "\"A:1\"");
         assert_eq!(h["Client-Configuration-Etag"], "\"0\"");
-        assert_eq!(h["Accept-Encoding"], "gzip, deflate");
+        // zstd is the default compression since 7.2.
+        assert_eq!(h["Accept-Encoding"], "zstd, gzip, deflate");
         assert_eq!(h["Known-Raft-Index"], "7");
         assert_eq!(h["Raven-Client-Version"], crate::RAVENDB_CLIENT_VERSION);
         // Topology updates are off for single-node executors.
@@ -2493,7 +2496,7 @@ mod tests {
             "db",
             None,
             DocumentConventions::builder()
-                .http_compression_algorithm(HttpCompressionAlgorithm::Zstd)
+                .http_compression_algorithm(HttpCompressionAlgorithm::Gzip)
                 .build()
                 .unwrap(),
         )
@@ -2503,7 +2506,7 @@ mod tests {
             .set_request_headers(None, None, &mut request)
             .unwrap();
         assert_eq!(request.headers["Topology-Etag"], "\"-2\"");
-        assert_eq!(request.headers["Accept-Encoding"], "zstd, gzip, deflate");
+        assert_eq!(request.headers["Accept-Encoding"], "gzip, deflate");
         assert!(!request.headers.contains_key("If-None-Match"));
     }
 

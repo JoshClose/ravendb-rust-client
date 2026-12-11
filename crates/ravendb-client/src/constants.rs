@@ -29,6 +29,8 @@ pub(crate) mod query_string {
 pub mod headers {
     /// `Request-Time`.
     pub const REQUEST_TIME: &str = "Request-Time";
+    /// `X-Forwarded-For`: the address of the client a proxy forwards the request for.
+    pub const X_FORWARDED_FOR: &str = "X-Forwarded-For";
     /// `Server-Startup-Time`.
     pub const SERVER_STARTUP_TIME: &str = "Server-Startup-Time";
     /// `Refresh-Topology`: the server asks the client to fetch the database topology again.
@@ -79,8 +81,22 @@ pub mod headers {
     pub const ATTACHMENT_HASH: &str = "Attachment-Hash";
     /// `Attachment-Size`.
     pub const ATTACHMENT_SIZE: &str = "Attachment-Size";
+    /// `Attachment-RemoteParameters-At`: when (UTC) the server uploads an attachment to remote
+    /// storage.
+    pub const ATTACHMENT_REMOTE_PARAMETERS_AT: &str = "Attachment-RemoteParameters-At";
+    /// `Attachment-RemoteParameters-Flags`: the remote-attachment flags
+    /// ([`RemoteAttachmentFlags`](crate::documents::attachments::RemoteAttachmentFlags)).
+    pub const ATTACHMENT_REMOTE_PARAMETERS_FLAGS: &str = "Attachment-RemoteParameters-Flags";
+    /// `Attachment-RemoteParameters-Identifier`: the remote storage destination an attachment
+    /// is uploaded to.
+    pub const ATTACHMENT_REMOTE_PARAMETERS_IDENTIFIER: &str =
+        "Attachment-RemoteParameters-Identifier";
     /// `Database-Missing`: set by the server when the requested database doesn't exist.
     pub(crate) const DATABASE_MISSING: &str = "Database-Missing";
+    /// `Command-Type`: the header of each attachment part of a multipart batch.
+    pub(crate) const COMMAND_TYPE: &str = "Command-Type";
+    /// `AttachmentStream`: the `Command-Type` of an attachment part.
+    pub(crate) const ATTACHMENT_STREAM: &str = "AttachmentStream";
 
     /// `Constants.Headers.Encodings` (internal in C#). Brotli is not compiled into the C#
     /// client (`FEATURE_BROTLI_SUPPORT` is not defined), so it is not listed.
@@ -123,6 +139,7 @@ pub mod certificates {
     pub(crate) const SERVER_AUTHENTICATION_OID: &str = "1.3.6.1.5.5.7.3.1";
     pub(crate) const CLIENT_AUTHENTICATION_OID: &str = "1.3.6.1.5.5.7.3.2";
     pub(crate) const SERVER_CERT_EXTENSION_OID: &str = "1.3.6.1.4.1.45751.2.1";
+    pub(crate) const SSO_USER_ID_EXTENSION_OID: &str = "1.3.6.1.4.1.45751.2.2";
 }
 
 /// `Constants.Network` (internal in C#).
@@ -150,6 +167,13 @@ pub mod configuration {
     pub const CLIENT_ID: &str = "Configuration/Client";
     /// `Configuration/Studio`.
     pub const STUDIO_ID: &str = "Configuration/Studio";
+}
+
+/// `Constants.Quill` (internal in C#).
+pub(crate) mod quill {
+    pub(crate) const CONFIG_DATABASE: &str = "quill-config";
+    pub(crate) const APP_ID_PREFIX: &str = "apps/";
+    pub(crate) const APPLICATION_DATABASE_PROPERTY_NAME: &str = "Database";
 }
 
 /// `Constants.Counters`.
@@ -230,6 +254,9 @@ pub mod documents {
         pub const HAS_VALUE: &str = "HasValue";
         /// `@etag`.
         pub const ETAG: &str = "@etag";
+        /// `@quantization`.
+        pub const QUANTIZATION: &str = "@quantization";
+        pub(crate) const GEN_AI_HASHES: &str = "@gen-ai-hashes";
 
         /// `Constants.Documents.Metadata.Sharding` (internal in C#).
         pub(crate) mod sharding {
@@ -253,6 +280,19 @@ pub mod documents {
         pub const ALL_DOCUMENTS_COLLECTION: &str = "@all_docs";
         /// `@empty`.
         pub const EMPTY_COLLECTION: &str = "@empty";
+        /// `@embeddings-cache`.
+        pub const EMBEDDINGS_CACHE_COLLECTION: &str = "@embeddings-cache";
+        /// `@conversations`: AI agent conversations.
+        pub const AI_AGENT_CONVERSATION_COLLECTION: &str = "@conversations";
+        /// `@conversations-history`.
+        pub const AI_AGENT_CONVERSATION_HISTORY_COLLECTION: &str = "@conversations-history";
+        /// `@conversations-debug`.
+        pub const AI_AGENT_CONVERSATION_DEBUG_COLLECTION: &str = "@conversations-debug";
+    }
+
+    /// `Constants.Documents.Ai` (internal in C#).
+    pub(crate) mod ai {
+        pub(crate) const AI_AGENT_ID_PREFIX: &str = "Conversations";
     }
 
     /// `Constants.Documents.Indexing`.
@@ -305,6 +345,14 @@ pub mod documents {
                 pub const SPATIAL_PROPERTY_NAME: &str = "$spatial";
                 /// `$boost`.
                 pub const BOOST_PROPERTY_NAME: &str = "$boost";
+                /// `$vector`.
+                pub const VECTOR_PROPERTY_NAME: &str = "$vector";
+                /// `$loadvector`.
+                pub const LOAD_VECTOR_PROPERTY_NAME: &str = "$loadvector";
+                pub(crate) const LOAD_VECTOR_EMBEDDING_SOURCE_DOCUMENT_ID: &str =
+                    "$embeddingSourceDocumentId";
+                pub(crate) const LOAD_VECTOR_EMBEDDING_SOURCE_DOCUMENT_COLLECTION_NAME: &str =
+                    "$embeddingSourceDocumentCollectionName";
             }
         }
 
@@ -421,12 +469,75 @@ pub(crate) mod monitoring {
 pub(crate) mod database_record {
     pub(crate) mod supported_features {
         pub(crate) const THROW_REVISION_KEY_TOO_BIG_FIX: &str = "ThrowRevisionKeyTooBigFix";
+        pub(crate) const HASHED_REVISION_PK: &str = "HashedRevisionPk";
+        pub(crate) const PULL_REPLICATION_COMPOSITE_CHANGE_VECTORS: &str =
+            "PullReplicationCompositeChangeVectors";
         pub(crate) const THROW_CONTROL_CHARACTERS_IN_IDENTIFIER: &str =
             "ThrowControlCharactersInIdentifier";
     }
 }
 
+/// `Constants.VectorSearch` (internal in C#): the RQL method names of vector search.
+/// `ConfigurationToMethodName` and `DefaultEmbeddingType` come with `VectorEmbeddingType` in
+/// Phase 3 (queries).
+pub(crate) mod vector_search {
+    pub(crate) const AI_TASK_METHOD_NAME: &str = "ai.task";
+    pub(crate) const EMBEDDING_FOR_DOCUMENT: &str = "embedding.forDoc";
+    pub(crate) const EMBEDDING_FOR_RAW: &str = "embedding.Raw";
+    pub(crate) const EMBEDDING_TEXT: &str = "embedding.text";
+    pub(crate) const EMBEDDING_TEXT_INT8: &str = "embedding.text_i8";
+    pub(crate) const EMBEDDING_TEXT_INT1: &str = "embedding.text_i1";
+    pub(crate) const EMBEDDING_SINGLE: &str = "embedding.f32";
+    pub(crate) const EMBEDDING_SINGLE_INT8: &str = "embedding.f32_i8";
+    pub(crate) const EMBEDDING_SINGLE_INT1: &str = "embedding.f32_i1";
+    pub(crate) const EMBEDDING_INT8: &str = "embedding.i8";
+    pub(crate) const EMBEDDING_INT1: &str = "embedding.i1";
+    pub(crate) const DEFAULT_IS_EXACT: bool = false;
+}
+
 /// `Constants.CompanyInformation` (internal in C#).
 pub(crate) mod company_information {
     pub(crate) const COMPANY_OID: &str = "1.3.6.1.4.1.45751";
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn composed_values_match_csharp() {
+        // C# builds these from CompanyInformation.CompanyOid and the "embedding." prefix.
+        let company = company_information::COMPANY_OID;
+        assert_eq!(
+            certificates::SERVER_CERT_EXTENSION_OID,
+            format!("{company}.2.1")
+        );
+        assert_eq!(
+            certificates::SSO_USER_ID_EXTENSION_OID,
+            format!("{company}.2.2")
+        );
+        assert_eq!(monitoring::snmp::SNMP_ROOT_OID, format!("{company}.1.1"));
+        for (name, suffix) in [
+            (vector_search::EMBEDDING_FOR_DOCUMENT, "forDoc"),
+            (vector_search::EMBEDDING_FOR_RAW, "Raw"),
+            (vector_search::EMBEDDING_TEXT, "text"),
+            (vector_search::EMBEDDING_TEXT_INT8, "text_i8"),
+            (vector_search::EMBEDDING_TEXT_INT1, "text_i1"),
+            (vector_search::EMBEDDING_SINGLE, "f32"),
+            (vector_search::EMBEDDING_SINGLE_INT8, "f32_i8"),
+            (vector_search::EMBEDDING_SINGLE_INT1, "f32_i1"),
+            (vector_search::EMBEDDING_INT8, "i8"),
+            (vector_search::EMBEDDING_INT1, "i1"),
+        ] {
+            assert_eq!(name, format!("embedding.{suffix}"));
+        }
+        assert_eq!(
+            headers::ATTACHMENT_REMOTE_PARAMETERS_IDENTIFIER,
+            "Attachment-RemoteParameters-Identifier"
+        );
+        assert_eq!(
+            documents::collections::AI_AGENT_CONVERSATION_COLLECTION,
+            "@conversations"
+        );
+    }
 }

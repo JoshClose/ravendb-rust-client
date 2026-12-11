@@ -188,6 +188,53 @@ async fn can_operate_with_multiple_collections() -> TestResult {
     Ok(())
 }
 
+// The collection and type overloads of `GenerateDocumentIdAsync` (RavenDB 7.2).
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn generates_ids_by_collection_and_type() -> TestResult {
+    let db = ravendb_test_driver::database().await?;
+    let store = db.store()?;
+    put_hilo(&store, "users", 64).await?;
+
+    let generator = MultiDatabaseHiLoIdGenerator::new(&store);
+    let id = generator
+        .generate_document_id_for_collection(None, "Users")
+        .await?;
+    assert_eq!(id.as_deref(), Some("users/65-A"));
+    // The same generator as the entity overload: the range continues.
+    let id = generator
+        .generate_document_id(Some(db.name()), EntityRef::new(&User))
+        .await?;
+    assert_eq!(id.as_deref(), Some("users/66-A"));
+    let id = generator
+        .generate_document_id_for_type(None, &EntityType::of::<Product>())
+        .await?;
+    assert_eq!(id.as_deref(), Some("products/1-A"));
+    // An OrderLines collection keeps its casing in the prefix.
+    let id = generator
+        .generate_document_id_for_collection(None, "OrderLines")
+        .await?;
+    assert_eq!(id.as_deref(), Some("OrderLines/1-A"));
+
+    // Empty names and types without a collection give no id.
+    assert_eq!(
+        generator
+            .generate_document_id_for_collection(None, "")
+            .await?,
+        None
+    );
+    assert_eq!(
+        generator
+            .generate_document_id_for_type(None, &EntityType::of::<serde_json::Value>())
+            .await?,
+        None
+    );
+
+    store.close().await;
+    db.delete().await?;
+    Ok(())
+}
+
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn capacity_should_double() -> TestResult {

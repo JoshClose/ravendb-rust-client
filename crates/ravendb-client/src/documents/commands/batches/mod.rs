@@ -7,6 +7,7 @@
 //! | `ClusterWideBatchCommand` (internal) | `SingleNodeBatchCommand::cluster_wide` (crate-private) |
 //! | `BatchOptions`, `IndexBatchOptions`, `ReplicationBatchOptions`, `ShardedBatchOptions` | [`BatchOptions`], [`IndexBatchOptions`], [`ReplicationBatchOptions`], [`ShardedBatchOptions`] |
 //! | `ICommandData`, `CommandType` | [`CommandData`], [`CommandType`] |
+//! | `BatchTrackChangesCommandData` (internal) | `BatchTrackChangesCommandData` (crate-private) |
 //! | `PutCommandData` | [`PutCommandData`] |
 //! | `DeleteCommandData`, `DeletePrefixedCommandData` | [`DeleteCommandData`], [`DeletePrefixedCommandData`] |
 //! | `PatchCommandData`, `BatchPatchCommandData` | [`PatchCommandData`], [`BatchPatchCommandData`] |
@@ -21,6 +22,7 @@
 mod attachments;
 mod batch_command;
 mod batch_options;
+mod batch_track_changes;
 mod command_data;
 mod compare_exchange;
 mod counters;
@@ -40,6 +42,8 @@ pub use batch_command::{BatchCommandResult, SingleNodeBatchCommand};
 pub use batch_options::{
     BatchOptions, IndexBatchOptions, ReplicationBatchOptions, ShardedBatchOptions,
 };
+#[allow(unused_imports)] // Used by the session's SaveChanges (Phase 2).
+pub(crate) use batch_track_changes::BatchTrackChangesCommandData;
 pub use command_data::{CommandData, CommandType};
 pub use compare_exchange::{DeleteCompareExchangeCommandData, PutCompareExchangeCommandData};
 pub use counters::CountersBatchCommandData;

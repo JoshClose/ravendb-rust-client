@@ -34,6 +34,10 @@ pub struct IndexQuery {
     pub skip_duplicate_checking: bool,
     /// Port of `SkipStatistics`.
     pub skip_statistics: bool,
+    /// Port of `Tag`: a tag of your choosing for the query. It isn't part of the JSON; the
+    /// query commands (Phase 3) send it as the `tag` query-string parameter. The by-query
+    /// operations don't send it, as in C#.
+    pub tag: Option<String>,
 }
 
 impl IndexQuery {
@@ -309,6 +313,13 @@ mod tests {
         assert_eq!(
             serde_json::to_string(&query).unwrap(),
             r#"{"Query":"from Users where Name = $name","WaitForNonStaleResults":true,"WaitForNonStaleResultsTimeout":"00:00:10","QueryParameters":{"name":"John","age":3}}"#
+        );
+        // The tag is a query-string parameter, not part of the JSON.
+        let mut query = IndexQuery::new("from Users");
+        query.tag = Some("dashboard".to_owned());
+        assert_eq!(
+            serde_json::to_string(&query).unwrap(),
+            r#"{"Query":"from Users","QueryParameters":null}"#
         );
     }
 

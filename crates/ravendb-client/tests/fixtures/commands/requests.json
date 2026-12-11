@@ -464,7 +464,7 @@
     "headers": {
       "Content-Type": "multipart/mixed; boundary=\"BOUNDARY\""
     },
-    "body": "--BOUNDARY\r\n\r\n{\"Commands\":[{\"Id\":\"users/1\",\"Name\":\"photo.png\",\"ContentType\":\"image/png\",\"ChangeVector\":null,\"Type\":\"AttachmentPUT\",\"FromEtl\":false}]}\r\n--BOUNDARY\r\nCommand-Type: AttachmentStream\r\n\r\n\u0001\u0002\u0003\u0004\r\n--BOUNDARY--\r\n",
+    "body": "--BOUNDARY\r\n\r\n{\"Commands\":[{\"Id\":\"users/1\",\"Name\":\"photo.png\",\"ContentType\":\"image/png\",\"ChangeVector\":null,\"Type\":\"AttachmentPUT\",\"FromEtl\":false,\"RemoteParameters\":null,\"Hash\":null}]}\r\n--BOUNDARY\r\nCommand-Type: AttachmentStream\r\n\r\n\u0001\u0002\u0003\u0004\r\n--BOUNDARY--\r\n",
     "is_read_request": false,
     "response_type": "Object",
     "selected_node_tag": null,
@@ -477,7 +477,7 @@
     "headers": {
       "Content-Type": "multipart/mixed; boundary=\"BOUNDARY\""
     },
-    "body": "--BOUNDARY\r\n\r\n{\"Commands\":[{\"Id\":\"users/1\",\"ChangeVector\":null,\"Document\":{\"Name\":\"John\"},\"Type\":\"PUT\"},{\"Id\":\"users/1\",\"Name\":\"photo.png\",\"ContentType\":\"image/png\",\"ChangeVector\":null,\"Type\":\"AttachmentPUT\",\"FromEtl\":false},{\"Id\":\"users/1\",\"Name\":\"notes.txt\",\"ContentType\":null,\"ChangeVector\":\"A:5-q\",\"Type\":\"AttachmentPUT\",\"FromEtl\":false}]}\r\n--BOUNDARY\r\nCommand-Type: AttachmentStream\r\n\r\n\u0001\u0002\u0003\u0004\r\n--BOUNDARY\r\nCommand-Type: AttachmentStream\r\n\r\nhello\r\n--BOUNDARY--\r\n",
+    "body": "--BOUNDARY\r\n\r\n{\"Commands\":[{\"Id\":\"users/1\",\"ChangeVector\":null,\"Document\":{\"Name\":\"John\"},\"Type\":\"PUT\"},{\"Id\":\"users/1\",\"Name\":\"photo.png\",\"ContentType\":\"image/png\",\"ChangeVector\":null,\"Type\":\"AttachmentPUT\",\"FromEtl\":false,\"RemoteParameters\":null,\"Hash\":null},{\"Id\":\"users/1\",\"Name\":\"notes.txt\",\"ContentType\":null,\"ChangeVector\":\"A:5-q\",\"Type\":\"AttachmentPUT\",\"FromEtl\":false,\"RemoteParameters\":null,\"Hash\":null}]}\r\n--BOUNDARY\r\nCommand-Type: AttachmentStream\r\n\r\n\u0001\u0002\u0003\u0004\r\n--BOUNDARY\r\nCommand-Type: AttachmentStream\r\n\r\nhello\r\n--BOUNDARY--\r\n",
     "is_read_request": false,
     "response_type": "Object",
     "selected_node_tag": null,
@@ -573,6 +573,41 @@
     "timeout": null,
     "raft": false
   },
+  "batch_put_attachment_remote": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/bulk_docs?",
+    "headers": {
+      "Content-Type": "multipart/mixed; boundary=\"BOUNDARY\""
+    },
+    "body": "--BOUNDARY\r\n\r\n{\"Commands\":[{\"Id\":\"users/1\",\"Name\":\"photo.png\",\"ContentType\":\"image/png\",\"ChangeVector\":null,\"Type\":\"AttachmentPUT\",\"FromEtl\":false,\"RemoteParameters\":{\"At\":\"2025-01-02T03:04:05.1234567Z\",\"Identifier\":\"my-s3\",\"Flags\":\"None\"},\"Hash\":null}]}\r\n--BOUNDARY\r\nCommand-Type: AttachmentStream\r\n\r\n\u0001\u0002\u0003\u0004\r\n--BOUNDARY--\r\n",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "batch_put_skip_overwrite_if_unchanged": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/bulk_docs?",
+    "headers": {},
+    "body": "{\"Commands\":[{\"Id\":\"users/1\",\"ChangeVector\":null,\"Document\":{\"Name\":\"John\"},\"Type\":\"PUT\",\"SkipOverwriteIfUnchanged\":true}]}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "batch_track_changes": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/bulk_docs?",
+    "headers": {},
+    "body": "{\"Commands\":[{\"Id\":\"users/1\",\"ChangeVector\":null,\"Document\":{\"Name\":\"John\"},\"Type\":\"PUT\"},{\"Type\":\"BatchTrackChanges\",\"TrackedEntities\":{\"users/1\":\"A:1-x\",\"users/3\":\"A:3-z\"}}]}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
   "batch_options": {
     "method": "POST",
     "url": "http://127.0.0.1:8080/databases/db/bulk_docs?&waitForReplicasTimeout=00:00:30&throwOnTimeoutInWaitForReplicas=True&numberOfReplicasToWaitFor=2&waitForIndexesTimeout=00:00:15&waitForIndexThrow=False&waitForSpecificIndex=Users%2FByName&waitForSpecificIndex=Orders%20Totals&shardedBatchBehavior=NonTransactionalMultiBucket",
@@ -643,7 +678,7 @@
     "method": "PUT",
     "url": "http://127.0.0.1:8080/admin/databases?name=db&replicationFactor=1",
     "headers": {},
-    "body": "{\"DatabaseName\":\"db\",\"Disabled\":false,\"Encrypted\":false,\"EtagForBackup\":0,\"DeletionInProgress\":null,\"RollingIndexes\":null,\"DatabaseState\":\"Normal\",\"LockMode\":\"Unlock\",\"Topology\":null,\"Sharding\":null,\"ConflictSolverConfig\":null,\"DocumentsCompression\":null,\"Sorters\":{},\"Analyzers\":{},\"Indexes\":null,\"IndexesHistory\":null,\"AutoIndexes\":null,\"Settings\":{},\"Revisions\":null,\"RevisionsBin\":null,\"TimeSeries\":null,\"RevisionsForConflicts\":null,\"Expiration\":null,\"Refresh\":null,\"DataArchival\":null,\"Integrations\":null,\"PeriodicBackups\":[],\"ExternalReplications\":[],\"SinkPullReplications\":[],\"HubPullReplications\":[],\"RavenConnectionStrings\":{},\"SqlConnectionStrings\":{},\"OlapConnectionStrings\":{},\"ElasticSearchConnectionStrings\":{},\"QueueConnectionStrings\":{},\"RavenEtls\":[],\"SqlEtls\":[],\"ElasticSearchEtls\":[],\"OlapEtls\":[],\"QueueEtls\":[],\"QueueSinks\":[],\"Client\":null,\"Studio\":null,\"TruncatedClusterTransactionCommandsCount\":0,\"UnusedDatabaseIds\":[],\"SupportedFeatures\":null}",
+    "body": "{\"DatabaseName\":\"db\",\"Disabled\":false,\"Encrypted\":false,\"EtagForBackup\":0,\"DeletionInProgress\":null,\"RollingIndexes\":null,\"DatabaseState\":\"Normal\",\"LockMode\":\"Unlock\",\"Topology\":null,\"Sharding\":null,\"ConflictSolverConfig\":null,\"SchemaValidation\":null,\"DocumentsCompression\":null,\"Sorters\":{},\"Analyzers\":{},\"Indexes\":null,\"IndexesHistory\":null,\"AutoIndexes\":null,\"Settings\":{},\"Revisions\":null,\"RevisionsBin\":null,\"TimeSeries\":null,\"RevisionsForConflicts\":null,\"Expiration\":null,\"Refresh\":null,\"DataArchival\":null,\"RemoteAttachments\":null,\"Integrations\":null,\"PeriodicBackups\":[],\"ExternalReplications\":[],\"SinkPullReplications\":[],\"HubPullReplications\":[],\"RavenConnectionStrings\":{},\"SqlConnectionStrings\":{},\"OlapConnectionStrings\":{},\"ElasticSearchConnectionStrings\":{},\"QueueConnectionStrings\":{},\"SnowflakeConnectionStrings\":{},\"AiConnectionStrings\":{},\"AiAgents\":[],\"RavenEtls\":[],\"SqlEtls\":[],\"ElasticSearchEtls\":[],\"OlapEtls\":[],\"QueueEtls\":[],\"QueueSinks\":[],\"CdcSinks\":[],\"SnowflakeEtls\":[],\"EmbeddingsGenerations\":[],\"GenAis\":[],\"Client\":null,\"Studio\":null,\"TruncatedClusterTransactionCommandsCount\":0,\"UnusedDatabaseIds\":[],\"SupportedFeatures\":null}",
     "is_read_request": false,
     "response_type": "Object",
     "selected_node_tag": null,
@@ -654,7 +689,7 @@
     "method": "PUT",
     "url": "http://127.0.0.1:8080/admin/databases?name=db&replicationFactor=3",
     "headers": {},
-    "body": "{\"DatabaseName\":\"db\",\"Disabled\":false,\"Encrypted\":false,\"EtagForBackup\":0,\"DeletionInProgress\":null,\"RollingIndexes\":null,\"DatabaseState\":\"Normal\",\"LockMode\":\"Unlock\",\"Topology\":{\"Members\":[\"A\"],\"Promotables\":[],\"Rehabs\":[],\"PredefinedMentors\":{},\"DemotionReasons\":{},\"PromotablesStatus\":{},\"Stamp\":null,\"DynamicNodesDistribution\":false,\"ReplicationFactor\":1,\"PriorityOrder\":null,\"NodesModifiedAt\":null,\"DatabaseTopologyIdBase64\":null,\"ClusterTransactionIdBase64\":null},\"Sharding\":null,\"ConflictSolverConfig\":null,\"DocumentsCompression\":null,\"Sorters\":{},\"Analyzers\":{},\"Indexes\":null,\"IndexesHistory\":null,\"AutoIndexes\":null,\"Settings\":{\"Indexing.MapBatchSize\":\"1\"},\"Revisions\":null,\"RevisionsBin\":null,\"TimeSeries\":null,\"RevisionsForConflicts\":null,\"Expiration\":null,\"Refresh\":null,\"DataArchival\":null,\"Integrations\":null,\"PeriodicBackups\":[],\"ExternalReplications\":[],\"SinkPullReplications\":[],\"HubPullReplications\":[],\"RavenConnectionStrings\":{},\"SqlConnectionStrings\":{},\"OlapConnectionStrings\":{},\"ElasticSearchConnectionStrings\":{},\"QueueConnectionStrings\":{},\"RavenEtls\":[],\"SqlEtls\":[],\"ElasticSearchEtls\":[],\"OlapEtls\":[],\"QueueEtls\":[],\"QueueSinks\":[],\"Client\":null,\"Studio\":null,\"TruncatedClusterTransactionCommandsCount\":0,\"UnusedDatabaseIds\":[],\"SupportedFeatures\":null}",
+    "body": "{\"DatabaseName\":\"db\",\"Disabled\":false,\"Encrypted\":false,\"EtagForBackup\":0,\"DeletionInProgress\":null,\"RollingIndexes\":null,\"DatabaseState\":\"Normal\",\"LockMode\":\"Unlock\",\"Topology\":{\"Members\":[\"A\"],\"Promotables\":[],\"Rehabs\":[],\"PredefinedMentors\":{},\"DemotionReasons\":{},\"PromotablesStatus\":{},\"Stamp\":null,\"DynamicNodesDistribution\":false,\"ReplicationFactor\":1,\"PriorityOrder\":null,\"NodesModifiedAt\":null,\"DatabaseTopologyIdBase64\":null,\"ClusterTransactionIdBase64\":null},\"Sharding\":null,\"ConflictSolverConfig\":null,\"SchemaValidation\":null,\"DocumentsCompression\":null,\"Sorters\":{},\"Analyzers\":{},\"Indexes\":null,\"IndexesHistory\":null,\"AutoIndexes\":null,\"Settings\":{\"Indexing.MapBatchSize\":\"1\"},\"Revisions\":null,\"RevisionsBin\":null,\"TimeSeries\":null,\"RevisionsForConflicts\":null,\"Expiration\":null,\"Refresh\":null,\"DataArchival\":null,\"RemoteAttachments\":null,\"Integrations\":null,\"PeriodicBackups\":[],\"ExternalReplications\":[],\"SinkPullReplications\":[],\"HubPullReplications\":[],\"RavenConnectionStrings\":{},\"SqlConnectionStrings\":{},\"OlapConnectionStrings\":{},\"ElasticSearchConnectionStrings\":{},\"QueueConnectionStrings\":{},\"SnowflakeConnectionStrings\":{},\"AiConnectionStrings\":{},\"AiAgents\":[],\"RavenEtls\":[],\"SqlEtls\":[],\"ElasticSearchEtls\":[],\"OlapEtls\":[],\"QueueEtls\":[],\"QueueSinks\":[],\"CdcSinks\":[],\"SnowflakeEtls\":[],\"EmbeddingsGenerations\":[],\"GenAis\":[],\"Client\":null,\"Studio\":null,\"TruncatedClusterTransactionCommandsCount\":0,\"UnusedDatabaseIds\":[],\"SupportedFeatures\":null}",
     "is_read_request": false,
     "response_type": "Object",
     "selected_node_tag": null,
@@ -665,7 +700,7 @@
     "method": "PUT",
     "url": "http://127.0.0.1:8080/admin/databases?name=db&replicationFactor=1",
     "headers": {},
-    "body": "{\"DatabaseName\":\"db\",\"Disabled\":true,\"Encrypted\":true,\"EtagForBackup\":0,\"DeletionInProgress\":null,\"RollingIndexes\":null,\"DatabaseState\":\"Normal\",\"LockMode\":\"PreventDeletesError\",\"Topology\":{\"Members\":[\"A\",\"B\"],\"Promotables\":[],\"Rehabs\":[],\"PredefinedMentors\":{},\"DemotionReasons\":{},\"PromotablesStatus\":{},\"Stamp\":null,\"DynamicNodesDistribution\":true,\"ReplicationFactor\":1,\"PriorityOrder\":null,\"NodesModifiedAt\":null,\"DatabaseTopologyIdBase64\":null,\"ClusterTransactionIdBase64\":null},\"Sharding\":null,\"ConflictSolverConfig\":null,\"DocumentsCompression\":null,\"Sorters\":{},\"Analyzers\":{},\"Indexes\":null,\"IndexesHistory\":null,\"AutoIndexes\":null,\"Settings\":{\"a\":\"b\"},\"Revisions\":null,\"RevisionsBin\":null,\"TimeSeries\":null,\"RevisionsForConflicts\":null,\"Expiration\":null,\"Refresh\":null,\"DataArchival\":null,\"Integrations\":null,\"PeriodicBackups\":[],\"ExternalReplications\":[],\"SinkPullReplications\":[],\"HubPullReplications\":[],\"RavenConnectionStrings\":{},\"SqlConnectionStrings\":{},\"OlapConnectionStrings\":{},\"ElasticSearchConnectionStrings\":{},\"QueueConnectionStrings\":{},\"RavenEtls\":[],\"SqlEtls\":[],\"ElasticSearchEtls\":[],\"OlapEtls\":[],\"QueueEtls\":[],\"QueueSinks\":[],\"Client\":null,\"Studio\":null,\"TruncatedClusterTransactionCommandsCount\":0,\"UnusedDatabaseIds\":[],\"SupportedFeatures\":null}",
+    "body": "{\"DatabaseName\":\"db\",\"Disabled\":true,\"Encrypted\":true,\"EtagForBackup\":0,\"DeletionInProgress\":null,\"RollingIndexes\":null,\"DatabaseState\":\"Normal\",\"LockMode\":\"PreventDeletesError\",\"Topology\":{\"Members\":[\"A\",\"B\"],\"Promotables\":[],\"Rehabs\":[],\"PredefinedMentors\":{},\"DemotionReasons\":{},\"PromotablesStatus\":{},\"Stamp\":null,\"DynamicNodesDistribution\":true,\"ReplicationFactor\":1,\"PriorityOrder\":null,\"NodesModifiedAt\":null,\"DatabaseTopologyIdBase64\":null,\"ClusterTransactionIdBase64\":null},\"Sharding\":null,\"ConflictSolverConfig\":null,\"SchemaValidation\":null,\"DocumentsCompression\":null,\"Sorters\":{},\"Analyzers\":{},\"Indexes\":null,\"IndexesHistory\":null,\"AutoIndexes\":null,\"Settings\":{\"a\":\"b\"},\"Revisions\":null,\"RevisionsBin\":null,\"TimeSeries\":null,\"RevisionsForConflicts\":null,\"Expiration\":null,\"Refresh\":null,\"DataArchival\":null,\"RemoteAttachments\":null,\"Integrations\":null,\"PeriodicBackups\":[],\"ExternalReplications\":[],\"SinkPullReplications\":[],\"HubPullReplications\":[],\"RavenConnectionStrings\":{},\"SqlConnectionStrings\":{},\"OlapConnectionStrings\":{},\"ElasticSearchConnectionStrings\":{},\"QueueConnectionStrings\":{},\"SnowflakeConnectionStrings\":{},\"AiConnectionStrings\":{},\"AiAgents\":[],\"RavenEtls\":[],\"SqlEtls\":[],\"ElasticSearchEtls\":[],\"OlapEtls\":[],\"QueueEtls\":[],\"QueueSinks\":[],\"CdcSinks\":[],\"SnowflakeEtls\":[],\"EmbeddingsGenerations\":[],\"GenAis\":[],\"Client\":null,\"Studio\":null,\"TruncatedClusterTransactionCommandsCount\":0,\"UnusedDatabaseIds\":[],\"SupportedFeatures\":null}",
     "is_read_request": false,
     "response_type": "Object",
     "selected_node_tag": null,
@@ -676,7 +711,7 @@
     "method": "PUT",
     "url": "http://127.0.0.1:8080/admin/databases?name=db&replicationFactor=2",
     "headers": {},
-    "body": "{\"DatabaseName\":\"db\",\"Disabled\":false,\"Encrypted\":false,\"EtagForBackup\":0,\"DeletionInProgress\":null,\"RollingIndexes\":null,\"DatabaseState\":\"Normal\",\"LockMode\":\"Unlock\",\"Topology\":{\"Members\":[],\"Promotables\":[],\"Rehabs\":[],\"PredefinedMentors\":{},\"DemotionReasons\":{},\"PromotablesStatus\":{},\"Stamp\":null,\"DynamicNodesDistribution\":false,\"ReplicationFactor\":2,\"PriorityOrder\":null,\"NodesModifiedAt\":null,\"DatabaseTopologyIdBase64\":null,\"ClusterTransactionIdBase64\":null},\"Sharding\":null,\"ConflictSolverConfig\":null,\"DocumentsCompression\":null,\"Sorters\":{},\"Analyzers\":{},\"Indexes\":null,\"IndexesHistory\":null,\"AutoIndexes\":null,\"Settings\":{},\"Revisions\":null,\"RevisionsBin\":null,\"TimeSeries\":null,\"RevisionsForConflicts\":null,\"Expiration\":null,\"Refresh\":null,\"DataArchival\":null,\"Integrations\":null,\"PeriodicBackups\":[],\"ExternalReplications\":[],\"SinkPullReplications\":[],\"HubPullReplications\":[],\"RavenConnectionStrings\":{},\"SqlConnectionStrings\":{},\"OlapConnectionStrings\":{},\"ElasticSearchConnectionStrings\":{},\"QueueConnectionStrings\":{},\"RavenEtls\":[],\"SqlEtls\":[],\"ElasticSearchEtls\":[],\"OlapEtls\":[],\"QueueEtls\":[],\"QueueSinks\":[],\"Client\":null,\"Studio\":null,\"TruncatedClusterTransactionCommandsCount\":0,\"UnusedDatabaseIds\":[],\"SupportedFeatures\":null}",
+    "body": "{\"DatabaseName\":\"db\",\"Disabled\":false,\"Encrypted\":false,\"EtagForBackup\":0,\"DeletionInProgress\":null,\"RollingIndexes\":null,\"DatabaseState\":\"Normal\",\"LockMode\":\"Unlock\",\"Topology\":{\"Members\":[],\"Promotables\":[],\"Rehabs\":[],\"PredefinedMentors\":{},\"DemotionReasons\":{},\"PromotablesStatus\":{},\"Stamp\":null,\"DynamicNodesDistribution\":false,\"ReplicationFactor\":2,\"PriorityOrder\":null,\"NodesModifiedAt\":null,\"DatabaseTopologyIdBase64\":null,\"ClusterTransactionIdBase64\":null},\"Sharding\":null,\"ConflictSolverConfig\":null,\"SchemaValidation\":null,\"DocumentsCompression\":null,\"Sorters\":{},\"Analyzers\":{},\"Indexes\":null,\"IndexesHistory\":null,\"AutoIndexes\":null,\"Settings\":{},\"Revisions\":null,\"RevisionsBin\":null,\"TimeSeries\":null,\"RevisionsForConflicts\":null,\"Expiration\":null,\"Refresh\":null,\"DataArchival\":null,\"RemoteAttachments\":null,\"Integrations\":null,\"PeriodicBackups\":[],\"ExternalReplications\":[],\"SinkPullReplications\":[],\"HubPullReplications\":[],\"RavenConnectionStrings\":{},\"SqlConnectionStrings\":{},\"OlapConnectionStrings\":{},\"ElasticSearchConnectionStrings\":{},\"QueueConnectionStrings\":{},\"SnowflakeConnectionStrings\":{},\"AiConnectionStrings\":{},\"AiAgents\":[],\"RavenEtls\":[],\"SqlEtls\":[],\"ElasticSearchEtls\":[],\"OlapEtls\":[],\"QueueEtls\":[],\"QueueSinks\":[],\"CdcSinks\":[],\"SnowflakeEtls\":[],\"EmbeddingsGenerations\":[],\"GenAis\":[],\"Client\":null,\"Studio\":null,\"TruncatedClusterTransactionCommandsCount\":0,\"UnusedDatabaseIds\":[],\"SupportedFeatures\":null}",
     "is_read_request": false,
     "response_type": "Object",
     "selected_node_tag": null,

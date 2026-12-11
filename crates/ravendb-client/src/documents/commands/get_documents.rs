@@ -46,9 +46,6 @@ pub struct GetDocumentsResult {
     /// Included compare-exchange values.
     #[serde(default)]
     pub compare_exchange_value_includes: Option<Value>,
-    /// Deprecated upstream ("Will be removed in next major version of the product.").
-    #[serde(default)]
-    pub next_page_start: i32,
 }
 
 /// What the command loads.
@@ -539,5 +536,19 @@ mod tests {
         let mut command = GetDocumentsCommand::new("users/2");
         command.set_response(None, false).unwrap();
         assert_eq!(command.into_result(), None);
+    }
+
+    #[test]
+    fn ignores_the_next_page_start_older_servers_send() {
+        // GetDocumentsResult.NextPageStart is gone in 7.2.
+        let mut command = GetDocumentsCommand::new("users/1");
+        command
+            .set_response(
+                Some(br#"{"Results":[],"Includes":{},"NextPageStart":5}"#),
+                false,
+            )
+            .unwrap();
+        let result = command.into_result().unwrap();
+        assert!(result.results.is_empty());
     }
 }

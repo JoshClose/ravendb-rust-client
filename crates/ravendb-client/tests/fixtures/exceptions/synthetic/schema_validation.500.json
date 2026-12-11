@@ -1,0 +1,1 @@
+{"Url":"/databases/db/bulk_docs","Type":"Raven.Client.Exceptions.SchemaValidation.SchemaValidationException","Message":"Document 'users/1' does not match the schema","Error":"Raven.Client.Exceptions.SchemaValidation.SchemaValidationException: Document 'users/1' does not match the schema"}

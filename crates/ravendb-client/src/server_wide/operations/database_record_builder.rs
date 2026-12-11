@@ -4,8 +4,9 @@
 //! document compression and settings. Sharded databases (`Sharded`, Phase 5) and the
 //! configurations of later phases (sorters, analyzers, indexes, revisions, client and studio
 //! configuration, refresh, expiration and time series in Phase 4; integrations in Phase 5;
-//! ETL, backups, replication and connection strings in Phase 7) are not ported yet; set
-//! those fields on the [`DatabaseRecord`] directly.
+//! ETL (Snowflake ETL and embeddings generation included), backups, replication and
+//! connection strings (AI and Snowflake included) in Phase 7) are not ported yet; set those
+//! fields on the [`DatabaseRecord`] directly.
 
 use crate::exceptions::{Error, Result};
 use crate::server_wide::{

@@ -375,6 +375,410 @@
       }
     },
     {
+      "file": "synthetic/ai_agent_parameter_collision.500.json",
+      "status": 500,
+      "throw": {
+        "type": "Raven.Client.Exceptions.AiAgentParameterCollisionException",
+        "message": "Raven.Client.Exceptions.AiAgentParameterCollisionException: Parameter 'x' was given twice",
+        "inner": null,
+        "properties": {
+          "ReachedLeader": false,
+          "RequestId": null
+        }
+      },
+      "read_from_server": {
+        "type": "Raven.Client.Exceptions.AiAgentParameterCollisionException",
+        "message": "Raven.Client.Exceptions.AiAgentParameterCollisionException: Parameter 'x' was given twice\nThe server at /databases/db/ai/agents responded with status code: InternalServerError.",
+        "inner": null,
+        "properties": {
+          "ReachedLeader": false,
+          "RequestId": null
+        }
+      }
+    },
+    {
+      "file": "synthetic/ai_exception.500.json",
+      "status": 500,
+      "throw": {
+        "type": "Raven.Client.Exceptions.AiException",
+        "message": "Raven.Client.Exceptions.AiException: The AI request failed",
+        "inner": null,
+        "properties": {
+          "ReachedLeader": false,
+          "RequestId": null
+        }
+      },
+      "read_from_server": {
+        "type": "Raven.Client.Exceptions.AiException",
+        "message": "Raven.Client.Exceptions.AiException: The AI request failed\nThe server at /databases/db/ai/agents responded with status code: InternalServerError.",
+        "inner": null,
+        "properties": {
+          "ReachedLeader": false,
+          "RequestId": null
+        }
+      }
+    },
+    {
+      "file": "synthetic/ai_insufficient_quota.500.json",
+      "status": 500,
+      "throw": {
+        "type": "Raven.Client.Exceptions.InsufficientQuotaException",
+        "message": "Raven.Client.Exceptions.InsufficientQuotaException: Out of quota",
+        "inner": null,
+        "properties": {
+          "ReachedLeader": false,
+          "RequestId": null,
+          "StatusCode": "ServiceUnavailable"
+        }
+      },
+      "read_from_server": {
+        "type": "Raven.Client.Exceptions.InsufficientQuotaException",
+        "message": "Raven.Client.Exceptions.InsufficientQuotaException: Out of quota\nThe server at /databases/db/ai/agents responded with status code: InternalServerError.",
+        "inner": null,
+        "properties": {
+          "ReachedLeader": false,
+          "RequestId": null,
+          "StatusCode": "ServiceUnavailable"
+        }
+      }
+    },
+    {
+      "file": "synthetic/ai_missing_agent_parameter.500.json",
+      "status": 500,
+      "throw": {
+        "type": "Raven.Client.Exceptions.MissingAiAgentParameterException",
+        "message": "Raven.Client.Exceptions.MissingAiAgentParameterException: Parameter 'x' is missing",
+        "inner": null,
+        "properties": {
+          "ReachedLeader": false
+        }
+      },
+      "read_from_server": {
+        "type": "Raven.Client.Exceptions.MissingAiAgentParameterException",
+        "message": "Raven.Client.Exceptions.MissingAiAgentParameterException: Parameter 'x' is missing\nThe server at /databases/db/ai/agents responded with status code: InternalServerError.",
+        "inner": null,
+        "properties": {
+          "ReachedLeader": false
+        }
+      }
+    },
+    {
+      "file": "synthetic/ai_query_tool_failed.500.json",
+      "status": 500,
+      "throw": {
+        "type": "Raven.Client.Exceptions.QueryToolFailedException",
+        "message": "Raven.Client.Exceptions.QueryToolFailedException: The query tool failed",
+        "inner": null,
+        "properties": {
+          "ReachedLeader": false,
+          "RequestId": null
+        }
+      },
+      "read_from_server": {
+        "type": "Raven.Client.Exceptions.QueryToolFailedException",
+        "message": "Raven.Client.Exceptions.QueryToolFailedException: The query tool failed\nThe server at /databases/db/ai/agents responded with status code: InternalServerError.",
+        "inner": null,
+        "properties": {
+          "ReachedLeader": false,
+          "RequestId": null
+        }
+      }
+    },
+    {
+      "file": "synthetic/ai_rate_limit.429.json",
+      "status": 429,
+      "throw": {
+        "type": "Raven.Client.Exceptions.RateLimitException",
+        "message": "Raven.Client.Exceptions.RateLimitException: Rate limit reached",
+        "inner": null,
+        "properties": {
+          "ReachedLeader": false,
+          "RequestId": null,
+          "RetryAfter": "00:01:30.5000000",
+          "StatusCode": "TooManyRequests"
+        }
+      },
+      "read_from_server": {
+        "type": "Raven.Client.Exceptions.RateLimitException",
+        "message": "Raven.Client.Exceptions.RateLimitException: Rate limit reached\nThe server at /databases/db/ai/agents responded with status code: TooManyRequests.",
+        "inner": null,
+        "properties": {
+          "ReachedLeader": false,
+          "RequestId": null,
+          "RetryAfter": "00:01:30.5000000",
+          "StatusCode": "TooManyRequests"
+        }
+      }
+    },
+    {
+      "file": "synthetic/ai_rate_limit_days.500.json",
+      "status": 500,
+      "throw": {
+        "type": "Raven.Client.Exceptions.RateLimitException",
+        "message": "Raven.Client.Exceptions.RateLimitException: Rate limit reached",
+        "inner": null,
+        "properties": {
+          "ReachedLeader": false,
+          "RequestId": null,
+          "RetryAfter": "1.02:03:04",
+          "StatusCode": "TooManyRequests"
+        }
+      },
+      "read_from_server": {
+        "type": "Raven.Client.Exceptions.RateLimitException",
+        "message": "Raven.Client.Exceptions.RateLimitException: Rate limit reached\nThe server at /databases/db/ai/agents responded with status code: InternalServerError.",
+        "inner": null,
+        "properties": {
+          "ReachedLeader": false,
+          "RequestId": null,
+          "RetryAfter": "1.02:03:04",
+          "StatusCode": "TooManyRequests"
+        }
+      }
+    },
+    {
+      "file": "synthetic/ai_rate_limit_unparsable.500.json",
+      "status": 500,
+      "throw": {
+        "type": "Raven.Client.Exceptions.RateLimitException",
+        "message": "Raven.Client.Exceptions.RateLimitException: Rate limit reached",
+        "inner": null,
+        "properties": {
+          "ReachedLeader": false,
+          "RequestId": null,
+          "RetryAfter": "00:00:00",
+          "StatusCode": "TooManyRequests"
+        }
+      },
+      "read_from_server": {
+        "type": "Raven.Client.Exceptions.RateLimitException",
+        "message": "Raven.Client.Exceptions.RateLimitException: Rate limit reached\nThe server at /databases/db/ai/agents responded with status code: InternalServerError.",
+        "inner": null,
+        "properties": {
+          "ReachedLeader": false,
+          "RequestId": null,
+          "RetryAfter": "00:00:00",
+          "StatusCode": "TooManyRequests"
+        }
+      }
+    },
+    {
+      "file": "synthetic/ai_refused_to_answer.500.json",
+      "status": 500,
+      "throw": {
+        "type": "Raven.Client.Exceptions.RefusedToAnswerException",
+        "message": "Raven.Client.Exceptions.RefusedToAnswerException: The request was refused by the model",
+        "inner": null,
+        "properties": {
+          "ReachedLeader": false,
+          "RequestId": null,
+          "FinishReason": "content_filter",
+          "Refusal": "I can't help with that"
+        }
+      },
+      "read_from_server": {
+        "type": "Raven.Client.Exceptions.RefusedToAnswerException",
+        "message": "Raven.Client.Exceptions.RefusedToAnswerException: The request was refused by the model\nThe server at /databases/db/ai/agents responded with status code: InternalServerError.",
+        "inner": null,
+        "properties": {
+          "ReachedLeader": false,
+          "RequestId": null,
+          "FinishReason": "content_filter",
+          "Refusal": "I can't help with that"
+        }
+      }
+    },
+    {
+      "file": "synthetic/ai_too_many_requests.500.json",
+      "status": 500,
+      "throw": {
+        "type": "Raven.Client.Exceptions.TooManyRequestsException",
+        "message": "Raven.Client.Exceptions.TooManyRequestsException: Slow down",
+        "inner": null,
+        "properties": {
+          "ReachedLeader": false,
+          "RequestId": null,
+          "StatusCode": "TooManyRequests"
+        }
+      },
+      "read_from_server": {
+        "type": "Raven.Client.Exceptions.TooManyRequestsException",
+        "message": "Raven.Client.Exceptions.TooManyRequestsException: Slow down\nThe server at /databases/db/ai/agents responded with status code: InternalServerError.",
+        "inner": null,
+        "properties": {
+          "ReachedLeader": false,
+          "RequestId": null,
+          "StatusCode": "TooManyRequests"
+        }
+      }
+    },
+    {
+      "file": "synthetic/ai_too_many_tokens.500.json",
+      "status": 500,
+      "throw": {
+        "type": "Raven.Client.Exceptions.TooManyTokensException",
+        "message": "Raven.Client.Exceptions.TooManyTokensException: Too many tokens",
+        "inner": null,
+        "properties": {
+          "ReachedLeader": false,
+          "RequestId": null,
+          "StatusCode": "TooManyRequests"
+        }
+      },
+      "read_from_server": {
+        "type": "Raven.Client.Exceptions.TooManyTokensException",
+        "message": "Raven.Client.Exceptions.TooManyTokensException: Too many tokens\nThe server at /databases/db/ai/agents responded with status code: InternalServerError.",
+        "inner": null,
+        "properties": {
+          "ReachedLeader": false,
+          "RequestId": null,
+          "StatusCode": "TooManyRequests"
+        }
+      }
+    },
+    {
+      "file": "synthetic/ai_unsuccessful_request.500.json",
+      "status": 500,
+      "throw": {
+        "type": "Raven.Client.Exceptions.UnsuccessfulAiRequestException",
+        "message": "Raven.Client.Exceptions.UnsuccessfulAiRequestException: Status Code: BadRequest, Message: bad input",
+        "inner": null,
+        "properties": {
+          "ReachedLeader": false,
+          "RequestId": null,
+          "StatusCode": "BadRequest"
+        }
+      },
+      "read_from_server": {
+        "type": "Raven.Client.Exceptions.UnsuccessfulAiRequestException",
+        "message": "Raven.Client.Exceptions.UnsuccessfulAiRequestException: Status Code: BadRequest, Message: bad input\nThe server at /databases/db/ai/agents responded with status code: InternalServerError.",
+        "inner": null,
+        "properties": {
+          "ReachedLeader": false,
+          "RequestId": null,
+          "StatusCode": "BadRequest"
+        }
+      }
+    },
+    {
+      "file": "synthetic/ai_unsuccessful_request_missing.500.json",
+      "status": 500,
+      "throw": {
+        "type": "Raven.Client.Exceptions.UnsuccessfulAiRequestException",
+        "message": "Raven.Client.Exceptions.UnsuccessfulAiRequestException: No status code",
+        "inner": null,
+        "properties": {
+          "ReachedLeader": false,
+          "RequestId": null,
+          "StatusCode": 0
+        }
+      },
+      "read_from_server": {
+        "type": "Raven.Client.Exceptions.UnsuccessfulAiRequestException",
+        "message": "Raven.Client.Exceptions.UnsuccessfulAiRequestException: No status code\nThe server at /databases/db/ai/agents responded with status code: InternalServerError.",
+        "inner": null,
+        "properties": {
+          "ReachedLeader": false,
+          "RequestId": null,
+          "StatusCode": 0
+        }
+      }
+    },
+    {
+      "file": "synthetic/ai_unsuccessful_request_number.500.json",
+      "status": 500,
+      "throw": {
+        "type": "Raven.Client.Exceptions.UnsuccessfulAiRequestException",
+        "message": "Raven.Client.Exceptions.UnsuccessfulAiRequestException: Status Code: 400",
+        "inner": null,
+        "properties": {
+          "ReachedLeader": false,
+          "RequestId": null,
+          "StatusCode": 0
+        }
+      },
+      "read_from_server": {
+        "type": "Raven.Client.Exceptions.UnsuccessfulAiRequestException",
+        "message": "Raven.Client.Exceptions.UnsuccessfulAiRequestException: Status Code: 400\nThe server at /databases/db/ai/agents responded with status code: InternalServerError.",
+        "inner": null,
+        "properties": {
+          "ReachedLeader": false,
+          "RequestId": null,
+          "StatusCode": 0
+        }
+      }
+    },
+    {
+      "file": "synthetic/ai_unsuccessful_request_numeric.500.json",
+      "status": 500,
+      "throw": {
+        "type": "Raven.Client.Exceptions.UnsuccessfulAiRequestException",
+        "message": "Raven.Client.Exceptions.UnsuccessfulAiRequestException: Status Code: 502",
+        "inner": null,
+        "properties": {
+          "ReachedLeader": false,
+          "RequestId": null,
+          "StatusCode": "BadGateway"
+        }
+      },
+      "read_from_server": {
+        "type": "Raven.Client.Exceptions.UnsuccessfulAiRequestException",
+        "message": "Raven.Client.Exceptions.UnsuccessfulAiRequestException: Status Code: 502\nThe server at /databases/db/ai/agents responded with status code: InternalServerError.",
+        "inner": null,
+        "properties": {
+          "ReachedLeader": false,
+          "RequestId": null,
+          "StatusCode": "BadGateway"
+        }
+      }
+    },
+    {
+      "file": "synthetic/ai_unsuccessful_request_unknown.500.json",
+      "status": 500,
+      "throw": {
+        "type": "Raven.Client.Exceptions.UnsuccessfulAiRequestException",
+        "message": "Raven.Client.Exceptions.UnsuccessfulAiRequestException: Status Code: Teapot",
+        "inner": null,
+        "properties": {
+          "ReachedLeader": false,
+          "RequestId": null,
+          "StatusCode": 0
+        }
+      },
+      "read_from_server": {
+        "type": "Raven.Client.Exceptions.UnsuccessfulAiRequestException",
+        "message": "Raven.Client.Exceptions.UnsuccessfulAiRequestException: Status Code: Teapot\nThe server at /databases/db/ai/agents responded with status code: InternalServerError.",
+        "inner": null,
+        "properties": {
+          "ReachedLeader": false,
+          "RequestId": null,
+          "StatusCode": 0
+        }
+      }
+    },
+    {
+      "file": "synthetic/ai_unsupported_query_parameter.500.json",
+      "status": 500,
+      "throw": {
+        "type": "Raven.Client.Exceptions.UnsupportedAiQueryParameterException",
+        "message": "Raven.Client.Exceptions.UnsupportedAiQueryParameterException: Parameter 'x' is not supported",
+        "inner": null,
+        "properties": {
+          "ReachedLeader": false,
+          "RequestId": null
+        }
+      },
+      "read_from_server": {
+        "type": "Raven.Client.Exceptions.UnsupportedAiQueryParameterException",
+        "message": "Raven.Client.Exceptions.UnsupportedAiQueryParameterException: Parameter 'x' is not supported\nThe server at /databases/db/ai/agents responded with status code: InternalServerError.",
+        "inner": null,
+        "properties": {
+          "ReachedLeader": false,
+          "RequestId": null
+        }
+      }
+    },
+    {
       "file": "synthetic/all_topology_nodes_down.503.json",
       "status": 503,
       "throw": {
@@ -783,6 +1187,50 @@
       }
     },
     {
+      "file": "synthetic/license_limit_7_2_numeric.500.json",
+      "status": 500,
+      "throw": {
+        "type": "Raven.Client.Exceptions.Commercial.LicenseLimitException",
+        "message": "Raven.Client.Exceptions.Commercial.LicenseLimitException: Your license does not allow it",
+        "inner": null,
+        "properties": {
+          "LimitType": "CustomAnalyzers",
+          "ReachedLeader": false
+        }
+      },
+      "read_from_server": {
+        "type": "Raven.Client.Exceptions.Commercial.LicenseLimitException",
+        "message": "Raven.Client.Exceptions.Commercial.LicenseLimitException: Your license does not allow it\nThe server at /admin/databases responded with status code: InternalServerError.",
+        "inner": null,
+        "properties": {
+          "LimitType": "CustomAnalyzers",
+          "ReachedLeader": false
+        }
+      }
+    },
+    {
+      "file": "synthetic/license_limit_7_2_type.500.json",
+      "status": 500,
+      "throw": {
+        "type": "Raven.Client.Exceptions.Commercial.LicenseLimitException",
+        "message": "Raven.Client.Exceptions.Commercial.LicenseLimitException: Your license does not allow it",
+        "inner": null,
+        "properties": {
+          "LimitType": "Sso",
+          "ReachedLeader": false
+        }
+      },
+      "read_from_server": {
+        "type": "Raven.Client.Exceptions.Commercial.LicenseLimitException",
+        "message": "Raven.Client.Exceptions.Commercial.LicenseLimitException: Your license does not allow it\nThe server at /admin/databases responded with status code: InternalServerError.",
+        "inner": null,
+        "properties": {
+          "LimitType": "Sso",
+          "ReachedLeader": false
+        }
+      }
+    },
+    {
       "file": "synthetic/license_limit_missing.500.json",
       "status": 500,
       "throw": {
@@ -1022,6 +1470,26 @@
         "properties": {
           "ReachedLeader": false,
           "FailImmediately": false
+        }
+      }
+    },
+    {
+      "file": "synthetic/schema_validation.500.json",
+      "status": 500,
+      "throw": {
+        "type": "Raven.Client.Exceptions.SchemaValidation.SchemaValidationException",
+        "message": "Raven.Client.Exceptions.SchemaValidation.SchemaValidationException: Document 'users/1' does not match the schema",
+        "inner": null,
+        "properties": {
+          "ReachedLeader": false
+        }
+      },
+      "read_from_server": {
+        "type": "Raven.Client.Exceptions.SchemaValidation.SchemaValidationException",
+        "message": "Raven.Client.Exceptions.SchemaValidation.SchemaValidationException: Document 'users/1' does not match the schema\nThe server at /databases/db/bulk_docs responded with status code: InternalServerError.",
+        "inner": null,
+        "properties": {
+          "ReachedLeader": false
         }
       }
     },

@@ -93,6 +93,9 @@ pub enum CommandType {
     ClientModifyDocumentCommand,
     /// `HeartBeat`.
     HeartBeat,
+    /// `BatchTrackChanges`: the change vectors of the documents a session tracks, checked by
+    /// the server (used by the session).
+    BatchTrackChanges,
     /// A type this client version doesn't know.
     Unknown(String),
 }
@@ -122,6 +125,7 @@ impl CommandType {
             CommandType::ClientAnyCommand => "ClientAnyCommand",
             CommandType::ClientModifyDocumentCommand => "ClientModifyDocumentCommand",
             CommandType::HeartBeat => "HeartBeat",
+            CommandType::BatchTrackChanges => "BatchTrackChanges",
             CommandType::Unknown(value) => value,
         }
     }
@@ -151,6 +155,7 @@ impl From<String> for CommandType {
             "ClientAnyCommand" => CommandType::ClientAnyCommand,
             "ClientModifyDocumentCommand" => CommandType::ClientModifyDocumentCommand,
             "HeartBeat" => CommandType::HeartBeat,
+            "BatchTrackChanges" => CommandType::BatchTrackChanges,
             _ => CommandType::Unknown(value),
         }
     }
@@ -216,6 +221,7 @@ mod tests {
             "TimeSeriesCopy",
             "BatchPATCH",
             "JsonPatch",
+            "BatchTrackChanges",
         ] {
             let parsed: CommandType = serde_json::from_str(&format!("\"{name}\"")).unwrap();
             assert!(!matches!(parsed, CommandType::Unknown(_)), "{name}");

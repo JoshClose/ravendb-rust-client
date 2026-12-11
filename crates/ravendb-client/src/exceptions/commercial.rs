@@ -67,6 +67,12 @@ limit_types! {
     OlapEtl = "OLAP ETL",
     ElasticSearchEtl = "ElasticSearch ETL",
     QueueEtl = "Queue ETL",
+    SnowflakeEtl = "Snowflake ETL",
+    EmbeddingsGeneration = "Embeddings Generation",
+    GenAi = "Gen AI",
+    AiAgent = "AI Agent",
+    AiAssistant = "AI Assistant",
+    Quill = "Quill",
     Cores = "Cores Limit",
     Snmp = "SNMP",
     PostgreSqlIntegration = "PostgreSql Integration",
@@ -86,11 +92,13 @@ limit_types! {
     ServerWideExternalReplications = "Server Wide External Replications",
     ServerWideCustomSorters = "Server Wide Custom Sorters",
     ServerWideAnalyzers = "Server Wide Analyzers",
+    ServerWideConnectionStrings = "Server Wide Connection Strings",
     IndexCleanup = "Index Cleanup",
     PeriodicBackup = "Periodic Backup",
     ClientConfiguration = "Client Configuration",
     StudioConfiguration = "Studio Configuration",
     QueueSink = "Queue Sink",
+    CdcSink = "CDC Sink",
     DataArchival = "Data Archival",
     Sharding = "Sharding",
     Subscriptions = "Subscriptions",
@@ -100,6 +108,9 @@ limit_types! {
     Indexes = "Indexes",
     CustomSorters = "Custom Sorters",
     CustomAnalyzers = "Custom Analyzers",
+    RemoteAttachments = "Remote Attachments",
+    SchemaValidation = "Schema Validation",
+    Sso = "SSO",
 }
 
 impl LimitType {
@@ -136,8 +147,12 @@ mod tests {
         assert_eq!(LimitType::parse(" Sharding "), LimitType::Sharding);
         assert_eq!(LimitType::parse("4"), LimitType::SnapshotBackup);
         assert_eq!(LimitType::parse("0"), LimitType::InvalidLicense);
-        assert_eq!(LimitType::parse("47"), LimitType::CustomAnalyzers);
-        assert_eq!(LimitType::parse("48"), LimitType::Unknown("48".to_owned()));
+        // RavenDB 7.2 inserted limits in the middle, which moved the numbers.
+        assert_eq!(LimitType::parse("15"), LimitType::SnowflakeEtl);
+        assert_eq!(LimitType::parse("21"), LimitType::Cores);
+        assert_eq!(LimitType::parse("55"), LimitType::CustomAnalyzers);
+        assert_eq!(LimitType::parse("58"), LimitType::Sso);
+        assert_eq!(LimitType::parse("59"), LimitType::Unknown("59".to_owned()));
         assert_eq!(
             LimitType::parse("clustersize"),
             LimitType::Unknown("clustersize".to_owned())
@@ -151,6 +166,8 @@ mod tests {
         assert_eq!(LimitType::PowerBI.description(), "Power BI");
         assert_eq!(LimitType::Cores.description(), "Cores Limit");
         assert_eq!(LimitType::Unknown("X".into()).to_string(), "X");
-        assert_eq!(LimitType::ALL.len(), 48);
+        assert_eq!(LimitType::Sso.description(), "SSO");
+        assert_eq!(LimitType::GenAi.name(), "GenAi");
+        assert_eq!(LimitType::ALL.len(), 59);
     }
 }

@@ -12,11 +12,14 @@
 //!   `RegisterQueryValueConverter`, `RegisterCustomQueryTranslator`, `Serialization`), the
 //!   .NET HTTP-client hooks (`HttpClientType`, `CreateHttpClient`,
 //!   `ConfigureHttpMessageHandler`), `ResolveTypeFromClrTypeName` (reflection),
-//!   `MaxContextSizeToKeep` (blittable memory) and `DisposeCertificate` are n/a.
+//!   `MaxContextSizeToKeep` (blittable memory) and `DisposeCertificate` are n/a, as is the
+//!   obsolete `FindPropertyNameForIndexDefinition` (LINQ index definitions).
 
 use super::collection_name::{default_collection_name, default_document_id_prefix};
 use super::entity::{EntityRef, EntityType};
+use super::session_patch_behavior::SessionPatchBehavior;
 use crate::constants::documents::metadata;
+use crate::documents::session::OptimisticConcurrencyMode;
 use crate::exceptions::{Error, Result};
 use crate::http::{
     AggressiveCacheMode, AggressiveCacheOptions, HttpCompressionAlgorithm, LoadBalanceBehavior,
@@ -76,7 +79,12 @@ struct Conventions {
     topology_cache_location: Option<PathBuf>,
     send_application_identifier: bool,
     aggressive_cache: AggressiveCacheOptions,
-    use_optimistic_concurrency: bool,
+    optimistic_concurrency_mode: OptimisticConcurrencyMode,
+    /// C#'s `_useOptimisticConcurrencyWasSet`: the obsolete setter was used.
+    use_optimistic_concurrency_was_set: bool,
+    /// C#'s `_optimisticConcurrencyModeWasSet`.
+    optimistic_concurrency_mode_was_set: bool,
+    session_patch_behavior: SessionPatchBehavior,
     preserve_document_properties_not_found_on_model: bool,
     add_id_field_to_dynamic_objects: bool,
     save_enums_as_integers: bool,
@@ -133,7 +141,9 @@ impl Default for Conventions {
             },
             use_http_compression: true,
             use_http_decompression: true,
-            http_compression_algorithm: HttpCompressionAlgorithm::Gzip,
+            // C# 7.2 defaults to zstd wherever it is available (FEATURE_ZSTD_SUPPORT); this
+            // client always has it.
+            http_compression_algorithm: HttpCompressionAlgorithm::Zstd,
             request_timeout: None,
             global_http_client_timeout: Duration::from_secs(12 * 60 * 60),
             first_broadcast_attempt_timeout: Duration::from_secs(5),
@@ -151,7 +161,10 @@ impl Default for Conventions {
                 Duration::from_secs(24 * 60 * 60),
                 AggressiveCacheMode::TrackChanges,
             ),
-            use_optimistic_concurrency: false,
+            optimistic_concurrency_mode: OptimisticConcurrencyMode::None,
+            use_optimistic_concurrency_was_set: false,
+            optimistic_concurrency_mode_was_set: false,
+            session_patch_behavior: SessionPatchBehavior::JsonPatch,
             preserve_document_properties_not_found_on_model: true,
             add_id_field_to_dynamic_objects: true,
             save_enums_as_integers: false,
@@ -185,6 +198,8 @@ impl Default for DocumentConventions {
 #[must_use]
 pub struct DocumentConventionsBuilder {
     conventions: Conventions,
+    /// The first error a setter ran into (C# throws from the setter); `build` returns it.
+    error: Option<&'static str>,
 }
 
 macro_rules! getters {
@@ -246,7 +261,7 @@ getters! {
     use_http_compression: bool;
     /// Port of `UseHttpDecompression`: accept gzip and deflate responses (default true).
     use_http_decompression: bool;
-    /// Port of `HttpCompressionAlgorithm` (default gzip).
+    /// Port of `HttpCompressionAlgorithm` (default zstd).
     http_compression_algorithm: HttpCompressionAlgorithm;
     /// Port of `GlobalHttpClientTimeout`: the longest any request may take (default 12
     /// hours).
@@ -269,8 +284,6 @@ getters! {
     send_application_identifier: bool;
     /// Port of `AggressiveCache` (default one day, tracking changes).
     aggressive_cache: AggressiveCacheOptions;
-    /// Port of `UseOptimisticConcurrency` (default false).
-    use_optimistic_concurrency: bool;
     /// Port of `PreserveDocumentPropertiesNotFoundOnModel` (default true).
     preserve_document_properties_not_found_on_model: bool;
     /// Port of `AddIdFieldToDynamicObjects` (default true).
@@ -279,6 +292,9 @@ getters! {
     save_enums_as_integers: bool;
     /// Port of `SaveEnumsAsIntegersForPatching` (default false).
     save_enums_as_integers_for_patching: bool;
+    /// Port of `SessionPatchBehavior`: whether the session's `patch` methods send JSON Patch
+    /// (the default) or JavaScript patches.
+    session_patch_behavior: SessionPatchBehavior;
     /// Port of `DisableTcpCompression`: don't compress TCP connections (subscriptions,
     /// replication) (default false).
     disable_tcp_compression: bool;
@@ -300,6 +316,66 @@ getters! {
     disable_atomic_document_writes_in_cluster_wide_transaction: Option<bool>?;
 }
 
+/// Optimistic concurrency.
+impl DocumentConventions {
+    /// Port of `OptimisticConcurrencyMode`: the default of every session opened from the
+    /// store (default [`OptimisticConcurrencyMode::None`]).
+    pub fn optimistic_concurrency_mode(&self) -> OptimisticConcurrencyMode {
+        self.inner.optimistic_concurrency_mode
+    }
+
+    /// Port of the obsolete `UseOptimisticConcurrency`: whether
+    /// [`optimistic_concurrency_mode`](Self::optimistic_concurrency_mode) is anything but
+    /// [`OptimisticConcurrencyMode::None`].
+    #[deprecated(note = "use `optimistic_concurrency_mode` instead")]
+    pub fn use_optimistic_concurrency(&self) -> bool {
+        self.inner.optimistic_concurrency_mode != OptimisticConcurrencyMode::None
+    }
+}
+
+impl DocumentConventionsBuilder {
+    /// Port of `OptimisticConcurrencyMode`. Can't be combined with the obsolete
+    /// [`use_optimistic_concurrency`](Self::use_optimistic_concurrency): `build` fails when
+    /// both are set.
+    pub fn optimistic_concurrency_mode(mut self, value: OptimisticConcurrencyMode) -> Self {
+        if self.conventions.use_optimistic_concurrency_was_set {
+            self.fail(
+                "OptimisticConcurrencyMode cannot be set when UseOptimisticConcurrency was set. \
+                 Please use OptimisticConcurrencyMode instead of UseOptimisticConcurrency.",
+            );
+        }
+        self.conventions.optimistic_concurrency_mode_was_set = true;
+        self.conventions.optimistic_concurrency_mode = value;
+        self
+    }
+
+    /// Port of the obsolete `UseOptimisticConcurrency`: true sets
+    /// [`OptimisticConcurrencyMode::Writes`], false [`OptimisticConcurrencyMode::None`].
+    /// Can't be combined with
+    /// [`optimistic_concurrency_mode`](Self::optimistic_concurrency_mode).
+    #[deprecated(note = "use `optimistic_concurrency_mode` instead")]
+    pub fn use_optimistic_concurrency(mut self, value: bool) -> Self {
+        if self.conventions.optimistic_concurrency_mode_was_set {
+            self.fail(
+                "UseOptimisticConcurrency cannot be set when OptimisticConcurrencyMode was set. \
+                 Please use OptimisticConcurrencyMode instead of UseOptimisticConcurrency.",
+            );
+        }
+        self.conventions.use_optimistic_concurrency_was_set = true;
+        self.conventions.optimistic_concurrency_mode = if value {
+            OptimisticConcurrencyMode::Writes
+        } else {
+            OptimisticConcurrencyMode::None
+        };
+        self
+    }
+
+    /// Keeps the first error for `build`.
+    fn fail(&mut self, message: &'static str) {
+        self.error.get_or_insert(message);
+    }
+}
+
 impl DocumentConventions {
     /// A builder starting from the defaults.
     pub fn builder() -> DocumentConventionsBuilder {
@@ -310,6 +386,7 @@ impl DocumentConventions {
     pub fn to_builder(&self) -> DocumentConventionsBuilder {
         DocumentConventionsBuilder {
             conventions: (*self.inner).clone(),
+            error: None,
         }
     }
 }
@@ -674,6 +751,9 @@ impl DocumentConventionsBuilder {
 impl DocumentConventionsBuilder {
     /// Validates the settings and builds the conventions.
     pub fn build(self) -> Result<DocumentConventions> {
+        if let Some(message) = self.error {
+            return Err(Error::invalid_operation(message));
+        }
         if self.conventions.identity_parts_separator == '|' {
             return Err(Error::invalid_operation(
                 "Cannot set identity parts separator to '|'.",
@@ -704,8 +784,13 @@ mod tests {
         assert!(c.use_http_decompression());
         assert_eq!(
             c.http_compression_algorithm(),
-            HttpCompressionAlgorithm::Gzip
+            HttpCompressionAlgorithm::Zstd
         );
+        assert_eq!(
+            c.optimistic_concurrency_mode(),
+            OptimisticConcurrencyMode::None
+        );
+        assert_eq!(c.session_patch_behavior(), SessionPatchBehavior::JsonPatch);
         assert_eq!(c.request_timeout(), None);
         assert_eq!(c.global_http_client_timeout(), Duration::from_secs(43_200));
         assert_eq!(c.first_broadcast_attempt_timeout(), Duration::from_secs(5));
@@ -732,6 +817,59 @@ mod tests {
         assert!(matches!(
             DocumentConventions::builder().bulk_insert_time_series_batch_size(0).build(),
             Err(Error::InvalidOperation { message, .. }) if message == "TimeSeriesBatchSize must be positive"
+        ));
+    }
+
+    #[test]
+    #[allow(deprecated)]
+    fn optimistic_concurrency_mode_and_its_obsolete_flag() {
+        let c = DocumentConventions::builder()
+            .optimistic_concurrency_mode(OptimisticConcurrencyMode::WritesAndReads)
+            .session_patch_behavior(SessionPatchBehavior::JavaScript)
+            .build()
+            .unwrap();
+        assert_eq!(
+            c.optimistic_concurrency_mode(),
+            OptimisticConcurrencyMode::WritesAndReads
+        );
+        assert!(c.use_optimistic_concurrency());
+        assert_eq!(c.session_patch_behavior(), SessionPatchBehavior::JavaScript);
+
+        // The obsolete flag maps to Writes and None.
+        let c = DocumentConventions::builder()
+            .use_optimistic_concurrency(true)
+            .build()
+            .unwrap();
+        assert_eq!(
+            c.optimistic_concurrency_mode(),
+            OptimisticConcurrencyMode::Writes
+        );
+        assert!(c.use_optimistic_concurrency());
+        let c = c
+            .to_builder()
+            .use_optimistic_concurrency(false)
+            .build()
+            .unwrap();
+        assert_eq!(
+            c.optimistic_concurrency_mode(),
+            OptimisticConcurrencyMode::None
+        );
+        assert!(!c.use_optimistic_concurrency());
+
+        // Mixing the two fails, even across to_builder (C# copies the flags with Clone).
+        assert!(matches!(
+            c.to_builder()
+                .optimistic_concurrency_mode(OptimisticConcurrencyMode::Writes)
+                .build(),
+            Err(Error::InvalidOperation { message, .. }) if message == "OptimisticConcurrencyMode cannot be set when UseOptimisticConcurrency was set. Please use OptimisticConcurrencyMode instead of UseOptimisticConcurrency."
+        ));
+        assert!(matches!(
+            DocumentConventions::builder()
+                .optimistic_concurrency_mode(OptimisticConcurrencyMode::None)
+                .use_optimistic_concurrency(true)
+                .optimistic_concurrency_mode(OptimisticConcurrencyMode::Writes)
+                .build(),
+            Err(Error::InvalidOperation { message, .. }) if message == "UseOptimisticConcurrency cannot be set when OptimisticConcurrencyMode was set. Please use OptimisticConcurrencyMode instead of UseOptimisticConcurrency."
         ));
     }
 

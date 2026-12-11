@@ -4,6 +4,7 @@
 
 use super::command_data::{CommandData, CommandType, require_not_blank, to_raw};
 use crate::documents::conventions::DocumentConventions;
+use crate::documents::operations::attachments::RemoteAttachmentParameters;
 use crate::exceptions::Result;
 use bytes::Bytes;
 use serde::Serialize;
@@ -14,6 +15,9 @@ use serde_json::value::RawValue;
 ///
 /// C# takes a `Stream` and checks that each stream is used once and positioned at zero; the
 /// content here is an owned buffer, so those checks don't apply.
+///
+/// With [`with_remote_parameters`](Self::with_remote_parameters) the server uploads the
+/// attachment to remote storage (Amazon S3 or Azure Blob Storage) later.
 #[derive(Debug, Clone)]
 pub struct PutAttachmentCommandData {
     id: String,
@@ -22,6 +26,7 @@ pub struct PutAttachmentCommandData {
     content_type: Option<String>,
     change_vector: Option<String>,
     from_etl: bool,
+    remote_parameters: Option<RemoteAttachmentParameters>,
 }
 
 impl PutAttachmentCommandData {
@@ -44,12 +49,26 @@ impl PutAttachmentCommandData {
             content_type: content_type.map(str::to_owned),
             change_vector: change_vector.map(str::to_owned),
             from_etl: false,
+            remote_parameters: None,
         })
+    }
+
+    /// Port of `PutAttachmentCommandData(documentId, name, stream, contentType, changeVector,
+    /// remoteAttachmentParameters)`: the server uploads the attachment to remote storage as
+    /// the parameters say.
+    pub fn with_remote_parameters(mut self, parameters: RemoteAttachmentParameters) -> Self {
+        self.remote_parameters = Some(parameters);
+        self
     }
 
     /// Port of `ContentType`.
     pub fn content_type(&self) -> Option<&str> {
         self.content_type.as_deref()
+    }
+
+    /// Port of `RemoteParameters`.
+    pub fn remote_parameters(&self) -> Option<&RemoteAttachmentParameters> {
+        self.remote_parameters.as_ref()
     }
 }
 
@@ -63,6 +82,10 @@ struct PutJson<'a> {
     #[serde(rename = "Type")]
     command_type: &'static str,
     from_etl: bool,
+    remote_parameters: Option<&'a RemoteAttachmentParameters>,
+    /// The internal `Hash`, which only the server's ETL sets; `SizeInBytes` (likewise) is
+    /// written only when set, so it is left out.
+    hash: Option<&'a str>,
 }
 
 impl CommandData for PutAttachmentCommandData {
@@ -90,11 +113,18 @@ impl CommandData for PutAttachmentCommandData {
             change_vector: self.change_vector.as_deref(),
             command_type: "AttachmentPUT",
             from_etl: self.from_etl,
+            remote_parameters: self.remote_parameters.as_ref(),
+            hash: None,
         })
     }
 
+    /// `None` when the content is already in remote storage (C#'s
+    /// `PutAttachmentCommandHelper.TryValidateStream` returning false).
     fn attachment_content(&self) -> Option<&Bytes> {
-        Some(&self.content)
+        match &self.remote_parameters {
+            Some(parameters) if parameters.is_remote_storage_attachment() => None,
+            _ => Some(&self.content),
+        }
     }
 }
 
@@ -363,7 +393,7 @@ mod tests {
                 )
                 .unwrap()
             ),
-            r#"{"Id":"users/1","Name":"photo.png","ContentType":"image/png","ChangeVector":null,"Type":"AttachmentPUT","FromEtl":false}"#
+            r#"{"Id":"users/1","Name":"photo.png","ContentType":"image/png","ChangeVector":null,"Type":"AttachmentPUT","FromEtl":false,"RemoteParameters":null,"Hash":null}"#
         );
         assert_eq!(
             json(&DeleteAttachmentCommandData::new("users/1", "photo.png", Some("A:1-x")).unwrap()),
@@ -395,6 +425,29 @@ mod tests {
             ),
             r#"{"Id":"users/1","Name":"photo.png","DestinationId":"users/2","DestinationName":"moved.png","ChangeVector":null,"Type":"AttachmentMOVE"}"#
         );
+    }
+
+    #[test]
+    fn remote_parameters_are_written_and_remote_content_is_not_sent() {
+        use crate::documents::attachments::RemoteAttachmentFlags;
+        use chrono::{TimeZone, Utc};
+
+        let at = Utc.with_ymd_and_hms(2025, 1, 2, 3, 4, 5).unwrap();
+        let parameters = RemoteAttachmentParameters::new("my-s3", at).unwrap();
+        let put = PutAttachmentCommandData::new("users/1", "a.png", vec![1], None, Some("A:1-x"))
+            .unwrap()
+            .with_remote_parameters(parameters.clone());
+        assert_eq!(
+            put.to_json(&DocumentConventions::default()).unwrap().get(),
+            r#"{"Id":"users/1","Name":"a.png","ContentType":null,"ChangeVector":"A:1-x","Type":"AttachmentPUT","FromEtl":false,"RemoteParameters":{"At":"2025-01-02T03:04:05.0000000Z","Identifier":"my-s3","Flags":"None"},"Hash":null}"#
+        );
+        assert_eq!(put.remote_parameters(), Some(&parameters));
+        assert_eq!(put.attachment_content().map(|c| c.len()), Some(1));
+
+        let mut remote = parameters;
+        remote.flags = RemoteAttachmentFlags::Remote;
+        let put = put.with_remote_parameters(remote);
+        assert_eq!(put.attachment_content(), None);
     }
 
     #[test]

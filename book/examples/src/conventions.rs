@@ -22,6 +22,20 @@ pub fn store_with_conventions(url: &str, database: &str) -> Result<DocumentStore
 }
 // ANCHOR_END: build
 
+// ANCHOR: session_defaults
+use ravendb_client::documents::conventions::SessionPatchBehavior;
+use ravendb_client::documents::session::OptimisticConcurrencyMode;
+
+/// Sessions check every document they read or write for concurrent changes, and patch with
+/// JavaScript.
+pub fn session_defaults() -> Result<DocumentConventions> {
+    DocumentConventions::builder()
+        .optimistic_concurrency_mode(OptimisticConcurrencyMode::WritesAndReads)
+        .session_patch_behavior(SessionPatchBehavior::JavaScript)
+        .build()
+}
+// ANCHOR_END: session_defaults
+
 // ANCHOR: collection_names
 use ravendb_client::documents::conventions::EntityType;
 
@@ -113,6 +127,19 @@ mod tests {
         assert_eq!(conventions.max_number_of_requests_per_session(), 50);
         let store = store_with_conventions("http://localhost:8080", "Northwind").unwrap();
         assert_eq!(store.conventions().max_number_of_requests_per_session(), 50);
+    }
+
+    #[test]
+    fn session_defaults_are_kept() {
+        let conventions = session_defaults().unwrap();
+        assert_eq!(
+            conventions.optimistic_concurrency_mode(),
+            OptimisticConcurrencyMode::WritesAndReads
+        );
+        assert_eq!(
+            conventions.session_patch_behavior(),
+            SessionPatchBehavior::JavaScript
+        );
     }
 
     #[test]

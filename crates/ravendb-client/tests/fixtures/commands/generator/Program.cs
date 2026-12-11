@@ -16,6 +16,7 @@ using Raven.Client.Documents.Commands;
 using Raven.Client.Documents.Commands.Batches;
 using Raven.Client.Documents.Conventions;
 using Raven.Client.Documents.Operations;
+using Raven.Client.Documents.Operations.Attachments;
 using Raven.Client;
 using Raven.Client.Documents.Operations.Counters;
 using Raven.Client.Documents.Operations.Identities;
@@ -209,7 +210,7 @@ await Case("get_identities", () => new GetIdentitiesOperation().GetCommand(conve
 
 // ---------------------------------------------------------------- batches
 SingleNodeBatchCommand Batch(BatchOptions? options, params ICommandData[] commands) =>
-    new SingleNodeBatchCommand(conventions, ctx, commands.ToList(), options);
+    new SingleNodeBatchCommand(conventions, commands.ToList(), options);
 
 await Case("batch_put", () => Batch(null, new PutCommandData("users/1", null, Djv(("Name", "John"), ("Age", 30)))));
 await Case("batch_put_full_legacy", () => Batch(null,
@@ -281,6 +282,21 @@ await Case("batch_put_compare_exchange", () => Batch(null,
 await Case("batch_delete_compare_exchange", () => Batch(null, new DeleteCompareExchangeCommandData("emails/a@b.c", 5)));
 await Case("batch_force_revision", () => Batch(null, new ForceRevisionCommandData("users/1")));
 await Case("batch_json_patch", () => Batch(null, new JsonPatchCommandData("users/1", new JsonPatchDocument().Add("/Name", "x").Remove("/Age"))));
+// New in 7.2: remote attachment parameters, SkipOverwriteIfUnchanged and BatchTrackChanges.
+await Case("batch_put_attachment_remote", () => Batch(null,
+    new PutAttachmentCommandData("users/1", "photo.png", new MemoryStream(new byte[] { 1, 2, 3, 4 }), "image/png", null,
+        new RemoteAttachmentParameters("my-s3", new DateTime(2025, 1, 2, 3, 4, 5, utc).AddTicks(1234567)))));
+await Case("batch_put_skip_overwrite_if_unchanged", () =>
+{
+    var put = new PutCommandData("users/1", null, Djv(("Name", "John")));
+    typeof(PutCommandDataBase<DynamicJsonValue>).GetProperty("SkipOverwriteIfUnchanged", All)!.SetValue(put, true);
+    return Batch(null, put);
+});
+await Case("batch_track_changes", () => Batch(null,
+    new PutCommandData("users/1", null, Djv(("Name", "John"))),
+    (ICommandData)Construct("Raven.Client.Documents.Commands.Batches.BatchTrackChangesCommandData",
+        new Dictionary<string, string> { ["users/1"] = "A:1-x", ["users/2"] = "A:2-y", ["users/3"] = "A:3-z" },
+        new HashSet<string> { "users/2" })));
 await Case("batch_options", () => Batch(new BatchOptions
 {
     RequestTimeout = TimeSpan.FromSeconds(30),
@@ -321,8 +337,9 @@ await Case("batch_options_indexes_days", () => Batch(new BatchOptions
     },
     ShardedOptions = new ShardedBatchOptions { BatchBehavior = ShardedBatchBehavior.Default },
 }, new ForceRevisionCommandData("users/1")));
-await Case("batch_transaction_mode", () => new SingleNodeBatchCommand(conventions, ctx,
-    new List<ICommandData> { new PutCommandData("users/1", null, Djv(("Name", "John"))) }, options: null, mode: TransactionMode.ClusterWide));
+// The constructor that takes a TransactionMode is protected in RavenDB.Client 7.2.
+await Case("batch_transaction_mode", () => Construct("Raven.Client.Documents.Commands.Batches.SingleNodeBatchCommand", conventions,
+    new List<ICommandData> { new PutCommandData("users/1", null, Djv(("Name", "John"))) }, null, TransactionMode.ClusterWide));
 await Case("batch_cluster_wide", () => Construct("Raven.Client.Documents.Commands.Batches.ClusterWideBatchCommand",
     conventions,
     new List<ICommandData>

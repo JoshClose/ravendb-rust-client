@@ -23,6 +23,28 @@ result to the store:
 separator. A store keeps its conventions for its whole life; to change one, create a new
 store. `to_builder()` gives a builder that starts from existing conventions.
 
+Request bodies are compressed with zstd by default, as the C# client does since RavenDB 7.2.
+`http_compression_algorithm(HttpCompressionAlgorithm::Gzip)` switches to gzip, and
+`use_http_compression(false)` turns compression off.
+
+## Session defaults
+
+Some conventions are defaults for the sessions opened from the store (sessions arrive in
+Phase 2):
+
+```rust
+{{#include ../../examples/src/conventions.rs:session_defaults}}
+```
+
+- `optimistic_concurrency_mode` decides which documents a session checks for changes made
+  by others when it saves: none (the default), the documents it writes
+  (`OptimisticConcurrencyMode::Writes`), or every document it has read too
+  (`OptimisticConcurrencyMode::WritesAndReads`).
+- `use_optimistic_concurrency` is the older form, deprecated as in C#: `true` means
+  `Writes`. A builder that sets both fails in `build`.
+- `session_patch_behavior` decides whether the session's `patch` methods send JSON Patch
+  (the default) or JavaScript patches.
+
 ## Collection names
 
 Every document belongs to a collection, stored in its `@collection` metadata. The client
@@ -74,8 +96,9 @@ back to the server, so the next range continues where this one stopped:
 ```
 
 `identity_parts_separator` changes the separator between the prefix and the number (default
-`/`). `store.hilo_id_generator()` also generates numbers per collection, type or entity, and
-for other databases than the default one.
+`/`). `store.hilo_id_generator()` also generates numbers per collection, type or entity, ids
+for a collection or a type (`generate_document_id_for_collection`,
+`generate_document_id_for_type`), and both for other databases than the default one.
 
 ### Your own ids
 

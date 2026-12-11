@@ -14,6 +14,7 @@
 //! Owned by the operations work (agent c), except `configuration` and
 //! `database_health_check` operations, which belong to the request-executor work (agent a).
 
+pub mod attachments;
 mod by_query;
 pub mod configuration;
 pub mod counters;

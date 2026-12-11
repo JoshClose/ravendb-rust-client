@@ -20,7 +20,8 @@
 //! `RavenException`. Both of the last two are [`Error::Server`].
 //!
 //! Not ported: `UnsuccessfulFileAccessException` (internal to the topology cache, which isn't
-//! ported) and `RavenException.ReachedLeader` (only the server sets it).
+//! ported), `RavenException.ReachedLeader` and `AiException.RequestId` (only the server sets
+//! them; the client never reads them from an error body).
 
 pub mod commercial;
 pub(crate) mod dispatcher;
@@ -303,6 +304,119 @@ pub enum Error {
         /// Why the request failed.
         #[source]
         source: Option<Box<Error>>,
+    },
+
+    // ----- Raven.Client.Exceptions (AiExceptions.cs) -----
+    /// An AI integration of the database (an AI agent, a GenAI task, embeddings generation)
+    /// failed (`AiException`). [`Error::is_ai`] matches it and its subclasses.
+    #[error("{message}")]
+    #[non_exhaustive]
+    Ai {
+        /// The error message.
+        message: String,
+    },
+
+    /// `UnsupportedAiQueryParameterException` (an `AiException`).
+    #[error("{message}")]
+    #[non_exhaustive]
+    UnsupportedAiQueryParameter {
+        /// The error message.
+        message: String,
+    },
+
+    /// `AiAgentParameterCollisionException` (an `AiException`).
+    #[error("{message}")]
+    #[non_exhaustive]
+    AiAgentParameterCollision {
+        /// The error message.
+        message: String,
+    },
+
+    /// The model refused to answer (`RefusedToAnswerException`, an `AiException`).
+    #[error("{message}")]
+    #[non_exhaustive]
+    RefusedToAnswer {
+        /// The error message.
+        message: String,
+        /// The model's refusal, if the server sent it.
+        refusal: Option<String>,
+        /// The model's finish reason, if the server sent it.
+        finish_reason: Option<String>,
+    },
+
+    /// The AI provider rejected a request (`UnsuccessfulAiRequestException`, an
+    /// `AiException`). [`Error::is_unsuccessful_ai_request`] matches it and its subclasses.
+    #[error("{message}")]
+    #[non_exhaustive]
+    UnsuccessfulAiRequest {
+        /// The error message.
+        message: String,
+        /// The provider's HTTP status, if the server sent one this client can hold.
+        status_code: Option<http::StatusCode>,
+    },
+
+    /// The AI provider throttled a request (`TooManyRequestsException`, an
+    /// `UnsuccessfulAiRequestException`). [`Error::is_too_many_requests`] matches it and its
+    /// subclasses.
+    #[error("{message}")]
+    #[non_exhaustive]
+    TooManyRequests {
+        /// The error message.
+        message: String,
+        /// The provider's HTTP status: 429 unless the server sent another.
+        status_code: Option<http::StatusCode>,
+    },
+
+    /// The AI provider's rate limit was reached (`RateLimitException`, a
+    /// `TooManyRequestsException`).
+    #[error("{message}")]
+    #[non_exhaustive]
+    RateLimit {
+        /// The error message.
+        message: String,
+        /// Always 429, as C# sets it.
+        status_code: Option<http::StatusCode>,
+        /// How long to wait before retrying, if the server said.
+        retry_after: Option<std::time::Duration>,
+    },
+
+    /// The AI provider account is out of quota (`InsufficientQuotaException`, a
+    /// `TooManyRequestsException`).
+    #[error("{message}")]
+    #[non_exhaustive]
+    InsufficientQuota {
+        /// The error message.
+        message: String,
+        /// The provider's HTTP status: 429 unless the server sent another.
+        status_code: Option<http::StatusCode>,
+    },
+
+    /// A request to the AI provider had too many tokens (`TooManyTokensException`, a
+    /// `TooManyRequestsException`).
+    #[error("{message}")]
+    #[non_exhaustive]
+    TooManyTokens {
+        /// The error message.
+        message: String,
+        /// The provider's HTTP status: 429 unless the server sent another.
+        status_code: Option<http::StatusCode>,
+    },
+
+    /// An AI agent was called without one of its parameters
+    /// (`MissingAiAgentParameterException`; not an `AiException`).
+    #[error("{message}")]
+    #[non_exhaustive]
+    MissingAiAgentParameter {
+        /// The error message.
+        message: String,
+    },
+
+    /// A query tool of an AI agent failed (`QueryToolFailedException`, an `AiException`).
+    #[error("{message}")]
+    #[non_exhaustive]
+    QueryToolFailed {
+        /// The error message.
+        message: String,
     },
 
     // ----- Raven.Client.Exceptions.Changes -----
@@ -787,6 +901,15 @@ pub enum Error {
         message: String,
     },
 
+    // ----- Raven.Client.Exceptions.SchemaValidation -----
+    /// A document doesn't match its collection's JSON schema (`SchemaValidationException`).
+    #[error("{message}")]
+    #[non_exhaustive]
+    SchemaValidation {
+        /// The error message.
+        message: String,
+    },
+
     // ----- Raven.Client.Exceptions.Security -----
     /// `AuthenticationException` (a `SecurityException`).
     #[error("{message}")]
@@ -1006,6 +1129,41 @@ impl Error {
         )
     }
 
+    /// Whether this is a C# `AiException`: [`Error::Ai`] or one of its subclasses
+    /// ([`Error::UnsupportedAiQueryParameter`], [`Error::AiAgentParameterCollision`],
+    /// [`Error::RefusedToAnswer`], [`Error::QueryToolFailed`] and the errors
+    /// [`Error::is_unsuccessful_ai_request`] matches). [`Error::MissingAiAgentParameter`]
+    /// isn't one.
+    pub fn is_ai(&self) -> bool {
+        self.is_unsuccessful_ai_request()
+            || matches!(
+                self,
+                Error::Ai { .. }
+                    | Error::UnsupportedAiQueryParameter { .. }
+                    | Error::AiAgentParameterCollision { .. }
+                    | Error::RefusedToAnswer { .. }
+                    | Error::QueryToolFailed { .. }
+            )
+    }
+
+    /// Whether this is a C# `UnsuccessfulAiRequestException`: [`Error::UnsuccessfulAiRequest`]
+    /// or one of the errors [`Error::is_too_many_requests`] matches.
+    pub fn is_unsuccessful_ai_request(&self) -> bool {
+        self.is_too_many_requests() || matches!(self, Error::UnsuccessfulAiRequest { .. })
+    }
+
+    /// Whether this is a C# `TooManyRequestsException`: [`Error::TooManyRequests`],
+    /// [`Error::RateLimit`], [`Error::InsufficientQuota`] or [`Error::TooManyTokens`].
+    pub fn is_too_many_requests(&self) -> bool {
+        matches!(
+            self,
+            Error::TooManyRequests { .. }
+                | Error::RateLimit { .. }
+                | Error::InsufficientQuota { .. }
+                | Error::TooManyTokens { .. }
+        )
+    }
+
     /// Whether C# would throw this as a `RavenException` (or a subclass), the type most C#
     /// code catches. False for the client-side errors ([`Error::InvalidArgument`],
     /// [`Error::InvalidOperation`], [`Error::NotSupported`], [`Error::Serialization`],
@@ -1173,6 +1331,40 @@ mod tests {
             }
             .is_raven()
         );
+    }
+
+    // AiExceptions.cs: AiException > UnsuccessfulAiRequestException > TooManyRequestsException.
+    #[test]
+    fn ai_helpers_match_the_csharp_hierarchy() {
+        let m = || "x".to_owned();
+        let rate_limit = Error::RateLimit {
+            message: m(),
+            status_code: Some(http::StatusCode::TOO_MANY_REQUESTS),
+            retry_after: None,
+        };
+        assert!(rate_limit.is_too_many_requests());
+        assert!(rate_limit.is_unsuccessful_ai_request());
+        assert!(rate_limit.is_ai());
+        assert!(rate_limit.is_raven());
+        let unsuccessful = Error::UnsuccessfulAiRequest {
+            message: m(),
+            status_code: None,
+        };
+        assert!(!unsuccessful.is_too_many_requests());
+        assert!(unsuccessful.is_unsuccessful_ai_request());
+        assert!(unsuccessful.is_ai());
+        let refused = Error::RefusedToAnswer {
+            message: m(),
+            refusal: None,
+            finish_reason: None,
+        };
+        assert!(refused.is_ai());
+        assert!(!refused.is_unsuccessful_ai_request());
+        assert!(Error::QueryToolFailed { message: m() }.is_ai());
+        assert!(!Error::MissingAiAgentParameter { message: m() }.is_ai());
+        assert!(Error::MissingAiAgentParameter { message: m() }.is_raven());
+        assert!(!Error::SchemaValidation { message: m() }.is_ai());
+        assert!(Error::SchemaValidation { message: m() }.is_raven());
     }
 
     #[test]

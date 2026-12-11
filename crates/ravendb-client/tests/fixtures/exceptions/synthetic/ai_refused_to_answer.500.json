@@ -1,0 +1,1 @@
+{"Url":"/databases/db/ai/agents","Type":"Raven.Client.Exceptions.RefusedToAnswerException","Message":"The request was refused by the model","Error":"Raven.Client.Exceptions.RefusedToAnswerException: The request was refused by the model","Refusal":"I can't help with that","FinishReason":"content_filter","RequestId":"req-2"}

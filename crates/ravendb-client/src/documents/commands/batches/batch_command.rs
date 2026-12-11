@@ -81,7 +81,7 @@ struct ClusterWide {
 }
 
 impl SingleNodeBatchCommand {
-    /// Port of `SingleNodeBatchCommand(conventions, context, commands)`.
+    /// Port of `SingleNodeBatchCommand(conventions, commands)`.
     pub fn new(conventions: &DocumentConventions, commands: Vec<Box<dyn CommandData>>) -> Self {
         Self {
             conventions: conventions.clone(),
@@ -102,6 +102,9 @@ impl SingleNodeBatchCommand {
 
     /// Port of the `mode` constructor parameter.
     /// [`TransactionMode::ClusterWide`] commits the batch through Raft.
+    ///
+    /// C# 7.2 keeps that constructor for `ClusterWideBatchCommand` (it is protected); this
+    /// port still offers it to everyone.
     pub fn transaction_mode(mut self, mode: TransactionMode) -> Self {
         self.mode = mode;
         self
@@ -501,7 +504,7 @@ mod tests {
             .unwrap();
         assert_eq!(
             body(&request).replace(boundary, "BOUNDARY"),
-            "--BOUNDARY\r\n\r\n{\"Commands\":[{\"Id\":\"users/1\",\"ChangeVector\":null,\"Document\":{\"Name\":\"John\"},\"Type\":\"PUT\"},{\"Id\":\"users/1\",\"Name\":\"photo.png\",\"ContentType\":\"image/png\",\"ChangeVector\":null,\"Type\":\"AttachmentPUT\",\"FromEtl\":false},{\"Id\":\"users/1\",\"Name\":\"notes.txt\",\"ContentType\":null,\"ChangeVector\":\"A:5-q\",\"Type\":\"AttachmentPUT\",\"FromEtl\":false}]}\r\n--BOUNDARY\r\nCommand-Type: AttachmentStream\r\n\r\n\u{1}\u{2}\u{3}\u{4}\r\n--BOUNDARY\r\nCommand-Type: AttachmentStream\r\n\r\nhello\r\n--BOUNDARY--\r\n"
+            "--BOUNDARY\r\n\r\n{\"Commands\":[{\"Id\":\"users/1\",\"ChangeVector\":null,\"Document\":{\"Name\":\"John\"},\"Type\":\"PUT\"},{\"Id\":\"users/1\",\"Name\":\"photo.png\",\"ContentType\":\"image/png\",\"ChangeVector\":null,\"Type\":\"AttachmentPUT\",\"FromEtl\":false,\"RemoteParameters\":null,\"Hash\":null},{\"Id\":\"users/1\",\"Name\":\"notes.txt\",\"ContentType\":null,\"ChangeVector\":\"A:5-q\",\"Type\":\"AttachmentPUT\",\"FromEtl\":false,\"RemoteParameters\":null,\"Hash\":null}]}\r\n--BOUNDARY\r\nCommand-Type: AttachmentStream\r\n\r\n\u{1}\u{2}\u{3}\u{4}\r\n--BOUNDARY\r\nCommand-Type: AttachmentStream\r\n\r\nhello\r\n--BOUNDARY--\r\n"
         );
     }
 

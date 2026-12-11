@@ -183,6 +183,9 @@ pub struct DatabaseRecord {
     /// Port of `ConflictSolverConfig` (`ConflictSolver`, Phase 4).
     #[serde(default)]
     pub conflict_solver_config: Option<Value>,
+    /// Port of `SchemaValidation` (`SchemaValidationConfiguration`, Phase 4).
+    #[serde(default)]
+    pub schema_validation: Option<Value>,
     /// Port of `DocumentsCompression`.
     #[serde(default)]
     pub documents_compression: Option<DocumentsCompressionConfiguration>,
@@ -225,6 +228,9 @@ pub struct DatabaseRecord {
     /// Port of `DataArchival` (`DataArchivalConfiguration`, Phase 4).
     #[serde(default)]
     pub data_archival: Option<Value>,
+    /// Port of `RemoteAttachments` (`RemoteAttachmentsConfiguration`, Phase 4).
+    #[serde(default)]
+    pub remote_attachments: Option<Value>,
     /// Port of `Integrations` (`IntegrationConfigurations`, Phase 5).
     #[serde(default)]
     pub integrations: Option<Value>,
@@ -255,6 +261,15 @@ pub struct DatabaseRecord {
     /// Port of `QueueConnectionStrings` (Phase 7).
     #[serde(default, deserialize_with = "null_as_default")]
     pub queue_connection_strings: HashMap<String, Value>,
+    /// Port of `SnowflakeConnectionStrings` (Phase 7).
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub snowflake_connection_strings: HashMap<String, Value>,
+    /// Port of `AiConnectionStrings` (`AiConnectionString`, Phase 7).
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub ai_connection_strings: HashMap<String, Value>,
+    /// Port of `AiAgents` (`AiAgentConfiguration`, Phase 7).
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub ai_agents: Vec<Value>,
     /// Port of `RavenEtls` (Phase 7).
     #[serde(default, deserialize_with = "null_as_default")]
     pub raven_etls: Vec<Value>,
@@ -273,6 +288,18 @@ pub struct DatabaseRecord {
     /// Port of `QueueSinks` (Phase 7).
     #[serde(default, deserialize_with = "null_as_default")]
     pub queue_sinks: Vec<Value>,
+    /// Port of `CdcSinks` (`CdcSinkConfiguration`, Phase 7).
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub cdc_sinks: Vec<Value>,
+    /// Port of `SnowflakeEtls` (Phase 7).
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub snowflake_etls: Vec<Value>,
+    /// Port of `EmbeddingsGenerations` (`EmbeddingsGenerationConfiguration`, Phase 7).
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub embeddings_generations: Vec<Value>,
+    /// Port of `GenAis` (`GenAiConfiguration`, Phase 7).
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub gen_ais: Vec<Value>,
     /// Port of `Client` (`ClientConfiguration`, ported with the request executor's client
     /// configuration support).
     #[serde(default)]
@@ -305,6 +332,7 @@ impl Default for DatabaseRecord {
             topology: None,
             sharding: None,
             conflict_solver_config: None,
+            schema_validation: None,
             documents_compression: None,
             sorters: HashMap::new(),
             analyzers: HashMap::new(),
@@ -319,6 +347,7 @@ impl Default for DatabaseRecord {
             expiration: None,
             refresh: None,
             data_archival: None,
+            remote_attachments: None,
             integrations: None,
             periodic_backups: Vec::new(),
             external_replications: Vec::new(),
@@ -329,12 +358,19 @@ impl Default for DatabaseRecord {
             olap_connection_strings: HashMap::new(),
             elastic_search_connection_strings: HashMap::new(),
             queue_connection_strings: HashMap::new(),
+            snowflake_connection_strings: HashMap::new(),
+            ai_connection_strings: HashMap::new(),
+            ai_agents: Vec::new(),
             raven_etls: Vec::new(),
             sql_etls: Vec::new(),
             elastic_search_etls: Vec::new(),
             olap_etls: Vec::new(),
             queue_etls: Vec::new(),
             queue_sinks: Vec::new(),
+            cdc_sinks: Vec::new(),
+            snowflake_etls: Vec::new(),
+            embeddings_generations: Vec::new(),
+            gen_ais: Vec::new(),
             client: None,
             studio: None,
             truncated_cluster_transaction_commands_count: 0,

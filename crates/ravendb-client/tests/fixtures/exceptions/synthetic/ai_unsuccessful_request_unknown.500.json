@@ -1,0 +1,1 @@
+{"Url":"/databases/db/ai/agents","Type":"Raven.Client.Exceptions.UnsuccessfulAiRequestException","Message":"Status Code: Teapot","Error":"Raven.Client.Exceptions.UnsuccessfulAiRequestException: Status Code: Teapot","StatusCode":"Teapot"}

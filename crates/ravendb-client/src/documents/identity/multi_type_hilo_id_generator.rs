@@ -67,8 +67,11 @@ impl MultiTypeHiLoIdGenerator {
             .clone())
     }
 
-    /// Port of `GenerateDocumentIdAsync`: the next id for `entity`'s collection, such as
-    /// `users/1-A`. `None` when the entity has no collection.
+    /// Port of `GenerateDocumentIdAsync(object)`: the next id for `entity`'s collection, such
+    /// as `users/1-A`. `None` when the entity has no collection.
+    #[deprecated(
+        note = "use `generate_document_id_for_collection`; RavenDB 8.0 removes the entity overload"
+    )]
     pub fn generate_document_id(
         &self,
         entity: EntityRef<'_>,
@@ -81,20 +84,40 @@ impl MultiTypeHiLoIdGenerator {
         let this = self.clone();
         async move {
             let (conventions, collection) = prepared?;
-            let identity_parts_separator = conventions.identity_parts_separator();
-            if lock(&this.inner.state).identity_parts_separator != identity_parts_separator {
-                this.maybe_refresh(identity_parts_separator).await;
-            }
-            // Ignore empty tags.
-            let Some(collection) = collection.filter(|c| !c.is_empty()) else {
-                return Ok(None);
-            };
-            let tag = conventions.transform_type_collection_name_to_document_id_prefix(&collection);
-            this.generator_for(&tag)
-                .generate_document_id()
+            this.document_id_for(&conventions, collection.as_deref())
                 .await
-                .map(Some)
         }
+    }
+
+    /// Port of `GenerateDocumentIdAsync(string collectionName)`: the next id for a collection,
+    /// such as `users/1-A` for `Users`. `None` for an empty name.
+    pub async fn generate_document_id_for_collection(
+        &self,
+        collection_name: &str,
+    ) -> Result<Option<String>> {
+        let conventions = self.conventions()?;
+        self.document_id_for(&conventions, Some(collection_name))
+            .await
+    }
+
+    async fn document_id_for(
+        &self,
+        conventions: &DocumentConventions,
+        collection: Option<&str>,
+    ) -> Result<Option<String>> {
+        let identity_parts_separator = conventions.identity_parts_separator();
+        if lock(&self.inner.state).identity_parts_separator != identity_parts_separator {
+            self.maybe_refresh(identity_parts_separator).await;
+        }
+        // Ignore empty tags.
+        let Some(collection) = collection.filter(|c| !c.is_empty()) else {
+            return Ok(None);
+        };
+        let tag = conventions.transform_type_collection_name_to_document_id_prefix(collection);
+        self.generator_for(&tag)
+            .generate_document_id()
+            .await
+            .map(Some)
     }
 
     /// Port of `MaybeRefresh`: replaces the generators after the separator changed and

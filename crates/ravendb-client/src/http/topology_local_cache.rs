@@ -37,14 +37,14 @@ fn read_json<T: serde::de::DeserializeOwned>(path: &Path, what: &str) -> Option<
         Ok(bytes) => bytes,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return None,
         Err(e) => {
-            tracing::info!(path = %path.display(), error = %e, "could not read the persisted {what}");
+            tracing::warn!(path = %path.display(), error = %e, "could not read the persisted {what}");
             return None;
         }
     };
     match serde_json::from_slice(&bytes) {
         Ok(value) => Some(value),
         Err(e) => {
-            tracing::info!(path = %path.display(), error = %e, "could not understand the persisted {what}");
+            tracing::warn!(path = %path.display(), error = %e, "could not understand the persisted {what}");
             None
         }
     }
@@ -52,7 +52,7 @@ fn read_json<T: serde::de::DeserializeOwned>(path: &Path, what: &str) -> Option<
 
 fn write_json(path: &Path, json: &[u8], what: &str) {
     if let Err(e) = std::fs::write(path, json) {
-        tracing::info!(path = %path.display(), error = %e, "could not persist the {what}");
+        tracing::warn!(path = %path.display(), error = %e, "could not persist the {what}");
     }
 }
 
@@ -61,7 +61,7 @@ fn clear(path: &Path, what: &str) {
         Ok(()) => {}
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
         Err(e) => {
-            tracing::info!(path = %path.display(), error = %e, "could not clear the persisted {what}")
+            tracing::warn!(path = %path.display(), error = %e, "could not clear the persisted {what}")
         }
     }
 }
@@ -158,7 +158,7 @@ pub(crate) mod database {
         let json = match serde_json::to_vec(&persisted) {
             Ok(json) => json,
             Err(e) => {
-                tracing::info!(error = %e, "could not persist the {WHAT}");
+                tracing::warn!(error = %e, "could not persist the {WHAT}");
                 return;
             }
         };
@@ -167,7 +167,7 @@ pub(crate) mod database {
             if let Some(existing) = read_json::<Topology>(&path, WHAT)
                 && existing.etag >= etag
             {
-                tracing::info!(
+                tracing::debug!(
                     "skipping save topology with etag {etag} to cache as the cache already have a topology with etag: {}",
                     existing.etag
                 );
@@ -242,7 +242,7 @@ pub(crate) mod cluster {
             Ok(json) => {
                 blocking(move || write_json(&path, &json, WHAT)).await;
             }
-            Err(e) => tracing::info!(error = %e, "could not persist the {WHAT}"),
+            Err(e) => tracing::warn!(error = %e, "could not persist the {WHAT}"),
         }
     }
 }
