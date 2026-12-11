@@ -1,18 +1,19 @@
 //! Port of `Raven.Client/Documents/DocumentStore.cs` and `DocumentStoreBase.cs` (with
 //! `Extensions/DocumentStoreExtensions.GetDatabase`).
 //!
-//! Phase 1 has initialization, request executors per database, the operation executors and
-//! `close`. Sessions (Phase 2), changes, subscriptions, bulk insert, aggressive caching and
-//! the HiLo id generator (agent b) come later.
+//! Phase 1 has initialization, request executors per database, the operation executors, the
+//! HiLo id generator and `close`. Sessions (Phase 2), changes, subscriptions, bulk insert and
+//! aggressive caching come later.
 
 use crate::documents::conventions::DocumentConventions;
+use crate::documents::identity::MultiDatabaseHiLoIdGenerator;
 use crate::documents::operations::{MaintenanceOperationExecutor, OperationExecutor};
 use crate::exceptions::{Error, Result};
 use crate::http::request_executor::validate_urls;
 use crate::http::{Certificate, ClusterRequestExecutor, RequestExecutor};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, Weak};
 
 /// The entry point to a RavenDB database: holds the server URLs, the default database, the
 /// conventions and one [`RequestExecutor`] per database.
@@ -51,6 +52,21 @@ struct StoreInner {
     request_executors: Mutex<HashMap<String, Arc<RequestExecutor>>>,
     cluster_request_executor: Mutex<Option<ClusterRequestExecutor>>,
     disposed: AtomicBool,
+    /// Port of `_asyncMultiDbHiLo`: `None` when the conventions brought their own id
+    /// generator.
+    hilo_id_generator: Option<Arc<MultiDatabaseHiLoIdGenerator>>,
+}
+
+/// A store reference that doesn't keep the store alive, for the store's own HiLo generator.
+#[derive(Debug, Clone)]
+pub(crate) struct WeakDocumentStore {
+    inner: Weak<StoreInner>,
+}
+
+impl WeakDocumentStore {
+    pub(crate) fn upgrade(&self) -> Option<DocumentStore> {
+        self.inner.upgrade().map(|inner| DocumentStore { inner })
+    }
 }
 
 /// Builds a [`DocumentStore`]; see [`DocumentStore::builder`].
@@ -109,17 +125,37 @@ impl DocumentStoreBuilder {
             ));
         }
         let urls = validate_urls(&self.urls, self.certificate.as_ref())?;
-        // The AsyncMultiDatabaseHiLoIdGenerator is set up here by the identity work (agent b).
+        let conventions = self.conventions.unwrap_or_default();
         Ok(DocumentStore {
-            inner: Arc::new(StoreInner {
-                urls,
-                database: self.database,
-                conventions: self.conventions.unwrap_or_default(),
-                certificate: self.certificate,
-                identifier: self.identifier,
-                request_executors: Mutex::new(HashMap::new()),
-                cluster_request_executor: Mutex::new(None),
-                disposed: AtomicBool::new(false),
+            inner: Arc::new_cyclic(|store| {
+                // Port of Initialize: the HiLo generator becomes the document id generator
+                // unless the conventions have one ("don't overwrite what the user is doing").
+                let (conventions, hilo_id_generator) =
+                    if conventions.has_async_document_id_generator() {
+                        (conventions, None)
+                    } else {
+                        let generator =
+                            Arc::new(MultiDatabaseHiLoIdGenerator::for_store(WeakDocumentStore {
+                                inner: store.clone(),
+                            }));
+                        let hilo = generator.clone();
+                        let conventions =
+                            conventions.with_document_id_generator(move |database, entity| {
+                                Box::pin(hilo.generate_document_id(Some(database), entity))
+                            });
+                        (conventions, Some(generator))
+                    };
+                StoreInner {
+                    urls,
+                    database: self.database,
+                    conventions,
+                    certificate: self.certificate,
+                    identifier: self.identifier,
+                    request_executors: Mutex::new(HashMap::new()),
+                    cluster_request_executor: Mutex::new(None),
+                    disposed: AtomicBool::new(false),
+                    hilo_id_generator,
+                }
             }),
         })
     }
@@ -224,14 +260,30 @@ impl DocumentStore {
         MaintenanceOperationExecutor::new(self.clone(), None)
     }
 
-    /// Port of `Dispose`: closes the request executors. Requests through this store (and its
-    /// clones) fail afterwards.
+    /// Port of `HiLoIdGenerator`: the store's HiLo id generator. Fails when the conventions
+    /// brought their own `async_document_id_generator`.
+    pub fn hilo_id_generator(&self) -> Result<&MultiDatabaseHiLoIdGenerator> {
+        self.inner.hilo_id_generator.as_deref().ok_or_else(|| {
+            Error::invalid_operation(
+                "Overwriting async_document_id_generator convention does not allow usage of default HiLo generator, you should use your own one.",
+            )
+        })
+    }
+
+    /// Port of `Dispose`: returns the unused HiLo ranges and closes the request executors.
+    /// Requests through this store (and its clones) fail afterwards.
     pub async fn close(&self) {
+        if self.is_closed() {
+            return;
+        }
+        // Return unused HiLo ranges while the executors still work; failures are ignored
+        // (the server may be down).
+        if let Some(generator) = &self.inner.hilo_id_generator {
+            let _ = generator.return_unused_range().await;
+        }
         if self.inner.disposed.swap(true, Ordering::AcqRel) {
             return;
         }
-        // Returning unused HiLo ranges (AsyncMultiDatabaseHiLoIdGenerator.ReturnUnusedRange)
-        // goes here: identity work (agent b).
         let executors: Vec<_> = lock(&self.inner.request_executors)
             .drain()
             .map(|(_, executor)| executor)

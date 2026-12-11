@@ -10,9 +10,11 @@ pub mod batches;
 mod delete_document;
 mod get_documents;
 mod hilo_return;
-mod next_hilo;
+pub(crate) mod next_hilo;
 mod put_document;
 
 pub use delete_document::DeleteDocumentCommand;
 pub use get_documents::{GetDocumentsCommand, GetDocumentsResult};
+pub use hilo_return::HiLoReturnCommand;
+pub use next_hilo::NextHiLoCommand;
 pub use put_document::PutDocumentCommand;
