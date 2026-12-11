@@ -5,7 +5,8 @@ name: CI
 on:
   pull_request:
   push:
-    branches: ["v*"]
+    # Line branches only; work branches get CI through their pull request.
+    branches: ["v[0-9]+.[0-9]+"]
   workflow_dispatch:
 
 permissions:
