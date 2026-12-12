@@ -23,7 +23,7 @@ use super::events::{
     BeforeStoreEvent, SessionEvents,
 };
 use super::includes_util;
-use super::{AdvancedSessionOperations, ForceRevisionStrategy};
+use super::{AdvancedSessionOperations, ForceRevisionStrategy, TransactionMode};
 use crate::constants::documents::metadata;
 use crate::documents::commands::batches::{
     BatchPatchCommandData, CommandData, CommandType, DeleteCommandData, ForceRevisionCommandData,
@@ -681,6 +681,14 @@ impl AdvancedSessionOperations {
         if !server_generated {
             self.known_missing_ids.remove(&id_key(&id));
         }
+        // Port of the cluster-wide branch of StoreEntityInUnitOfWork: a new document whose
+        // atomic guard is known to be missing is stored with that guard's change vector.
+        let change_vector = match change_vector {
+            None if self.transaction_mode == TransactionMode::ClusterWide => {
+                self.missing_atomic_guard_change_vector(&id)
+            }
+            change_vector => change_vector,
+        };
         let doc = Doc::new(entity, (!server_generated).then(|| id.clone()));
         let seq = self.next_seq();
         let info = DocumentInfo {
@@ -896,6 +904,8 @@ impl AdvancedSessionOperations {
             if self.documents_by_id.get(&key) == Some(&doc.key()) {
                 self.documents_by_id.remove(&key);
             }
+            self.counters_by_doc_id.remove(&key);
+            self.time_series_by_doc_id.remove(&key);
         }
     }
 
@@ -905,8 +915,11 @@ impl AdvancedSessionOperations {
         self.documents_by_id.clear();
         self.included_documents_by_id.clear();
         self.known_missing_ids.clear();
+        self.counters_by_doc_id.clear();
         self.deferred_commands.clear();
         self.deferred_commands_dictionary.clear();
+        self.clear_cluster_session();
+        self.pending_lazy_operations.clear();
     }
 
     // --- save_changes -------------------------------------------------------------------------
@@ -934,6 +947,10 @@ impl AdvancedSessionOperations {
             return Err(error);
         }
         self.prepare_for_creating_revisions_from_ids(&mut result);
+        if let Err(error) = self.prepare_compare_exchange_entities(&mut result) {
+            self.restore_after_failed_save(&result);
+            return Err(error);
+        }
         let deferred: Vec<Box<dyn CommandData>> = (0..self.deferred_commands.len())
             .map(|index| self.deferred_for_batch(index))
             .collect();

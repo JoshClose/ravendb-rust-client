@@ -13,6 +13,7 @@
 
 mod advanced;
 mod blittable_operation;
+pub(crate) mod cluster_transaction;
 mod doc;
 mod document;
 mod document_info;
@@ -21,12 +22,21 @@ mod documents_changes;
 mod entity_to_json;
 pub(crate) mod events;
 pub(crate) mod in_memory_document_session_operations;
+mod include_builder;
 mod includes_util;
+mod lazy;
 mod loaders;
 mod metadata;
 pub(crate) mod operations;
+mod response_time_information;
+mod session_attachments;
+pub(crate) mod session_counters;
 mod session_info;
 mod session_options;
+mod session_patch;
+pub(crate) mod session_revisions;
+pub(crate) mod session_time_series;
+mod tracked_entities;
 
 pub use advanced::{AdvancedSessionOperations, ConditionalLoadResult};
 pub use doc::{Doc, DocMut, DocRef};
@@ -41,9 +51,13 @@ pub use events::{
     BeforeConversionToDocumentEvent, BeforeConversionToEntityEvent, BeforeDeleteEvent,
     BeforeStoreEvent, SessionCreatedEvent, SessionDisposingEvent,
 };
+pub use include_builder::IncludeBuilder;
+pub use lazy::{EagerSessionOperations, Lazy, LazySessionOperations};
 pub use loaders::{LoadBuilder, LoadManyBuilder, LoadStartingWithBuilder, MultiLoaderWithInclude};
 pub use metadata::MetadataDictionary;
+pub use response_time_information::{ResponseTimeInformation, ResponseTimeItem};
 pub use session_info::SessionInfo;
 pub use session_options::{
     ForceRevisionStrategy, SessionOptions, ShardedBatchBehavior, TransactionMode,
 };
+pub use tracked_entities::EntityInfo;

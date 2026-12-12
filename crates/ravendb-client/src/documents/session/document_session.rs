@@ -165,6 +165,13 @@ impl DocumentStore {
                 save_changes_options,
                 events: self.session_events().session.copy(),
                 seq: 0,
+                pending_lazy_operations: Vec::new(),
+                instance_id: super::lazy::next_session_instance_id(),
+                counters_by_doc_id: Default::default(),
+                time_series_by_doc_id: Default::default(),
+                included_revisions: Default::default(),
+                cluster_session: Default::default(),
+                external_state: HashMap::new(),
             },
         };
         for handler in self.session_events().session_created.snapshot() {
