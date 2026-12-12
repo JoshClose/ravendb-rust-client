@@ -30,6 +30,7 @@ use std::fmt;
 ///
 /// ```no_run
 /// use ravendb_client::documents::commands::multi_get::{GetRequest, MultiGetCommand};
+/// use ravendb_client::RavenCommand;
 /// # async fn demo(store: ravendb_client::DocumentStore) -> ravendb_client::Result<()> {
 /// let executor = store.request_executor(None)?;
 /// let mut command = MultiGetCommand::new(

@@ -190,7 +190,7 @@ impl AdvancedSessionOperations {
     /// # async fn demo(store: ravendb_client::DocumentStore) -> ravendb_client::Result<()> {
     /// let mut session = store.open_session()?;
     /// session.advanced().patch("users/1", "Name", "Jane")?;
-    /// session.advanced().increment("users/1", "Visits", 1)?;
+    /// session.advanced().increment("users/1", "Visits", &1)?;
     /// session
     ///     .advanced()
     ///     .patch_array("users/1", "Tags", |tags| tags.push("vip"))?;

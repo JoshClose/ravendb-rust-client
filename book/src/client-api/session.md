@@ -297,7 +297,8 @@ request. Chain the includes on the load:
   holds at `path`.
 - `include_revisions(path)`, `include_revisions_before(date)`: revisions.
 
-The same includes can be built separately with `IncludeBuilder` and passed with
+The same includes can be built separately with
+`ravendb_client::documents::session::IncludeBuilder` and passed with
 `with_includes(builder)`. Invalid combinations (all counters and named counters, for one)
 fail the load with `Error::InvalidOperation`.
 
