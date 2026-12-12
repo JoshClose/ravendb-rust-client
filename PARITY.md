@@ -7,15 +7,15 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Totals
 
-**475 of 1363 files done (34.8 %).**
+**491 of 1363 files done (36.0 %).**
 
 | Status | Files |
 |---|---:|
-| todo | 852 |
-| ported | 272 |
-| partial | 27 |
-| merged | 58 |
-| n/a | 145 |
+| todo | 834 |
+| ported | 283 |
+| partial | 29 |
+| merged | 60 |
+| n/a | 148 |
 | deferred | 9 |
 | **total** | **1363** |
 
@@ -23,7 +23,7 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 | Area | Files | todo | ported | partial | merged | n/a | deferred | Done |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| (root) | 6 | 3 | 0 | 1 | 0 | 2 | 0 | 33.3 % |
+| (root) | 6 | 3 | 1 | 0 | 0 | 2 | 0 | 50.0 % |
 | Documents | 7 | 4 | 0 | 2 | 0 | 1 | 0 | 14.3 % |
 | Documents/AI | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Documents/Attachments | 6 | 5 | 1 | 0 | 0 | 0 | 0 | 16.7 % |
@@ -33,7 +33,7 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | Documents/Conventions | 3 | 1 | 1 | 1 | 0 | 0 | 0 | 33.3 % |
 | Documents/DataArchival | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 100.0 % |
 | Documents/Identity | 7 | 2 | 5 | 0 | 0 | 0 | 0 | 71.4 % |
-| Documents/Indexes | 79 | 18 | 36 | 2 | 10 | 11 | 2 | 72.2 % |
+| Documents/Indexes | 79 | 0 | 46 | 5 | 12 | 14 | 2 | 91.1 % |
 | Documents/Linq | 11 | 0 | 0 | 0 | 0 | 11 | 0 | 100.0 % |
 | Documents/Operations | 329 | 274 | 50 | 5 | 0 | 0 | 0 | 15.2 % |
 | Documents/Queries | 74 | 66 | 1 | 1 | 5 | 1 | 0 | 9.5 % |
@@ -75,15 +75,17 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Partial and deferred
 
-- `src/Raven.Client/Constants.cs` (partial): Constants.VectorSearch.ConfigurationToMethodName and DefaultEmbeddingType come with VectorEmbeddingType in Phase 3 (queries)
 - `src/Raven.Client/Documents/Changes/EvictItemsFromCacheBasedOnChanges.cs` (partial): ported and unit-tested; nothing uses it until the session's aggressively_cache_for (Phase 2) calls listen_to_changes_and_update_the_cache
 - `src/Raven.Client/Documents/Commands/Batches/BatchCommand.cs` (partial): attachments are sent from memory and the multipart JSON part is not compressed (streamed uploads come with Phase 2 (session)); the cluster-wide batch is crate-private until the session uses it
 - `src/Raven.Client/Documents/Commands/Batches/ICommandData.cs` (partial): the OnBeforeSaveChanges hook comes with Phase 2 (session)
 - `src/Raven.Client/Documents/Commands/GetDocumentsCommand.cs` (partial): time-series includes come with Phase 2 (session)
 - `src/Raven.Client/Documents/Conventions/DocumentConventions.cs` (partial): the session conventions (FindIdentityProperty, ShouldIgnoreEntityChanges, FindClrType, serialization hooks) come with Phase 2 (session); OperationStatusFetchMode and Sharding.BatchBehavior with Phases 5 and 6; the LINQ, Newtonsoft and HttpClient hooks (FindPropertyNameForIndexDefinition included) are n/a
-- `src/Raven.Client/Documents/DocumentStore.cs` (partial): sessions come with Phase 2 (session); ExecuteIndexes with Phase 4 (indexes); changes, subscriptions, bulk insert, smuggler and aggressive caching with Phase 6 (streaming subsystems); the AI operations with Phase 7 (ongoing tasks and integrations)
-- `src/Raven.Client/Documents/DocumentStoreBase.cs` (partial): sessions come with Phase 2 (session); ExecuteIndexes with Phase 4 (indexes); changes, subscriptions, bulk insert, smuggler and aggressive caching with Phase 6 (streaming subsystems); the AI operations with Phase 7 (ongoing tasks and integrations)
+- `src/Raven.Client/Documents/DocumentStore.cs` (partial): sessions come with Phase 2 (session); subscriptions, bulk insert, smuggler and aggressive caching with Phase 6 (streaming subsystems); the AI operations with Phase 7 (ongoing tasks and integrations)
+- `src/Raven.Client/Documents/DocumentStoreBase.cs` (partial): sessions come with Phase 2 (session); subscriptions, bulk insert, smuggler and aggressive caching with Phase 6 (streaming subsystems); the AI operations with Phase 7 (ongoing tasks and integrations)
 - `src/Raven.Client/Documents/Indexes/Counters/CountersIndexDefinitionBuilder.cs` (partial): fields are named by string; the expression-keyed overloads are n/a (ADR-0003)
+- `src/Raven.Client/Documents/Indexes/IndexCreation.cs` (partial): no assembly scanning: callers list the tasks
+- `src/Raven.Client/Documents/Indexes/IndexDefinitionBuilder.cs` (partial): fields are named by string; the expression-keyed overloads are n/a (ADR-0003)
+- `src/Raven.Client/Documents/Indexes/IndexDefinitionHelper.cs` (partial): index type detection and query sources; the LINQ translation is n/a
 - `src/Raven.Client/Documents/Indexes/NumberUtil.cs` (deferred): used by queries; ported with Phase 3 (queries)
 - `src/Raven.Client/Documents/Indexes/Suggestions/SuggestionOptions.cs` (deferred): used by queries; ported with Phase 3 (queries)
 - `src/Raven.Client/Documents/Indexes/TimeSeries/TimeSeriesIndexDefinitionBuilder.cs` (partial): fields are named by string; the expression-keyed overloads are n/a (ADR-0003)
