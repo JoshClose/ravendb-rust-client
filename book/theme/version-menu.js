@@ -100,7 +100,7 @@
 
     var badgeTones = {
         neutral: "bg-raven-50 text-raven-600 inset-ring-raven-500/10 dark:bg-raven-400/10 dark:text-raven-400 dark:inset-ring-raven-400/20",
-        accent: "bg-petrol-50 text-petrol-700 inset-ring-petrol-700/10 dark:bg-petrol-400/10 dark:text-petrol-300 dark:inset-ring-petrol-400/30",
+        accent: "bg-blue-50 text-blue-700 inset-ring-blue-700/10 dark:bg-blue-400/10 dark:text-blue-300 dark:inset-ring-blue-400/30",
         warn: "bg-amber-50 text-amber-800 inset-ring-amber-600/20 dark:bg-amber-400/10 dark:text-amber-500 dark:inset-ring-amber-400/20"
     };
 
@@ -171,7 +171,7 @@
             }
             item.appendChild(text);
             item.appendChild(icon("rdb-icon-check",
-                "flex-none text-petrol-600 dark:text-petrol-300" + (isCurrent ? "" : " invisible")));
+                "flex-none text-rust-600 dark:text-rust-300" + (isCurrent ? "" : " invisible")));
             items.appendChild(item);
         });
         menu.appendChild(items);
@@ -196,7 +196,7 @@
                 href: targetFor(line),
                 class: "flex w-full items-center gap-2 pl-3.5 before:pointer-events-none before:absolute before:top-1/2 before:-left-1 before:h-1.5 before:w-1.5 before:-translate-y-1/2 before:rounded-full " +
                     (isCurrent
-                        ? "font-semibold text-petrol-600 before:bg-petrol-500 dark:text-petrol-300 dark:before:bg-petrol-300"
+                        ? "font-semibold text-rust-600 before:bg-rust-500 dark:text-rust-300 dark:before:bg-rust-300"
                         : "text-raven-500 before:hidden before:bg-raven-300 hover:text-raven-600 hover:before:block dark:text-raven-400 dark:before:bg-raven-700 dark:hover:text-raven-300")
             });
             if (isCurrent) {
