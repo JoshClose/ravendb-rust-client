@@ -7,7 +7,7 @@
 #          usually the async counterpart)
 # blob:   git blob SHA this entry was last synced against
 
-"src/Raven.Client/Constants.cs" = { rust = [], status = "todo", blob = "fc2bf5e28c4b595c103f92bf8765afa7b15f129d" }
+"src/Raven.Client/Constants.cs" = { rust = ["crates/ravendb-client/src/constants.rs"], status = "ported", blob = "fc2bf5e28c4b595c103f92bf8765afa7b15f129d" }
 "src/Raven.Client/Conventions.cs" = { rust = [], status = "todo", blob = "765624d1f66c331a99a83a0275984f63628c5d45" }
 "src/Raven.Client/DocumentationUrls.cs" = { rust = [], status = "todo", blob = "77090d9522968a0456ef7650550946b871d21a65" }
 "src/Raven.Client/Documents/Attachments/AttachmentType.cs" = { rust = [], status = "todo", blob = "22bc08e299b4b71755c943592cc4659418e9d3aa" }
@@ -36,31 +36,31 @@
 "src/Raven.Client/Documents/Changes/IIndexChanges.cs" = { rust = [], status = "todo", blob = "1c1fb86dad3a2cd0dad3561f3b4699389ff5384e" }
 "src/Raven.Client/Documents/Changes/IOperationChanges.cs" = { rust = [], status = "todo", blob = "ad14462e6a899f4feac3fe85a457fcb87819c411" }
 "src/Raven.Client/Documents/Changes/ITimeSeriesChanges.cs" = { rust = [], status = "todo", blob = "ece79b142d578b897473b29e34ce58dfcca854a0" }
-"src/Raven.Client/Documents/Commands/Batches/BatchCommand.cs" = { rust = [], status = "todo", blob = "b6f5abeebcfe62f2be6c9b343c754d87fe1ed989" }
-"src/Raven.Client/Documents/Commands/Batches/BatchOptions.cs" = { rust = [], status = "todo", blob = "5806f16c770a5898122990d89a6ffab1b725635e" }
-"src/Raven.Client/Documents/Commands/Batches/BatchPatchCommandData.cs" = { rust = [], status = "todo", blob = "481c2ab2cc8e08b4443b331033cd4639333288f4" }
-"src/Raven.Client/Documents/Commands/Batches/CopyAttachmentCommandData.cs" = { rust = [], status = "todo", blob = "612a00258affd9d7eb42093750923be179f45e52" }
-"src/Raven.Client/Documents/Commands/Batches/CopyTimeSeriesCommandData.cs" = { rust = [], status = "todo", blob = "9bdbf915e66c2baba252e8b1baed82b61d2473e5" }
-"src/Raven.Client/Documents/Commands/Batches/CountersBatchCommandData.cs" = { rust = [], status = "todo", blob = "32374838b26a0600cede76d9b5b86977f370a972" }
-"src/Raven.Client/Documents/Commands/Batches/DeleteAttachmentCommandData.cs" = { rust = [], status = "todo", blob = "d1295d917a29152cc7dc36421f6061653e620eb9" }
-"src/Raven.Client/Documents/Commands/Batches/DeleteCommandData.cs" = { rust = [], status = "todo", blob = "49f87a97d9c69967c317830e286830fe84d50361" }
-"src/Raven.Client/Documents/Commands/Batches/DeleteCompareExchangeCommandData.cs" = { rust = [], status = "todo", blob = "893749575e6658be655e86c380bc0d1270097f89" }
-"src/Raven.Client/Documents/Commands/Batches/DeletePrefixedCommandData.cs" = { rust = [], status = "todo", blob = "05e2d791c8357faea46a0634662cb3c91b77e5c6" }
-"src/Raven.Client/Documents/Commands/Batches/ICommandData.cs" = { rust = [], status = "todo", blob = "dafdfdc4c47ae7a4a561d83e78031168079bb936" }
-"src/Raven.Client/Documents/Commands/Batches/JsonPatchCommandData.cs" = { rust = [], status = "todo", blob = "eec58b84e1689cc98155823a19d2d4c44768dc0e" }
-"src/Raven.Client/Documents/Commands/Batches/MoveAttachmentCommandData.cs" = { rust = [], status = "todo", blob = "79bbfce4db3c398e33780be08c9e7c7955c90e76" }
-"src/Raven.Client/Documents/Commands/Batches/PatchCommandData.cs" = { rust = [], status = "todo", blob = "d26f2d2c295ce90c8db8ef04fed66b66fd6f4911" }
-"src/Raven.Client/Documents/Commands/Batches/PutAttachmentCommandData.cs" = { rust = [], status = "todo", blob = "f889a71b19aea398ac6adabbdc76734ad4819867" }
+"src/Raven.Client/Documents/Commands/Batches/BatchCommand.cs" = { rust = ["crates/ravendb-client/src/documents/commands/batches/batch_command.rs"], status = "partial", blob = "b6f5abeebcfe62f2be6c9b343c754d87fe1ed989", note = "attachments are sent from memory and the multipart JSON part is not compressed (streamed uploads come with Phase 2 (session)); the cluster-wide batch is crate-private until the session uses it" }
+"src/Raven.Client/Documents/Commands/Batches/BatchOptions.cs" = { rust = ["crates/ravendb-client/src/documents/commands/batches/batch_options.rs"], status = "ported", blob = "5806f16c770a5898122990d89a6ffab1b725635e" }
+"src/Raven.Client/Documents/Commands/Batches/BatchPatchCommandData.cs" = { rust = ["crates/ravendb-client/src/documents/commands/batches/patch.rs"], status = "ported", blob = "481c2ab2cc8e08b4443b331033cd4639333288f4" }
+"src/Raven.Client/Documents/Commands/Batches/CopyAttachmentCommandData.cs" = { rust = ["crates/ravendb-client/src/documents/commands/batches/attachments.rs"], status = "ported", blob = "612a00258affd9d7eb42093750923be179f45e52" }
+"src/Raven.Client/Documents/Commands/Batches/CopyTimeSeriesCommandData.cs" = { rust = ["crates/ravendb-client/src/documents/commands/batches/time_series.rs"], status = "ported", blob = "9bdbf915e66c2baba252e8b1baed82b61d2473e5" }
+"src/Raven.Client/Documents/Commands/Batches/CountersBatchCommandData.cs" = { rust = ["crates/ravendb-client/src/documents/commands/batches/counters.rs"], status = "ported", blob = "32374838b26a0600cede76d9b5b86977f370a972" }
+"src/Raven.Client/Documents/Commands/Batches/DeleteAttachmentCommandData.cs" = { rust = ["crates/ravendb-client/src/documents/commands/batches/attachments.rs"], status = "ported", blob = "d1295d917a29152cc7dc36421f6061653e620eb9" }
+"src/Raven.Client/Documents/Commands/Batches/DeleteCommandData.cs" = { rust = ["crates/ravendb-client/src/documents/commands/batches/delete.rs"], status = "ported", blob = "49f87a97d9c69967c317830e286830fe84d50361" }
+"src/Raven.Client/Documents/Commands/Batches/DeleteCompareExchangeCommandData.cs" = { rust = ["crates/ravendb-client/src/documents/commands/batches/compare_exchange.rs"], status = "ported", blob = "893749575e6658be655e86c380bc0d1270097f89" }
+"src/Raven.Client/Documents/Commands/Batches/DeletePrefixedCommandData.cs" = { rust = ["crates/ravendb-client/src/documents/commands/batches/delete.rs"], status = "ported", blob = "05e2d791c8357faea46a0634662cb3c91b77e5c6" }
+"src/Raven.Client/Documents/Commands/Batches/ICommandData.cs" = { rust = ["crates/ravendb-client/src/documents/commands/batches/command_data.rs"], status = "partial", blob = "dafdfdc4c47ae7a4a561d83e78031168079bb936", note = "the OnBeforeSaveChanges hook comes with Phase 2 (session)" }
+"src/Raven.Client/Documents/Commands/Batches/JsonPatchCommandData.cs" = { rust = ["crates/ravendb-client/src/documents/commands/batches/json_patch.rs"], status = "ported", blob = "eec58b84e1689cc98155823a19d2d4c44768dc0e" }
+"src/Raven.Client/Documents/Commands/Batches/MoveAttachmentCommandData.cs" = { rust = ["crates/ravendb-client/src/documents/commands/batches/attachments.rs"], status = "ported", blob = "79bbfce4db3c398e33780be08c9e7c7955c90e76" }
+"src/Raven.Client/Documents/Commands/Batches/PatchCommandData.cs" = { rust = ["crates/ravendb-client/src/documents/commands/batches/patch.rs"], status = "ported", blob = "d26f2d2c295ce90c8db8ef04fed66b66fd6f4911" }
+"src/Raven.Client/Documents/Commands/Batches/PutAttachmentCommandData.cs" = { rust = ["crates/ravendb-client/src/documents/commands/batches/attachments.rs"], status = "ported", blob = "f889a71b19aea398ac6adabbdc76734ad4819867" }
 "src/Raven.Client/Documents/Commands/Batches/PutAttachmentCommandHelper.cs" = { rust = [], status = "todo", blob = "73c680352faea6cd1421c00268384495bb3ac355" }
-"src/Raven.Client/Documents/Commands/Batches/PutCommandDataBase.cs" = { rust = [], status = "todo", blob = "5cbac73e064181b8342f1b791b3558f5e898c142" }
-"src/Raven.Client/Documents/Commands/Batches/PutCompareExchangeCommandData.cs" = { rust = [], status = "todo", blob = "e960853084b2ceb629016ca12df23ed74f5d09d5" }
-"src/Raven.Client/Documents/Commands/Batches/PutResult.cs" = { rust = [], status = "todo", blob = "9c99722bae4e71cf71a77a6aba80523dd5de0b88" }
-"src/Raven.Client/Documents/Commands/Batches/RevisionsCommandData.cs" = { rust = [], status = "todo", blob = "c50c2fa43fdd8e2f2b0b6737506585eeb0f24d45" }
-"src/Raven.Client/Documents/Commands/Batches/TimeSeriesBatchCommandData.cs" = { rust = [], status = "todo", blob = "8d4db630eeef7a31fe3bbd9e9086eed715ac9567" }
+"src/Raven.Client/Documents/Commands/Batches/PutCommandDataBase.cs" = { rust = ["crates/ravendb-client/src/documents/commands/batches/put.rs"], status = "ported", blob = "5cbac73e064181b8342f1b791b3558f5e898c142" }
+"src/Raven.Client/Documents/Commands/Batches/PutCompareExchangeCommandData.cs" = { rust = ["crates/ravendb-client/src/documents/commands/batches/compare_exchange.rs"], status = "ported", blob = "e960853084b2ceb629016ca12df23ed74f5d09d5" }
+"src/Raven.Client/Documents/Commands/Batches/PutResult.cs" = { rust = ["crates/ravendb-client/src/documents/commands/batches/put_result.rs"], status = "ported", blob = "9c99722bae4e71cf71a77a6aba80523dd5de0b88" }
+"src/Raven.Client/Documents/Commands/Batches/RevisionsCommandData.cs" = { rust = ["crates/ravendb-client/src/documents/commands/batches/force_revision.rs"], status = "ported", blob = "c50c2fa43fdd8e2f2b0b6737506585eeb0f24d45" }
+"src/Raven.Client/Documents/Commands/Batches/TimeSeriesBatchCommandData.cs" = { rust = ["crates/ravendb-client/src/documents/commands/batches/time_series.rs"], status = "ported", blob = "8d4db630eeef7a31fe3bbd9e9086eed715ac9567" }
 "src/Raven.Client/Documents/Commands/ClaimDomainResult.cs" = { rust = [], status = "todo", blob = "c8db413a481b2d5e69b7586a11d312977594bd6d" }
-"src/Raven.Client/Documents/Commands/ConditionalGetDocumentsCommand.cs" = { rust = [], status = "todo", blob = "c5446745cd8543d7cb4483184f3dd2fdf2a8b555" }
+"src/Raven.Client/Documents/Commands/ConditionalGetDocumentsCommand.cs" = { rust = ["crates/ravendb-client/src/documents/commands/conditional_get_documents.rs"], status = "ported", blob = "c5446745cd8543d7cb4483184f3dd2fdf2a8b555" }
 "src/Raven.Client/Documents/Commands/CreateSubscriptionCommand.cs" = { rust = [], status = "todo", blob = "9a177c6a31bfe88cf77fafbd95f815e633ee0696" }
-"src/Raven.Client/Documents/Commands/DeleteDocumentCommand.cs" = { rust = [], status = "todo", blob = "6192c3e20c7bdfe089e3a3715a728478f75d821d" }
+"src/Raven.Client/Documents/Commands/DeleteDocumentCommand.cs" = { rust = ["crates/ravendb-client/src/documents/commands/delete_document.rs"], status = "ported", blob = "6192c3e20c7bdfe089e3a3715a728478f75d821d" }
 "src/Raven.Client/Documents/Commands/DeleteRevisionsCommand.cs" = { rust = [], status = "todo", blob = "88b8351e80d24dbfb93f50d079508b3a3b58ba4b" }
 "src/Raven.Client/Documents/Commands/DeleteSubscriptionsCommand.cs" = { rust = [], status = "todo", blob = "438d55839a4d2433e2ca935885f3dcbbe096b3a5" }
 "src/Raven.Client/Documents/Commands/DocumentSizeDetails.cs" = { rust = [], status = "todo", blob = "ee2d946623aa978145656f47273fe28034a1c538" }
@@ -70,9 +70,9 @@
 "src/Raven.Client/Documents/Commands/GetConflictsCommand.cs" = { rust = [], status = "todo", blob = "6106c9c8dc8832ae67d5d9da09ddff474498e7de" }
 "src/Raven.Client/Documents/Commands/GetConflictsResult.cs" = { rust = [], status = "todo", blob = "4af09f7360e776284edfcefd67a2ba27f58b6730" }
 "src/Raven.Client/Documents/Commands/GetDocumentSizeCommand.cs" = { rust = [], status = "todo", blob = "915b2b9ab7d30d13016ab2d9b4055dd13018872d" }
-"src/Raven.Client/Documents/Commands/GetDocumentsCommand.cs" = { rust = [], status = "todo", blob = "b2f3f4dcf45d92f0dd762eb88b9498e11bf022c9" }
-"src/Raven.Client/Documents/Commands/GetDocumentsResult.cs" = { rust = [], status = "todo", blob = "cba788f50219a51070a85aa8747195f98249592b" }
-"src/Raven.Client/Documents/Commands/GetNextOperationIdCommand.cs" = { rust = [], status = "todo", blob = "f5af6084a0c12c54eb19290e950b520a7456911a" }
+"src/Raven.Client/Documents/Commands/GetDocumentsCommand.cs" = { rust = ["crates/ravendb-client/src/documents/commands/get_documents.rs"], status = "partial", blob = "b2f3f4dcf45d92f0dd762eb88b9498e11bf022c9", note = "time-series includes come with Phase 2 (session)" }
+"src/Raven.Client/Documents/Commands/GetDocumentsResult.cs" = { rust = ["crates/ravendb-client/src/documents/commands/get_documents.rs"], status = "ported", blob = "cba788f50219a51070a85aa8747195f98249592b" }
+"src/Raven.Client/Documents/Commands/GetNextOperationIdCommand.cs" = { rust = ["crates/ravendb-client/src/documents/commands/get_next_operation_id.rs"], status = "ported", blob = "f5af6084a0c12c54eb19290e950b520a7456911a" }
 "src/Raven.Client/Documents/Commands/GetNextServerOperationIdCommand.cs" = { rust = [], status = "todo", blob = "a02978d98dc0f8c5fa3a8897b91963b19313b0b9" }
 "src/Raven.Client/Documents/Commands/GetRemoteTaskTopologyCommand.cs" = { rust = [], status = "todo", blob = "5525b9151c6bdd0b8a67e5814f8fe18246f0a5c7" }
 "src/Raven.Client/Documents/Commands/GetRevisionsBinEntryCommand.cs" = { rust = [], status = "todo", blob = "c53e528b94b433a4e092711db67950a25bf27772" }
@@ -81,38 +81,38 @@
 "src/Raven.Client/Documents/Commands/GetSubscriptionsCommand.cs" = { rust = [], status = "todo", blob = "17aa834e78a4c66090a3b8b1bf96dbf52ca05487" }
 "src/Raven.Client/Documents/Commands/GetTcpInfoForRemoteTaskCommand.cs" = { rust = [], status = "todo", blob = "7ad59a078e4c6ecb0fe7b74630a191623add0705" }
 "src/Raven.Client/Documents/Commands/HeadAttachmentCommand.cs" = { rust = [], status = "todo", blob = "514adac9ec928f95eee91e2d6c2032d4a211c82c" }
-"src/Raven.Client/Documents/Commands/HeadDocumentCommand.cs" = { rust = [], status = "todo", blob = "98d7c3151d63f7573f3407be5dd0fa610bc89b49" }
-"src/Raven.Client/Documents/Commands/HiLoReturnCommand.cs" = { rust = [], status = "todo", blob = "8b1ab503f1fd30990aa903521d34c74783f69b06" }
-"src/Raven.Client/Documents/Commands/KillOperationCommand.cs" = { rust = [], status = "todo", blob = "b4354f79db5912399d5a2dcb4464943415e76fe0" }
-"src/Raven.Client/Documents/Commands/KillServerOperationCommand.cs" = { rust = [], status = "todo", blob = "d4e40448df08768a850255b3e86653035d4b2592" }
+"src/Raven.Client/Documents/Commands/HeadDocumentCommand.cs" = { rust = ["crates/ravendb-client/src/documents/commands/head_document.rs"], status = "ported", blob = "98d7c3151d63f7573f3407be5dd0fa610bc89b49" }
+"src/Raven.Client/Documents/Commands/HiLoReturnCommand.cs" = { rust = ["crates/ravendb-client/src/documents/commands/hilo_return.rs"], status = "ported", blob = "8b1ab503f1fd30990aa903521d34c74783f69b06" }
+"src/Raven.Client/Documents/Commands/KillOperationCommand.cs" = { rust = ["crates/ravendb-client/src/documents/commands/kill_operation.rs"], status = "ported", blob = "b4354f79db5912399d5a2dcb4464943415e76fe0" }
+"src/Raven.Client/Documents/Commands/KillServerOperationCommand.cs" = { rust = ["crates/ravendb-client/src/documents/commands/kill_operation.rs"], status = "ported", blob = "d4e40448df08768a850255b3e86653035d4b2592" }
 "src/Raven.Client/Documents/Commands/MultiGet/GetRequest.cs" = { rust = [], status = "todo", blob = "31df6912cf90ce372e9d8619723eb77b7448ec1e" }
 "src/Raven.Client/Documents/Commands/MultiGet/GetResponse.cs" = { rust = [], status = "todo", blob = "8b7566de579659d6bea201541b4c11f0c480d84d" }
 "src/Raven.Client/Documents/Commands/MultiGet/MultiGetCommand.cs" = { rust = [], status = "todo", blob = "18f01d49b1d4cd1b1b34dada807da78faf56e616" }
-"src/Raven.Client/Documents/Commands/NextHiLoCommand.cs" = { rust = [], status = "todo", blob = "5b2eb5405178889e155c7db49204f6f9d7c2af65" }
-"src/Raven.Client/Documents/Commands/NextIdentityForCommand.cs" = { rust = [], status = "todo", blob = "e76b78fbaee231f2aac302c02124d52119161b43" }
+"src/Raven.Client/Documents/Commands/NextHiLoCommand.cs" = { rust = ["crates/ravendb-client/src/documents/commands/next_hilo.rs"], status = "ported", blob = "5b2eb5405178889e155c7db49204f6f9d7c2af65" }
+"src/Raven.Client/Documents/Commands/NextIdentityForCommand.cs" = { rust = ["crates/ravendb-client/src/documents/commands/next_identity_for.rs"], status = "ported", blob = "e76b78fbaee231f2aac302c02124d52119161b43" }
 "src/Raven.Client/Documents/Commands/PreviewCollectionCommand.cs" = { rust = [], status = "todo", blob = "3484a7027de1bee572a0bb725b416e15433c65db" }
-"src/Raven.Client/Documents/Commands/PutDocumentCommand.cs" = { rust = [], status = "todo", blob = "ae60e5dd887ab6e69d99c2369f4c4d88505d96e0" }
+"src/Raven.Client/Documents/Commands/PutDocumentCommand.cs" = { rust = ["crates/ravendb-client/src/documents/commands/put_document.rs"], status = "ported", blob = "ae60e5dd887ab6e69d99c2369f4c4d88505d96e0" }
 "src/Raven.Client/Documents/Commands/QueryCommand.cs" = { rust = [], status = "todo", blob = "09d7004b639bd2f3ed486fca883c957c2f7d59d6" }
 "src/Raven.Client/Documents/Commands/QueryStreamCommand.cs" = { rust = [], status = "todo", blob = "e53c31ece298a7e41b8b1b5d973c4f01af9d2ad9" }
 "src/Raven.Client/Documents/Commands/RevertRevisionsByIdCommand.cs" = { rust = [], status = "todo", blob = "411524dc61fc2ba0f4101a17b1185361b86cb63c" }
-"src/Raven.Client/Documents/Commands/SeedIdentityForCommand.cs" = { rust = [], status = "todo", blob = "b574f61656cd9a38bec08364baac12a97aa1b00f" }
+"src/Raven.Client/Documents/Commands/SeedIdentityForCommand.cs" = { rust = ["crates/ravendb-client/src/documents/commands/seed_identity_for.rs"], status = "ported", blob = "b574f61656cd9a38bec08364baac12a97aa1b00f" }
 "src/Raven.Client/Documents/Commands/SizeDetails.cs" = { rust = [], status = "todo", blob = "3dbe519188ed801baea866a5b3050bec92f500f6" }
 "src/Raven.Client/Documents/Commands/StreamCommand.cs" = { rust = [], status = "todo", blob = "6f2a28c8e230cbef3ae660574a2084f6eec15f3c" }
 "src/Raven.Client/Documents/Commands/StreamResult.cs" = { rust = [], status = "todo", blob = "65d09909cd2e8b5b8dbb3c3ef5837f3825b76a5b" }
 "src/Raven.Client/Documents/Commands/UpdateSubscriptionCommand.cs" = { rust = [], status = "todo", blob = "2e3087baf788c2a8e626f32b8e209111d57f4f9d" }
-"src/Raven.Client/Documents/Conventions/DocumentConventions.cs" = { rust = [], status = "todo", blob = "f2b64429ec03d77d099bc3a80a0e6858c783ef3b" }
+"src/Raven.Client/Documents/Conventions/DocumentConventions.cs" = { rust = ["crates/ravendb-client/src/documents/conventions/document_conventions.rs", "crates/ravendb-client/src/documents/conventions/collection_name.rs", "crates/ravendb-client/src/documents/conventions/entity.rs", "crates/ravendb-client/src/documents/conventions/casing.rs"], status = "partial", blob = "f2b64429ec03d77d099bc3a80a0e6858c783ef3b", note = "the session conventions (FindIdentityProperty, ShouldIgnoreEntityChanges, FindClrType, serialization hooks) come with Phase 2 (session); OperationStatusFetchMode and Sharding.BatchBehavior with Phases 5 and 6; the LINQ, Newtonsoft and HttpClient hooks are n/a" }
 "src/Raven.Client/Documents/Conventions/Inflector.cs" = { rust = [], status = "todo", blob = "f106e3008c8134128da5ecef935b08c3526a62a3" }
 "src/Raven.Client/Documents/DataArchival/ArchivedDataProcessingBehavior.cs" = { rust = [], status = "todo", blob = "fe061b32b689c8b494a3b258c604bbf263dfa8fe" }
-"src/Raven.Client/Documents/DocumentStore.cs" = { rust = [], status = "todo", blob = "4260e839e429e79c076883d1a51a12ea35238691" }
-"src/Raven.Client/Documents/DocumentStoreBase.cs" = { rust = [], status = "todo", blob = "dc637c5704910051ddcb6c1f47a4aa11e19004a7" }
+"src/Raven.Client/Documents/DocumentStore.cs" = { rust = ["crates/ravendb-client/src/documents/document_store.rs", "crates/ravendb-client/src/documents/events.rs"], status = "partial", blob = "4260e839e429e79c076883d1a51a12ea35238691", note = "sessions come with Phase 2 (session); changes, subscriptions, bulk insert, smuggler and aggressive caching with Phase 6 (streaming subsystems)" }
+"src/Raven.Client/Documents/DocumentStoreBase.cs" = { rust = ["crates/ravendb-client/src/documents/document_store.rs", "crates/ravendb-client/src/documents/events.rs"], status = "partial", blob = "dc637c5704910051ddcb6c1f47a4aa11e19004a7", note = "sessions come with Phase 2 (session); changes, subscriptions, bulk insert, smuggler and aggressive caching with Phase 6 (streaming subsystems)" }
 "src/Raven.Client/Documents/IDocumentStore.cs" = { rust = [], status = "todo", blob = "f215e5347b9c3511ae1d62e58733688bb3c35459" }
 "src/Raven.Client/Documents/Identity/AsyncDocumentIdGeneration.cs" = { rust = [], status = "todo", blob = "de92e2ef8723ffe92f66fdf53e65f4fea218bd0a" }
-"src/Raven.Client/Documents/Identity/AsyncHiLoIdGenerator.cs" = { rust = [], status = "todo", blob = "e3d22d79a68eee9da3de86eab4a3a9b8e24efd73" }
-"src/Raven.Client/Documents/Identity/AsyncMultiDatabaseHiLoIdGenerator.cs" = { rust = [], status = "todo", blob = "6dc2cd68c93f1a6acc399cf448448664d2b734fa" }
-"src/Raven.Client/Documents/Identity/AsyncMultiTypeHiLoIdGenerator.cs" = { rust = [], status = "todo", blob = "68f0194573ed4737220ae3c48da7176c171a6899" }
+"src/Raven.Client/Documents/Identity/AsyncHiLoIdGenerator.cs" = { rust = ["crates/ravendb-client/src/documents/identity/hilo_id_generator.rs"], status = "ported", blob = "e3d22d79a68eee9da3de86eab4a3a9b8e24efd73" }
+"src/Raven.Client/Documents/Identity/AsyncMultiDatabaseHiLoIdGenerator.cs" = { rust = ["crates/ravendb-client/src/documents/identity/multi_database_hilo_id_generator.rs"], status = "ported", blob = "6dc2cd68c93f1a6acc399cf448448664d2b734fa" }
+"src/Raven.Client/Documents/Identity/AsyncMultiTypeHiLoIdGenerator.cs" = { rust = ["crates/ravendb-client/src/documents/identity/multi_type_hilo_id_generator.rs"], status = "ported", blob = "68f0194573ed4737220ae3c48da7176c171a6899" }
 "src/Raven.Client/Documents/Identity/GenerateEntityIdOnTheClient.cs" = { rust = [], status = "todo", blob = "13c65b6e9bf92ea655a16657c0780afad926f57b" }
-"src/Raven.Client/Documents/Identity/HiLoResult.cs" = { rust = [], status = "todo", blob = "fed5cba8018cbdf3839fd0a3bc7ffa2b0a8a225c" }
-"src/Raven.Client/Documents/Identity/IHiLoIdGenerator.cs" = { rust = [], status = "todo", blob = "a856893a95c0d942c4622d273523d279cc519f20" }
+"src/Raven.Client/Documents/Identity/HiLoResult.cs" = { rust = ["crates/ravendb-client/src/documents/identity/hilo_result.rs"], status = "ported", blob = "fed5cba8018cbdf3839fd0a3bc7ffa2b0a8a225c" }
+"src/Raven.Client/Documents/Identity/IHiLoIdGenerator.cs" = { rust = ["crates/ravendb-client/src/documents/identity/multi_database_hilo_id_generator.rs"], status = "ported", blob = "a856893a95c0d942c4622d273523d279cc519f20" }
 "src/Raven.Client/Documents/Indexes/AbstractGenericIndexCreationTask.cs" = { rust = [], status = "todo", blob = "bc13b1639163c609969b6db20467a00ff47dfdbe" }
 "src/Raven.Client/Documents/Indexes/AbstractIndexCreationTask.cs" = { rust = [], status = "todo", blob = "881cd4b63e8769375ce6c9f17921391945f16319" }
 "src/Raven.Client/Documents/Indexes/AbstractJavaScriptIndexCreationTask.cs" = { rust = [], status = "todo", blob = "e57c5406925a88b5e163fa255dcf80610ea401cc" }
@@ -234,7 +234,7 @@
 "src/Raven.Client/Documents/Operations/Backups/UpdatePeriodicBackupOperation.cs" = { rust = [], status = "todo", blob = "8ed3b65391654562e0038b9c3a3eeab1012b05dc" }
 "src/Raven.Client/Documents/Operations/Backups/UpdatePeriodicBackupOperationResult.cs" = { rust = [], status = "todo", blob = "1146d5442d4c15c41e9210fae33826cf70603569" }
 "src/Raven.Client/Documents/Operations/BulkInsertObserver.cs" = { rust = [], status = "todo", blob = "db18bdb4328701754a29f7e53a8811dec45c1245" }
-"src/Raven.Client/Documents/Operations/BulkOperationResult.cs" = { rust = [], status = "todo", blob = "ee414470c2362a277f0462fcabf4883a3a9e38e1" }
+"src/Raven.Client/Documents/Operations/BulkOperationResult.cs" = { rust = ["crates/ravendb-client/src/documents/operations/operation_state.rs"], status = "ported", blob = "ee414470c2362a277f0462fcabf4883a3a9e38e1" }
 "src/Raven.Client/Documents/Operations/CollectionStatistics.cs" = { rust = [], status = "todo", blob = "2f644e8a376ee8f3f5c5a58e8e5fac070451a910" }
 "src/Raven.Client/Documents/Operations/CompareExchange/CompareExchangeResult.cs" = { rust = [], status = "todo", blob = "e73302d1bd2cdc154c39ca40e7b1d94e8b8f141e" }
 "src/Raven.Client/Documents/Operations/CompareExchange/CompareExchangeValue.cs" = { rust = [], status = "todo", blob = "9141db2a3624ceaba58532bddb899c7373613433" }
@@ -243,25 +243,25 @@
 "src/Raven.Client/Documents/Operations/CompareExchange/GetCompareExchangeValueOperation.cs" = { rust = [], status = "todo", blob = "15a42e240a4286c51dc51675db3f6fbb63f507d7" }
 "src/Raven.Client/Documents/Operations/CompareExchange/GetCompareExchangeValuesOperation.cs" = { rust = [], status = "todo", blob = "f9f382e12d00a612cb66e3890d524ab58c71712e" }
 "src/Raven.Client/Documents/Operations/CompareExchange/PutCompareExchangeValueOperation.cs" = { rust = [], status = "todo", blob = "d845731971ab30da423357098438d718664b9a8c" }
-"src/Raven.Client/Documents/Operations/Configuration/ClientConfiguration.cs" = { rust = [], status = "todo", blob = "05db13ea606cf75db30d5e4e91bdbdf577456721" }
-"src/Raven.Client/Documents/Operations/Configuration/GetClientConfigurationOperation.cs" = { rust = [], status = "todo", blob = "3f6d0ad61c4a784512467563d9812ec465d35bbd" }
-"src/Raven.Client/Documents/Operations/Configuration/GetStudioConfigurationOperation.cs" = { rust = [], status = "todo", blob = "ac2638ccfcf7b6f403cfe49a737b2e29aaf233bf" }
-"src/Raven.Client/Documents/Operations/Configuration/PutClientConfigurationOperation.cs" = { rust = [], status = "todo", blob = "65172a2da933890fd5f36b767feadaef9120929e" }
-"src/Raven.Client/Documents/Operations/Configuration/StudioConfiguration.cs" = { rust = [], status = "todo", blob = "6726e7a40582929524e96b37ed39a48fbcceae21" }
+"src/Raven.Client/Documents/Operations/Configuration/ClientConfiguration.cs" = { rust = ["crates/ravendb-client/src/documents/operations/configuration/mod.rs"], status = "ported", blob = "05db13ea606cf75db30d5e4e91bdbdf577456721" }
+"src/Raven.Client/Documents/Operations/Configuration/GetClientConfigurationOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/configuration/mod.rs"], status = "ported", blob = "3f6d0ad61c4a784512467563d9812ec465d35bbd" }
+"src/Raven.Client/Documents/Operations/Configuration/GetStudioConfigurationOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/configuration/mod.rs"], status = "ported", blob = "ac2638ccfcf7b6f403cfe49a737b2e29aaf233bf" }
+"src/Raven.Client/Documents/Operations/Configuration/PutClientConfigurationOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/configuration/mod.rs"], status = "ported", blob = "65172a2da933890fd5f36b767feadaef9120929e" }
+"src/Raven.Client/Documents/Operations/Configuration/StudioConfiguration.cs" = { rust = ["crates/ravendb-client/src/documents/operations/configuration/mod.rs"], status = "ported", blob = "6726e7a40582929524e96b37ed39a48fbcceae21" }
 "src/Raven.Client/Documents/Operations/ConnectionStrings/ConnectionString.cs" = { rust = [], status = "todo", blob = "2affc598c3875b958297bfe90fb18ed5160a384c" }
 "src/Raven.Client/Documents/Operations/ConnectionStrings/GetConnectionStringsOperation.cs" = { rust = [], status = "todo", blob = "946b460ac0ee462d2f364890988a4f8abd82b741" }
 "src/Raven.Client/Documents/Operations/ConnectionStrings/PutConnectionStringOperation.cs" = { rust = [], status = "todo", blob = "5824285a9b72af929ec6b6a9f1691fae463a79d3" }
 "src/Raven.Client/Documents/Operations/ConnectionStrings/RemoveConnectionStringOperation.cs" = { rust = [], status = "todo", blob = "f6b8de9b4785228176b654e40a4d6d8029cfa431" }
-"src/Raven.Client/Documents/Operations/Counters/CounterBatch.cs" = { rust = [], status = "todo", blob = "8c0186583226b9695c034759663d9842d0d276a2" }
+"src/Raven.Client/Documents/Operations/Counters/CounterBatch.cs" = { rust = ["crates/ravendb-client/src/documents/operations/counters/counter_batch.rs"], status = "ported", blob = "8c0186583226b9695c034759663d9842d0d276a2" }
 "src/Raven.Client/Documents/Operations/Counters/CounterBatchOperation.cs" = { rust = [], status = "todo", blob = "f6d3907a0dd9438468bfba5b21119698b58eb0b8" }
 "src/Raven.Client/Documents/Operations/Counters/CountersDetail.cs" = { rust = [], status = "todo", blob = "8d38867f9ee8cff1a4b269e74bd0c2ad6c978b42" }
 "src/Raven.Client/Documents/Operations/Counters/GetCountersOperation.cs" = { rust = [], status = "todo", blob = "2a21cca8e80011a0cd379ac99170852af56a2083" }
 "src/Raven.Client/Documents/Operations/DataArchival/ConfigureDataArchivalOperation.cs" = { rust = [], status = "todo", blob = "2ebda00b2edbbcc2af7c46f47578bf5fba3e92e1" }
 "src/Raven.Client/Documents/Operations/DataArchival/ConfigureDataArchivalOperationResult.cs" = { rust = [], status = "todo", blob = "5296170cf8fe1a55a1f99bee6120d7f59c891003" }
 "src/Raven.Client/Documents/Operations/DataArchival/DataArchivalConfiguration.cs" = { rust = [], status = "todo", blob = "bc103fbdac15241439164f96e535ce8cdcc7282c" }
-"src/Raven.Client/Documents/Operations/DatabaseHealthCheckOperation.cs" = { rust = [], status = "todo", blob = "4f121401cea9045b83cd5ff86cdc9b9414c48bc0" }
-"src/Raven.Client/Documents/Operations/DatabaseStatistics.cs" = { rust = [], status = "todo", blob = "bc399de5c635bc3efbd178a2895d946765ab7503" }
-"src/Raven.Client/Documents/Operations/DeleteByQueryOperation.cs" = { rust = [], status = "todo", blob = "677477b32fa22e6e1cb6723b5618a000fe85dd6f" }
+"src/Raven.Client/Documents/Operations/DatabaseHealthCheckOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/database_health_check.rs"], status = "ported", blob = "4f121401cea9045b83cd5ff86cdc9b9414c48bc0" }
+"src/Raven.Client/Documents/Operations/DatabaseStatistics.cs" = { rust = ["crates/ravendb-client/src/documents/operations/statistics.rs"], status = "partial", blob = "bc399de5c635bc3efbd178a2895d946765ab7503", note = "index states, types and priorities are strings until Phase 4 (indexes) adds their enums" }
+"src/Raven.Client/Documents/Operations/DeleteByQueryOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/by_query.rs"], status = "partial", blob = "677477b32fa22e6e1cb6723b5618a000fe85dd6f", note = "the LINQ overloads are n/a; the sharded operation id comes with Phase 5 (server-wide, cluster, sharding)" }
 "src/Raven.Client/Documents/Operations/DetailedDatabaseStatistics.cs" = { rust = [], status = "todo", blob = "14569210bd31eeb10bbdbc09726d12fea79e4999" }
 "src/Raven.Client/Documents/Operations/ETL/AddEtlOperation.cs" = { rust = [], status = "todo", blob = "745c43a95ffacce156cd075b8dafb5550be84222" }
 "src/Raven.Client/Documents/Operations/ETL/Elasticsearch/ElasticSearchEtlConfiguration.cs" = { rust = [], status = "todo", blob = "9562eb164ca25c8c791bc94af19c7691459d4e32" }
@@ -298,15 +298,15 @@
 "src/Raven.Client/Documents/Operations/GetDetailedCollectionStatisticsOperation.cs" = { rust = [], status = "todo", blob = "9bcacba79004cb8ee15018ae0eac6d7dfc54d209" }
 "src/Raven.Client/Documents/Operations/GetDetailedStatisticsOperation.cs" = { rust = [], status = "todo", blob = "aeafa2dc222f63f9f5aa9951ba9980310b92b49f" }
 "src/Raven.Client/Documents/Operations/GetEssentialStatisticsOperation.cs" = { rust = [], status = "todo", blob = "bd32e452214347d7bc393f44a9ce41c099ec2b50" }
-"src/Raven.Client/Documents/Operations/GetOperationStateOperation.cs" = { rust = [], status = "todo", blob = "21a4984be5058be9c967ec0a63dd00cc9fcd5f6f" }
-"src/Raven.Client/Documents/Operations/GetStatisticsOperation.cs" = { rust = [], status = "todo", blob = "71e5e697267ba06a3b1e0aa3bc6a15be6d8dcfb2" }
-"src/Raven.Client/Documents/Operations/IMaintenanceOperation.cs" = { rust = [], status = "todo", blob = "8c3a16ca4911b7e41b96f3cdd7ed6ccf92ea2cf0" }
-"src/Raven.Client/Documents/Operations/IOperation.cs" = { rust = [], status = "todo", blob = "6b912fa7c1a34e11aee8597bea138b328139f6cb" }
-"src/Raven.Client/Documents/Operations/IOperationProgress.cs" = { rust = [], status = "todo", blob = "2facba76d46cbdba83731629520824eb14d5ec46" }
-"src/Raven.Client/Documents/Operations/Identities/GetIdentitiesOperation.cs" = { rust = [], status = "todo", blob = "d4dd7fccc46a07f4d4179d4dbedeac9ec14f2687" }
-"src/Raven.Client/Documents/Operations/Identities/NextIdentityForOperation.cs" = { rust = [], status = "todo", blob = "ea8f23aefab63607d5dea90e8bfd498895c048ce" }
-"src/Raven.Client/Documents/Operations/Identities/SeedIdentityForOperation.cs" = { rust = [], status = "todo", blob = "a8bdab8c5a46de37291e020f01b5f57d9cfabc97" }
-"src/Raven.Client/Documents/Operations/IndexInformation.cs" = { rust = [], status = "todo", blob = "b2551256c66e32130eef041f1c7d9a8a7c148857" }
+"src/Raven.Client/Documents/Operations/GetOperationStateOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/get_operation_state.rs"], status = "ported", blob = "21a4984be5058be9c967ec0a63dd00cc9fcd5f6f" }
+"src/Raven.Client/Documents/Operations/GetStatisticsOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/statistics.rs"], status = "partial", blob = "71e5e697267ba06a3b1e0aa3bc6a15be6d8dcfb2", note = "index states, types and priorities are strings until Phase 4 (indexes and maintenance operations)" }
+"src/Raven.Client/Documents/Operations/IMaintenanceOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/mod.rs"], status = "ported", blob = "8c3a16ca4911b7e41b96f3cdd7ed6ccf92ea2cf0" }
+"src/Raven.Client/Documents/Operations/IOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/mod.rs"], status = "ported", blob = "6b912fa7c1a34e11aee8597bea138b328139f6cb" }
+"src/Raven.Client/Documents/Operations/IOperationProgress.cs" = { rust = ["crates/ravendb-client/src/documents/operations/operation_state.rs"], status = "partial", blob = "2facba76d46cbdba83731629520824eb14d5ec46", note = "results and progress of operations owned by later phases (indexes, smuggler, backups, sharding) arrive as the Other variant until those phases type them" }
+"src/Raven.Client/Documents/Operations/Identities/GetIdentitiesOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/identities/get_identities.rs", "crates/ravendb-client/src/documents/operations/identities/next_identity_for.rs", "crates/ravendb-client/src/documents/operations/identities/seed_identity_for.rs"], status = "ported", blob = "d4dd7fccc46a07f4d4179d4dbedeac9ec14f2687" }
+"src/Raven.Client/Documents/Operations/Identities/NextIdentityForOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/identities/get_identities.rs", "crates/ravendb-client/src/documents/operations/identities/next_identity_for.rs", "crates/ravendb-client/src/documents/operations/identities/seed_identity_for.rs"], status = "ported", blob = "ea8f23aefab63607d5dea90e8bfd498895c048ce" }
+"src/Raven.Client/Documents/Operations/Identities/SeedIdentityForOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/identities/get_identities.rs", "crates/ravendb-client/src/documents/operations/identities/next_identity_for.rs", "crates/ravendb-client/src/documents/operations/identities/seed_identity_for.rs"], status = "ported", blob = "a8bdab8c5a46de37291e020f01b5f57d9cfabc97" }
+"src/Raven.Client/Documents/Operations/IndexInformation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/statistics.rs"], status = "partial", blob = "b2551256c66e32130eef041f1c7d9a8a7c148857", note = "index states, types and priorities are strings until Phase 4 (indexes) adds their enums" }
 "src/Raven.Client/Documents/Operations/Indexes/DeleteIndexErrorsOperation.cs" = { rust = [], status = "todo", blob = "d9c7552eaeea4060bf1b104f5f352d7ed92da992" }
 "src/Raven.Client/Documents/Operations/Indexes/DeleteIndexOperation.cs" = { rust = [], status = "todo", blob = "21fde4a154dfa60eea19fb0f2b51ff755c206e74" }
 "src/Raven.Client/Documents/Operations/Indexes/DisableIndexOperation.cs" = { rust = [], status = "todo", blob = "2e61171d2516c617739d240402aa8fcd5f36b2de" }
@@ -332,25 +332,25 @@
 "src/Raven.Client/Documents/Operations/Integrations/PostgreSQL/ConfigurePostgreSqlOperation.cs" = { rust = [], status = "todo", blob = "da84023d3319f568240036befdbf5bfb2e52fbf4" }
 "src/Raven.Client/Documents/Operations/Integrations/PostgreSQL/ConfigurePostgreSqlOperationResult.cs" = { rust = [], status = "todo", blob = "399ae6f1a2fe6c3ca17e591577788ffd34063bb9" }
 "src/Raven.Client/Documents/Operations/JsonPatchOperation.cs" = { rust = [], status = "todo", blob = "f7e8b2758b5cfce3c7b3c87516670d32f87c6014" }
-"src/Raven.Client/Documents/Operations/MaintenanceOperationExecutor.cs" = { rust = [], status = "todo", blob = "d728a6706a0cb7e7bc6d4332594cd3ac2ce84b8b" }
+"src/Raven.Client/Documents/Operations/MaintenanceOperationExecutor.cs" = { rust = ["crates/ravendb-client/src/documents/operations/maintenance_operation_executor.rs"], status = "partial", blob = "d728a6706a0cb7e7bc6d4332594cd3ac2ce84b8b", note = "ForShard comes with Phase 5 (server-wide, cluster, sharding)" }
 "src/Raven.Client/Documents/Operations/OngoingTasks/DeleteOngoingTaskOperation.cs" = { rust = [], status = "todo", blob = "8e91fb1eb05a7eab2b7af7ab4e87606ed3019453" }
 "src/Raven.Client/Documents/Operations/OngoingTasks/GetOngoingTaskInfoOperation.cs" = { rust = [], status = "todo", blob = "232baffe41b3b9b989979fe0509a80ecc6600ff0" }
 "src/Raven.Client/Documents/Operations/OngoingTasks/GetPullReplicationHubTasksInfoOperation.cs" = { rust = [], status = "todo", blob = "85a4326da0177f324283e75dcbe8a957b736c1f2" }
 "src/Raven.Client/Documents/Operations/OngoingTasks/GetTaskInfoResult.cs" = { rust = [], status = "todo", blob = "8010f5d43caa1344ea54d73dbbc95c857ac1b8af" }
 "src/Raven.Client/Documents/Operations/OngoingTasks/ToggleOngoingTaskStateOperation.cs" = { rust = [], status = "todo", blob = "3529f32051b03d4dc485d251fa473a7d9b7d9bf2" }
-"src/Raven.Client/Documents/Operations/Operation.cs" = { rust = [], status = "todo", blob = "9ba6975290cb5cc5dad12b39be8195e18b53f0d0" }
-"src/Raven.Client/Documents/Operations/OperationExceptionResult.cs" = { rust = [], status = "todo", blob = "061fb447efd1b44fe42dcf73049e1b02fff59547" }
-"src/Raven.Client/Documents/Operations/OperationExecutor.Operations.cs" = { rust = [], status = "todo", blob = "4a0efc38d01b7563aa59363f52ca62f19386bd63" }
+"src/Raven.Client/Documents/Operations/Operation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/operation.rs"], status = "partial", blob = "9ba6975290cb5cc5dad12b39be8195e18b53f0d0", note = "polls for completion; the Changes API mode comes with Phase 6 (streaming subsystems)" }
+"src/Raven.Client/Documents/Operations/OperationExceptionResult.cs" = { rust = ["crates/ravendb-client/src/documents/operations/operation_state.rs"], status = "ported", blob = "061fb447efd1b44fe42dcf73049e1b02fff59547" }
+"src/Raven.Client/Documents/Operations/OperationExecutor.Operations.cs" = { rust = ["crates/ravendb-client/src/documents/operations/operation_executor.rs"], status = "ported", blob = "4a0efc38d01b7563aa59363f52ca62f19386bd63" }
 "src/Raven.Client/Documents/Operations/OperationExecutor.Patching.cs" = { rust = [], status = "todo", blob = "5e738a5e54b780961d2d0a9d242acb8c50411132" }
-"src/Raven.Client/Documents/Operations/OperationExecutor.cs" = { rust = [], status = "todo", blob = "31e5c8a23576013bc99c43c999e9547db71b0b52" }
-"src/Raven.Client/Documents/Operations/OperationIdResult.cs" = { rust = [], status = "todo", blob = "2d28e88669ac763f8f76a12e8e3d148d963891be" }
-"src/Raven.Client/Documents/Operations/OperationMultipleExceptionsResult.cs" = { rust = [], status = "todo", blob = "28478c5af2ce2660a4f32e5d78848052097401a7" }
-"src/Raven.Client/Documents/Operations/OperationState.cs" = { rust = [], status = "todo", blob = "ad2f9701dd81259e4b7d8c46935d1aae1cf1547e" }
+"src/Raven.Client/Documents/Operations/OperationExecutor.cs" = { rust = ["crates/ravendb-client/src/documents/operations/operation_executor.rs"], status = "ported", blob = "31e5c8a23576013bc99c43c999e9547db71b0b52" }
+"src/Raven.Client/Documents/Operations/OperationIdResult.cs" = { rust = ["crates/ravendb-client/src/documents/operations/operation.rs"], status = "ported", blob = "2d28e88669ac763f8f76a12e8e3d148d963891be" }
+"src/Raven.Client/Documents/Operations/OperationMultipleExceptionsResult.cs" = { rust = ["crates/ravendb-client/src/documents/operations/operation_state.rs"], status = "ported", blob = "28478c5af2ce2660a4f32e5d78848052097401a7" }
+"src/Raven.Client/Documents/Operations/OperationState.cs" = { rust = ["crates/ravendb-client/src/documents/operations/operation_state.rs"], status = "partial", blob = "ad2f9701dd81259e4b7d8c46935d1aae1cf1547e", note = "results and progress of operations owned by later phases (indexes, smuggler, backups, sharding) arrive as the Other variant until those phases type them" }
 "src/Raven.Client/Documents/Operations/OperationStatusChange.cs" = { rust = [], status = "todo", blob = "c42f28b49f71da4d28b1b1d515f16ca4103500b2" }
 "src/Raven.Client/Documents/Operations/OperationStatusFetchMode.cs" = { rust = [], status = "todo", blob = "9fb19696da809f715986db378da95e7edd28c44b" }
-"src/Raven.Client/Documents/Operations/PatchByQueryOperation.cs" = { rust = [], status = "todo", blob = "4c9ddf605a37a329e6cd5ae9e110a1c2273c8b13" }
+"src/Raven.Client/Documents/Operations/PatchByQueryOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/by_query.rs"], status = "partial", blob = "4c9ddf605a37a329e6cd5ae9e110a1c2273c8b13", note = "the LINQ overloads are n/a; the sharded operation id comes with Phase 5 (server-wide, cluster, sharding)" }
 "src/Raven.Client/Documents/Operations/PatchOperation.cs" = { rust = [], status = "todo", blob = "da96a7e0951c8e747fecb9b9fbb1a2b4f4cfa3eb" }
-"src/Raven.Client/Documents/Operations/PatchRequest.cs" = { rust = [], status = "todo", blob = "ddec23fe827993977d10626967d54b4abde11562" }
+"src/Raven.Client/Documents/Operations/PatchRequest.cs" = { rust = ["crates/ravendb-client/src/documents/operations/patch_request.rs"], status = "ported", blob = "ddec23fe827993977d10626967d54b4abde11562" }
 "src/Raven.Client/Documents/Operations/PatchResult.cs" = { rust = [], status = "todo", blob = "9838776371862c137d034aa7960eb9885b4d8b4f" }
 "src/Raven.Client/Documents/Operations/QueueSink/AddQueueSinkOperation.cs" = { rust = [], status = "todo", blob = "684e3d6a994c4ff290dbe441e01d25723d14e989" }
 "src/Raven.Client/Documents/Operations/QueueSink/QueueSinkConfiguration.cs" = { rust = [], status = "todo", blob = "475ad47f3f314560ca3f0b14720dba675ecd74c8" }
@@ -411,7 +411,7 @@
 "src/Raven.Client/Documents/Operations/TimeSeries/TimeSeriesCollectionConfiguration.cs" = { rust = [], status = "todo", blob = "452e96250885938bb521f0c1ebb6d69958b12aaf" }
 "src/Raven.Client/Documents/Operations/TimeSeries/TimeSeriesConfiguration.cs" = { rust = [], status = "todo", blob = "517e4f387710b6c0b44697974569d9000bed412c" }
 "src/Raven.Client/Documents/Operations/TimeSeries/TimeSeriesDetails.cs" = { rust = [], status = "todo", blob = "3501f1507d6ba93f3bd502e61c176077256df746" }
-"src/Raven.Client/Documents/Operations/TimeSeries/TimeSeriesOperation.cs" = { rust = [], status = "todo", blob = "ccb24af4b7176f42d0cd1be9c6bc3da4c2241c34" }
+"src/Raven.Client/Documents/Operations/TimeSeries/TimeSeriesOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/time_series/time_series_operation.rs"], status = "ported", blob = "ccb24af4b7176f42d0cd1be9c6bc3da4c2241c34" }
 "src/Raven.Client/Documents/Operations/TimeSeries/TimeSeriesRange.cs" = { rust = [], status = "todo", blob = "1ba14a5b62835f4473fd5d18886ac7ad41ee1e12" }
 "src/Raven.Client/Documents/Operations/TimeSeries/TimeSeriesRangeResult.cs" = { rust = [], status = "todo", blob = "7b24481e42a72cb843829f4fdda40a786c724729" }
 "src/Raven.Client/Documents/Operations/TimeSeries/TimeSeriesStatistics.cs" = { rust = [], status = "todo", blob = "d4eadfc7e31278f09a1a8d92e64dcca7f9ebd1b0" }
@@ -448,7 +448,7 @@
 "src/Raven.Client/Documents/Queries/Highlighting/LinqQueryHighlightings.cs" = { rust = [], status = "n/a", blob = "650d22729f99e8cad582c26873bfd1beea462802", note = "highlighting helper for LINQ queries only; the query builder covers highlighting (PLAN §4.6)" }
 "src/Raven.Client/Documents/Queries/Highlighting/QueryHighlightings.cs" = { rust = [], status = "todo", blob = "bc9fc4c7ae46cb1ce6bd0d40099819919b26d1dc" }
 "src/Raven.Client/Documents/Queries/IndexPatchOptions.cs" = { rust = [], status = "todo", blob = "ab2fa2d363d3739f81386fec4aae3b707fe50846" }
-"src/Raven.Client/Documents/Queries/IndexQuery.cs" = { rust = [], status = "todo", blob = "8f14c62a51337aaa96b443b3acfa9de4596dced5" }
+"src/Raven.Client/Documents/Queries/IndexQuery.cs" = { rust = ["crates/ravendb-client/src/documents/queries/mod.rs"], status = "partial", blob = "8f14c62a51337aaa96b443b3acfa9de4596dced5", note = "query text, parameters and the wait/skip flags; the rest comes with Phase 3 (queries)" }
 "src/Raven.Client/Documents/Queries/MoreLikeThis/MoreLikeThisBase.cs" = { rust = [], status = "todo", blob = "1361a62fad773c14652c79b63e9b129e1ba32fe2" }
 "src/Raven.Client/Documents/Queries/MoreLikeThis/MoreLikeThisFactory.cs" = { rust = [], status = "todo", blob = "b6377994feea48317af8d239924413a33a3cfc62" }
 "src/Raven.Client/Documents/Queries/MoreLikeThis/MoreLikeThisOptions.cs" = { rust = [], status = "todo", blob = "f42158c34d2a998ecce8a06295b2b8e42582ef2f" }
@@ -457,7 +457,7 @@
 "src/Raven.Client/Documents/Queries/ProjectionBehavior.cs" = { rust = [], status = "todo", blob = "79286730957200887a3c37116fcf66552113c571" }
 "src/Raven.Client/Documents/Queries/QueryData.cs" = { rust = [], status = "todo", blob = "365d222e5938b30dd7ef0e2d97e15c2deb44c457" }
 "src/Raven.Client/Documents/Queries/QueryFieldUtil.cs" = { rust = [], status = "todo", blob = "f340c1019cbcc046c4849fc8d0c99642e7b774ba" }
-"src/Raven.Client/Documents/Queries/QueryOperationOptions.cs" = { rust = [], status = "todo", blob = "f8ee2f2a192249eb3d0de6507e24f6d1092e0789" }
+"src/Raven.Client/Documents/Queries/QueryOperationOptions.cs" = { rust = ["crates/ravendb-client/src/documents/queries/mod.rs"], status = "ported", blob = "f8ee2f2a192249eb3d0de6507e24f6d1092e0789" }
 "src/Raven.Client/Documents/Queries/QueryOperator.cs" = { rust = [], status = "todo", blob = "e724e289a65768d421216c0e7fd6e5c61ef84d2c" }
 "src/Raven.Client/Documents/Queries/QueryResult.cs" = { rust = [], status = "todo", blob = "78a24ccc7ab94268bc1a4b31c2d6bdcc7490eb6a" }
 "src/Raven.Client/Documents/Queries/QueryResultBase.cs" = { rust = [], status = "todo", blob = "2c699b2bd1c81aca9453156aa990b643e1ff7265" }
@@ -564,7 +564,7 @@
 "src/Raven.Client/Documents/Session/DocumentSessionRevisionsAsync.cs" = { rust = [], status = "todo", blob = "c523dea7123f055b276a4a55f1163005f14aa2ea" }
 "src/Raven.Client/Documents/Session/DocumentsById.cs" = { rust = [], status = "todo", blob = "0f553ce7cee02b7362dc3bab83ed7d2b982c6fa1" }
 "src/Raven.Client/Documents/Session/DocumentsChanges.cs" = { rust = [], status = "todo", blob = "2d99db8f1a345d27ba6b04fee3d0d0672971e54a" }
-"src/Raven.Client/Documents/Session/Events.cs" = { rust = [], status = "todo", blob = "15a72f2baf26dfc3381c97d93ea4bb8aabe0e7fa" }
+"src/Raven.Client/Documents/Session/Events.cs" = { rust = ["crates/ravendb-client/src/http/events.rs"], status = "partial", blob = "15a72f2baf26dfc3381c97d93ea4bb8aabe0e7fa", note = "the request executor's events; the session events come with Phase 2 (session)" }
 "src/Raven.Client/Documents/Session/GroupByDocumentQuery.cs" = { rust = [], status = "todo", blob = "41013ea6b2723a31b0d36e06c23284d0777649b4" }
 "src/Raven.Client/Documents/Session/IAbstractDocumentQuery.cs" = { rust = [], status = "todo", blob = "37a486a1b644ea154ce0d5f7b67e64f4477ebe13" }
 "src/Raven.Client/Documents/Session/IAbstractDocumentQueryAccessor.cs" = { rust = [], status = "todo", blob = "8b0c2a6d5f05ac97889f2f40d22514dd72364986" }
@@ -656,8 +656,8 @@
 "src/Raven.Client/Documents/Session/SessionCountersBase.cs" = { rust = [], status = "todo", blob = "db64d945b74ed5075f2734cad0cbbe32bce6b306" }
 "src/Raven.Client/Documents/Session/SessionDocumentCounters.cs" = { rust = [], status = "merged", blob = "02f6fad3f502a498f36eacfaeaf5b5605fc7c49c", note = "sync counterpart of `AsyncSessionDocumentCounters.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
 "src/Raven.Client/Documents/Session/SessionDocumentTimeSeries.cs" = { rust = [], status = "merged", blob = "9953800e57600a78e8f145dcab9fb31f3a86f284", note = "sync counterpart of `AsyncSessionDocumentTimeSeries.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
-"src/Raven.Client/Documents/Session/SessionInfo.cs" = { rust = [], status = "todo", blob = "7b0d99ee39e11c4856a87c84ecd72db070b9ee9c" }
-"src/Raven.Client/Documents/Session/SessionOptions.cs" = { rust = [], status = "todo", blob = "011133ae136dd657665bdd29e8c89f38cd8ac626" }
+"src/Raven.Client/Documents/Session/SessionInfo.cs" = { rust = ["crates/ravendb-client/src/documents/session/session_info.rs"], status = "ported", blob = "7b0d99ee39e11c4856a87c84ecd72db070b9ee9c" }
+"src/Raven.Client/Documents/Session/SessionOptions.cs" = { rust = ["crates/ravendb-client/src/documents/session/session_options.rs"], status = "partial", blob = "011133ae136dd657665bdd29e8c89f38cd8ac626", note = "TransactionMode and the batch behaviors; SessionOptions itself comes with Phase 2 (session)" }
 "src/Raven.Client/Documents/Session/SessionTimeSeriesBase.cs" = { rust = [], status = "todo", blob = "802f0667874890c9be992172482007547c6826c7" }
 "src/Raven.Client/Documents/Session/StreamQueryStatistics.cs" = { rust = [], status = "todo", blob = "0ed612519457101dd3225ed238230d231066155b" }
 "src/Raven.Client/Documents/Session/TimeSeries/TimeSeriesEntry.cs" = { rust = [], status = "todo", blob = "af2f39f4b85c9c0091866c83471d3ca1f5bb12ac" }
@@ -719,97 +719,97 @@
 "src/Raven.Client/Documents/Subscriptions/SubscriptionWorker.cs" = { rust = [], status = "todo", blob = "d82f23a30a5587ac9254c959cd0e5325c22d88f6" }
 "src/Raven.Client/Documents/Subscriptions/SubscriptionWorkerOptions.cs" = { rust = [], status = "todo", blob = "c258f4826d3b747067f64cb69c9e65df13f43635" }
 "src/Raven.Client/Documents/TimeSeries/TimeSeriesOperations.cs" = { rust = [], status = "todo", blob = "d0ed12f884bf196004e68dd2fb40fe420fb501f2" }
-"src/Raven.Client/Exceptions/AllTopologyNodesDownException.cs" = { rust = [], status = "todo", blob = "2ec3a2d10ab763b631a64360bca33b3710968492" }
-"src/Raven.Client/Exceptions/BadRequestException.cs" = { rust = [], status = "todo", blob = "9e092ac2f0d1f4eb68a1f164217156b400e1b034" }
-"src/Raven.Client/Exceptions/BadResponseException.cs" = { rust = [], status = "todo", blob = "5bdef1da882e23af6a32732c2a23c7fba56232dc" }
-"src/Raven.Client/Exceptions/Changes/ChangeProcessingException.cs" = { rust = [], status = "todo", blob = "c967f499b7e9faa0e034cad05be7bff70343dc75" }
-"src/Raven.Client/Exceptions/ClientVersionMismatchException.cs" = { rust = [], status = "todo", blob = "ef084b6fbe5af954704ec59e374ee771ca2550ad" }
-"src/Raven.Client/Exceptions/Cluster/CommandExecutionException.cs" = { rust = [], status = "todo", blob = "9dd93a4163939d979a34163a6011cd3fcf12b810" }
-"src/Raven.Client/Exceptions/Cluster/NoLeaderException.cs" = { rust = [], status = "todo", blob = "e00085b1d8d1a74c1e5c621cc27b9dc931ccccbd" }
-"src/Raven.Client/Exceptions/Cluster/NodeIsPassiveException.cs" = { rust = [], status = "todo", blob = "e1ef560048a826f93d51c22b096a2e98846d3258" }
-"src/Raven.Client/Exceptions/ClusterTransactionConcurrencyException.cs" = { rust = [], status = "todo", blob = "fe5e6da2bc4d42398407474a43cbe5e57cebb5fc" }
-"src/Raven.Client/Exceptions/Commercial/LicenseActivationException.cs" = { rust = [], status = "todo", blob = "6e68cbb4fcc6bf3f7b232e011a5ecf151e5118b5" }
-"src/Raven.Client/Exceptions/Commercial/LicenseLimitException.cs" = { rust = [], status = "todo", blob = "409acc93fa6f88d44f68241aa4048f5ba87b448c" }
-"src/Raven.Client/Exceptions/Commercial/LimitType.cs" = { rust = [], status = "todo", blob = "709cee851ccc4aa703a263536ff8044db00a2c16" }
-"src/Raven.Client/Exceptions/Commercial/PortInUseException.cs" = { rust = [], status = "todo", blob = "b6c5058fc6868e0ec7daf399472f0883443d4bb0" }
-"src/Raven.Client/Exceptions/CompareExchangeInvalidKeyException.cs" = { rust = [], status = "todo", blob = "46d01d02fb936dd89a3cc19dfd62499783ecb720" }
-"src/Raven.Client/Exceptions/CompareExchangeKeyTooBigException.cs" = { rust = [], status = "todo", blob = "34798fd7dbfc92c47a5fc8e9abd0f37198992fac" }
-"src/Raven.Client/Exceptions/Compilation/CompilationException.cs" = { rust = [], status = "todo", blob = "8b70b99e47f81c0f3b3adb690fd147921cb82de4" }
-"src/Raven.Client/Exceptions/ConcurrencyException.cs" = { rust = [], status = "todo", blob = "409fc6e7a1c0a45b652998b4cf3de1410a1c807c" }
-"src/Raven.Client/Exceptions/ConflictException.cs" = { rust = [], status = "todo", blob = "9ad51cfc9e3b09aaf14a6f8911d11a2593226269" }
-"src/Raven.Client/Exceptions/Corax/NotImplementedInCoraxException.cs" = { rust = [], status = "todo", blob = "98287ca4cc6abce2d280e00a91d2b5893a87338c" }
-"src/Raven.Client/Exceptions/Corax/NotSupportedInCoraxException.cs" = { rust = [], status = "todo", blob = "3ece80511cee3cc5ae28522f8c63a27fb678a19b" }
-"src/Raven.Client/Exceptions/Database/BackupAlreadyRunningException.cs" = { rust = [], status = "todo", blob = "7d0747bda841555048dc8b7d4f667b5019ab546e" }
-"src/Raven.Client/Exceptions/Database/DatabaseConcurrentLoadTimeoutException.cs" = { rust = [], status = "todo", blob = "f34f885759a9e06c7dc4a2610d948cd5653778db" }
-"src/Raven.Client/Exceptions/Database/DatabaseDisabledException.cs" = { rust = [], status = "todo", blob = "c21bed930cacef5b64ac310e8a4cc53ecb73459a" }
-"src/Raven.Client/Exceptions/Database/DatabaseDoesNotExistException.cs" = { rust = [], status = "todo", blob = "f777e9d66a5bad3cd13442cd85e7903ccefc2856" }
-"src/Raven.Client/Exceptions/Database/DatabaseIdleException.cs" = { rust = [], status = "todo", blob = "2e463b6ace0ec05439ee3c8917b1a3b33fea7b6d" }
-"src/Raven.Client/Exceptions/Database/DatabaseLoadFailureException.cs" = { rust = [], status = "todo", blob = "f1930e115e4188f7492859dc22fb3790309a5c83" }
-"src/Raven.Client/Exceptions/Database/DatabaseLoadTimeoutException.cs" = { rust = [], status = "todo", blob = "2ae875a95e99a2ab44a096de07cbeef2379996d8" }
-"src/Raven.Client/Exceptions/Database/DatabaseNotRelevantException.cs" = { rust = [], status = "todo", blob = "6dc9fe9e1f6af6afaf19a8b9cae051010662516d" }
-"src/Raven.Client/Exceptions/Database/DatabaseRestoringException.cs" = { rust = [], status = "todo", blob = "7c3376309a70908226a850abd16e50e589512457" }
-"src/Raven.Client/Exceptions/Database/DatabaseSchemaErrorException.cs" = { rust = [], status = "todo", blob = "6e6bc359bb1cd9be13a225b34bd309acd00b8a8c" }
-"src/Raven.Client/Exceptions/Documents/Analyzers/AnalyzerDoesNotExistException.cs" = { rust = [], status = "todo", blob = "b00f7b4c7a2a47000f76542e4a39e17679474ee0" }
-"src/Raven.Client/Exceptions/Documents/Attachments/AttachmentDoesNotExistException.cs" = { rust = [], status = "todo", blob = "61774512e8fcc2d17a9784f0ed7c67bb2c1dea32" }
-"src/Raven.Client/Exceptions/Documents/Attachments/InvalidAttachmentRangeException.cs" = { rust = [], status = "todo", blob = "d4466af6f9259f65b3361914db6393401ad4a6d0" }
-"src/Raven.Client/Exceptions/Documents/BulkInsert/BulkInsertAbortedException.cs" = { rust = [], status = "todo", blob = "d0c169cf1b3d870b534bf98cede5d7222699a32f" }
-"src/Raven.Client/Exceptions/Documents/BulkInsert/BulkInsertClientException.cs" = { rust = [], status = "todo", blob = "cd20dc85c4b840e952e3302084a4255819c0273c" }
-"src/Raven.Client/Exceptions/Documents/BulkInsert/BulkInsertInvalidOperationException.cs" = { rust = [], status = "todo", blob = "099035c4783384bada526903e4b74af996fef382" }
-"src/Raven.Client/Exceptions/Documents/BulkInsert/BulkInsertProtocolViolationException.cs" = { rust = [], status = "todo", blob = "99d881a638ab06e4735dd14cb4208006296d093d" }
-"src/Raven.Client/Exceptions/Documents/Compilation/AnalyzerCompilationException.cs" = { rust = [], status = "todo", blob = "09209f51c7543b8038ee466820ac7ef75ad7f523" }
-"src/Raven.Client/Exceptions/Documents/Compilation/IndexCompilationException.cs" = { rust = [], status = "todo", blob = "c4475348ff18d6363ba19f3d11cfa9fd4fa79732" }
-"src/Raven.Client/Exceptions/Documents/Compilation/SorterCompilationException.cs" = { rust = [], status = "todo", blob = "47b7f9ac94dbf82afb45b6a08e31d4222c70faff" }
-"src/Raven.Client/Exceptions/Documents/Counters/CounterOverflowException.cs" = { rust = [], status = "todo", blob = "57ee043a6f607fde70d6bf04f57fd0af33478cc4" }
-"src/Raven.Client/Exceptions/Documents/DocumentCollectionMismatchException.cs" = { rust = [], status = "todo", blob = "fb931cafe8acd7ab8a9aa7b73ee56c973d910f7a" }
-"src/Raven.Client/Exceptions/Documents/DocumentConflictException.cs" = { rust = [], status = "todo", blob = "8ea675919c6451ea6d2c2934a5c7f2128a508f8e" }
-"src/Raven.Client/Exceptions/Documents/DocumentDoesNotExistException.cs" = { rust = [], status = "todo", blob = "45411f21e5f84bd8ea841c42917f96707c67e3cd" }
-"src/Raven.Client/Exceptions/Documents/Indexes/IndexAlreadyExistException.cs" = { rust = [], status = "todo", blob = "16f0832dc18d19ced572e96abc650f665541d169" }
-"src/Raven.Client/Exceptions/Documents/Indexes/IndexCompactionInProgressException.cs" = { rust = [], status = "todo", blob = "4040d7ed32b972af9db3067b02a49006955e80bc" }
-"src/Raven.Client/Exceptions/Documents/Indexes/IndexCreationException.cs" = { rust = [], status = "todo", blob = "33e6abe4d9836e710e33e5021e584cb633269ba7" }
-"src/Raven.Client/Exceptions/Documents/Indexes/IndexDeletionException.cs" = { rust = [], status = "todo", blob = "54f4208fdb8e50091e3dd18c11cd094f3096a8d5" }
-"src/Raven.Client/Exceptions/Documents/Indexes/IndexDoesNotExistException.cs" = { rust = [], status = "todo", blob = "f206dddfe0b311470b9de70239fc2f6edd28b82d" }
-"src/Raven.Client/Exceptions/Documents/Indexes/IndexInvalidException.cs" = { rust = [], status = "todo", blob = "0c5f8e7864975fd90da0a3dd558918d6ec133141" }
-"src/Raven.Client/Exceptions/Documents/Indexes/PendingRollingIndexException.cs" = { rust = [], status = "todo", blob = "17995bad1d071594dbc209c6d1388352ce7313ba" }
-"src/Raven.Client/Exceptions/Documents/Patching/JavaScriptException.cs" = { rust = [], status = "todo", blob = "f25de0b658fa35b0ccf2866ff6f45c513459e4ea" }
-"src/Raven.Client/Exceptions/Documents/Patching/JavaScriptParseException.cs" = { rust = [], status = "todo", blob = "6ce53aac39f6fb797e8ad8505c4a3ecab8e72405" }
-"src/Raven.Client/Exceptions/Documents/Revisions/RevisionsDisabledException.cs" = { rust = [], status = "todo", blob = "eae92e7cc74d14fded4f6644f440946574ff40f1" }
-"src/Raven.Client/Exceptions/Documents/Session/NonUniqueObjectException.cs" = { rust = [], status = "todo", blob = "a080951c56ffaaf156e6c966c9f1c64b600020d0" }
-"src/Raven.Client/Exceptions/Documents/Sorters/SorterDoesNotExistException.cs" = { rust = [], status = "todo", blob = "0ec9de00e792e8b22cd80f19cf7adaafbe2bc29b" }
-"src/Raven.Client/Exceptions/Documents/Subscriptions/DocumentUnderActiveMigrationException.cs" = { rust = [], status = "todo", blob = "6830c4f1ae1b31a78805afeb8d105de28843f640" }
-"src/Raven.Client/Exceptions/Documents/Subscriptions/SubscriberErrorException.cs" = { rust = [], status = "todo", blob = "f5ebe4ded9b441066e87b127614a32412e6e0e02" }
-"src/Raven.Client/Exceptions/Documents/Subscriptions/SubscriptionChangeVectorUpdateConcurrencyException.cs" = { rust = [], status = "todo", blob = "4a66682acd323401937768bef71930373acf3b77" }
-"src/Raven.Client/Exceptions/Documents/Subscriptions/SubscriptionClosedException.cs" = { rust = [], status = "todo", blob = "1268716852b7668309c9aef63fef3896e19bc8f7" }
-"src/Raven.Client/Exceptions/Documents/Subscriptions/SubscriptionConnectionDownException.cs" = { rust = [], status = "todo", blob = "c595baa6fe6b1c4951e30d1e7fff58390b98019d" }
-"src/Raven.Client/Exceptions/Documents/Subscriptions/SubscriptionCreationException.cs" = { rust = [], status = "todo", blob = "e00d7fb54404dac0a0478ebeaf232b01bc85ba0f" }
-"src/Raven.Client/Exceptions/Documents/Subscriptions/SubscriptionDoesNotBelongToNodeException.cs" = { rust = [], status = "todo", blob = "bde0e4eb21064195ca493ce4d9e502603de45fe3" }
-"src/Raven.Client/Exceptions/Documents/Subscriptions/SubscriptionDoesNotExistException.cs" = { rust = [], status = "todo", blob = "b935f67300f8bfa50d76c51595b7e3e2a076f18e" }
-"src/Raven.Client/Exceptions/Documents/Subscriptions/SubscriptionException.cs" = { rust = [], status = "todo", blob = "b098a1435f20ad9ec75be45c90499e3fa289ad7a" }
-"src/Raven.Client/Exceptions/Documents/Subscriptions/SubscriptionInUseException.cs" = { rust = [], status = "todo", blob = "2c23a51087475db01de97abd841a563b2063587c" }
-"src/Raven.Client/Exceptions/Documents/Subscriptions/SubscriptionInvalidStateException.cs" = { rust = [], status = "todo", blob = "5058303d612f5b3ada8d3bb4d42a783f1aba0a38" }
-"src/Raven.Client/Exceptions/Documents/Subscriptions/SubscriptionMessageTypeException.cs" = { rust = [], status = "todo", blob = "783e1eb0f7225af8ec5af5650f650da55fc38b01" }
-"src/Raven.Client/Exceptions/Documents/Subscriptions/SubscriptionNameException.cs" = { rust = [], status = "todo", blob = "21b4adb9ae2edbbb4caeac93bc8473650416fcd1" }
-"src/Raven.Client/Exceptions/ExceptionDispatcher.cs" = { rust = [], status = "todo", blob = "1e33b5e059e2a152d7d1cf094293a872f3e2418d" }
-"src/Raven.Client/Exceptions/InvalidNetworkTopologyException.cs" = { rust = [], status = "todo", blob = "83076b3120aeb5018602caf42ae176bf405d66ab" }
-"src/Raven.Client/Exceptions/InvalidQueryException.cs" = { rust = [], status = "todo", blob = "7032e803b2777336be907d6577ac5550608bfc43" }
-"src/Raven.Client/Exceptions/LegacyReplicationViolationException.cs" = { rust = [], status = "todo", blob = "f74ca60d1463ccdb8d51f9e55792cbaca1f0339e" }
-"src/Raven.Client/Exceptions/RavenException.cs" = { rust = [], status = "todo", blob = "c9d260ffaca64c33770d128449701aa8b2bcb020" }
-"src/Raven.Client/Exceptions/RavenTimeoutException.cs" = { rust = [], status = "todo", blob = "ede0d01f2465ebba2435f8711e11595cbdb90c63" }
-"src/Raven.Client/Exceptions/ReplicationHubNotFoundException.cs" = { rust = [], status = "todo", blob = "d43ae7e74dc6260f664dcb118ee2898b4c8bf691" }
-"src/Raven.Client/Exceptions/RequestedNodeUnavailableException.cs" = { rust = [], status = "todo", blob = "1b154d288e9f2be28358aea3490ef458fa04cb3e" }
-"src/Raven.Client/Exceptions/Routing/RouteNotFoundException.cs" = { rust = [], status = "todo", blob = "e5359c21e75129191b223b8f88a10cea3f6914a5" }
-"src/Raven.Client/Exceptions/Security/AuthenticationException.cs" = { rust = [], status = "todo", blob = "11c413dcb45144ea811c70b3ecec3d49b5292069" }
-"src/Raven.Client/Exceptions/Security/AuthorizationException.cs" = { rust = [], status = "todo", blob = "521426e716a2114d1952a65090530a96df027ebf" }
-"src/Raven.Client/Exceptions/Security/CertificateNameMismatchException.cs" = { rust = [], status = "todo", blob = "8c59a067f4ab96cfe55f184f5b3de2361a668f95" }
-"src/Raven.Client/Exceptions/Security/InsufficientTransportLayerProtectionException.cs" = { rust = [], status = "todo", blob = "6343e4780cff1e1dee89ee4e4a301a0516bd7cba" }
-"src/Raven.Client/Exceptions/Security/SecurityException.cs" = { rust = [], status = "todo", blob = "0ef4e12b091bb957ff82524aa20227c708699079" }
-"src/Raven.Client/Exceptions/Server/ServerLoadFailureException.cs" = { rust = [], status = "todo", blob = "54579075134eea625ecb89725e59fdd6ca383bd9" }
-"src/Raven.Client/Exceptions/Sharding/ExecutionForShardException.cs" = { rust = [], status = "todo", blob = "f0d9a870e6a6367f9ea9c369780f5a044b052e95" }
-"src/Raven.Client/Exceptions/Sharding/NotSupportedInShardingException.cs" = { rust = [], status = "todo", blob = "ac4bd4e2dd9b7042aa3ec3a76e66d944991ad55d" }
-"src/Raven.Client/Exceptions/Sharding/ShardMismatchException.cs" = { rust = [], status = "todo", blob = "a30b964ae8ff9a7f96d44af19578874832d364e3" }
-"src/Raven.Client/Exceptions/Sharding/ShardedBatchBehaviorViolationException.cs" = { rust = [], status = "todo", blob = "771e49078a4fad7a39a31650aaea0fc3a0bc8358" }
-"src/Raven.Client/Exceptions/Sharding/ShardedPatchBehaviorViolationException.cs" = { rust = [], status = "todo", blob = "510f617952fb6b3db209423af2c28895f036999d" }
-"src/Raven.Client/Exceptions/UnsuccessfulFileAccessException.cs" = { rust = [], status = "todo", blob = "7707abfa2f58044979e34625a04feec2e27a5ccb" }
-"src/Raven.Client/Exceptions/UnsuccessfulRequestException.cs" = { rust = [], status = "todo", blob = "ec6854f8755a5736c20f1c64c2913de9cf215a92" }
+"src/Raven.Client/Exceptions/AllTopologyNodesDownException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "2ec3a2d10ab763b631a64360bca33b3710968492" }
+"src/Raven.Client/Exceptions/BadRequestException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "9e092ac2f0d1f4eb68a1f164217156b400e1b034" }
+"src/Raven.Client/Exceptions/BadResponseException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "5bdef1da882e23af6a32732c2a23c7fba56232dc" }
+"src/Raven.Client/Exceptions/Changes/ChangeProcessingException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "c967f499b7e9faa0e034cad05be7bff70343dc75" }
+"src/Raven.Client/Exceptions/ClientVersionMismatchException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "ef084b6fbe5af954704ec59e374ee771ca2550ad" }
+"src/Raven.Client/Exceptions/Cluster/CommandExecutionException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "9dd93a4163939d979a34163a6011cd3fcf12b810" }
+"src/Raven.Client/Exceptions/Cluster/NoLeaderException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "e00085b1d8d1a74c1e5c621cc27b9dc931ccccbd" }
+"src/Raven.Client/Exceptions/Cluster/NodeIsPassiveException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "e1ef560048a826f93d51c22b096a2e98846d3258" }
+"src/Raven.Client/Exceptions/ClusterTransactionConcurrencyException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "fe5e6da2bc4d42398407474a43cbe5e57cebb5fc" }
+"src/Raven.Client/Exceptions/Commercial/LicenseActivationException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "6e68cbb4fcc6bf3f7b232e011a5ecf151e5118b5" }
+"src/Raven.Client/Exceptions/Commercial/LicenseLimitException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "409acc93fa6f88d44f68241aa4048f5ba87b448c" }
+"src/Raven.Client/Exceptions/Commercial/LimitType.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "709cee851ccc4aa703a263536ff8044db00a2c16" }
+"src/Raven.Client/Exceptions/Commercial/PortInUseException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "b6c5058fc6868e0ec7daf399472f0883443d4bb0" }
+"src/Raven.Client/Exceptions/CompareExchangeInvalidKeyException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "46d01d02fb936dd89a3cc19dfd62499783ecb720" }
+"src/Raven.Client/Exceptions/CompareExchangeKeyTooBigException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "34798fd7dbfc92c47a5fc8e9abd0f37198992fac" }
+"src/Raven.Client/Exceptions/Compilation/CompilationException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "8b70b99e47f81c0f3b3adb690fd147921cb82de4" }
+"src/Raven.Client/Exceptions/ConcurrencyException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "409fc6e7a1c0a45b652998b4cf3de1410a1c807c" }
+"src/Raven.Client/Exceptions/ConflictException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "9ad51cfc9e3b09aaf14a6f8911d11a2593226269" }
+"src/Raven.Client/Exceptions/Corax/NotImplementedInCoraxException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "98287ca4cc6abce2d280e00a91d2b5893a87338c" }
+"src/Raven.Client/Exceptions/Corax/NotSupportedInCoraxException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "3ece80511cee3cc5ae28522f8c63a27fb678a19b" }
+"src/Raven.Client/Exceptions/Database/BackupAlreadyRunningException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "7d0747bda841555048dc8b7d4f667b5019ab546e" }
+"src/Raven.Client/Exceptions/Database/DatabaseConcurrentLoadTimeoutException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "f34f885759a9e06c7dc4a2610d948cd5653778db" }
+"src/Raven.Client/Exceptions/Database/DatabaseDisabledException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "c21bed930cacef5b64ac310e8a4cc53ecb73459a" }
+"src/Raven.Client/Exceptions/Database/DatabaseDoesNotExistException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "f777e9d66a5bad3cd13442cd85e7903ccefc2856" }
+"src/Raven.Client/Exceptions/Database/DatabaseIdleException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "2e463b6ace0ec05439ee3c8917b1a3b33fea7b6d" }
+"src/Raven.Client/Exceptions/Database/DatabaseLoadFailureException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "f1930e115e4188f7492859dc22fb3790309a5c83" }
+"src/Raven.Client/Exceptions/Database/DatabaseLoadTimeoutException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "2ae875a95e99a2ab44a096de07cbeef2379996d8" }
+"src/Raven.Client/Exceptions/Database/DatabaseNotRelevantException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "6dc9fe9e1f6af6afaf19a8b9cae051010662516d" }
+"src/Raven.Client/Exceptions/Database/DatabaseRestoringException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "7c3376309a70908226a850abd16e50e589512457" }
+"src/Raven.Client/Exceptions/Database/DatabaseSchemaErrorException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "6e6bc359bb1cd9be13a225b34bd309acd00b8a8c" }
+"src/Raven.Client/Exceptions/Documents/Analyzers/AnalyzerDoesNotExistException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "b00f7b4c7a2a47000f76542e4a39e17679474ee0" }
+"src/Raven.Client/Exceptions/Documents/Attachments/AttachmentDoesNotExistException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "61774512e8fcc2d17a9784f0ed7c67bb2c1dea32" }
+"src/Raven.Client/Exceptions/Documents/Attachments/InvalidAttachmentRangeException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "d4466af6f9259f65b3361914db6393401ad4a6d0" }
+"src/Raven.Client/Exceptions/Documents/BulkInsert/BulkInsertAbortedException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "d0c169cf1b3d870b534bf98cede5d7222699a32f" }
+"src/Raven.Client/Exceptions/Documents/BulkInsert/BulkInsertClientException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "cd20dc85c4b840e952e3302084a4255819c0273c" }
+"src/Raven.Client/Exceptions/Documents/BulkInsert/BulkInsertInvalidOperationException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "099035c4783384bada526903e4b74af996fef382" }
+"src/Raven.Client/Exceptions/Documents/BulkInsert/BulkInsertProtocolViolationException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "99d881a638ab06e4735dd14cb4208006296d093d" }
+"src/Raven.Client/Exceptions/Documents/Compilation/AnalyzerCompilationException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "09209f51c7543b8038ee466820ac7ef75ad7f523" }
+"src/Raven.Client/Exceptions/Documents/Compilation/IndexCompilationException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "c4475348ff18d6363ba19f3d11cfa9fd4fa79732" }
+"src/Raven.Client/Exceptions/Documents/Compilation/SorterCompilationException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "47b7f9ac94dbf82afb45b6a08e31d4222c70faff" }
+"src/Raven.Client/Exceptions/Documents/Counters/CounterOverflowException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "57ee043a6f607fde70d6bf04f57fd0af33478cc4" }
+"src/Raven.Client/Exceptions/Documents/DocumentCollectionMismatchException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "fb931cafe8acd7ab8a9aa7b73ee56c973d910f7a" }
+"src/Raven.Client/Exceptions/Documents/DocumentConflictException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "8ea675919c6451ea6d2c2934a5c7f2128a508f8e" }
+"src/Raven.Client/Exceptions/Documents/DocumentDoesNotExistException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "45411f21e5f84bd8ea841c42917f96707c67e3cd" }
+"src/Raven.Client/Exceptions/Documents/Indexes/IndexAlreadyExistException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "16f0832dc18d19ced572e96abc650f665541d169" }
+"src/Raven.Client/Exceptions/Documents/Indexes/IndexCompactionInProgressException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "4040d7ed32b972af9db3067b02a49006955e80bc" }
+"src/Raven.Client/Exceptions/Documents/Indexes/IndexCreationException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "33e6abe4d9836e710e33e5021e584cb633269ba7" }
+"src/Raven.Client/Exceptions/Documents/Indexes/IndexDeletionException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "54f4208fdb8e50091e3dd18c11cd094f3096a8d5" }
+"src/Raven.Client/Exceptions/Documents/Indexes/IndexDoesNotExistException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "f206dddfe0b311470b9de70239fc2f6edd28b82d" }
+"src/Raven.Client/Exceptions/Documents/Indexes/IndexInvalidException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "0c5f8e7864975fd90da0a3dd558918d6ec133141" }
+"src/Raven.Client/Exceptions/Documents/Indexes/PendingRollingIndexException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "17995bad1d071594dbc209c6d1388352ce7313ba" }
+"src/Raven.Client/Exceptions/Documents/Patching/JavaScriptException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "f25de0b658fa35b0ccf2866ff6f45c513459e4ea" }
+"src/Raven.Client/Exceptions/Documents/Patching/JavaScriptParseException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "6ce53aac39f6fb797e8ad8505c4a3ecab8e72405" }
+"src/Raven.Client/Exceptions/Documents/Revisions/RevisionsDisabledException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "eae92e7cc74d14fded4f6644f440946574ff40f1" }
+"src/Raven.Client/Exceptions/Documents/Session/NonUniqueObjectException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "a080951c56ffaaf156e6c966c9f1c64b600020d0" }
+"src/Raven.Client/Exceptions/Documents/Sorters/SorterDoesNotExistException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "0ec9de00e792e8b22cd80f19cf7adaafbe2bc29b" }
+"src/Raven.Client/Exceptions/Documents/Subscriptions/DocumentUnderActiveMigrationException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "6830c4f1ae1b31a78805afeb8d105de28843f640" }
+"src/Raven.Client/Exceptions/Documents/Subscriptions/SubscriberErrorException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "f5ebe4ded9b441066e87b127614a32412e6e0e02" }
+"src/Raven.Client/Exceptions/Documents/Subscriptions/SubscriptionChangeVectorUpdateConcurrencyException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "4a66682acd323401937768bef71930373acf3b77" }
+"src/Raven.Client/Exceptions/Documents/Subscriptions/SubscriptionClosedException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "1268716852b7668309c9aef63fef3896e19bc8f7" }
+"src/Raven.Client/Exceptions/Documents/Subscriptions/SubscriptionConnectionDownException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "c595baa6fe6b1c4951e30d1e7fff58390b98019d" }
+"src/Raven.Client/Exceptions/Documents/Subscriptions/SubscriptionCreationException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "e00d7fb54404dac0a0478ebeaf232b01bc85ba0f" }
+"src/Raven.Client/Exceptions/Documents/Subscriptions/SubscriptionDoesNotBelongToNodeException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "bde0e4eb21064195ca493ce4d9e502603de45fe3" }
+"src/Raven.Client/Exceptions/Documents/Subscriptions/SubscriptionDoesNotExistException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "b935f67300f8bfa50d76c51595b7e3e2a076f18e" }
+"src/Raven.Client/Exceptions/Documents/Subscriptions/SubscriptionException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "b098a1435f20ad9ec75be45c90499e3fa289ad7a" }
+"src/Raven.Client/Exceptions/Documents/Subscriptions/SubscriptionInUseException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "2c23a51087475db01de97abd841a563b2063587c" }
+"src/Raven.Client/Exceptions/Documents/Subscriptions/SubscriptionInvalidStateException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "5058303d612f5b3ada8d3bb4d42a783f1aba0a38" }
+"src/Raven.Client/Exceptions/Documents/Subscriptions/SubscriptionMessageTypeException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "783e1eb0f7225af8ec5af5650f650da55fc38b01" }
+"src/Raven.Client/Exceptions/Documents/Subscriptions/SubscriptionNameException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "21b4adb9ae2edbbb4caeac93bc8473650416fcd1" }
+"src/Raven.Client/Exceptions/ExceptionDispatcher.cs" = { rust = ["crates/ravendb-client/src/exceptions/dispatcher.rs"], status = "ported", blob = "1e33b5e059e2a152d7d1cf094293a872f3e2418d" }
+"src/Raven.Client/Exceptions/InvalidNetworkTopologyException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "83076b3120aeb5018602caf42ae176bf405d66ab" }
+"src/Raven.Client/Exceptions/InvalidQueryException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "7032e803b2777336be907d6577ac5550608bfc43" }
+"src/Raven.Client/Exceptions/LegacyReplicationViolationException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "f74ca60d1463ccdb8d51f9e55792cbaca1f0339e" }
+"src/Raven.Client/Exceptions/RavenException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "c9d260ffaca64c33770d128449701aa8b2bcb020" }
+"src/Raven.Client/Exceptions/RavenTimeoutException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "ede0d01f2465ebba2435f8711e11595cbdb90c63" }
+"src/Raven.Client/Exceptions/ReplicationHubNotFoundException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "d43ae7e74dc6260f664dcb118ee2898b4c8bf691" }
+"src/Raven.Client/Exceptions/RequestedNodeUnavailableException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "1b154d288e9f2be28358aea3490ef458fa04cb3e" }
+"src/Raven.Client/Exceptions/Routing/RouteNotFoundException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "e5359c21e75129191b223b8f88a10cea3f6914a5" }
+"src/Raven.Client/Exceptions/Security/AuthenticationException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "11c413dcb45144ea811c70b3ecec3d49b5292069" }
+"src/Raven.Client/Exceptions/Security/AuthorizationException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "521426e716a2114d1952a65090530a96df027ebf" }
+"src/Raven.Client/Exceptions/Security/CertificateNameMismatchException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "8c59a067f4ab96cfe55f184f5b3de2361a668f95" }
+"src/Raven.Client/Exceptions/Security/InsufficientTransportLayerProtectionException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "6343e4780cff1e1dee89ee4e4a301a0516bd7cba" }
+"src/Raven.Client/Exceptions/Security/SecurityException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "0ef4e12b091bb957ff82524aa20227c708699079" }
+"src/Raven.Client/Exceptions/Server/ServerLoadFailureException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "54579075134eea625ecb89725e59fdd6ca383bd9" }
+"src/Raven.Client/Exceptions/Sharding/ExecutionForShardException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "f0d9a870e6a6367f9ea9c369780f5a044b052e95" }
+"src/Raven.Client/Exceptions/Sharding/NotSupportedInShardingException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "ac4bd4e2dd9b7042aa3ec3a76e66d944991ad55d" }
+"src/Raven.Client/Exceptions/Sharding/ShardMismatchException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "a30b964ae8ff9a7f96d44af19578874832d364e3" }
+"src/Raven.Client/Exceptions/Sharding/ShardedBatchBehaviorViolationException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "771e49078a4fad7a39a31650aaea0fc3a0bc8358" }
+"src/Raven.Client/Exceptions/Sharding/ShardedPatchBehaviorViolationException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "510f617952fb6b3db209423af2c28895f036999d" }
+"src/Raven.Client/Exceptions/UnsuccessfulFileAccessException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "n/a", blob = "7707abfa2f58044979e34625a04feec2e27a5ccb", note = "internal to the .NET topology file cache; the Rust cache reports I/O errors directly" }
+"src/Raven.Client/Exceptions/UnsuccessfulRequestException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "ec6854f8755a5736c20f1c64c2913de9cf215a92" }
 "src/Raven.Client/Extensions/BlittableJsonExtensions.cs" = { rust = [], status = "todo", blob = "4b7d1881dd0720ce74137979f4472201be87c2ed" }
 "src/Raven.Client/Extensions/BlittableJsonTextWriterExtensions.cs" = { rust = [], status = "todo", blob = "4b38319d71c66e7ab424736705943d7965bc6abc" }
 "src/Raven.Client/Extensions/CharExtensions.cs" = { rust = [], status = "todo", blob = "8836ff68f8e5fc8ac145419ef62bfc80a5d8970c" }
@@ -829,29 +829,29 @@
 "src/Raven.Client/Extensions/StringExtensions.cs" = { rust = [], status = "todo", blob = "fe414cdf534367aaa203854a2748e16686d32a61" }
 "src/Raven.Client/Extensions/TaskExtensions.cs" = { rust = [], status = "todo", blob = "ccef42ad2ccf08bc24c4d9b8f69c67bffd996cf9" }
 "src/Raven.Client/Extensions/WhoIsLocking.cs" = { rust = [], status = "todo", blob = "46efc91061f5b6d72a37a1aee1d248858857f1dc" }
-"src/Raven.Client/Http/AggressiveCacheMode.cs" = { rust = [], status = "todo", blob = "9689681c390136ea0f7f91006ce9795baa53dbb4" }
-"src/Raven.Client/Http/AggressiveCacheOptions.cs" = { rust = [], status = "todo", blob = "5d732d2b03670a60db9b7dec30531f16eeebb90b" }
+"src/Raven.Client/Http/AggressiveCacheMode.cs" = { rust = ["crates/ravendb-client/src/http/aggressive_cache.rs"], status = "ported", blob = "9689681c390136ea0f7f91006ce9795baa53dbb4" }
+"src/Raven.Client/Http/AggressiveCacheOptions.cs" = { rust = ["crates/ravendb-client/src/http/aggressive_cache.rs"], status = "ported", blob = "5d732d2b03670a60db9b7dec30531f16eeebb90b" }
 "src/Raven.Client/Http/AttachmentStreamContent.cs" = { rust = [], status = "todo", blob = "d124a4ca6167cd444e8c7ac9af4db7341eec1495" }
-"src/Raven.Client/Http/Behaviors/AbstractCommandResponseBehavior.cs" = { rust = [], status = "todo", blob = "96949aebf57bdd86f52533390e84579b5d1f37cd" }
-"src/Raven.Client/Http/Behaviors/DefaultCommandResponseBehavior.cs" = { rust = [], status = "todo", blob = "7ff4364e61db6214ac80b544ee8c093cbd1c0f67" }
-"src/Raven.Client/Http/ClusterRequestExecutor.cs" = { rust = [], status = "todo", blob = "d5ec4cfc18a5c8d1812bb9f8a86f2b3609ac7c43" }
-"src/Raven.Client/Http/ClusterTopology.cs" = { rust = [], status = "todo", blob = "44bb0eb5b69ad463943a1b597300d5bf155c6872" }
-"src/Raven.Client/Http/ClusterTopologyLocalCache.cs" = { rust = [], status = "todo", blob = "8233e45e681dd3cf2a05d13c75ace3ef850bde3b" }
-"src/Raven.Client/Http/ClusterTopologyResponse.cs" = { rust = [], status = "todo", blob = "9f49833941d727049320840f4e40a487bd771e5c" }
-"src/Raven.Client/Http/DatabaseTopologyLocalCache.cs" = { rust = [], status = "todo", blob = "67f2d31a0d0192d0a5002a25ee7c8f9cfc6d48a1" }
-"src/Raven.Client/Http/DefaultRavenHttpClientFactory.cs" = { rust = [], status = "todo", blob = "40dea453695cbbdc0fb7fe55851318073ddb1b2b" }
-"src/Raven.Client/Http/HttpCache.cs" = { rust = [], status = "todo", blob = "12aa8483defcf261cb5ce2028f00671e57599706" }
-"src/Raven.Client/Http/HttpClientCacheKey.cs" = { rust = [], status = "todo", blob = "cbba35aa82d7747497fa43093572f1368a8fa038" }
-"src/Raven.Client/Http/HttpCompressionAlgorithm.cs" = { rust = [], status = "todo", blob = "ff78db17a3e1316c6fc7d01ae5d0be138af9b697" }
-"src/Raven.Client/Http/IRavenHttpClientFactory.cs" = { rust = [], status = "todo", blob = "861ffcf17bcc65f343f2303db45e449ff4a1c000" }
-"src/Raven.Client/Http/LoadBalanceBehavior.cs" = { rust = [], status = "todo", blob = "1a47974d9b62b988dd5b2653236e8789b8f4a129" }
-"src/Raven.Client/Http/NodeSelector.cs" = { rust = [], status = "todo", blob = "6580250eea891694c50e544ecb887188efacad91" }
-"src/Raven.Client/Http/RavenCommand.cs" = { rust = [], status = "todo", blob = "fcf90b21ecf4c89eefbaa26a6ce609a3d6a829d2" }
-"src/Raven.Client/Http/ReadBalanceBehavior.cs" = { rust = [], status = "todo", blob = "8ef4832760d875fcb6c852b8ceef95b055ba7adf" }
-"src/Raven.Client/Http/RequestExecutor.cs" = { rust = [], status = "todo", blob = "f323a1c469fe1793d793997b9a438fb72e86160e" }
-"src/Raven.Client/Http/ServerNode.cs" = { rust = [], status = "todo", blob = "92ba068e28030fe871ddc04782a0b80e847a9a6a" }
-"src/Raven.Client/Http/Topology.cs" = { rust = [], status = "todo", blob = "24d6146fe600d96de0fef9f5f28712cfcde071d1" }
-"src/Raven.Client/Http/TopologyHash.cs" = { rust = [], status = "todo", blob = "2949d3c098ff499434478acdb5ff5b143fa22c38" }
+"src/Raven.Client/Http/Behaviors/AbstractCommandResponseBehavior.cs" = { rust = ["crates/ravendb-client/src/http/request_executor.rs"], status = "partial", blob = "96949aebf57bdd86f52533390e84579b5d1f37cd", note = "the default response behavior is inlined; replaceable behaviors (used by sharding) come with Phase 5 (server-wide, cluster, sharding)" }
+"src/Raven.Client/Http/Behaviors/DefaultCommandResponseBehavior.cs" = { rust = ["crates/ravendb-client/src/http/request_executor.rs"], status = "partial", blob = "7ff4364e61db6214ac80b544ee8c093cbd1c0f67", note = "the default response behavior is inlined; replaceable behaviors (used by sharding) come with Phase 5 (server-wide, cluster, sharding)" }
+"src/Raven.Client/Http/ClusterRequestExecutor.cs" = { rust = ["crates/ravendb-client/src/http/cluster_request_executor.rs", "crates/ravendb-client/src/http/request_executor.rs"], status = "ported", blob = "d5ec4cfc18a5c8d1812bb9f8a86f2b3609ac7c43" }
+"src/Raven.Client/Http/ClusterTopology.cs" = { rust = ["crates/ravendb-client/src/http/cluster_topology.rs"], status = "ported", blob = "44bb0eb5b69ad463943a1b597300d5bf155c6872" }
+"src/Raven.Client/Http/ClusterTopologyLocalCache.cs" = { rust = ["crates/ravendb-client/src/http/topology_local_cache.rs"], status = "ported", blob = "8233e45e681dd3cf2a05d13c75ace3ef850bde3b" }
+"src/Raven.Client/Http/ClusterTopologyResponse.cs" = { rust = ["crates/ravendb-client/src/http/cluster_topology.rs"], status = "ported", blob = "9f49833941d727049320840f4e40a487bd771e5c" }
+"src/Raven.Client/Http/DatabaseTopologyLocalCache.cs" = { rust = ["crates/ravendb-client/src/http/topology_local_cache.rs"], status = "ported", blob = "67f2d31a0d0192d0a5002a25ee7c8f9cfc6d48a1" }
+"src/Raven.Client/Http/DefaultRavenHttpClientFactory.cs" = { rust = ["crates/ravendb-client/src/http/http_client_factory.rs"], status = "ported", blob = "40dea453695cbbdc0fb7fe55851318073ddb1b2b" }
+"src/Raven.Client/Http/HttpCache.cs" = { rust = ["crates/ravendb-client/src/http/http_cache.rs"], status = "ported", blob = "12aa8483defcf261cb5ce2028f00671e57599706" }
+"src/Raven.Client/Http/HttpClientCacheKey.cs" = { rust = ["crates/ravendb-client/src/http/http_client_factory.rs"], status = "ported", blob = "cbba35aa82d7747497fa43093572f1368a8fa038" }
+"src/Raven.Client/Http/HttpCompressionAlgorithm.cs" = { rust = ["crates/ravendb-client/src/http/http_compression_algorithm.rs"], status = "ported", blob = "ff78db17a3e1316c6fc7d01ae5d0be138af9b697" }
+"src/Raven.Client/Http/IRavenHttpClientFactory.cs" = { rust = ["crates/ravendb-client/src/http/http_client_factory.rs"], status = "partial", blob = "861ffcf17bcc65f343f2303db45e449ff4a1c000", note = "the factory is built in; a user-supplied factory (C#'s HttpClientFactory convention) can follow in Phase 8" }
+"src/Raven.Client/Http/LoadBalanceBehavior.cs" = { rust = ["crates/ravendb-client/src/http/load_balance_behavior.rs"], status = "ported", blob = "1a47974d9b62b988dd5b2653236e8789b8f4a129" }
+"src/Raven.Client/Http/NodeSelector.cs" = { rust = ["crates/ravendb-client/src/http/node_selector.rs"], status = "ported", blob = "6580250eea891694c50e544ecb887188efacad91" }
+"src/Raven.Client/Http/RavenCommand.cs" = { rust = ["crates/ravendb-client/src/http/raven_command.rs", "crates/ravendb-client/src/http/request.rs", "crates/ravendb-client/src/http/response.rs"], status = "ported", blob = "fcf90b21ecf4c89eefbaa26a6ce609a3d6a829d2" }
+"src/Raven.Client/Http/ReadBalanceBehavior.cs" = { rust = ["crates/ravendb-client/src/http/read_balance_behavior.rs"], status = "ported", blob = "8ef4832760d875fcb6c852b8ceef95b055ba7adf" }
+"src/Raven.Client/Http/RequestExecutor.cs" = { rust = ["crates/ravendb-client/src/http/request_executor.rs", "crates/ravendb-client/src/http/executor_conventions.rs", "crates/ravendb-client/src/http/events.rs"], status = "partial", blob = "f323a1c469fe1793d793997b9a438fb72e86160e", note = "aggressive caching per async flow comes with Phase 6 (streaming subsystems); ForTestingPurposes, ForgetAbout, UpdateConnectionLimit and ConfigureHttpMessageHandler are .NET-specific" }
+"src/Raven.Client/Http/ServerNode.cs" = { rust = ["crates/ravendb-client/src/http/server_node.rs"], status = "ported", blob = "92ba068e28030fe871ddc04782a0b80e847a9a6a" }
+"src/Raven.Client/Http/Topology.cs" = { rust = ["crates/ravendb-client/src/http/topology.rs"], status = "ported", blob = "24d6146fe600d96de0fef9f5f28712cfcde071d1" }
+"src/Raven.Client/Http/TopologyHash.cs" = { rust = ["crates/ravendb-client/src/http/topology.rs"], status = "ported", blob = "2949d3c098ff499434478acdb5ff5b143fa22c38" }
 "src/Raven.Client/Json/BlittableArrayResult.cs" = { rust = [], status = "todo", blob = "9d00349d7830170721ae1be9734f3051c1e76d8b" }
 "src/Raven.Client/Json/BlittableExtensions.cs" = { rust = [], status = "todo", blob = "68f4bc0928d17df6cf5f0d6aa1de284fdfbee89f" }
 "src/Raven.Client/Json/BlittableJsonContent.cs" = { rust = [], status = "todo", blob = "35bb4f8e26d3b60c7e35e9a8a1ca9b3a1fc26a9a" }
@@ -903,25 +903,25 @@
 "src/Raven.Client/ServerWide/Commands/Cluster/DemoteClusterNodeCommand.cs" = { rust = [], status = "todo", blob = "9ccedb399c0bfdc1f23d50ae09a1fa438dfe0a35" }
 "src/Raven.Client/ServerWide/Commands/Cluster/PromoteClusterNodeCommand.cs" = { rust = [], status = "todo", blob = "79cd7b80de66d9964ae70dbe34eef60d7c43f8b0" }
 "src/Raven.Client/ServerWide/Commands/Cluster/RemoveClusterNodeCommand.cs" = { rust = [], status = "todo", blob = "c84c77504cc3aa2f05fead5b149e6c17d90b0131" }
-"src/Raven.Client/ServerWide/Commands/GetClusterTopologyCommand.cs" = { rust = [], status = "todo", blob = "9d943132aa15c666bd8e0cc44e0513004928d32a" }
-"src/Raven.Client/ServerWide/Commands/GetDatabaseTopologyCommand.cs" = { rust = [], status = "todo", blob = "d0a5db544f8c406f2eb8d56a658141e0d8843e35" }
-"src/Raven.Client/ServerWide/Commands/GetNodeInfoCommand.cs" = { rust = [], status = "todo", blob = "b1113ca040c04935a11cc7cfa99b47be9fc49c82" }
+"src/Raven.Client/ServerWide/Commands/GetClusterTopologyCommand.cs" = { rust = ["crates/ravendb-client/src/server_wide/commands/get_cluster_topology.rs"], status = "ported", blob = "9d943132aa15c666bd8e0cc44e0513004928d32a" }
+"src/Raven.Client/ServerWide/Commands/GetDatabaseTopologyCommand.cs" = { rust = ["crates/ravendb-client/src/server_wide/commands/get_database_topology.rs"], status = "ported", blob = "d0a5db544f8c406f2eb8d56a658141e0d8843e35" }
+"src/Raven.Client/ServerWide/Commands/GetNodeInfoCommand.cs" = { rust = ["crates/ravendb-client/src/server_wide/commands/get_node_info.rs"], status = "ported", blob = "b1113ca040c04935a11cc7cfa99b47be9fc49c82" }
 "src/Raven.Client/ServerWide/Commands/GetRawStreamResultCommand.cs" = { rust = [], status = "todo", blob = "0d8c1afa9bf228d4374a210f40c44a3bea68b0a3" }
-"src/Raven.Client/ServerWide/Commands/GetTcpInfoCommand.cs" = { rust = [], status = "todo", blob = "37383e438db9d0990f0eebc37045262fd945100f" }
+"src/Raven.Client/ServerWide/Commands/GetTcpInfoCommand.cs" = { rust = ["crates/ravendb-client/src/server_wide/commands/get_tcp_info.rs"], status = "ported", blob = "37383e438db9d0990f0eebc37045262fd945100f" }
 "src/Raven.Client/ServerWide/Commands/IsDatabaseLoadedCommand.cs" = { rust = [], status = "todo", blob = "ad905bb25445a400ddb58f2182863996c54561da" }
 "src/Raven.Client/ServerWide/Commands/PutSecretKeyCommand.cs" = { rust = [], status = "todo", blob = "30533e9e01dcba2b584e9a0f63d948b324f40824" }
-"src/Raven.Client/ServerWide/Commands/TcpConnectionInfo.cs" = { rust = [], status = "todo", blob = "e48ddf81f3d95e68a014a1cd980420f934945904" }
+"src/Raven.Client/ServerWide/Commands/TcpConnectionInfo.cs" = { rust = ["crates/ravendb-client/src/server_wide/commands/get_tcp_info.rs"], status = "ported", blob = "e48ddf81f3d95e68a014a1cd980420f934945904" }
 "src/Raven.Client/ServerWide/Commands/TopologyCommandHelper.cs" = { rust = [], status = "todo", blob = "5869d36df0b487c8f15e7ec1171771b73e704d72" }
 "src/Raven.Client/ServerWide/Commands/WaitForRaftIndexCommand.cs" = { rust = [], status = "todo", blob = "ac43fb6ecad134fab4cf68d038ef00302c798b5f" }
-"src/Raven.Client/ServerWide/CompactSettings.cs" = { rust = [], status = "todo", blob = "e1ece44f4dfb69faa38c52dc7cd965dacc524547" }
+"src/Raven.Client/ServerWide/CompactSettings.cs" = { rust = ["crates/ravendb-client/src/server_wide/operations/compact_database.rs", "crates/ravendb-client/src/server_wide/compact_settings.rs"], status = "partial", blob = "e1ece44f4dfb69faa38c52dc7cd965dacc524547", note = "the compaction result is untyped until Phase 5 (server-wide, cluster, sharding)" }
 "src/Raven.Client/ServerWide/ConflictSolver.cs" = { rust = [], status = "todo", blob = "033c42f3bd77b4f30cb5ada43dd7a372ade499c1" }
-"src/Raven.Client/ServerWide/DatabaseRecord.cs" = { rust = [], status = "todo", blob = "1acf52ae819a1145f31af5c86a9ee647a38da4b8" }
-"src/Raven.Client/ServerWide/DatabaseTopology.cs" = { rust = [], status = "todo", blob = "e4c1d81682445ee50bbd670501d8f6e626882016" }
+"src/Raven.Client/ServerWide/DatabaseRecord.cs" = { rust = ["crates/ravendb-client/src/server_wide/database_record.rs"], status = "partial", blob = "1acf52ae819a1145f31af5c86a9ee647a38da4b8", note = "configuration types owned by later phases are serde_json::Value until those phases type them; the server-side helpers are not part of the client" }
+"src/Raven.Client/ServerWide/DatabaseTopology.cs" = { rust = ["crates/ravendb-client/src/server_wide/database_record.rs"], status = "partial", blob = "e4c1d81682445ee50bbd670501d8f6e626882016", note = "the topology DTO is complete; the server-side helpers (WhoseTaskIsIt and others) are not part of the client" }
 "src/Raven.Client/ServerWide/Helpers.cs" = { rust = [], status = "todo", blob = "80d93ab0663db11d17ed96e7a48cac4ceb4ae90a" }
 "src/Raven.Client/ServerWide/Operations/AddDatabaseNodeOperation.cs" = { rust = [], status = "todo", blob = "79eb6ddca88266038750c97c8bac13e9be7466b2" }
 "src/Raven.Client/ServerWide/Operations/Analyzers/DeleteServerWideAnalyzerOperation.cs" = { rust = [], status = "todo", blob = "121c20be6a7fabbee10cea113cb008a2d325ab50" }
 "src/Raven.Client/ServerWide/Operations/Analyzers/PutServerWideAnalyzersOperation.cs" = { rust = [], status = "todo", blob = "54fdfd1fd0ec11ee6eeb61b2484edcbb14cab66f" }
-"src/Raven.Client/ServerWide/Operations/BuildNumber.cs" = { rust = [], status = "todo", blob = "f3bbfb1c6286e552f9fcfbd268e331674f54a71d" }
+"src/Raven.Client/ServerWide/Operations/BuildNumber.cs" = { rust = ["crates/ravendb-client/src/server_wide/operations/build_number.rs"], status = "ported", blob = "f3bbfb1c6286e552f9fcfbd268e331674f54a71d" }
 "src/Raven.Client/ServerWide/Operations/Certificates/CertificateDefinition.cs" = { rust = [], status = "todo", blob = "b7607e88dca7eeff287e2fdc9fd659f3d2621d22" }
 "src/Raven.Client/ServerWide/Operations/Certificates/ClientCertificateGenerationResult.cs" = { rust = [], status = "todo", blob = "6be3808a8b0191af75dd10ac58f0005d7894a483" }
 "src/Raven.Client/ServerWide/Operations/Certificates/CreateClientCertificateOperation.cs" = { rust = [], status = "todo", blob = "5448e85947d4733c3a99f006c148b65aa14a3f8b" }
@@ -934,7 +934,7 @@
 "src/Raven.Client/ServerWide/Operations/Certificates/PutClientCertificateOperation.cs" = { rust = [], status = "todo", blob = "133ddddd95264cbf94ab849f0014c4291f96d70c" }
 "src/Raven.Client/ServerWide/Operations/Certificates/ReplaceClusterCertificateOperation.cs" = { rust = [], status = "todo", blob = "6901119c7bff6d71ffa192e10fbaef73ae40463a" }
 "src/Raven.Client/ServerWide/Operations/Certificates/SecurityClearanceAttribute.cs" = { rust = [], status = "todo", blob = "e034500494c94d0c64b18640f2ff1c481b66da8f" }
-"src/Raven.Client/ServerWide/Operations/CompactDatabaseOperation.cs" = { rust = [], status = "todo", blob = "622769d6e2b67054617a4ebf1f48c301c1d0ebb4" }
+"src/Raven.Client/ServerWide/Operations/CompactDatabaseOperation.cs" = { rust = ["crates/ravendb-client/src/server_wide/operations/compact_database.rs", "crates/ravendb-client/src/server_wide/compact_settings.rs"], status = "partial", blob = "622769d6e2b67054617a4ebf1f48c301c1d0ebb4", note = "the compaction result is untyped until Phase 5 (server-wide, cluster, sharding)" }
 "src/Raven.Client/ServerWide/Operations/CompactionProgress.cs" = { rust = [], status = "todo", blob = "6ab40ab3a6b4776c10454aedb435ba5df2ade065" }
 "src/Raven.Client/ServerWide/Operations/CompactionResult.cs" = { rust = [], status = "todo", blob = "731de963427a536646258ff3d5fe8f3623199df0" }
 "src/Raven.Client/ServerWide/Operations/Configuration/DatabaseSettings.cs" = { rust = [], status = "todo", blob = "c7cd48b31a123b5438f8ff98e07c053755fdc73c" }
@@ -949,19 +949,19 @@
 "src/Raven.Client/ServerWide/Operations/Configuration/ServerWideStudioConfiguration.cs" = { rust = [], status = "todo", blob = "a0996ef57a889982585eae8af117ffec2cb27c39" }
 "src/Raven.Client/ServerWide/Operations/ConfigureRevisionsForConflictsOperation.cs" = { rust = [], status = "todo", blob = "fec6cde9dbf943a1151865d3cb017a1591a57e70" }
 "src/Raven.Client/ServerWide/Operations/ConfigureRevisionsForConflictsResult.cs" = { rust = [], status = "todo", blob = "85f50a5db30b0bed54d9329c30f4733e3ac9c5bd" }
-"src/Raven.Client/ServerWide/Operations/CreateDatabaseOperation.cs" = { rust = [], status = "todo", blob = "74d9678a540a88001713a227c7fdbf1c1432838e" }
+"src/Raven.Client/ServerWide/Operations/CreateDatabaseOperation.cs" = { rust = ["crates/ravendb-client/src/server_wide/operations/create_database.rs"], status = "ported", blob = "74d9678a540a88001713a227c7fdbf1c1432838e" }
 "src/Raven.Client/ServerWide/Operations/DatabasePutResult.cs" = { rust = [], status = "todo", blob = "ca6d59298a250f1ae45070b3202203e2657a9924" }
-"src/Raven.Client/ServerWide/Operations/DatabaseRecordBuilder.cs" = { rust = [], status = "todo", blob = "afa61d5377b83e94b5e950dd3be967a92d75caf6" }
+"src/Raven.Client/ServerWide/Operations/DatabaseRecordBuilder.cs" = { rust = ["crates/ravendb-client/src/server_wide/operations/database_record_builder.rs"], status = "partial", blob = "afa61d5377b83e94b5e950dd3be967a92d75caf6", note = "regular databases only; sharded databases and later-phase configuration come with Phase 5 (server-wide, cluster, sharding)" }
 "src/Raven.Client/ServerWide/Operations/DatabasesInfo.cs" = { rust = [], status = "todo", blob = "d627aea2fb4720b638f3582f1add009e0bee3b34" }
 "src/Raven.Client/ServerWide/Operations/DeleteDatabaseResult.cs" = { rust = [], status = "todo", blob = "71952f28330af32261a5c3b48c3c4c8d4bd894e5" }
-"src/Raven.Client/ServerWide/Operations/DeleteDatabasesOperation.cs" = { rust = [], status = "todo", blob = "42092d47cd3a6fe7a822e8633bf4647e5c457b29" }
+"src/Raven.Client/ServerWide/Operations/DeleteDatabasesOperation.cs" = { rust = ["crates/ravendb-client/src/server_wide/operations/delete_databases.rs"], status = "ported", blob = "42092d47cd3a6fe7a822e8633bf4647e5c457b29" }
 "src/Raven.Client/ServerWide/Operations/DisableDatabaseToggleResult.cs" = { rust = [], status = "todo", blob = "9787d4fe03f59cc78a307813228c6fec26dcef10" }
 "src/Raven.Client/ServerWide/Operations/DocumentsCompression/DocumentCompressionConfigurationResult.cs" = { rust = [], status = "todo", blob = "342259bd9e9d3a811d9e2da943e13af6dd8c224c" }
 "src/Raven.Client/ServerWide/Operations/DocumentsCompression/UpdateDocumentsCompressionConfigurationOperation.cs" = { rust = [], status = "todo", blob = "46c342264d783709416d91fc77323c8c759a2976" }
-"src/Raven.Client/ServerWide/Operations/GetBuildNumberOperation.cs" = { rust = [], status = "todo", blob = "20062dba046081910c658384d72889305d1aa753" }
-"src/Raven.Client/ServerWide/Operations/GetDatabaseNamesOperation.cs" = { rust = [], status = "todo", blob = "ef4162ac73775496023c46a56d28679cd504304b" }
-"src/Raven.Client/ServerWide/Operations/GetDatabaseRecordOperation.cs" = { rust = [], status = "todo", blob = "8c4a17e38afee89a3badd787f633de81f96b00e8" }
-"src/Raven.Client/ServerWide/Operations/GetServerWideOperationStateOperation.cs" = { rust = [], status = "todo", blob = "6e88b19cb1d3735beaabe6f4344a3b16eeb64301" }
+"src/Raven.Client/ServerWide/Operations/GetBuildNumberOperation.cs" = { rust = ["crates/ravendb-client/src/server_wide/operations/get_build_number.rs"], status = "ported", blob = "20062dba046081910c658384d72889305d1aa753" }
+"src/Raven.Client/ServerWide/Operations/GetDatabaseNamesOperation.cs" = { rust = ["crates/ravendb-client/src/server_wide/operations/get_database_names.rs"], status = "ported", blob = "ef4162ac73775496023c46a56d28679cd504304b" }
+"src/Raven.Client/ServerWide/Operations/GetDatabaseRecordOperation.cs" = { rust = ["crates/ravendb-client/src/server_wide/operations/get_database_record.rs"], status = "ported", blob = "8c4a17e38afee89a3badd787f633de81f96b00e8" }
+"src/Raven.Client/ServerWide/Operations/GetServerWideOperationStateOperation.cs" = { rust = ["crates/ravendb-client/src/server_wide/operations/get_server_wide_operation_state.rs"], status = "ported", blob = "6e88b19cb1d3735beaabe6f4344a3b16eeb64301" }
 "src/Raven.Client/ServerWide/Operations/IServerOperation.cs" = { rust = [], status = "todo", blob = "eb82580ad910d81bb79f2608de4f08ccf0f16ae5" }
 "src/Raven.Client/ServerWide/Operations/IndexOptimizeResult.cs" = { rust = [], status = "todo", blob = "c1d618af763577fbf9dcf4e98214d11c00640845" }
 "src/Raven.Client/ServerWide/Operations/Integrations/IntegrationConfigurations.cs" = { rust = [], status = "todo", blob = "8432df2b5e576f4d59b364b6effc10f5eadb9b87" }
@@ -991,7 +991,7 @@
 "src/Raven.Client/ServerWide/Operations/RestoreBackupOperation.cs" = { rust = [], status = "todo", blob = "d056dba8d4b34986bb4cb2ac843b6533c2d859a1" }
 "src/Raven.Client/ServerWide/Operations/RestoreProgress.cs" = { rust = [], status = "todo", blob = "96927879e8d32c4f8207b641b9d01cdb3055781c" }
 "src/Raven.Client/ServerWide/Operations/RestoreResult.cs" = { rust = [], status = "todo", blob = "8aad5366320d4aa68e002b0954687b67b2879592" }
-"src/Raven.Client/ServerWide/Operations/ServerOperationExecutor.cs" = { rust = [], status = "todo", blob = "995634d94462f9d662c5fa323c82f5f26f1ee6e3" }
+"src/Raven.Client/ServerWide/Operations/ServerOperationExecutor.cs" = { rust = ["crates/ravendb-client/src/server_wide/operations/server_operation_executor.rs"], status = "ported", blob = "995634d94462f9d662c5fa323c82f5f26f1ee6e3" }
 "src/Raven.Client/ServerWide/Operations/ServerWideOperation.cs" = { rust = [], status = "todo", blob = "21b711b6d24dbce710ddd76cc70c058a74a4335f" }
 "src/Raven.Client/ServerWide/Operations/SetDatabaseDynamicDistributionOperation.cs" = { rust = [], status = "todo", blob = "94b971584be9ca8c6d1afd85796035ecf02bb848" }
 "src/Raven.Client/ServerWide/Operations/SetDatabasesLockOperation.cs" = { rust = [], status = "todo", blob = "f01978926975d14bbeff89118276e1699f6f7721" }
@@ -1036,11 +1036,11 @@
 "src/Raven.Client/Util/Metrics/VolatileDouble.cs" = { rust = [], status = "todo", blob = "39846585f3a72319631910f880d16b2fdd31b99e" }
 "src/Raven.Client/Util/ObjectReferenceEqualityComparer.cs" = { rust = [], status = "todo", blob = "e5eb8f837890ea61bbc59d9e8bf97f80cf6f5ec0" }
 "src/Raven.Client/Util/PublicKeyPinningHashHelpers.cs" = { rust = [], status = "todo", blob = "f68a6722de9aca7d61edc17d97e3fb1c20593206" }
-"src/Raven.Client/Util/RaftIdGenerator.cs" = { rust = [], status = "todo", blob = "f1ebc2a0c4ea733787f0ee48cc47d49c17322093" }
+"src/Raven.Client/Util/RaftIdGenerator.cs" = { rust = ["crates/ravendb-client/src/util/raft_id_generator.rs"], status = "ported", blob = "f1ebc2a0c4ea733787f0ee48cc47d49c17322093" }
 "src/Raven.Client/Util/ReflectionUtil.cs" = { rust = [], status = "todo", blob = "f86f8be7c15a0b25de2843b2ed5dcbaf2bb0a000" }
-"src/Raven.Client/Util/ResourceNameValidator.cs" = { rust = [], status = "todo", blob = "5fc91f39dd5e5cf74279f508cd3993041b3aa53a" }
+"src/Raven.Client/Util/ResourceNameValidator.cs" = { rust = ["crates/ravendb-client/src/util/resource_name_validator.rs"], status = "ported", blob = "5fc91f39dd5e5cf74279f508cd3993041b3aa53a" }
 "src/Raven.Client/Util/RunningOn.cs" = { rust = [], status = "todo", blob = "c114583fc5e5831a091ffffc2cf92d038e5183d4" }
-"src/Raven.Client/Util/Size.cs" = { rust = [], status = "todo", blob = "b6b0f38934582adb9a98d189c59b9c7fa15ae1b0" }
+"src/Raven.Client/Util/Size.cs" = { rust = ["crates/ravendb-client/src/util/size.rs"], status = "ported", blob = "b6b0f38934582adb9a98d189c59b9c7fa15ae1b0" }
 "src/Raven.Client/Util/StreamExposerContent.cs" = { rust = [], status = "todo", blob = "30c26547e1a411be24018da7fb636c3bdadf95b2" }
 "src/Raven.Client/Util/StreamWithTimeout.cs" = { rust = [], status = "todo", blob = "af8b2d0aa8bb5578b889eb704dea82c88308c759" }
 "src/Raven.Client/Util/SystemTime.cs" = { rust = [], status = "todo", blob = "403f3f33cfce0035e1c67715837004ecf3b260d6" }

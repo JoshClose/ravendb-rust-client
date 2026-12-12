@@ -3,6 +3,44 @@
 //!
 //! This crate is not affiliated with RavenDB Ltd. It is in early development; see
 //! `PLAN.md` in the repository for the roadmap.
+//!
+//! Modules mirror the C# namespaces: [`documents`] (`Raven.Client.Documents`), [`http`]
+//! (`Raven.Client.Http`), [`server_wide`] (`Raven.Client.ServerWide`), [`exceptions`]
+//! (`Raven.Client.Exceptions`). Everyday types are re-exported here and in [`prelude`].
+//!
+//! ```no_run
+//! use ravendb_client::prelude::*;
+//! use ravendb_client::documents::commands::{GetDocumentsCommand, PutDocumentCommand};
+//!
+//! # async fn demo() -> ravendb_client::Result<()> {
+//! let store = DocumentStore::builder()
+//!     .urls(["http://localhost:8080"])
+//!     .database("Northwind")
+//!     .initialize()?;
+//! let executor = store.request_executor(None)?;
+//!
+//! let mut put = PutDocumentCommand::new("users/1", None, &serde_json::json!({ "Name": "John" }))?;
+//! executor.execute(&mut put, None).await?;
+//!
+//! let mut get = GetDocumentsCommand::new("users/1");
+//! executor.execute(&mut get, None).await?;
+//! assert!(get.into_result().is_some());
+//! # Ok(()) }
+//! ```
+
+pub mod constants;
+pub mod documents;
+pub mod exceptions;
+pub mod http;
+pub mod prelude;
+pub mod serde;
+pub mod server_wide;
+pub mod util;
+
+pub use crate::documents::conventions::DocumentConventions;
+pub use crate::documents::{DocumentStore, DocumentStoreBuilder};
+pub use crate::exceptions::{Error, Result};
+pub use crate::http::{Certificate, RavenCommand, RequestExecutor};
 
 /// The upstream `RavenDB.Client` version this crate is synced to.
 ///

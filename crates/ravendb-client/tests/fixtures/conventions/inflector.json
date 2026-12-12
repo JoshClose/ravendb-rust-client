@@ -1,0 +1,1568 @@
+[
+  {
+    "word": "User",
+    "plural": "Users",
+    "singular": null,
+    "capitalized": "User"
+  },
+  {
+    "word": "Users",
+    "plural": "Users",
+    "singular": "User",
+    "capitalized": "Users"
+  },
+  {
+    "word": "user",
+    "plural": "users",
+    "singular": null,
+    "capitalized": "User"
+  },
+  {
+    "word": "USER",
+    "plural": "USERs",
+    "singular": null,
+    "capitalized": "User"
+  },
+  {
+    "word": "Person",
+    "plural": "People",
+    "singular": null,
+    "capitalized": "Person"
+  },
+  {
+    "word": "People",
+    "plural": "Peoples",
+    "singular": "Person",
+    "capitalized": "People"
+  },
+  {
+    "word": "person",
+    "plural": "people",
+    "singular": null,
+    "capitalized": "Person"
+  },
+  {
+    "word": "PERSON",
+    "plural": "People",
+    "singular": null,
+    "capitalized": "Person"
+  },
+  {
+    "word": "Man",
+    "plural": "Men",
+    "singular": null,
+    "capitalized": "Man"
+  },
+  {
+    "word": "Men",
+    "plural": "Mens",
+    "singular": "Man",
+    "capitalized": "Men"
+  },
+  {
+    "word": "Woman",
+    "plural": "Women",
+    "singular": null,
+    "capitalized": "Woman"
+  },
+  {
+    "word": "Women",
+    "plural": "Womens",
+    "singular": "Woman",
+    "capitalized": "Women"
+  },
+  {
+    "word": "Human",
+    "plural": "Humen",
+    "singular": null,
+    "capitalized": "Human"
+  },
+  {
+    "word": "German",
+    "plural": "Germen",
+    "singular": null,
+    "capitalized": "German"
+  },
+  {
+    "word": "Talisman",
+    "plural": "Talismen",
+    "singular": null,
+    "capitalized": "Talisman"
+  },
+  {
+    "word": "Child",
+    "plural": "Children",
+    "singular": null,
+    "capitalized": "Child"
+  },
+  {
+    "word": "Children",
+    "plural": "Childrens",
+    "singular": "Child",
+    "capitalized": "Children"
+  },
+  {
+    "word": "Grandchild",
+    "plural": "Grandchildren",
+    "singular": null,
+    "capitalized": "Grandchild"
+  },
+  {
+    "word": "Sex",
+    "plural": "Sexes",
+    "singular": null,
+    "capitalized": "Sex"
+  },
+  {
+    "word": "Sexes",
+    "plural": "Sexes",
+    "singular": "Sex",
+    "capitalized": "Sexes"
+  },
+  {
+    "word": "Move",
+    "plural": "Moves",
+    "singular": null,
+    "capitalized": "Move"
+  },
+  {
+    "word": "Moves",
+    "plural": "Moves",
+    "singular": "Move",
+    "capitalized": "Moves"
+  },
+  {
+    "word": "Remove",
+    "plural": "Removes",
+    "singular": null,
+    "capitalized": "Remove"
+  },
+  {
+    "word": "Company",
+    "plural": "Companies",
+    "singular": null,
+    "capitalized": "Company"
+  },
+  {
+    "word": "Companies",
+    "plural": "Companies",
+    "singular": "Company",
+    "capitalized": "Companies"
+  },
+  {
+    "word": "Category",
+    "plural": "Categories",
+    "singular": null,
+    "capitalized": "Category"
+  },
+  {
+    "word": "Categories",
+    "plural": "Categories",
+    "singular": "Category",
+    "capitalized": "Categories"
+  },
+  {
+    "word": "Address",
+    "plural": "Addresses",
+    "singular": "Addres",
+    "capitalized": "Address"
+  },
+  {
+    "word": "Addresses",
+    "plural": "Addresses",
+    "singular": "Address",
+    "capitalized": "Addresses"
+  },
+  {
+    "word": "Order",
+    "plural": "Orders",
+    "singular": null,
+    "capitalized": "Order"
+  },
+  {
+    "word": "Orders",
+    "plural": "Orders",
+    "singular": "Order",
+    "capitalized": "Orders"
+  },
+  {
+    "word": "OrderLine",
+    "plural": "OrderLines",
+    "singular": null,
+    "capitalized": "Orderline"
+  },
+  {
+    "word": "OrderLines",
+    "plural": "OrderLines",
+    "singular": "OrderLine",
+    "capitalized": "Orderlines"
+  },
+  {
+    "word": "Product",
+    "plural": "Products",
+    "singular": null,
+    "capitalized": "Product"
+  },
+  {
+    "word": "Products",
+    "plural": "Products",
+    "singular": "Product",
+    "capitalized": "Products"
+  },
+  {
+    "word": "Employee",
+    "plural": "Employees",
+    "singular": null,
+    "capitalized": "Employee"
+  },
+  {
+    "word": "Employees",
+    "plural": "Employees",
+    "singular": "Employee",
+    "capitalized": "Employees"
+  },
+  {
+    "word": "Supplier",
+    "plural": "Suppliers",
+    "singular": null,
+    "capitalized": "Supplier"
+  },
+  {
+    "word": "Region",
+    "plural": "Regions",
+    "singular": null,
+    "capitalized": "Region"
+  },
+  {
+    "word": "Territory",
+    "plural": "Territories",
+    "singular": null,
+    "capitalized": "Territory"
+  },
+  {
+    "word": "Territories",
+    "plural": "Territories",
+    "singular": "Territory",
+    "capitalized": "Territories"
+  },
+  {
+    "word": "Shipper",
+    "plural": "Shippers",
+    "singular": null,
+    "capitalized": "Shipper"
+  },
+  {
+    "word": "Box",
+    "plural": "Boxes",
+    "singular": null,
+    "capitalized": "Box"
+  },
+  {
+    "word": "Boxes",
+    "plural": "Boxes",
+    "singular": "Box",
+    "capitalized": "Boxes"
+  },
+  {
+    "word": "Fox",
+    "plural": "Foxes",
+    "singular": null,
+    "capitalized": "Fox"
+  },
+  {
+    "word": "Tax",
+    "plural": "Taxes",
+    "singular": null,
+    "capitalized": "Tax"
+  },
+  {
+    "word": "Index",
+    "plural": "Indices",
+    "singular": null,
+    "capitalized": "Index"
+  },
+  {
+    "word": "Indices",
+    "plural": "Indices",
+    "singular": "Index",
+    "capitalized": "Indices"
+  },
+  {
+    "word": "Indexes",
+    "plural": "Indexes",
+    "singular": "Index",
+    "capitalized": "Indexes"
+  },
+  {
+    "word": "Indexer",
+    "plural": "Indexers",
+    "singular": null,
+    "capitalized": "Indexer"
+  },
+  {
+    "word": "Vertex",
+    "plural": "Vertices",
+    "singular": null,
+    "capitalized": "Vertex"
+  },
+  {
+    "word": "Vertices",
+    "plural": "Vertices",
+    "singular": "Vertex",
+    "capitalized": "Vertices"
+  },
+  {
+    "word": "Matrix",
+    "plural": "Matrices",
+    "singular": null,
+    "capitalized": "Matrix"
+  },
+  {
+    "word": "Matrices",
+    "plural": "Matrices",
+    "singular": "Matrix",
+    "capitalized": "Matrices"
+  },
+  {
+    "word": "MatrixHelper",
+    "plural": "MatricesHelper",
+    "singular": null,
+    "capitalized": "Matrixhelper"
+  },
+  {
+    "word": "MatrixMatrix",
+    "plural": "MatricesMatrices",
+    "singular": null,
+    "capitalized": "Matrixmatrix"
+  },
+  {
+    "word": "Complex",
+    "plural": "Complices",
+    "singular": null,
+    "capitalized": "Complex"
+  },
+  {
+    "word": "Apex",
+    "plural": "Apices",
+    "singular": null,
+    "capitalized": "Apex"
+  },
+  {
+    "word": "Ex",
+    "plural": "ices",
+    "singular": null,
+    "capitalized": "Ex"
+  },
+  {
+    "word": "Axis",
+    "plural": "Axes",
+    "singular": "Axi",
+    "capitalized": "Axis"
+  },
+  {
+    "word": "Axes",
+    "plural": "Axes",
+    "singular": "Axis",
+    "capitalized": "Axes"
+  },
+  {
+    "word": "Testis",
+    "plural": "Testes",
+    "singular": "Testi",
+    "capitalized": "Testis"
+  },
+  {
+    "word": "Analysis",
+    "plural": "Analyses",
+    "singular": "Analysi",
+    "capitalized": "Analysis"
+  },
+  {
+    "word": "Analyses",
+    "plural": "Analyses",
+    "singular": "Analysis",
+    "capitalized": "Analyses"
+  },
+  {
+    "word": "Basis",
+    "plural": "Bases",
+    "singular": "Basi",
+    "capitalized": "Basis"
+  },
+  {
+    "word": "Crisis",
+    "plural": "Crises",
+    "singular": "Crisi",
+    "capitalized": "Crisis"
+  },
+  {
+    "word": "Diagnosis",
+    "plural": "Diagnoses",
+    "singular": "Diagnosi",
+    "capitalized": "Diagnosis"
+  },
+  {
+    "word": "Synopsis",
+    "plural": "Synopses",
+    "singular": "Synopsi",
+    "capitalized": "Synopsis"
+  },
+  {
+    "word": "Parenthesis",
+    "plural": "Parentheses",
+    "singular": "Parenthesi",
+    "capitalized": "Parenthesis"
+  },
+  {
+    "word": "Prognosis",
+    "plural": "Prognoses",
+    "singular": "Prognosi",
+    "capitalized": "Prognosis"
+  },
+  {
+    "word": "Thesis",
+    "plural": "Theses",
+    "singular": "Thesi",
+    "capitalized": "Thesis"
+  },
+  {
+    "word": "Octopus",
+    "plural": "Octopi",
+    "singular": "Octopu",
+    "capitalized": "Octopus"
+  },
+  {
+    "word": "Octopi",
+    "plural": "Octopis",
+    "singular": "Octopus",
+    "capitalized": "Octopi"
+  },
+  {
+    "word": "Virus",
+    "plural": "Viri",
+    "singular": "Viru",
+    "capitalized": "Virus"
+  },
+  {
+    "word": "Viri",
+    "plural": "Viris",
+    "singular": "Virus",
+    "capitalized": "Viri"
+  },
+  {
+    "word": "Alias",
+    "plural": "Aliases",
+    "singular": "Alia",
+    "capitalized": "Alias"
+  },
+  {
+    "word": "Aliases",
+    "plural": "Aliases",
+    "singular": "Alias",
+    "capitalized": "Aliases"
+  },
+  {
+    "word": "Status",
+    "plural": "Statuses",
+    "singular": "Statu",
+    "capitalized": "Status"
+  },
+  {
+    "word": "Statuses",
+    "plural": "Statuses",
+    "singular": "Status",
+    "capitalized": "Statuses"
+  },
+  {
+    "word": "StatusCode",
+    "plural": "StatusCodes",
+    "singular": null,
+    "capitalized": "Statuscode"
+  },
+  {
+    "word": "Bus",
+    "plural": "Buses",
+    "singular": "Bu",
+    "capitalized": "Bus"
+  },
+  {
+    "word": "Buses",
+    "plural": "Buses",
+    "singular": "Bus",
+    "capitalized": "Buses"
+  },
+  {
+    "word": "Campus",
+    "plural": "Campus",
+    "singular": "Campu",
+    "capitalized": "Campus"
+  },
+  {
+    "word": "Gas",
+    "plural": "Gas",
+    "singular": "Ga",
+    "capitalized": "Gas"
+  },
+  {
+    "word": "Canvas",
+    "plural": "Canvas",
+    "singular": "Canva",
+    "capitalized": "Canvas"
+  },
+  {
+    "word": "Buffalo",
+    "plural": "Buffaloes",
+    "singular": null,
+    "capitalized": "Buffalo"
+  },
+  {
+    "word": "Buffaloes",
+    "plural": "Buffaloes",
+    "singular": "Buffalo",
+    "capitalized": "Buffaloes"
+  },
+  {
+    "word": "Tomato",
+    "plural": "Tomatoes",
+    "singular": null,
+    "capitalized": "Tomato"
+  },
+  {
+    "word": "Tomatoes",
+    "plural": "Tomatoes",
+    "singular": "Tomato",
+    "capitalized": "Tomatoes"
+  },
+  {
+    "word": "Potato",
+    "plural": "Potatos",
+    "singular": null,
+    "capitalized": "Potato"
+  },
+  {
+    "word": "Hero",
+    "plural": "Heros",
+    "singular": null,
+    "capitalized": "Hero"
+  },
+  {
+    "word": "Photo",
+    "plural": "Photos",
+    "singular": null,
+    "capitalized": "Photo"
+  },
+  {
+    "word": "Datum",
+    "plural": "Data",
+    "singular": null,
+    "capitalized": "Datum"
+  },
+  {
+    "word": "Data",
+    "plural": "Datas",
+    "singular": "Datum",
+    "capitalized": "Data"
+  },
+  {
+    "word": "Medium",
+    "plural": "Media",
+    "singular": null,
+    "capitalized": "Medium"
+  },
+  {
+    "word": "Media",
+    "plural": "Medias",
+    "singular": "Medium",
+    "capitalized": "Media"
+  },
+  {
+    "word": "Atrium",
+    "plural": "Atria",
+    "singular": null,
+    "capitalized": "Atrium"
+  },
+  {
+    "word": "Album",
+    "plural": "Albums",
+    "singular": null,
+    "capitalized": "Album"
+  },
+  {
+    "word": "Forum",
+    "plural": "Forums",
+    "singular": null,
+    "capitalized": "Forum"
+  },
+  {
+    "word": "Wife",
+    "plural": "Wives",
+    "singular": null,
+    "capitalized": "Wife"
+  },
+  {
+    "word": "Wives",
+    "plural": "Wives",
+    "singular": "Wife",
+    "capitalized": "Wives"
+  },
+  {
+    "word": "Knife",
+    "plural": "Knives",
+    "singular": null,
+    "capitalized": "Knife"
+  },
+  {
+    "word": "Knives",
+    "plural": "Knives",
+    "singular": "Knife",
+    "capitalized": "Knives"
+  },
+  {
+    "word": "Life",
+    "plural": "Lives",
+    "singular": null,
+    "capitalized": "Life"
+  },
+  {
+    "word": "Safe",
+    "plural": "Saves",
+    "singular": null,
+    "capitalized": "Safe"
+  },
+  {
+    "word": "Wolf",
+    "plural": "Wolves",
+    "singular": null,
+    "capitalized": "Wolf"
+  },
+  {
+    "word": "Wolves",
+    "plural": "Wolves",
+    "singular": "Wolf",
+    "capitalized": "Wolves"
+  },
+  {
+    "word": "Half",
+    "plural": "Halves",
+    "singular": null,
+    "capitalized": "Half"
+  },
+  {
+    "word": "Halves",
+    "plural": "Halves",
+    "singular": "Half",
+    "capitalized": "Halves"
+  },
+  {
+    "word": "Leaf",
+    "plural": "Leafs",
+    "singular": null,
+    "capitalized": "Leaf"
+  },
+  {
+    "word": "Shelf",
+    "plural": "Shelves",
+    "singular": null,
+    "capitalized": "Shelf"
+  },
+  {
+    "word": "Elf",
+    "plural": "Elves",
+    "singular": null,
+    "capitalized": "Elf"
+  },
+  {
+    "word": "Roof",
+    "plural": "Roofs",
+    "singular": null,
+    "capitalized": "Roof"
+  },
+  {
+    "word": "Chief",
+    "plural": "Chiefs",
+    "singular": null,
+    "capitalized": "Chief"
+  },
+  {
+    "word": "Hive",
+    "plural": "Hives",
+    "singular": null,
+    "capitalized": "Hive"
+  },
+  {
+    "word": "Hives",
+    "plural": "Hives",
+    "singular": "Hive",
+    "capitalized": "Hives"
+  },
+  {
+    "word": "Archive",
+    "plural": "Archives",
+    "singular": null,
+    "capitalized": "Archive"
+  },
+  {
+    "word": "Archives",
+    "plural": "Archives",
+    "singular": "Archive",
+    "capitalized": "Archives"
+  },
+  {
+    "word": "Objective",
+    "plural": "Objectives",
+    "singular": null,
+    "capitalized": "Objective"
+  },
+  {
+    "word": "Objectives",
+    "plural": "Objectives",
+    "singular": "Objective",
+    "capitalized": "Objectives"
+  },
+  {
+    "word": "Fly",
+    "plural": "Flies",
+    "singular": null,
+    "capitalized": "Fly"
+  },
+  {
+    "word": "Flies",
+    "plural": "Flies",
+    "singular": "Fly",
+    "capitalized": "Flies"
+  },
+  {
+    "word": "Day",
+    "plural": "Days",
+    "singular": null,
+    "capitalized": "Day"
+  },
+  {
+    "word": "Key",
+    "plural": "Keys",
+    "singular": null,
+    "capitalized": "Key"
+  },
+  {
+    "word": "Query",
+    "plural": "Queries",
+    "singular": null,
+    "capitalized": "Query"
+  },
+  {
+    "word": "Queries",
+    "plural": "Queries",
+    "singular": "Query",
+    "capitalized": "Queries"
+  },
+  {
+    "word": "Toy",
+    "plural": "Toys",
+    "singular": null,
+    "capitalized": "Toy"
+  },
+  {
+    "word": "Boy",
+    "plural": "Boys",
+    "singular": null,
+    "capitalized": "Boy"
+  },
+  {
+    "word": "City",
+    "plural": "Cities",
+    "singular": null,
+    "capitalized": "City"
+  },
+  {
+    "word": "Cities",
+    "plural": "Cities",
+    "singular": "City",
+    "capitalized": "Cities"
+  },
+  {
+    "word": "Story",
+    "plural": "Stories",
+    "singular": null,
+    "capitalized": "Story"
+  },
+  {
+    "word": "Soliloquy",
+    "plural": "Soliloquies",
+    "singular": null,
+    "capitalized": "Soliloquy"
+  },
+  {
+    "word": "Wish",
+    "plural": "Wishes",
+    "singular": null,
+    "capitalized": "Wish"
+  },
+  {
+    "word": "Church",
+    "plural": "Churches",
+    "singular": null,
+    "capitalized": "Church"
+  },
+  {
+    "word": "Kiss",
+    "plural": "Kisses",
+    "singular": "Kis",
+    "capitalized": "Kiss"
+  },
+  {
+    "word": "Glass",
+    "plural": "Glasses",
+    "singular": "Glas",
+    "capitalized": "Glass"
+  },
+  {
+    "word": "Dish",
+    "plural": "Dishes",
+    "singular": null,
+    "capitalized": "Dish"
+  },
+  {
+    "word": "Batch",
+    "plural": "Batches",
+    "singular": null,
+    "capitalized": "Batch"
+  },
+  {
+    "word": "Quiz",
+    "plural": "Quizzes",
+    "singular": null,
+    "capitalized": "Quiz"
+  },
+  {
+    "word": "Quizzes",
+    "plural": "Quizzes",
+    "singular": "Quiz",
+    "capitalized": "Quizzes"
+  },
+  {
+    "word": "Ox",
+    "plural": "Oxen",
+    "singular": null,
+    "capitalized": "Ox"
+  },
+  {
+    "word": "Oxen",
+    "plural": "Oxens",
+    "singular": "Ox",
+    "capitalized": "Oxen"
+  },
+  {
+    "word": "Box2",
+    "plural": "Box2s",
+    "singular": null,
+    "capitalized": "Box2"
+  },
+  {
+    "word": "Mouse",
+    "plural": "Mice",
+    "singular": null,
+    "capitalized": "Mouse"
+  },
+  {
+    "word": "Mice",
+    "plural": "Mices",
+    "singular": "Mouse",
+    "capitalized": "Mice"
+  },
+  {
+    "word": "Louse",
+    "plural": "Lice",
+    "singular": null,
+    "capitalized": "Louse"
+  },
+  {
+    "word": "Lice",
+    "plural": "Lices",
+    "singular": "Louse",
+    "capitalized": "Lice"
+  },
+  {
+    "word": "House",
+    "plural": "Houses",
+    "singular": null,
+    "capitalized": "House"
+  },
+  {
+    "word": "Houses",
+    "plural": "Houses",
+    "singular": "House",
+    "capitalized": "Houses"
+  },
+  {
+    "word": "Spouse",
+    "plural": "Spouses",
+    "singular": null,
+    "capitalized": "Spouse"
+  },
+  {
+    "word": "Movie",
+    "plural": "Movies",
+    "singular": null,
+    "capitalized": "Movie"
+  },
+  {
+    "word": "Movies",
+    "plural": "Movies",
+    "singular": "Movie",
+    "capitalized": "Movies"
+  },
+  {
+    "word": "Series",
+    "plural": "Series",
+    "singular": "Series",
+    "capitalized": "Series"
+  },
+  {
+    "word": "Species",
+    "plural": "Species",
+    "singular": "Species",
+    "capitalized": "Species"
+  },
+  {
+    "word": "Sheep",
+    "plural": "Sheep",
+    "singular": "Sheep",
+    "capitalized": "Sheep"
+  },
+  {
+    "word": "Fish",
+    "plural": "Fish",
+    "singular": "Fish",
+    "capitalized": "Fish"
+  },
+  {
+    "word": "Rice",
+    "plural": "Rice",
+    "singular": "Rice",
+    "capitalized": "Rice"
+  },
+  {
+    "word": "Money",
+    "plural": "Money",
+    "singular": "Money",
+    "capitalized": "Money"
+  },
+  {
+    "word": "Information",
+    "plural": "Information",
+    "singular": "Information",
+    "capitalized": "Information"
+  },
+  {
+    "word": "Equipment",
+    "plural": "Equipment",
+    "singular": "Equipment",
+    "capitalized": "Equipment"
+  },
+  {
+    "word": "News",
+    "plural": "News",
+    "singular": "News",
+    "capitalized": "News"
+  },
+  {
+    "word": "Shoe",
+    "plural": "Shoes",
+    "singular": null,
+    "capitalized": "Shoe"
+  },
+  {
+    "word": "Shoes",
+    "plural": "Shoes",
+    "singular": "Shoe",
+    "capitalized": "Shoes"
+  },
+  {
+    "word": "Hoe",
+    "plural": "Hoes",
+    "singular": null,
+    "capitalized": "Hoe"
+  },
+  {
+    "word": "Hoes",
+    "plural": "Hoes",
+    "singular": "Ho",
+    "capitalized": "Hoes"
+  },
+  {
+    "word": "Crises",
+    "plural": "Crises",
+    "singular": "Crisis",
+    "capitalized": "Crises"
+  },
+  {
+    "word": "Analysis2",
+    "plural": "Analysis2s",
+    "singular": null,
+    "capitalized": "Analysis2"
+  },
+  {
+    "word": "HttpRequest",
+    "plural": "HttpRequests",
+    "singular": null,
+    "capitalized": "Httprequest"
+  },
+  {
+    "word": "IOStream",
+    "plural": "IOStreams",
+    "singular": null,
+    "capitalized": "Iostream"
+  },
+  {
+    "word": "XMLDocument",
+    "plural": "XMLDocuments",
+    "singular": null,
+    "capitalized": "Xmldocument"
+  },
+  {
+    "word": "ETL",
+    "plural": "ETLs",
+    "singular": null,
+    "capitalized": "Etl"
+  },
+  {
+    "word": "Etl",
+    "plural": "Etls",
+    "singular": null,
+    "capitalized": "Etl"
+  },
+  {
+    "word": "EtlConfiguration",
+    "plural": "EtlConfigurations",
+    "singular": null,
+    "capitalized": "Etlconfiguration"
+  },
+  {
+    "word": "RavenEtlConfiguration",
+    "plural": "RavenEtlConfigurations",
+    "singular": null,
+    "capitalized": "Ravenetlconfiguration"
+  },
+  {
+    "word": "SqlEtl",
+    "plural": "SqlEtls",
+    "singular": null,
+    "capitalized": "Sqletl"
+  },
+  {
+    "word": "AIIntegration",
+    "plural": "AIIntegrations",
+    "singular": null,
+    "capitalized": "Aiintegration"
+  },
+  {
+    "word": "A",
+    "plural": "As",
+    "singular": null,
+    "capitalized": "A"
+  },
+  {
+    "word": "a",
+    "plural": "as",
+    "singular": null,
+    "capitalized": "A"
+  },
+  {
+    "word": "I",
+    "plural": "Is",
+    "singular": null,
+    "capitalized": "I"
+  },
+  {
+    "word": "s",
+    "plural": "s",
+    "singular": "",
+    "capitalized": "S"
+  },
+  {
+    "word": "S",
+    "plural": "s",
+    "singular": "",
+    "capitalized": "S"
+  },
+  {
+    "word": "Address2",
+    "plural": "Address2s",
+    "singular": null,
+    "capitalized": "Address2"
+  },
+  {
+    "word": "User_Name",
+    "plural": "User_Names",
+    "singular": null,
+    "capitalized": "User_name"
+  },
+  {
+    "word": "_private",
+    "plural": "_privates",
+    "singular": null,
+    "capitalized": "_private"
+  },
+  {
+    "word": "camelCase",
+    "plural": "camelCases",
+    "singular": null,
+    "capitalized": "Camelcase"
+  },
+  {
+    "word": "snake_case",
+    "plural": "snake_cases",
+    "singular": null,
+    "capitalized": "Snake_case"
+  },
+  {
+    "word": "kebab-case",
+    "plural": "kebab-cases",
+    "singular": null,
+    "capitalized": "Kebab-case"
+  },
+  {
+    "word": "dotted.Name",
+    "plural": "dotted.Names",
+    "singular": null,
+    "capitalized": "Dotted.name"
+  },
+  {
+    "word": "List`1",
+    "plural": "List`1s",
+    "singular": null,
+    "capitalized": "List`1"
+  },
+  {
+    "word": "Dictionary`2",
+    "plural": "Dictionary`2s",
+    "singular": null,
+    "capitalized": "Dictionary`2"
+  },
+  {
+    "word": "User[]",
+    "plural": "User[]s",
+    "singular": null,
+    "capitalized": "User[]"
+  },
+  {
+    "word": "Pair<User>",
+    "plural": "Pair<User>s",
+    "singular": null,
+    "capitalized": "Pair<user>"
+  },
+  {
+    "word": "with space",
+    "plural": "with spaces",
+    "singular": null,
+    "capitalized": "With space"
+  },
+  {
+    "word": "trailing",
+    "plural": "trailings",
+    "singular": null,
+    "capitalized": "Trailing"
+  },
+  {
+    "word": " leading",
+    "plural": " leadings",
+    "singular": null,
+    "capitalized": " leading"
+  },
+  {
+    "word": "UPPERCASE",
+    "plural": "UPPERCASEs",
+    "singular": null,
+    "capitalized": "Uppercase"
+  },
+  {
+    "word": "MiXeDcAsE",
+    "plural": "MiXeDcAsEs",
+    "singular": null,
+    "capitalized": "Mixedcase"
+  },
+  {
+    "word": "Straße",
+    "plural": "Straßes",
+    "singular": null,
+    "capitalized": "Straße"
+  },
+  {
+    "word": "Ñandú",
+    "plural": "Ñandús",
+    "singular": null,
+    "capitalized": "Ñandú"
+  },
+  {
+    "word": "Café",
+    "plural": "Cafés",
+    "singular": null,
+    "capitalized": "Café"
+  },
+  {
+    "word": "Mädchen",
+    "plural": "Mädchens",
+    "singular": null,
+    "capitalized": "Mädchen"
+  },
+  {
+    "word": "Écoles",
+    "plural": "Écoles",
+    "singular": "École",
+    "capitalized": "Écoles"
+  },
+  {
+    "word": "İstanbul",
+    "plural": "İstanbuls",
+    "singular": null,
+    "capitalized": "İstanbul"
+  },
+  {
+    "word": "istanbul",
+    "plural": "istanbuls",
+    "singular": null,
+    "capitalized": "Istanbul"
+  },
+  {
+    "word": "ǅungla",
+    "plural": "ǅunglas",
+    "singular": null,
+    "capitalized": "Ǆungla"
+  },
+  {
+    "word": "Ⅳ",
+    "plural": "Ⅳs",
+    "singular": null,
+    "capitalized": "Ⅳ"
+  },
+  {
+    "word": "Ⓐbc",
+    "plural": "Ⓐbcs",
+    "singular": null,
+    "capitalized": "Ⓐbc"
+  },
+  {
+    "word": "Привет",
+    "plural": "Приветs",
+    "singular": null,
+    "capitalized": "Привет"
+  },
+  {
+    "word": "Пользователь",
+    "plural": "Пользовательs",
+    "singular": null,
+    "capitalized": "Пользователь"
+  },
+  {
+    "word": "用户",
+    "plural": "用户s",
+    "singular": null,
+    "capitalized": "用户"
+  },
+  {
+    "word": "\uD835\uDC00pple",
+    "plural": "\uD835\uDC00pples",
+    "singular": null,
+    "capitalized": "\uD835\uDC00pple"
+  },
+  {
+    "word": "ſtatus",
+    "plural": "ſtatus",
+    "singular": "ſtatu",
+    "capitalized": "Status"
+  },
+  {
+    "word": "Ⅽhild",
+    "plural": "Ⅽhilds",
+    "singular": null,
+    "capitalized": "Ⅽhild"
+  },
+  {
+    "word": "Kelvin",
+    "plural": "Kelvins",
+    "singular": null,
+    "capitalized": "Kelvin"
+  },
+  {
+    "word": "OX",
+    "plural": "OXen",
+    "singular": null,
+    "capitalized": "Ox"
+  },
+  {
+    "word": "oX",
+    "plural": "oXen",
+    "singular": null,
+    "capitalized": "Ox"
+  },
+  {
+    "word": "QUIZ",
+    "plural": "QUIZzes",
+    "singular": null,
+    "capitalized": "Quiz"
+  },
+  {
+    "word": "INFORMATION",
+    "plural": "INFORMATION",
+    "singular": "INFORMATION",
+    "capitalized": "Information"
+  },
+  {
+    "word": "Equipments",
+    "plural": "Equipments",
+    "singular": "Equipment",
+    "capitalized": "Equipments"
+  },
+  {
+    "word": "Moneys",
+    "plural": "Moneys",
+    "singular": "Money",
+    "capitalized": "Moneys"
+  },
+  {
+    "word": "SheepDog",
+    "plural": "SheepDogs",
+    "singular": null,
+    "capitalized": "Sheepdog"
+  },
+  {
+    "word": "Fishes",
+    "plural": "Fishes",
+    "singular": "Fish",
+    "capitalized": "Fishes"
+  },
+  {
+    "word": "",
+    "plural": "s",
+    "singular": null,
+    "capitalized": null
+  },
+  {
+    "word": " ",
+    "plural": " s",
+    "singular": null,
+    "capitalized": " "
+  },
+  {
+    "word": "Kelvin",
+    "plural": "Kelvins",
+    "singular": null,
+    "capitalized": "Kelvin"
+  },
+  {
+    "word": "Key",
+    "plural": "Keys",
+    "singular": null,
+    "capitalized": "Key"
+  },
+  {
+    "word": "Buſ",
+    "plural": "Buſs",
+    "singular": null,
+    "capitalized": "Buſ"
+  },
+  {
+    "word": "Houſe",
+    "plural": "Houſes",
+    "singular": null,
+    "capitalized": "Houſe"
+  },
+  {
+    "word": "İndex",
+    "plural": "İndices",
+    "singular": null,
+    "capitalized": "İndex"
+  },
+  {
+    "word": "Matrİx",
+    "plural": "Matrİxes",
+    "singular": null,
+    "capitalized": "Matrİx"
+  },
+  {
+    "word": "Quİz",
+    "plural": "Quİzs",
+    "singular": null,
+    "capitalized": "Quİz"
+  },
+  {
+    "word": "İnformation",
+    "plural": "İnformations",
+    "singular": null,
+    "capitalized": "İnformation"
+  },
+  {
+    "word": "\uD835\uDC00ser",
+    "plural": "\uD835\uDC00sers",
+    "singular": null,
+    "capitalized": "\uD835\uDC00ser"
+  },
+  {
+    "word": "AB\uD835\uDC00",
+    "plural": "AB\uD835\uDC00s",
+    "singular": null,
+    "capitalized": "Ab\uD835\uDC00"
+  },
+  {
+    "word": "ⅣBox",
+    "plural": "ⅣBoxes",
+    "singular": null,
+    "capitalized": "Ⅳbox"
+  },
+  {
+    "word": "ⒶⒷc",
+    "plural": "ⒶⒷcs",
+    "singular": null,
+    "capitalized": "Ⓐⓑc"
+  },
+  {
+    "word": "user\t",
+    "plural": "user\ts",
+    "singular": null,
+    "capitalized": "User\t"
+  },
+  {
+    "word": "ıx",
+    "plural": "ıxes",
+    "singular": null,
+    "capitalized": "ıx"
+  },
+  {
+    "word": "ſx",
+    "plural": "ſxes",
+    "singular": null,
+    "capitalized": "Sx"
+  },
+  {
+    "word": "ßx",
+    "plural": "ßxes",
+    "singular": null,
+    "capitalized": "ßx"
+  },
+  {
+    "word": "ŉx",
+    "plural": "ŉxes",
+    "singular": null,
+    "capitalized": "ŉx"
+  },
+  {
+    "word": "ᾳx",
+    "plural": "ᾳxes",
+    "singular": null,
+    "capitalized": "ᾼx"
+  },
+  {
+    "word": "\uD801\uDC00bc",
+    "plural": "\uD801\uDC00bcs",
+    "singular": null,
+    "capitalized": "\uD801\uDC00bc"
+  },
+  {
+    "word": "\uD801\uDC00\uD801\uDC01c",
+    "plural": "\uD801\uDC00\uD801\uDC01cs",
+    "singular": null,
+    "capitalized": "\uD801\uDC00\uD801\uDC29c"
+  },
+  {
+    "word": "\uD801\uDC28bc",
+    "plural": "\uD801\uDC28bcs",
+    "singular": null,
+    "capitalized": "\uD801\uDC28bc"
+  },
+  {
+    "word": "µx",
+    "plural": "µxes",
+    "singular": null,
+    "capitalized": "Μx"
+  },
+  {
+    "word": "ᾀx",
+    "plural": "ᾀxes",
+    "singular": null,
+    "capitalized": "ᾈx"
+  },
+  {
+    "word": "ᾈx",
+    "plural": "ᾈxes",
+    "singular": null,
+    "capitalized": "ᾈx"
+  },
+  {
+    "word": "ῳx",
+    "plural": "ῳxes",
+    "singular": null,
+    "capitalized": "ῼx"
+  },
+  {
+    "word": "ǉx",
+    "plural": "ǉxes",
+    "singular": null,
+    "capitalized": "Ǉx"
+  },
+  {
+    "word": "ǰx",
+    "plural": "ǰxes",
+    "singular": null,
+    "capitalized": "ǰx"
+  },
+  {
+    "word": "ΐx",
+    "plural": "ΐxes",
+    "singular": null,
+    "capitalized": "ΐx"
+  },
+  {
+    "word": "ﬀx",
+    "plural": "ﬀxes",
+    "singular": null,
+    "capitalized": "ﬀx"
+  },
+  {
+    "word": "ͅx",
+    "plural": "ͅxes",
+    "singular": null,
+    "capitalized": "Ιx"
+  },
+  {
+    "word": "xẞΣİ",
+    "plural": "xẞΣİs",
+    "singular": null,
+    "capitalized": "Xßσİ"
+  },
+  {
+    "word": "İİ",
+    "plural": "İİs",
+    "singular": null,
+    "capitalized": "İİ"
+  },
+  {
+    "word": "AbK",
+    "plural": "AbKs",
+    "singular": null,
+    "capitalized": "Abk"
+  },
+  {
+    "word": "ÐÞ",
+    "plural": "ÐÞs",
+    "singular": null,
+    "capitalized": "Ðþ"
+  },
+  {
+    "word": "ႠႡ",
+    "plural": "ႠႡs",
+    "singular": null,
+    "capitalized": "Ⴀⴁ"
+  },
+  {
+    "word": "ᎠᎡ",
+    "plural": "ᎠᎡs",
+    "singular": null,
+    "capitalized": "Ꭰꭱ"
+  },
+  {
+    "word": "ꟅꟆ",
+    "plural": "ꟅꟆs",
+    "singular": null,
+    "capitalized": "Ʂᶎ"
+  }
+]

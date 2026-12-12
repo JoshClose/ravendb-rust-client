@@ -1,0 +1,70 @@
+[
+  {
+    "type": "User",
+    "collection": "Users"
+  },
+  {
+    "type": "Person",
+    "collection": "People"
+  },
+  {
+    "type": "Category",
+    "collection": "Categories"
+  },
+  {
+    "type": "Child",
+    "collection": "Children"
+  },
+  {
+    "type": "Mouse",
+    "collection": "Mice"
+  },
+  {
+    "type": "Status",
+    "collection": "Statuses"
+  },
+  {
+    "type": "Matrix",
+    "collection": "Matrices"
+  },
+  {
+    "type": "OrderLine",
+    "collection": "OrderLines"
+  },
+  {
+    "type": "Box<User>",
+    "collection": "BoxesOfUsers"
+  },
+  {
+    "type": "Box<Box<Category>>",
+    "collection": "BoxesOfBoxesOfCategories"
+  },
+  {
+    "type": "Pair<User, Person>",
+    "collection": "PairsOfUsersOfPeople"
+  },
+  {
+    "type": "Pair<Box<Child>, Mouse>",
+    "collection": "PairsOfBoxesOfChildrenOfMice"
+  },
+  {
+    "type": "Outer.Inner",
+    "collection": "Inners"
+  },
+  {
+    "type": "object",
+    "collection": null
+  },
+  {
+    "type": "anonymous",
+    "collection": null
+  },
+  {
+    "type": "interface",
+    "error": "System.InvalidOperationException: Cannot find collection name for interface FixtureGenerator.Fixtures+IShape, only concrete classes are supported. Did you forget to customize Conventions.FindCollectionName?"
+  },
+  {
+    "type": "abstract",
+    "error": "System.InvalidOperationException: Cannot find collection name for abstract class FixtureGenerator.Fixtures+Shape, only concrete class are supported. Did you forget to customize Conventions.FindCollectionName?"
+  }
+]

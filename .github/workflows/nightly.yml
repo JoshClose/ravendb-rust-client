@@ -115,16 +115,11 @@ jobs:
           exit 1
       - run: cargo test --workspace --locked -- --include-ignored
 
-  # ---------------------------------------------------------------------------------------
-  # PLACEHOLDERS. The suites below arrive in later phases. Each job is off unless its
-  # repository variable is "true". When a suite exists, replace the placeholder steps and
-  # remove the `if:` so the job always runs.
-  # ---------------------------------------------------------------------------------------
-
   cluster:
-    # PLACEHOLDER (Phase 1: topology and failover tests on a 3-node cluster).
+    # Topology, failover, load-balancing and broadcast tests on a 3-node cluster. The test
+    # driver starts the cluster itself (ravendb_test_driver::cluster) from the line's pinned
+    # image, so RAVENDB_TEST_URL stays unset. The tests skip themselves without a license.
     name: ${{ matrix.line }} cluster suite
-    if: vars.NIGHTLY_CLUSTER_SUITE == 'true'
     needs: lines
     strategy:
       fail-fast: false
@@ -141,19 +136,18 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: ${{ matrix.branch }}
-      - name: PLACEHOLDER start a 3-node cluster
-        # `up` prints only KEY=VALUE lines on stdout (RAVENDB_TEST_URL, RAVENDB_TEST_CLUSTER_URLS).
-        run: cargo xtask test-server up --cluster >> "$GITHUB_ENV"
-      - name: PLACEHOLDER run the cluster suite
-        run: echo "::warning::cluster suite not implemented yet"
-      - name: Stop the cluster
-        if: always()
-        run: cargo xtask test-server down
+      - name: Check for a license
+        run: |
+          if [ -z "$RAVEN_License" ]; then
+            echo "::warning::the RAVEN_License secret is not set: the cluster tests will skip themselves"
+          fi
+      - name: Run the cluster suite
+        run: cargo test -p ravendb-client --locked --test cluster -- --include-ignored --nocapture
 
   secure:
-    # PLACEHOLDER (Phase 1: client-certificate authentication against a TLS server).
+    # Client-certificate authentication against a TLS server whose certificate comes from a
+    # private CA (tests/security.rs).
     name: ${{ matrix.line }} secured suite
-    if: vars.NIGHTLY_SECURED_SUITE == 'true'
     needs: lines
     strategy:
       fail-fast: false
@@ -167,14 +161,21 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: ${{ matrix.branch }}
-      - name: PLACEHOLDER start a TLS server with generated certificates
-        # `up` prints only KEY=VALUE lines on stdout (URL and certificate paths).
+      - name: Start a TLS server with generated certificates
+        # `up` prints only KEY=VALUE lines on stdout: RAVENDB_TEST_URL (https),
+        # RAVENDB_TEST_CLIENT_CERT and RAVENDB_TEST_CA_CERT, which the tests read.
         run: cargo xtask test-server up --secure >> "$GITHUB_ENV"
-      - name: PLACEHOLDER run the secured suite
-        run: echo "::warning::secured suite not implemented yet"
+      - name: Run the secured suite
+        run: cargo test -p ravendb-client --locked --test security -- --include-ignored
       - name: Stop the server
         if: always()
         run: cargo xtask test-server down
+
+  # ---------------------------------------------------------------------------------------
+  # PLACEHOLDERS. The suites below arrive in later phases. Each job is off unless its
+  # repository variable is "true". When a suite exists, replace the placeholder steps and
+  # remove the `if:` so the job always runs.
+  # ---------------------------------------------------------------------------------------
 
   licensed:
     # PLACEHOLDER (when the first licensed-feature test lands, e.g. ETL targets in Phase 7).

@@ -1,8 +1,8 @@
 # Getting started
 
 > **The crate is pre-alpha.** Nothing has been published to crates.io yet, and the client
-> can't connect to a server yet. This page describes what works today and what the setup
-> will look like once the first alpha is out (Phase 1 of the roadmap).
+> can only send raw commands so far (no sessions). This page describes what works today
+> and what the setup will look like once the first alpha is out (Phase 1 of the roadmap).
 
 ## Install
 
@@ -35,8 +35,7 @@ support dates.
 ## Check which upstream version you have
 
 Each release of the crate records the exact `RavenDB.Client` release it is synced to, and
-will send it to the server in the `Raven-Client-Version` header. For now it is the only
-public item of the crate:
+sends it to the server in the `Raven-Client-Version` header:
 
 ```rust
 {{#include ../examples/src/getting_started.rs:client_version}}
@@ -44,6 +43,6 @@ public item of the crate:
 
 ## Connect and open a session
 
-Connecting to a server (the document store) arrives in Phase 1 and sessions in Phase 2.
-This section will then show a complete first program: create a `DocumentStore`, open a
-session, store a document and load it back.
+Connecting to a server works today: see [Document store](client-api/document-store.md).
+Sessions arrive in Phase 2; this section will then show a complete first program: create a
+`DocumentStore`, open a session, store a document and load it back.

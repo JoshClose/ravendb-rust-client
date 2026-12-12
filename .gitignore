@@ -7,3 +7,6 @@
 
 # RavenDB license (secret). Picked up by the test tooling; never commit it.
 /ravendb-license.json
+
+# Claude Code agent worktrees
+/.claude/worktrees/

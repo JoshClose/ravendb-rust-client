@@ -1,0 +1,192 @@
+# Response status lines and headers for the files in this directory (RavenDB 6.2.24, captured with curl).
+## database_put_result.json <- PUT /admin/databases?name=fixtures2&replicationFactor=1
+HTTP/1.1 201 Created
+Content-Type: application/json; charset=utf-8
+Date: Fri, 11 Dec 2026 22:28:20 GMT
+Transfer-Encoding: chunked
+Raven-Server-Version: 6.2.24.62114
+
+## delete_database_result.json <- DELETE /admin/databases
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Date: Fri, 11 Dec 2026 22:28:20 GMT
+Transfer-Encoding: chunked
+Raven-Server-Version: 6.2.24.62114
+
+## build_version.json <- GET /build/version
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Date: Fri, 11 Dec 2026 22:28:20 GMT
+Transfer-Encoding: chunked
+Raven-Server-Version: 6.2.24.62114
+Server-Startup-Time: 2026-12-11T22:28:08.4956319Z
+
+## database_names.json <- GET /databases?start=0&pageSize=25&namesOnly=true
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Date: Fri, 11 Dec 2026 22:28:21 GMT
+Transfer-Encoding: chunked
+Raven-Server-Version: 6.2.24.62114
+
+## database_record.json <- GET /admin/databases?name=fixtures
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Date: Fri, 11 Dec 2026 22:28:21 GMT
+Transfer-Encoding: chunked
+Raven-Server-Version: 6.2.24.62114
+
+## put_document.json <- PUT /databases/fixtures/docs?id=users%2F1
+HTTP/1.1 201 Created
+Content-Type: application/json; charset=utf-8
+Date: Fri, 11 Dec 2026 22:28:21 GMT
+Transfer-Encoding: chunked
+Raven-Server-Version: 6.2.24.62114
+Database-Cluster-Tx-Id: 9k0YJadqyUOQAwMsydV0VQ
+
+## get_documents_with_includes.json <- GET /databases/fixtures/docs?&include=CompanyId&counter=likes&id=users%2F1
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Date: Fri, 11 Dec 2026 22:28:27 GMT
+ETag: "Hash-j0+jDEHJ1OxmrNQ6yl7oGdexQFhazNSXnQ5APK92wLA="
+Transfer-Encoding: chunked
+Raven-Server-Version: 6.2.24.62114
+Database-Cluster-Tx-Id: 9k0YJadqyUOQAwMsydV0VQ
+
+## get_documents_starts_with.json <- GET /databases/fixtures/docs?&start=0&pageSize=25&startsWith=users%2F
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Date: Fri, 11 Dec 2026 22:28:27 GMT
+ETag: "A:6-pE9REhZYG0W4NjaJBLHQsg"
+Transfer-Encoding: chunked
+Raven-Server-Version: 6.2.24.62114
+Database-Cluster-Tx-Id: 9k0YJadqyUOQAwMsydV0VQ
+
+## get_documents_by_ids.json <- GET /databases/fixtures/docs?&id=users%2F1&id=users%2F404
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Date: Fri, 11 Dec 2026 22:28:27 GMT
+ETag: "Hash-NRVu8+c9io/O/oYpbaM1iZL6Py4rpCDca/q9o70UjUM="
+Transfer-Encoding: chunked
+Raven-Server-Version: 6.2.24.62114
+Database-Cluster-Tx-Id: 9k0YJadqyUOQAwMsydV0VQ
+
+## get_documents_post.json <- POST /databases/fixtures/docs?&loadHash=1
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Date: Fri, 11 Dec 2026 22:28:27 GMT
+ETag: "Hash-bURN92SniWpGaa/7I+B/MfiuyPf4UP8gOOljhIizHJI="
+Transfer-Encoding: chunked
+Raven-Server-Version: 6.2.24.62114
+Database-Cluster-Tx-Id: 9k0YJadqyUOQAwMsydV0VQ
+
+## conditional_get.json <- GET /databases/fixtures/docs?id=users%2F1 with If-None-Match: "A:1-pE9REhZYG0W4NjaJBLHQsg" (stale)
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Date: Fri, 11 Dec 2026 22:28:37 GMT
+ETag: "A:6-pE9REhZYG0W4NjaJBLHQsg"
+Transfer-Encoding: chunked
+Raven-Server-Version: 6.2.24.62114
+Database-Cluster-Tx-Id: 9k0YJadqyUOQAwMsydV0VQ
+
+## next_identity.json <- POST /databases/fixtures/identity/next?name=users
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Date: Fri, 11 Dec 2026 22:28:44 GMT
+Transfer-Encoding: chunked
+Raven-Server-Version: 6.2.24.62114
+Database-Cluster-Tx-Id: 9k0YJadqyUOQAwMsydV0VQ
+
+## seed_identity.json <- POST /databases/fixtures/identity/seed?name=users&value=50
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Date: Fri, 11 Dec 2026 22:28:44 GMT
+Transfer-Encoding: chunked
+Raven-Server-Version: 6.2.24.62114
+Database-Cluster-Tx-Id: 9k0YJadqyUOQAwMsydV0VQ
+
+## identities.json <- GET /databases/fixtures/debug/identities
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Date: Fri, 11 Dec 2026 22:28:44 GMT
+Transfer-Encoding: chunked
+Raven-Server-Version: 6.2.24.62114
+Database-Cluster-Tx-Id: 9k0YJadqyUOQAwMsydV0VQ
+
+## next_operation_id.json <- GET /databases/fixtures/operations/next-operation-id
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Date: Fri, 11 Dec 2026 22:28:44 GMT
+Transfer-Encoding: chunked
+Raven-Server-Version: 6.2.24.62114
+Database-Cluster-Tx-Id: 9k0YJadqyUOQAwMsydV0VQ
+
+## stats.json <- GET /databases/fixtures/stats
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Date: Fri, 11 Dec 2026 22:28:57 GMT
+Transfer-Encoding: chunked
+Raven-Server-Version: 6.2.24.62114
+Database-Cluster-Tx-Id: 9k0YJadqyUOQAwMsydV0VQ
+
+## batch.json <- POST /databases/fixtures/bulk_docs
+HTTP/1.1 201 Created
+Content-Type: application/json; charset=utf-8
+Date: Fri, 11 Dec 2026 22:28:57 GMT
+Transfer-Encoding: chunked
+Raven-Server-Version: 6.2.24.62114
+Database-Cluster-Tx-Id: 9k0YJadqyUOQAwMsydV0VQ
+
+## batch_cluster_wide.json <- POST /databases/fixtures/bulk_docs (TransactionMode ClusterWide)
+HTTP/1.1 201 Created
+Content-Type: application/json; charset=utf-8
+Date: Fri, 11 Dec 2026 22:28:57 GMT
+Transfer-Encoding: chunked
+Raven-Server-Version: 6.2.24.62114
+Database-Cluster-Tx-Id: 9k0YJadqyUOQAwMsydV0VQ
+
+## operation_id_result.json <- DELETE /databases/fixtures/queries?allowStale=False&maxOpsPerSec=&details=False
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Date: Fri, 11 Dec 2026 22:29:06 GMT
+Transfer-Encoding: chunked
+Raven-Server-Version: 6.2.24.62114
+Database-Cluster-Tx-Id: 9k0YJadqyUOQAwMsydV0VQ
+Request-Time: 6
+
+## operation_state_completed.json <- GET /databases/fixtures/operations/state?id=2
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Date: Fri, 11 Dec 2026 22:29:06 GMT
+Transfer-Encoding: chunked
+Raven-Server-Version: 6.2.24.62114
+Database-Cluster-Tx-Id: 9k0YJadqyUOQAwMsydV0VQ
+
+## operation_state_faulted.json <- GET /databases/fixtures/operations/state?id=3
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Date: Fri, 11 Dec 2026 22:29:06 GMT
+Transfer-Encoding: chunked
+Raven-Server-Version: 6.2.24.62114
+Database-Cluster-Tx-Id: 9k0YJadqyUOQAwMsydV0VQ
+
+## compact_operation_id_result.json <- POST /admin/compact
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Date: Fri, 11 Dec 2026 22:29:14 GMT
+Transfer-Encoding: chunked
+Raven-Server-Version: 6.2.24.62114
+
+## server_operation_state_completed.json <- GET /operations/state?id=1
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Date: Fri, 11 Dec 2026 22:29:14 GMT
+Transfer-Encoding: chunked
+Raven-Server-Version: 6.2.24.62114
+
+## conditional_get (current change vector) <- GET /databases/fixtures/docs?id=users%2F1 with If-None-Match: "A:6-pE9REhZYG0W4NjaJBLHQsg" (no body)
+HTTP/1.1 304 Not Modified
+Content-Type: application/json; charset=utf-8
+Date: Fri, 11 Dec 2026 22:28:37 GMT
+Raven-Server-Version: 6.2.24.62114
+Database-Cluster-Tx-Id: 9k0YJadqyUOQAwMsydV0VQ
+
