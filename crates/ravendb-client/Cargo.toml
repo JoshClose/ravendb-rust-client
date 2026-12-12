@@ -67,7 +67,7 @@ tokio = { version = "1.54.1", features = ["fs", "io-util", "macros", "net", "rt"
 tokio-rustls = { version = "0.26.6", default-features = false }
 # The Changes API's WebSocket protocol (ADR-0008). Only the protocol: the connection is an
 # HTTP/1.1 upgrade through reqwest, so it uses the same TLS stack and client certificate.
-tokio-tungstenite = { version = "0.29.0", default-features = false, features = ["handshake"] }
+tokio-tungstenite = { version = "0.30.0", default-features = false, features = ["handshake"] }
 tracing = "0.1.44"
 url = "2.5.9"
 uuid = { version = "1.29.3", features = ["v4", "serde"] }
