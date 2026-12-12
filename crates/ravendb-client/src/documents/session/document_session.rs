@@ -466,6 +466,7 @@ impl AdvancedSessionOperations {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::documents::session::TransactionMode;
 
     fn assert_send<T: Send>(_: &T) {}
     fn assert_send_sync<T: Send + Sync>() {}
@@ -522,5 +523,261 @@ mod tests {
             .open_session_with(SessionOptions::new().database("other"))
             .expect("explicit database");
         assert_eq!(session.advanced.database, "other");
+    }
+
+    // The tests below exercise the session's client-side rules: each fails before a request
+    // is sent, so the store points at a closed port.
+
+    #[derive(Debug, Default, serde::Serialize, serde::Deserialize, crate::Document)]
+    #[serde(rename_all = "PascalCase")]
+    struct Item {
+        #[serde(default)]
+        id: Option<String>,
+        #[serde(default)]
+        name: String,
+    }
+
+    fn offline_store() -> DocumentStore {
+        DocumentStore::builder()
+            .urls(["http://127.0.0.1:1"])
+            .database("db")
+            .initialize()
+            .expect("store")
+    }
+
+    fn item(name: &str) -> Item {
+        Item {
+            id: None,
+            name: name.to_owned(),
+        }
+    }
+
+    #[test]
+    fn stored_entities_are_tracked_until_saved() {
+        let store = offline_store();
+        let mut session = store.open_session().expect("session");
+        let first = session.store_with_id(item("a"), "items/1").expect("stored");
+        assert_eq!(first.id().as_deref(), Some("items/1"));
+        assert_eq!(first.read().id.as_deref(), Some("items/1"));
+
+        let advanced = session.advanced();
+        assert!(advanced.is_loaded("ITEMS/1"));
+        assert!(advanced.has_changes());
+        assert!(advanced.has_changed(&first));
+        assert_eq!(
+            advanced.what_changed_for(&first).expect("changes")[0].change,
+            super::super::ChangeType::DocumentAdded
+        );
+        assert_eq!(advanced.get_document_id(&first).as_deref(), Some("items/1"));
+        assert_eq!(advanced.change_vector_for(&first).expect("tracked"), None);
+
+        // Another entity under the same id is rejected; server-generated ids never clash.
+        let error = session
+            .store_with_id(item("b"), "items/1")
+            .expect_err("not unique");
+        assert!(matches!(error, Error::NonUniqueObject { .. }), "{error}");
+        let pending_a = session.store_with_id(item("c"), "items/").expect("stored");
+        let pending_b = session.store_with_id(item("d"), "items|").expect("stored");
+        assert_eq!(pending_a.id(), None);
+        assert_eq!(pending_b.id(), None);
+
+        session.advanced().evict(&first);
+        assert!(!session.advanced().is_loaded("items/1"));
+        assert!(!session.advanced().has_changed(&first));
+        session.advanced().clear();
+        assert!(!session.advanced().has_changes());
+    }
+
+    #[test]
+    fn deferred_commands_conflict_with_session_changes() {
+        use crate::documents::commands::batches::PatchCommandData;
+        use crate::documents::operations::PatchRequest;
+
+        let store = offline_store();
+        let mut session = store.open_session().expect("session");
+        session.advanced().defer(PatchCommandData::new(
+            "items/1",
+            None,
+            PatchRequest::new("this.Name = 'x'"),
+        ));
+        assert_eq!(session.advanced().deferred_commands_count(), 1);
+        let error = session
+            .store_with_id(item("a"), "items/1")
+            .expect_err("deferred command");
+        assert!(error.to_string().contains("deferred command"), "{error}");
+        assert!(session.advanced().has_changes());
+    }
+
+    #[tokio::test]
+    async fn deleted_entities_cannot_take_part_in_deferred_commands() {
+        use crate::documents::commands::batches::PatchCommandData;
+        use crate::documents::operations::PatchRequest;
+
+        let store = offline_store();
+        let mut session = store.open_session().expect("session");
+        let entity = session.store_with_id(item("a"), "items/1").expect("stored");
+        session.delete(&entity).expect("tracked");
+        session.advanced().defer(PatchCommandData::new(
+            "items/1",
+            None,
+            PatchRequest::new("this.Name = 'x'"),
+        ));
+        let error = session.save_changes().await.expect_err("conflict");
+        assert!(
+            error
+                .to_string()
+                .contains("has been deleted by the session"),
+            "{error}"
+        );
+        // Nothing was sent: the session still has both changes.
+        assert_eq!(session.advanced().number_of_requests(), 0);
+        assert_eq!(session.advanced().deferred_commands_count(), 1);
+    }
+
+    #[tokio::test]
+    async fn untracked_handles_and_changed_entities_are_rejected() {
+        let store = offline_store();
+        let mut session = store.open_session().expect("session");
+        let stranger = Doc::new(item("x"), Some("items/9".to_owned()));
+        assert!(session.delete(&stranger).is_err());
+        assert!(session.advanced().metadata_for(&stranger).is_err());
+        assert!(!session.advanced().has_changed(&stranger));
+        let error = session
+            .advanced()
+            .refresh(&stranger)
+            .await
+            .expect_err("untracked");
+        assert!(error.to_string().contains("transient"), "{error}");
+
+        let tracked = session.store_with_id(item("a"), "items/1").expect("stored");
+        let error = session.delete_by_id("items/1").expect_err("changed");
+        assert!(error.to_string().contains("delete(&doc)"), "{error}");
+        assert!(tracked.with(|i| i.name == "a"));
+    }
+
+    #[tokio::test]
+    async fn the_request_limit_is_enforced_before_sending() {
+        let store = offline_store();
+        let mut session = store.open_session().expect("session");
+        session.advanced().set_max_number_of_requests_per_session(0);
+        session.store_with_id(item("a"), "items/1").expect("stored");
+        let error = session.save_changes().await.expect_err("limit");
+        assert!(
+            error.to_string().contains("maximum number of requests (0)"),
+            "{error}"
+        );
+        assert!(session.advanced().has_changes(), "the change is kept");
+    }
+
+    #[tokio::test]
+    #[expect(
+        clippy::await_holding_lock,
+        reason = "the test holds a guard across save_changes on purpose"
+    )]
+    async fn locked_entities_are_reported_not_waited_for() {
+        let store = offline_store();
+        let mut session = store.open_session().expect("session");
+        let entity = session.store_with_id(item("a"), "items/1").expect("stored");
+        let guard = entity.write();
+        let error = session.save_changes().await.expect_err("locked");
+        assert!(
+            matches!(error, Error::EntityLocked { ref id, .. } if id == "items/1"),
+            "{error}"
+        );
+        drop(guard);
+        assert_eq!(session.advanced().number_of_requests(), 0);
+    }
+
+    #[tokio::test]
+    async fn cluster_transactions_reject_what_they_dont_support() {
+        use crate::documents::commands::batches::PatchCommandData;
+        use crate::documents::operations::PatchRequest;
+
+        let store = offline_store();
+        let mut session = store
+            .open_session_with(SessionOptions::new().transaction_mode(TransactionMode::ClusterWide))
+            .expect("session");
+        session.advanced().defer(PatchCommandData::new(
+            "items/1",
+            None,
+            PatchRequest::new("this.Name = 'x'"),
+        ));
+        let error = session.save_changes().await.expect_err("patch");
+        assert!(
+            error
+                .to_string()
+                .contains("not supported in a cluster session"),
+            "{error}"
+        );
+        session.advanced().clear();
+
+        session
+            .store_with_change_vector(item("a"), "items/1", Some("A:1-x"))
+            .expect("stored");
+        let error = session.save_changes().await.expect_err("change vector");
+        assert!(
+            error
+                .to_string()
+                .contains("Optimistic concurrency for 'items/1'"),
+            "{error}"
+        );
+        session.advanced().clear();
+
+        session.advanced().set_use_optimistic_concurrency(true);
+        session.store_with_id(item("a"), "items/2").expect("stored");
+        assert!(matches!(
+            session.save_changes().await,
+            Err(Error::NotSupported { .. })
+        ));
+        assert_eq!(session.advanced().number_of_requests(), 0);
+    }
+
+    #[tokio::test]
+    async fn no_tracking_sessions_store_nothing() {
+        let store = offline_store();
+        let mut session = store
+            .open_session_with(SessionOptions::new().no_tracking(true))
+            .expect("session");
+        assert!(matches!(
+            session.store(item("a")).await,
+            Err(Error::InvalidOperation { .. })
+        ));
+        assert!(session.store_with_id(item("a"), "items/1").is_err());
+        let include = session.load::<Item>("items/1").include("Other").await;
+        assert!(include.is_err(), "includes are rejected without tracking");
+        session.save_changes().await.expect("nothing to save");
+    }
+
+    #[test]
+    fn session_events_are_copied_from_the_store_and_unregister() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let store = offline_store();
+        let created = Arc::new(AtomicUsize::new(0));
+        let disposed = Arc::new(AtomicUsize::new(0));
+        let counter = Arc::clone(&created);
+        let on_created = store.on_session_created(move |event| {
+            counter.fetch_add(1, Ordering::SeqCst);
+            event
+                .session()
+                .advanced()
+                .set_max_number_of_requests_per_session(7);
+        });
+        let counter = Arc::clone(&disposed);
+        let _on_disposed = store.on_session_disposing(move |event| {
+            assert_eq!(event.session().advanced.database, "db");
+            counter.fetch_add(1, Ordering::SeqCst);
+        });
+        let _before_store = store.on_before_store(|_| {});
+        {
+            let mut session = store.open_session().expect("session");
+            assert_eq!(session.advanced().max_number_of_requests_per_session(), 7);
+            assert_eq!(session.advanced.events.before_store.snapshot().len(), 1);
+        }
+        assert_eq!(created.load(Ordering::SeqCst), 1);
+        assert_eq!(disposed.load(Ordering::SeqCst), 1);
+        on_created.unregister();
+        drop(store.open_session().expect("session"));
+        assert_eq!(created.load(Ordering::SeqCst), 1);
+        assert_eq!(disposed.load(Ordering::SeqCst), 2);
     }
 }

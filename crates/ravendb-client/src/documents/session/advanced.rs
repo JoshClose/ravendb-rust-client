@@ -319,6 +319,11 @@ impl AdvancedSessionOperations {
         self.defer_command(DeferredCommand::new(command));
     }
 
+    /// Port of `DeferredCommandsCount`: the commands waiting for the next `save_changes`.
+    pub fn deferred_commands_count(&self) -> usize {
+        self.deferred_commands.len()
+    }
+
     /// Port of `WaitForReplicationAfterSaveChanges`: every `save_changes` of this session
     /// waits until its changes reached other nodes (one replica, the conventions' timeout,
     /// failing on timeout, unless `configure` says otherwise).
