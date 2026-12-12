@@ -93,4 +93,11 @@ impl<'q, 's> DocumentQueryCustomization<'q, 's> {
         self.query.projection(behavior);
         self
     }
+
+    /// Port of `WithTag` (RavenDB 7.2): a label of your choosing, sent with the query. A blank
+    /// tag fails the query.
+    pub fn with_tag(&mut self, tag: &str) -> &mut Self {
+        self.query.apply(|q| q.with_tag(tag));
+        self
+    }
 }

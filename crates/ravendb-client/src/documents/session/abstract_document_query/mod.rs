@@ -29,6 +29,7 @@ use crate::documents::queries::highlighting::{HighlightingOptions, Highlightings
 use crate::documents::queries::parameters::{ParameterValue, to_parameter};
 use crate::documents::queries::query_field_util::escape_if_necessary;
 use crate::documents::queries::timings::QueryTimings;
+use crate::documents::queries::vector::{self, VectorFieldSpec, VectorSearchOptions, VectorValue};
 use crate::documents::queries::{
     GroupByMethod, IndexQuery, ProjectionBehavior, QueryData, QueryOperator, QueryResult,
     SearchOperator,
@@ -39,8 +40,11 @@ use crate::documents::session::tokens::{
     FromToken, GroupByCountToken, GroupByKeyToken, GroupBySumToken, GroupByToken,
     HighlightingToken, LoadToken, MethodsType, MoreLikeThisToken, OrderByToken, QueryToken,
     RevisionIncludesToken, TimeSeriesIncludesToken, WhereOperator, WhereOptions, WhereToken,
+    vector_search_token,
 };
-use crate::documents::session::{AdvancedSessionOperations, OrderingType, QueryStatistics};
+use crate::documents::session::{
+    AdvancedSessionOperations, NullsOrdering, OrderingType, QueryStatistics,
+};
 use crate::exceptions::{Error, Result};
 use indexmap::IndexSet;
 use serde::Serialize;
@@ -193,6 +197,7 @@ pub(crate) struct AbstractDocumentQuery<'s> {
     pub(crate) disable_entities_tracking: bool,
     disable_caching: bool,
     projection_behavior: Option<ProjectionBehavior>,
+    query_tag: Option<String>,
     is_in_more_like_this: bool,
     document_includes: IndexSet<String>,
     pub(crate) counter_includes_tokens: Option<Vec<CounterIncludesToken>>,
@@ -261,6 +266,7 @@ impl<'s> AbstractDocumentQuery<'s> {
             disable_entities_tracking: false,
             disable_caching: false,
             projection_behavior: None,
+            query_tag: None,
             is_in_more_like_this: false,
             document_includes: IndexSet::new(),
             counter_includes_tokens: None,
@@ -459,6 +465,17 @@ impl<'s> AbstractDocumentQuery<'s> {
     }
 
     /// Port of `NoTracking`.
+    /// Port of `WithTag` (RavenDB 7.2): a label of your choosing, sent with the query.
+    pub(crate) fn with_tag(&mut self, tag: &str) -> Result<()> {
+        if tag.trim().is_empty() {
+            return Err(Error::invalid_argument(
+                "Query tag cannot be null or whitespace. (Parameter 'tag')",
+            ));
+        }
+        self.query_tag = Some(tag.to_owned());
+        Ok(())
+    }
+
     pub(crate) fn no_tracking(&mut self) {
         self.disable_entities_tracking = true;
     }
@@ -741,22 +758,74 @@ impl<'s> AbstractDocumentQuery<'s> {
         method: &MethodCall,
         exact: bool,
     ) -> Result<()> {
-        let MethodCall::CmpXchg(cmp_xchg) = method;
-        let mut args = Vec::with_capacity(cmp_xchg.args.len());
-        for arg in &cmp_xchg.args {
-            args.push(self.add_query_parameter(ParameterValue::from_json(arg)));
-        }
+        let (method_type, args, access_path) = match method {
+            MethodCall::CmpXchg(cmp_xchg) => {
+                let mut args = Vec::with_capacity(cmp_xchg.args.len());
+                for arg in &cmp_xchg.args {
+                    args.push(self.add_query_parameter(ParameterValue::from_json(arg)));
+                }
+                (MethodsType::CmpXchg, args, cmp_xchg.access_path.clone())
+            }
+            MethodCall::Now { offset } => {
+                let args = offset
+                    .iter()
+                    .map(|offset| self.add_query_parameter(ParameterValue::from(offset.as_str())))
+                    .collect();
+                (MethodsType::Now, args, None)
+            }
+            MethodCall::Today => (MethodsType::Today, Vec::new(), None),
+        };
         self.push_where(WhereToken::create(
             operator,
             field_name,
             None,
-            Some(WhereOptions::method(
-                MethodsType::CmpXchg,
-                args,
-                cmp_xchg.access_path.clone(),
-                exact,
-            )),
+            Some(WhereOptions::method(method_type, args, access_path, exact)),
         ))
+    }
+
+    /// Port of `VectorSearch` (RavenDB 7.2). As in C#, the token goes to the where tokens
+    /// without an operator before it (put `and_also`/`or_else` between a condition and a
+    /// vector search), and a pending `not` isn't applied to it.
+    pub(crate) fn vector_search(
+        &mut self,
+        field: VectorFieldSpec,
+        value: VectorValue,
+        options: VectorSearchOptions,
+    ) -> Result<()> {
+        if let Some(error) = field.error {
+            return Err(Error::invalid_operation(error));
+        }
+        let value = value.into_spec()?;
+        let parameter = self.add_query_parameter(value.parameter);
+        let field_expression = vector::field_expression(&field)?;
+        let token = vector_search_token(
+            field.field_name,
+            field_expression,
+            parameter,
+            options.minimum_similarity,
+            options.number_of_candidates,
+            options.is_exact,
+            value.is_document_id,
+            field.task.as_deref(),
+            value.task,
+        )?;
+        self.where_tokens.push(QueryToken::Where(token));
+        Ok(())
+    }
+
+    /// Port of `WhereGreaterThan`, `WhereGreaterThanOrEqual`, `WhereLessThan` and
+    /// `WhereLessThanOrEqual` with a [`MethodCall`] value (`IfValueIsMethod`, RavenDB 7.2).
+    pub(crate) fn where_compare_method(
+        &mut self,
+        operator: WhereOperator,
+        field_name: &str,
+        method: &MethodCall,
+        exact: bool,
+    ) -> Result<()> {
+        let field_name = self.ensure_valid_field_name(field_name, false);
+        self.append_operator_if_needed()?;
+        self.negate_if_needed(Some(&field_name))?;
+        self.add_method_token(operator, field_name, method, exact)
     }
 
     /// Port of `WhereEquals(WhereParams)`.
@@ -1130,6 +1199,22 @@ impl<'s> AbstractDocumentQuery<'s> {
         Ok(())
     }
 
+    /// The `NullsOrdering` argument of C#'s `OrderBy`, `OrderByDescending`, `OrderByDistance`
+    /// and `OrderByDistanceDescending` overloads (RavenDB 7.2), for the last ordering.
+    pub(crate) fn nulls(&mut self, nulls: NullsOrdering) -> Result<()> {
+        self.assert_no_raw_query()?;
+        if self
+            .order_by_tokens
+            .last_mut()
+            .is_some_and(|token| token.set_nulls(nulls))
+        {
+            return Ok(());
+        }
+        Err(Error::invalid_operation(
+            "NullsOrdering applies to the last ordering, which must order by a field or by a spatial distance.",
+        ))
+    }
+
     /// Adds an `order by` token built elsewhere (spatial distance ordering).
     pub(crate) fn push_order_by(&mut self, token: OrderByToken) -> Result<()> {
         self.assert_no_raw_query()?;
@@ -1348,6 +1433,7 @@ impl<'s> AbstractDocumentQuery<'s> {
         index_query.disable_caching = self.disable_caching;
         index_query.projection_behavior = self.projection_behavior;
         index_query.skip_statistics = !self.statistics_requested;
+        index_query.tag.clone_from(&self.query_tag);
         index_query
     }
 

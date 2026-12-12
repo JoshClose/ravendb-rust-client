@@ -1,9 +1,11 @@
-// Generates ../queries.json from RavenDB.Client (the version in QueryFixtureGen.csproj): each
-// case builds a document query with the C# builder and records its RQL (ToString), and the
-// URL (with the query hash) and body of the QueryCommand that would run it, or the error the
-// builder throws (query and request come from two copies of the query: C#'s ToString adds
-// the paging parameters each time it runs). The Rust unit tests in src/documents/session/query_fixture_tests.rs build
-// the same queries. Run `dotnet run -- <output directory>` (.NET 8 SDK or later) and
+// Generates ../queries.json and ../vector_quantizer.json from RavenDB.Client (the version in
+// QueryFixtureGen.csproj): each query case builds a document query with the C# builder and
+// records its RQL (ToString), and the URL (with the query hash) and body of the QueryCommand
+// that would run it, or the error the builder throws (query and request come from two copies
+// of the query: C#'s ToString adds the paging parameters each time it runs). The Rust unit
+// tests in src/documents/session/query_fixture_tests.rs (and query_fixture_tests_7_2.rs for
+// the 7.2-only cases) build the same queries; vector_quantizer.json holds VectorQuantizer's
+// output for a few embeddings. Run `dotnet run -- <output directory>` (.NET 8 SDK or later) and
 // regenerate when the upstream pin moves. No server is needed.
 
 using System.Text;
@@ -23,6 +25,8 @@ using Raven.Client.Documents.Queries.MoreLikeThis;
 using Raven.Client.Documents.Queries.Spatial;
 using Raven.Client.Documents.Indexes.Spatial;
 using Raven.Client.Documents.Queries.Suggestions;
+using Raven.Client.Documents.Queries.Vector;
+using Raven.Client.Documents.Indexes.Vector;
 using Raven.Client.Documents.Session;
 using Raven.Client.Documents.Session.Loaders;
 using Raven.Client.Http;
@@ -400,6 +404,107 @@ await Record("shard_context_ids", s => Users(s).ShardContext(b => b.ByDocumentId
 await Record("shard_context_prefixes", s => Users(s).ShardContext(b => b.ByPrefix("users/").ByPrefixes(new[] { "Users/", "orders/" })));
 await Record("shard_context_twice", s => Users(s).ShardContext(b => b.ByDocumentId("users/1")).ShardContext(b => b.ByDocumentId("users/2")));
 
+// ---- 7.2: query tags ----------------------------------------------------------------------
+await Record("with_tag", s => Users(s).WhereEquals("Name", "A").WithTag("dashboard"));
+await Record("with_tag_escaped", s => Users(s).WithTag("reports/a b&c=d"));
+await Record("with_tag_twice", s => Users(s).WithTag("first").WithTag("second"));
+await Record("with_tag_projection", s => Users(s).WithTag("t").SelectFields<NameAndAge>("Name"));
+await Record("with_tag_raw", s => s.Advanced.AsyncRawQuery<User>("from Users").WithTag("raw"));
+await Record("with_tag_customization", s => s.Query<User>().Customize(c => c.WithTag("custom")).ToAsyncDocumentQuery());
+await Record("error_with_tag_blank", s => Users(s).WithTag(" "));
+await Record("error_with_tag_empty", s => Users(s).WithTag(""));
+
+// ---- 7.2: nulls ordering ---------------------------------------------------------------------
+await Record("order_by_nulls_first", s => Users(s).OrderBy("Name", NullsOrdering.First));
+await Record("order_by_nulls_last", s => Users(s).OrderBy("Name", NullsOrdering.Last));
+await Record("order_by_nulls_default", s => Users(s).OrderBy("Name", NullsOrdering.Default));
+await Record("order_by_long_nulls_first", s => Users(s).OrderBy("Age", NullsOrdering.First, OrderingType.Long));
+await Record("order_by_descending_nulls_first", s => Users(s).OrderByDescending("Name", NullsOrdering.First));
+await Record("order_by_descending_double_nulls_last", s => Users(s).OrderByDescending("Score", NullsOrdering.Last, OrderingType.Double));
+await Record("order_by_nulls_then_order_by", s => Users(s).OrderBy("Name", NullsOrdering.Last).OrderByDescending("Age", OrderingType.Long));
+await Record("order_by_distance_nulls_first", s => Indexed(s).OrderByDistance("Location", 32.1, -85.4, NullsOrdering.First));
+await Record("order_by_distance_round_nulls_last", s => Indexed(s).OrderByDistance("Location", 32.1, -85.4, 0.5, NullsOrdering.Last));
+await Record("order_by_distance_wkt_nulls_first", s => Indexed(s).OrderByDistance("Location", "POINT(-85.4 32.1)", NullsOrdering.First));
+await Record("order_by_distance_wkt_round_nulls_last", s => Indexed(s).OrderByDistance("Location", "POINT(-85.4 32.1)", 2, NullsOrdering.Last));
+await Record("order_by_distance_descending_nulls_last", s => Indexed(s).OrderByDistanceDescending("Location", 32.1, -85.4, NullsOrdering.Last));
+await Record("order_by_distance_descending_round_nulls_first", s => Indexed(s).OrderByDistanceDescending("Location", 32.1, -85.4, 0.5, NullsOrdering.First));
+await Record("order_by_distance_descending_wkt_nulls_first", s => Indexed(s).OrderByDistanceDescending("Location", "POINT(-85.4 32.1)", NullsOrdering.First));
+await Record("order_by_distance_descending_wkt_round_nulls_last", s => Indexed(s).OrderByDistanceDescending("Location", "POINT(-85.4 32.1)", 2, NullsOrdering.Last));
+await Record("order_by_distance_dynamic_point_nulls_first", s => Users(s).OrderByDistance(new PointField("Latitude", "Longitude").RoundTo(100), 32.1, -85.4, NullsOrdering.First));
+await Record("order_by_distance_dynamic_wkt_nulls_last", s => Users(s).OrderByDistance(new WktField("Shape"), "POINT(-85.4 32.1)", NullsOrdering.Last));
+await Record("order_by_distance_descending_dynamic_point_nulls_last", s => Users(s).OrderByDistanceDescending(new PointField("Latitude", "Longitude"), 32.1, -85.4, NullsOrdering.Last));
+await Record("order_by_distance_descending_dynamic_wkt_nulls_first", s => Users(s).OrderByDistanceDescending(new WktField("Shape").RoundTo(0.5), "POINT(-85.4 32.1)", NullsOrdering.First));
+
+// ---- 7.2: server-side now() and today() ------------------------------------------------------
+await Record("where_greater_than_now", s => Users(s).WhereGreaterThan("Birthday", RavenDocumentQuery.Now()));
+await Record("where_less_than_now_offset", s => Users(s).WhereLessThan("Birthday", RavenDocumentQuery.Now("+30d")));
+await Record("where_greater_than_or_equal_today", s => Users(s).WhereGreaterThanOrEqual("Birthday", RavenDocumentQuery.Today()));
+await Record("where_less_than_or_equal_today", s => Users(s).WhereLessThanOrEqual("Birthday", RavenDocumentQuery.Today()));
+await Record("where_equals_now", s => Users(s).WhereEquals("Birthday", RavenDocumentQuery.Now()));
+await Record("where_not_equals_today", s => Users(s).WhereNotEquals("Birthday", RavenDocumentQuery.Today()));
+await Record("where_not_now", s => Users(s).Not.WhereGreaterThan("Birthday", RavenDocumentQuery.Now("-1h")));
+await Record("where_equals_raven_cmpxchg", s => Users(s).WhereEquals("Name", RavenDocumentQuery.CmpXchg("names/john")));
+await Record("filter_now", s => Users(s).Filter(f => f.GreaterThan("Birthday", RavenDocumentQuery.Now()).AndAlso().LessThan("Birthday", RavenDocumentQuery.Today())));
+
+// ---- 7.2: vector search ----------------------------------------------------------------------
+await Record("vector_text", s => Users(s).VectorSearch(f => f.WithText("Name"), v => v.ByText("animal")));
+await Record("vector_text_similarity", s => Users(s).VectorSearch(f => f.WithText("Name"), v => v.ByText("animal"), minimumSimilarity: 0.75f));
+await Record("vector_text_candidates", s => Users(s).VectorSearch(f => f.WithText("Name"), v => v.ByText("animal"), numberOfCandidates: 20));
+await Record("vector_text_all_options", s => Users(s).VectorSearch(f => f.WithText("Name"), v => v.ByText("animal"), 0.1f, 5, true));
+await Record("vector_text_exact", s => Users(s).VectorSearch(f => f.WithText("Name"), v => v.ByText("animal"), isExact: true));
+await Record("vector_text_int8", s => Users(s).VectorSearch(f => f.WithText("Name").TargetQuantization(VectorEmbeddingType.Int8), v => v.ByText("animal")));
+await Record("vector_text_binary", s => Users(s).VectorSearch(f => f.WithText("Name").TargetQuantization(VectorEmbeddingType.Binary), v => v.ByText("animal")));
+await Record("vector_text_task", s => Users(s).VectorSearch(f => f.WithText("Name").UsingTask("embeddings-task"), v => v.ByText("animal")));
+await Record("vector_text_task_int8", s => Users(s).VectorSearch(f => f.WithText("Name").TargetQuantization(VectorEmbeddingType.Int8).UsingTask("embeddings-task"), v => v.ByText("animal")));
+await Record("vector_text_value_task", s => Users(s).VectorSearch(f => f.WithText("Name"), v => v.ByText("animal", "embeddings-task")));
+await Record("vector_texts", s => Users(s).VectorSearch(f => f.WithText("Name"), v => v.ByTexts(new[] { "cat", "dog" })));
+await Record("vector_texts_value_task", s => Users(s).VectorSearch(f => f.WithText("Name"), v => v.ByTexts(new[] { "cat", "dog" }, "embeddings-task")));
+await Record("vector_for_document", s => Users(s).VectorSearch(f => f.WithText("Name"), v => v.ForDocument("users/1")));
+await Record("vector_for_document_task", s => Users(s).VectorSearch(f => f.WithText("Name").UsingTask("embeddings-task"), v => v.ForDocument("users/1")));
+await Record("vector_embedding_single", s => Users(s).VectorSearch(f => f.WithEmbedding("Vector"), v => v.ByEmbedding(new[] { 0.1f, -0.25f, 3.5f })));
+await Record("vector_embedding_single_int8", s => Users(s).VectorSearch(f => f.WithEmbedding("Vector").TargetQuantization(VectorEmbeddingType.Int8), v => v.ByEmbedding(new[] { 0.1f, -0.25f, 3.5f })));
+await Record("vector_embedding_single_binary", s => Users(s).VectorSearch(f => f.WithEmbedding("Vector").TargetQuantization(VectorEmbeddingType.Binary), v => v.ByEmbedding(new[] { 0.1f, -0.25f, 3.5f })));
+await Record("vector_embedding_int8", s => Users(s).VectorSearch(f => f.WithEmbedding("Vector", VectorEmbeddingType.Int8), v => v.ByEmbedding(new sbyte[] { 1, -2, 127 })));
+await Record("vector_embedding_binary", s => Users(s).VectorSearch(f => f.WithEmbedding("Vector", VectorEmbeddingType.Binary), v => v.ByEmbedding(new byte[] { 0b1010_0000, 255 })));
+await Record("vector_embedding_doubles", s => Users(s).VectorSearch(f => f.WithEmbedding("Vector"), v => v.ByEmbedding(new[] { 0.5, -1.25 })));
+await Record("vector_embedding_list", s => Users(s).VectorSearch(f => f.WithEmbedding("Vector"), v => v.ByEmbedding(new List<float> { 0.5f, -1.25f })));
+await Record("vector_embeddings", s => Users(s).VectorSearch(f => f.WithEmbedding("Vector"), v => v.ByEmbeddings(new[] { new[] { 0.5f, -1.25f }, new[] { 2f, 0f } })));
+await Record("vector_embedding_list_inexact", s => Users(s).VectorSearch(f => f.WithEmbedding("Vector"), v => v.ByEmbedding(new List<float> { 0.1f, 1e-8f, 3e9f })));
+await Record("vector_embedding_ints", s => Users(s).VectorSearch(f => f.WithEmbedding("Vector"), v => v.ByEmbedding(new[] { 1, -2, 3 })));
+await Record("vector_embedding_longs", s => Users(s).VectorSearch(f => f.WithEmbedding("Vector"), v => v.ByEmbedding(new[] { 1L, -2L })));
+await Record("vector_embedding_doubles_inexact", s => Users(s).VectorSearch(f => f.WithEmbedding("Vector"), v => v.ByEmbedding(new[] { 0.1, 1e-8, 3e20 })));
+await Record("vector_embeddings_inexact", s => Users(s).VectorSearch(f => f.WithEmbedding("Vector"), v => v.ByEmbeddings(new[] { new[] { 0.1f } })));
+await Record("vector_embeddings_bytes", s => Users(s).VectorSearch(f => f.WithEmbedding("Vector", VectorEmbeddingType.Binary), v => v.ByEmbeddings(new[] { new byte[] { 1, 2 }, new byte[] { 255 } })));
+await Record("vector_embeddings_sbytes", s => Users(s).VectorSearch(f => f.WithEmbedding("Vector", VectorEmbeddingType.Int8), v => v.ByEmbeddings(new[] { new sbyte[] { 1, -2 } })));
+await Record("vector_embeddings_doubles", s => Users(s).VectorSearch(f => f.WithEmbedding("Vector"), v => v.ByEmbeddings(new[] { new[] { 0.1, 2.0 } })));
+await Record("vector_base64", s => Users(s).VectorSearch(f => f.WithBase64("Vector"), v => v.ByBase64("AAAAPwAAoL8=")));
+await Record("vector_base64_many", s => Users(s).VectorSearch(f => f.WithBase64("Vector"), v => v.ByBase64(new[] { "AAAAPwAAoL8=", "AAAAQAAAAAA=" })));
+await Record("vector_base64_int8", s => Users(s).VectorSearch(f => f.WithBase64("Vector", VectorEmbeddingType.Int8), v => v.ByBase64("AQL/")));
+await Record("vector_field_text", s => Users(s).VectorSearch(f => f.WithField("NameVector"), v => v.ByText("animal")));
+await Record("vector_field_embedding", s => Users(s).VectorSearch(f => f.WithField("NameVector"), v => v.ByEmbedding(new[] { 0.5f, -1.25f })));
+await Record("vector_field_document", s => Users(s).VectorSearch(f => f.WithField("NameVector"), v => v.ForDocument("users/1")));
+await Record("vector_index", s => s.Advanced.AsyncDocumentQuery<User>("Users/ByVector").VectorSearch(f => f.WithField("Vector"), v => v.ByText("animal")));
+await Record("vector_escaped_field", s => Users(s).VectorSearch(f => f.WithText("Full Name"), v => v.ByText("animal")));
+await Record("vector_boost", s => Users(s).VectorSearch(f => f.WithText("Name"), v => v.ByText("animal")).Boost(2));
+await Record("vector_exact_boost", s => Users(s).VectorSearch(f => f.WithText("Name"), v => v.ByText("animal"), isExact: true).Boost(0.5m));
+await Record("vector_and_where", s => Users(s).WhereEquals("Active", true).AndAlso().VectorSearch(f => f.WithText("Name"), v => v.ByText("animal")));
+await Record("vector_after_where", s => Users(s).WhereEquals("Active", true).VectorSearch(f => f.WithText("Name"), v => v.ByText("animal")));
+await Record("vector_then_where", s => Users(s).VectorSearch(f => f.WithText("Name"), v => v.ByText("animal")).WhereEquals("Active", true));
+await Record("vector_not_then_where", s => Users(s).Not.VectorSearch(f => f.WithText("Name"), v => v.ByText("animal")).AndAlso().WhereEquals("Active", true));
+await Record("vector_in_subclause", s => Users(s).OpenSubclause().VectorSearch(f => f.WithText("Name"), v => v.ByText("animal")).CloseSubclause());
+await Record("vector_not", s => Users(s).Not.VectorSearch(f => f.WithText("Name"), v => v.ByText("animal")));
+await Record("vector_two", s => Users(s).VectorSearch(f => f.WithText("Name"), v => v.ByText("cat")).OrElse().VectorSearch(f => f.WithText("Tags"), v => v.ByText("dog"), 0.5f));
+await Record("vector_select_fields", s => Users(s).VectorSearch(f => f.WithText("Name"), v => v.ByText("animal")).SelectFields<NameAndAge>("Name"));
+await Record("error_vector_no_value", s => Users(s).VectorSearch(f => f.WithText("Name"), v => { }));
+await Record("error_vector_two_tasks", s => Users(s).VectorSearch(f => f.WithText("Name").UsingTask("a"), v => v.ByText("animal", "b")));
+await Record("error_vector_text_to_text", s => Users(s).VectorSearch(f => f.WithText("Name").TargetQuantization(VectorEmbeddingType.Text), v => v.ByText("animal")));
+await Record("error_vector_embedding_to_text", s => Users(s).VectorSearch(f => f.WithEmbedding("Vector").TargetQuantization(VectorEmbeddingType.Text), v => v.ByEmbedding(new[] { 1f })));
+await Record("error_vector_requantize", s => Users(s).VectorSearch(f => f.WithEmbedding("Vector", VectorEmbeddingType.Int8).TargetQuantization(VectorEmbeddingType.Binary), v => v.ByEmbedding(new sbyte[] { 1 })));
+await Record("error_vector_int8_to_single", s => Users(s).VectorSearch(f => f.WithEmbedding("Vector", VectorEmbeddingType.Int8).TargetQuantization(VectorEmbeddingType.Single), v => v.ByEmbedding(new sbyte[] { 1 })));
+await Record("vector_int8_to_int8", s => Users(s).VectorSearch(f => f.WithEmbedding("Vector", VectorEmbeddingType.Int8).TargetQuantization(VectorEmbeddingType.Int8), v => v.ByEmbedding(new sbyte[] { 1 })));
+await Record("error_vector_field_quantization", s => Users(s).VectorSearch(f => ((IVectorEmbeddingField)f.WithField("NameVector")).TargetQuantization(VectorEmbeddingType.Int8), v => v.ByEmbedding(new[] { 1f })));
+await Record("error_vector_stored_text", s => Users(s).VectorSearch(f => f.WithEmbedding("Vector", VectorEmbeddingType.Text), v => v.ByEmbedding(new[] { 1f })));
+
 // ---- builder errors ----------------------------------------------------------------------
 await Record("error_and_after_or", s => Users(s).WhereEquals("Name", "A").OrElse().AndAlso());
 await Record("error_or_first", s => Users(s).OrElse());
@@ -411,6 +516,26 @@ await Record("error_boost_negative", s => Users(s).WhereEquals("Name", "A").Boos
 await Record("error_proximity_not_search", s => Users(s).WhereEquals("Name", "A").Proximity(1));
 await Record("error_fuzzy_not_equals", s => Users(s).Search("Name", "A").Fuzzy(0.5m));
 await Record("error_filter_limit_zero", s => Users(s).Filter(f => f.Equals("Age", 1), 0));
+
+// ---- 7.2: VectorQuantizer ------------------------------------------------------------------
+var quantizer = new JsonArray();
+foreach (var input in new[]
+{
+    new[] { 0.1f, -0.25f, 3.5f },
+    new[] { 1f, -1f, 0.5f, -0.5f, 0.25f, 0f, -0f, 2f, -3f },
+    new[] { 0.004f, 0.996f, -1f, 0.5039f, 0.4961f },
+    new[] { 63.5f, 127f, -63.5f, 1.5f },
+})
+{
+    quantizer.Add(new JsonObject
+    {
+        ["input"] = new JsonArray(input.Select(f => (JsonNode)JsonValue.Create(BitConverter.SingleToInt32Bits(f))).ToArray()),
+        ["int8"] = new JsonArray(VectorQuantizer.ToInt8(input).Select(b => (JsonNode)JsonValue.Create((int)b)).ToArray()),
+        ["int1"] = new JsonArray(VectorQuantizer.ToInt1(input).Select(b => (JsonNode)JsonValue.Create((int)b)).ToArray()),
+    });
+}
+File.WriteAllText(Path.Combine(outDir, "vector_quantizer.json"),
+    quantizer.ToJsonString(new JsonSerializerOptions { WriteIndented = true }).Replace("\r\n", "\n") + "\n", new UTF8Encoding(false));
 
 var jsonOptions = new JsonSerializerOptions
 {
@@ -431,6 +556,8 @@ public class User
     public string[] Tags { get; set; }
     public Address Address { get; set; }
     public string FriendId { get; set; }
+    public DateTime Birthday { get; set; }
+    public float[] Vector { get; set; }
 }
 
 public class Address

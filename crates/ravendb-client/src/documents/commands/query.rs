@@ -3,6 +3,7 @@
 use crate::documents::queries::{IndexQuery, QueryResult};
 use crate::exceptions::{Error, Result};
 use crate::http::{RavenCommand, RavenRequest, RequestBody, ServerNode};
+use crate::util::escape_data_string;
 use std::time::Duration;
 
 /// Port of `AbstractQueryCommand.AdditionalTimeToAddToTimeout`.
@@ -95,6 +96,17 @@ impl QueryCommand {
     }
 }
 
+/// Appends the query's `tag` (RavenDB 7.2) as the `tag` query-string parameter, unless it is
+/// blank.
+pub(crate) fn append_tag(url: &mut String, index_query: &IndexQuery) {
+    if let Some(tag) = index_query.tag.as_deref()
+        && !tag.trim().is_empty()
+    {
+        url.push_str("&tag=");
+        url.push_str(&escape_data_string(tag));
+    }
+}
+
 impl RavenCommand for QueryCommand {
     type Result = Option<QueryResult>;
 
@@ -114,6 +126,7 @@ impl RavenCommand for QueryCommand {
         if self.index_entries_only {
             url.push_str("&debug=entries");
         }
+        append_tag(&mut url, &self.index_query);
         Ok(RavenRequest::post(url).with_body(self.body.clone()))
     }
 
@@ -173,6 +186,28 @@ mod tests {
         );
         assert!(command.can_cache());
         assert_eq!(command.timeout(), None);
+    }
+
+    #[test]
+    fn sends_the_tag_like_csharp() {
+        let mut query = IndexQuery::new("from 'Users'");
+        query.tag = Some("reports/a b&c=d".to_owned());
+        let hash = query.query_hash();
+        let command = QueryCommand::new(query.clone(), Duration::from_secs(1)).unwrap();
+        assert_eq!(
+            command.create_request(&node()).unwrap().url,
+            format!(
+                "http://localhost:8080/databases/db/queries?queryHash={hash}&tag=reports%2Fa%20b%26c%3Dd"
+            )
+        );
+        // The tag isn't part of the hash or the body, and a blank tag isn't sent.
+        query.tag = Some(" ".to_owned());
+        assert_eq!(query.query_hash(), hash);
+        let command = QueryCommand::new(query, Duration::from_secs(1)).unwrap();
+        assert_eq!(
+            command.create_request(&node()).unwrap().url,
+            format!("http://localhost:8080/databases/db/queries?queryHash={hash}")
+        );
     }
 
     #[test]

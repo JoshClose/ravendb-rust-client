@@ -91,7 +91,7 @@ pub use loaders::{LoadBuilder, LoadManyBuilder, LoadStartingWithBuilder, MultiLo
 pub use metadata::MetadataDictionary;
 pub use method_call::{CmpXchg, MethodCall};
 pub use query_result_mode::{Projected, QueryResultMode, Tracked};
-pub use query_statistics::{OrderingType, QueryStatistics};
+pub use query_statistics::{NullsOrdering, OrderingType, QueryStatistics};
 pub use raw_document_query::RawDocumentQuery;
 pub use response_time_information::{ResponseTimeInformation, ResponseTimeItem};
 pub use session_attachments::AttachmentsSessionOperations;

@@ -13,6 +13,7 @@ mod group_by;
 pub(crate) mod includes;
 mod order_by;
 mod suggest;
+mod vector_search;
 mod where_token;
 
 pub use declare::DeclareToken;
@@ -27,6 +28,7 @@ pub(crate) use includes::{
 };
 pub(crate) use order_by::OrderByToken;
 pub(crate) use suggest::SuggestToken;
+pub(crate) use vector_search::create as vector_search_token;
 pub(crate) use where_token::{MethodsType, ShapeToken, WhereOperator, WhereOptions, WhereToken};
 
 use crate::documents::queries::QueryOperator;

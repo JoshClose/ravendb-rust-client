@@ -95,6 +95,7 @@ pub use next_identity_for::NextIdentityForCommand;
 pub use preview_collection::PreviewCollectionCommand;
 pub use put_document::PutDocumentCommand;
 pub use query::QueryCommand;
+pub(crate) use query::append_tag;
 pub use query_stream::QueryStreamCommand;
 pub use revert_revisions_by_id::RevertRevisionsByIdCommand;
 pub use seed_identity_for::SeedIdentityForCommand;

@@ -1,7 +1,8 @@
 //! Checks the document query builder against `tests/fixtures/queries/queries.json`: for each
 //! case, the RQL (`Display`), and the URL (with the query hash) and body of the query command,
-//! or the builder error. The fixtures were captured from `RavenDB.Client` 6.2.24 (the
-//! generator is in `tests/fixtures/queries/generator`); the queries are repeated here.
+//! or the builder error. The fixtures were captured from `RavenDB.Client` 7.2.11 (the
+//! generator is in `tests/fixtures/queries/generator`); the queries are repeated here, and the
+//! 7.2-only ones in `query_fixture_tests_7_2.rs`.
 
 use super::*;
 use crate::DocumentStore;
@@ -1047,6 +1048,9 @@ fn more_like_this_without_a_source_fails() {
 
 /// Every fixture has a Rust counterpart (run after the other tests in this module, in any
 /// order: it builds the missing ones itself by name only to report them).
+#[path = "query_fixture_tests_7_2.rs"]
+mod line_7_2;
+
 #[test]
 fn every_fixture_is_checked() {
     // The other tests may run in parallel; run them here too so the set is complete.
@@ -1065,6 +1069,7 @@ fn every_fixture_is_checked() {
     builder_errors();
     spatial();
     more_like_this();
+    line_7_2::check_all();
     let checked = CHECKED.lock().unwrap();
     let missing: Vec<&String> = FIXTURES.keys().filter(|k| !checked.contains(*k)).collect();
     assert!(

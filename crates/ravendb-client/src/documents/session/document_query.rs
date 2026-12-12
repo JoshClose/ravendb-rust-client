@@ -12,11 +12,12 @@ use super::method_call::MethodCall;
 use super::query_result_mode::{Projected, QueryResultMode, Tracked};
 use super::stream::{StreamResults, stream_entities, stream_projections, stream_query_into};
 use super::tokens::WhereOperator;
-use super::{Lazy, OrderingType, QueryStatistics};
+use super::{Lazy, NullsOrdering, OrderingType, QueryStatistics};
 use crate::documents::queries::explanation::{ExplanationOptions, Explanations};
 use crate::documents::queries::highlighting::{HighlightingOptions, Highlightings};
 use crate::documents::queries::parameters::{ParameterValue, to_parameter};
 use crate::documents::queries::timings::QueryTimings;
+use crate::documents::queries::vector::{VectorSearchField, VectorSearchOptions, VectorValue};
 use crate::documents::queries::{
     FieldPath, GroupBy, IndexQuery, ProjectionBehavior, QueryData, QueryOperator, QueryResult,
     SearchOperator,
@@ -300,6 +301,111 @@ impl<'s, T, M> DocumentQuery<'s, T, M> {
         })
     }
 
+    fn where_compare_method(
+        self,
+        operator: WhereOperator,
+        field: impl Into<FieldPath>,
+        method: impl Into<MethodCall>,
+    ) -> Self {
+        let field = field.into();
+        let method = method.into();
+        self.with(|q| q.where_compare_method(operator, field.as_str(), &method, false))
+    }
+
+    /// Port of `WhereGreaterThan(fieldName, MethodCall)` (RavenDB 7.2): `field > now()`,
+    /// `field > today()` or `field > cmpxchg($p)`.
+    ///
+    /// ```no_run
+    /// # use ravendb_client::prelude::*;
+    /// # use ravendb_client::documents::session::MethodCall;
+    /// # async fn demo(session: &mut DocumentSession) -> ravendb_client::Result<()> {
+    /// // where ExpiresAt > now(), evaluated by the server
+    /// let current = session
+    ///     .query::<serde_json::Value>()
+    ///     .where_greater_than_method("ExpiresAt", MethodCall::now())
+    ///     .await?;
+    /// # Ok(())
+    /// # }
+    /// ```
+    pub fn where_greater_than_method(
+        self,
+        field: impl Into<FieldPath>,
+        method: impl Into<MethodCall>,
+    ) -> Self {
+        self.where_compare_method(WhereOperator::GreaterThan, field, method)
+    }
+
+    /// Port of `WhereGreaterThanOrEqual(fieldName, MethodCall)` (RavenDB 7.2).
+    pub fn where_greater_than_or_equal_method(
+        self,
+        field: impl Into<FieldPath>,
+        method: impl Into<MethodCall>,
+    ) -> Self {
+        self.where_compare_method(WhereOperator::GreaterThanOrEqual, field, method)
+    }
+
+    /// Port of `WhereLessThan(fieldName, MethodCall)` (RavenDB 7.2).
+    pub fn where_less_than_method(
+        self,
+        field: impl Into<FieldPath>,
+        method: impl Into<MethodCall>,
+    ) -> Self {
+        self.where_compare_method(WhereOperator::LessThan, field, method)
+    }
+
+    /// Port of `WhereLessThanOrEqual(fieldName, MethodCall)` (RavenDB 7.2).
+    pub fn where_less_than_or_equal_method(
+        self,
+        field: impl Into<FieldPath>,
+        method: impl Into<MethodCall>,
+    ) -> Self {
+        self.where_compare_method(WhereOperator::LessThanOrEqual, field, method)
+    }
+
+    /// Port of `VectorSearch(field, value)` (RavenDB 7.2): documents whose embeddings are
+    /// close to the value's, `vector.search(field, $p)`. The field's type decides which
+    /// values go with it (see [`vector`](crate::documents::queries::vector)).
+    ///
+    /// ```no_run
+    /// # use ravendb_client::prelude::*;
+    /// use ravendb_client::documents::queries::vector::{VectorTextField, VectorTextValue};
+    /// # async fn demo(session: &mut DocumentSession) -> ravendb_client::Result<()> {
+    /// // where vector.search(embedding.text(Description), $p0)
+    /// let similar = session
+    ///     .query::<serde_json::Value>()
+    ///     .vector_search(VectorTextField::new("Description"), "italian food")
+    ///     .await?;
+    /// // Documents similar to products/1
+    /// let more_like_it = session
+    ///     .query::<serde_json::Value>()
+    ///     .vector_search(
+    ///         VectorTextField::new("Description"),
+    ///         VectorTextValue::for_document("products/1"),
+    ///     )
+    ///     .await?;
+    /// # Ok(())
+    /// # }
+    /// ```
+    ///
+    /// As in C#, no `and` is added before a vector search: put
+    /// [`and_also`](Self::and_also) or [`or_else`](Self::or_else) between it and an earlier
+    /// condition. A pending [`not`](Self::not) isn't applied to it either.
+    pub fn vector_search<F: VectorSearchField>(self, field: F, value: impl Into<F::Value>) -> Self {
+        self.vector_search_with(field, value, VectorSearchOptions::default())
+    }
+
+    /// Port of `VectorSearch(field, value, minimumSimilarity, numberOfCandidates, isExact)`.
+    pub fn vector_search_with<F: VectorSearchField>(
+        self,
+        field: F,
+        value: impl Into<F::Value>,
+        options: VectorSearchOptions,
+    ) -> Self {
+        let field = field.into_field();
+        let value: VectorValue = value.into().into();
+        self.with(|q| q.vector_search(field, value, options))
+    }
+
     /// Port of `WhereGreaterThan`: `field > $p` (`None` means `*`).
     pub fn where_greater_than(self, field: impl Into<FieldPath>, value: impl Serialize) -> Self {
         self.where_compare(WhereOperator::GreaterThan, field, &value)
@@ -500,6 +606,30 @@ impl<'s, T, M> DocumentQuery<'s, T, M> {
         self.with(|q| q.order_by_sorter(field.as_str(), sorter_name.as_ref(), true))
     }
 
+    /// Port of the `NullsOrdering` overloads of `OrderBy`, `OrderByDescending`,
+    /// `OrderByDistance` and `OrderByDistanceDescending` (RavenDB 7.2): where the ordering
+    /// just added puts the documents that have no value for it.
+    ///
+    /// ```no_run
+    /// # use ravendb_client::prelude::*;
+    /// # use ravendb_client::documents::session::{NullsOrdering, OrderingType};
+    /// # async fn demo(session: &mut DocumentSession) -> ravendb_client::Result<()> {
+    /// // order by Age as long desc nulls last
+    /// let oldest_first = session
+    ///     .query::<serde_json::Value>()
+    ///     .order_by_descending_with("Age", OrderingType::Long)
+    ///     .nulls(NullsOrdering::Last)
+    ///     .await?;
+    /// # Ok(())
+    /// # }
+    /// ```
+    ///
+    /// The query fails if the last ordering isn't by a field or by a spatial distance (C# has
+    /// no such overload for score, random or custom-sorter orderings).
+    pub fn nulls(self, nulls: NullsOrdering) -> Self {
+        self.with(|q| q.nulls(nulls))
+    }
+
     /// Port of `OrderByScore`.
     pub fn order_by_score(self) -> Self {
         self.with(|q| q.order_by_score(false))
@@ -652,6 +782,14 @@ impl<'s, T, M> DocumentQuery<'s, T, M> {
     /// Port of `NoCaching`: the query bypasses the HTTP cache.
     pub fn no_caching(mut self) -> Self {
         self.inner.no_caching();
+        self
+    }
+
+    /// Port of `WithTag` (RavenDB 7.2): a label of your choosing that the server gets with
+    /// the query (in the `tag` query-string parameter), for telling queries apart in its logs
+    /// and traffic watch. A later call replaces the tag; a blank tag fails the query.
+    pub fn with_tag(mut self, tag: impl AsRef<str>) -> Self {
+        self.inner.apply(|q| q.with_tag(tag.as_ref()));
         self
     }
 
@@ -1211,6 +1349,57 @@ impl FilterFactory<'_, '_> {
         self.value(&value, |q, v| {
             q.where_compare(WhereOperator::LessThanOrEqual, field.as_str(), v, false)
         })
+    }
+
+    fn compare_method(
+        &mut self,
+        operator: WhereOperator,
+        field: impl Into<FieldPath>,
+        method: impl Into<MethodCall>,
+    ) -> &mut Self {
+        let field = field.into();
+        let method = method.into();
+        self.query
+            .apply(|q| q.where_compare_method(operator, field.as_str(), &method, false));
+        self
+    }
+
+    /// Port of `GreaterThan(fieldName, MethodCall)` (RavenDB 7.2): `field > now()`, … . The
+    /// RQL is C#'s, but a 7.2.11 server rejects `now()` and `today()` in `filter`; use them in
+    /// `where`.
+    pub fn greater_than_method(
+        &mut self,
+        field: impl Into<FieldPath>,
+        method: impl Into<MethodCall>,
+    ) -> &mut Self {
+        self.compare_method(WhereOperator::GreaterThan, field, method)
+    }
+
+    /// Port of `GreaterThanOrEqual(fieldName, MethodCall)` (RavenDB 7.2).
+    pub fn greater_than_or_equal_method(
+        &mut self,
+        field: impl Into<FieldPath>,
+        method: impl Into<MethodCall>,
+    ) -> &mut Self {
+        self.compare_method(WhereOperator::GreaterThanOrEqual, field, method)
+    }
+
+    /// Port of `LessThan(fieldName, MethodCall)` (RavenDB 7.2).
+    pub fn less_than_method(
+        &mut self,
+        field: impl Into<FieldPath>,
+        method: impl Into<MethodCall>,
+    ) -> &mut Self {
+        self.compare_method(WhereOperator::LessThan, field, method)
+    }
+
+    /// Port of `LessThanOrEqual(fieldName, MethodCall)` (RavenDB 7.2).
+    pub fn less_than_or_equal_method(
+        &mut self,
+        field: impl Into<FieldPath>,
+        method: impl Into<MethodCall>,
+    ) -> &mut Self {
+        self.compare_method(WhereOperator::LessThanOrEqual, field, method)
     }
 
     /// Port of `AndAlso`.

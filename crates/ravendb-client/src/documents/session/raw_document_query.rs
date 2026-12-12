@@ -115,6 +115,13 @@ impl<'s, T, M> RawDocumentQuery<'s, T, M> {
         self
     }
 
+    /// Port of `WithTag` (RavenDB 7.2): a label of your choosing that the server gets with
+    /// the query, in the `tag` query-string parameter. A blank tag fails the query.
+    pub fn with_tag(mut self, tag: impl AsRef<str>) -> Self {
+        self.inner.apply(|q| q.with_tag(tag.as_ref()));
+        self
+    }
+
     /// Port of `UsingDefaultOperator` (fails: a raw query has no conditions to combine).
     pub fn using_default_operator(mut self, operator: QueryOperator) -> Self {
         self.inner.apply(|q| q.using_default_operator(operator));

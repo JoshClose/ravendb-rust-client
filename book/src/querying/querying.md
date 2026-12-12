@@ -84,6 +84,23 @@ matches:
 that the query fills in when it runs. C# uses `out` parameters for these. The borrow lasts
 as long as the query, so read the value after the query has run.
 
+RavenDB 7.2 adds a few options:
+
+```rust
+{{#include ../../examples/src/querying.rs:ordering_7_2}}
+```
+
+- `nulls(NullsOrdering::First)` or `NullsOrdering::Last` after an ordering by a field or by
+  a spatial distance says where documents without a value go. It stands for the
+  `NullsOrdering` argument of C#'s `OrderBy` overloads.
+- `where_greater_than_method` and the other comparisons take a `MethodCall`:
+  `MethodCall::now()`, `MethodCall::now_with_offset("+30d")` and `MethodCall::today()` are
+  evaluated by the server, as C#'s `RavenDocumentQuery.Now()` and `Today()` are. A 7.2.11
+  server accepts them in `where` but not in `filter`.
+- `with_tag` sends a label with the query, in the `tag` query-string parameter, for telling
+  queries apart in the server's logs and traffic watch. Raw queries and
+  `customize(|c| …)` have it too.
+
 ## Projections
 
 A projection returns some fields instead of whole documents. Projected results are not
@@ -170,6 +187,31 @@ results the filter scans:
 ```rust
 {{#include ../../examples/src/querying.rs:raw}}
 ```
+
+## Vector search
+
+`vector_search` (RavenDB 7.2) finds documents whose embeddings are close to a value's. The
+field says what the documents hold, and its type decides which values go with it:
+
+```rust
+{{#include ../../examples/src/querying.rs:vector_search}}
+```
+
+- `VectorTextField` is a field of text. The server makes embeddings with its built-in model,
+  or with an embeddings generation task (`using_task`, or `VectorTextValue::text_using_task`
+  for the queried text). The value is text, several texts, or a document whose embedding to
+  compare with (`for_document`).
+- `VectorEmbeddingField` is a field of numbers or of Base64. `VectorEmbeddingValue` holds
+  one or more embeddings; `f32`, `i8` and `u8` embeddings go to the server as Base64.
+  `quantized(field, VectorEmbeddingType::Int8)` reads embeddings stored quantized, which
+  `vector_quantizer::to_int8` and `to_int1` make, and `target_quantization` has the server
+  quantize `Single` embeddings for the comparison.
+- `VectorIndexField` is a vector field of a static index, which takes either kind of value.
+- `vector_search_with` takes `VectorSearchOptions`: the minimum similarity, the number of
+  candidates and exact search.
+
+As in C#, `vector_search` adds no `and` before it: write `and_also()` between it and an
+earlier condition.
 
 ## Facets
 

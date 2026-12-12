@@ -115,3 +115,22 @@ GitHub Release notes.
   certificates and the single sign-on fields of certificates and certificate edits;
   `DatabaseInfo::tasks_errors`; the builder's Snowflake and AI entry points; and
   `RemoteAttachmentsS3Settings::storage_class` as an `S3StorageClass`.
+- Queries (Phase 3): `session.query::<T>()`, `query_index`, `query_index_type` and
+  `raw_query` build RQL byte for byte as C#'s `DocumentQuery` does (checked against cases
+  generated with the C# client); conditions, full-text search, subclauses, ordering,
+  paging, `distinct`, includes, projections (`select_fields`, `project_into`, JavaScript
+  functions), group-by queries, filters, statistics, timings, explanations, highlighting,
+  `wait_for_non_stale_results` and the terminals (`first`, `single`, `count`, `any`, …);
+  facets (`aggregate_by`, `aggregate_using`), suggestions, spatial queries, more like this,
+  time-series projections (`select_time_series`) and the sharded query context. Lazy
+  queries (`lazily`, `count_lazily`, `long_count_lazily`, lazy facets and suggestions),
+  query includes of counters, time series, compare exchange values and revisions
+  (`with_includes`), streaming through the query builder (`stream`, `stream_into`,
+  `after_stream_executed`, time-series query streams), and the database-level sorter and
+  analyzer operations (`PutSortersOperation`, `PutAnalyzersOperation` and their deletes).
+  Synced to RavenDB.Client 7.2.11, with its query features: vector search
+  (`vector_search`, `vector_search_with` and `documents::queries::vector`, with
+  `vector_quantizer`); query tags (`with_tag` on queries, raw queries and customizations,
+  sent by the query command and lazy queries); `NullsOrdering` (`nulls` after an ordering);
+  and server-side `now()` and `today()` (`MethodCall::now`, `now_with_offset`, `today`,
+  with `where_greater_than_method` and the other comparisons).

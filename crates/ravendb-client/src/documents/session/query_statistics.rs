@@ -1,4 +1,5 @@
-//! Ports of `QueryStatistics.cs` and `Ordering.cs` (`OrderingType`, `OrderingUtil`).
+//! Ports of `QueryStatistics.cs` and `Ordering.cs` (`OrderingType`, `NullsOrdering`,
+//! `OrderingUtil`).
 
 use crate::documents::indexes::RangeType;
 use crate::documents::queries::QueryResult;
@@ -89,6 +90,20 @@ pub enum OrderingType {
     Double,
     /// `AlphaNumeric`: numbers inside strings compare as numbers (` as alphaNumeric`).
     AlphaNumeric,
+}
+
+/// Port of `NullsOrdering` (RavenDB 7.2): where an ordering puts the documents that have no
+/// value in the field, with [`DocumentQuery::nulls`](super::DocumentQuery::nulls).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[non_exhaustive]
+pub enum NullsOrdering {
+    /// `Default`: where the server puts them (nothing is written).
+    #[default]
+    Default,
+    /// `First`: before the other results (` nulls first`).
+    First,
+    /// `Last`: after the other results (` nulls last`).
+    Last,
 }
 
 impl OrderingType {

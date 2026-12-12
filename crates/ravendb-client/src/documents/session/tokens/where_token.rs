@@ -1,5 +1,9 @@
 //! Ports of `WhereToken.cs`, `WhereOperator.cs` and `ShapeToken.cs`.
+//!
+//! `WhereToken.AddAlias` (and its `VectorSearchToken` and `MoreLikeThisToken` overrides) is
+//! used only by the LINQ provider and is not ported.
 
+use super::vector_search::{self, VectorSearchOptionsToken};
 use super::write_field;
 use crate::constants::documents::indexing::spatial::DEFAULT_DISTANCE_ERROR_PCT;
 use crate::documents::indexes::spatial::SpatialUnits;
@@ -29,12 +33,16 @@ pub(crate) enum WhereOperator {
     SpatialDisjoint,
     SpatialIntersects,
     Regex,
+    /// `Vector_Search` (RavenDB 7.2), written by [`super::vector_search`].
+    VectorSearch,
 }
 
 /// Port of `WhereToken.MethodsType`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum MethodsType {
     CmpXchg,
+    Now,
+    Today,
 }
 
 /// Port of `WhereToken.WhereMethodCall`.
@@ -97,6 +105,8 @@ pub(crate) struct WhereOptions {
     pub(crate) method: Option<WhereMethodCall>,
     pub(crate) where_shape: Option<ShapeToken>,
     pub(crate) distance_error_pct: f64,
+    /// The options of a `VectorSearchToken`.
+    pub(crate) vector: Option<Box<VectorSearchOptionsToken>>,
 }
 
 impl WhereOptions {
@@ -185,6 +195,20 @@ impl WhereToken {
         };
         match method.method_type {
             MethodsType::CmpXchg => writer.push_str("cmpxchg("),
+            MethodsType::Now => {
+                // Only the offset, and no access path.
+                writer.push_str("now(");
+                if let Some(offset) = method.parameters.first() {
+                    writer.push('$');
+                    writer.push_str(offset);
+                }
+                writer.push(')');
+                return true;
+            }
+            MethodsType::Today => {
+                writer.push_str("today()");
+                return true;
+            }
         }
         for (i, parameter) in method.parameters.iter().enumerate() {
             if i > 0 {
@@ -203,6 +227,10 @@ impl WhereToken {
 
     /// Port of `WriteTo`.
     pub(crate) fn write_to(&self, writer: &mut String) {
+        if let Some(vector) = &self.options.vector {
+            vector_search::write_to(self, vector, writer);
+            return;
+        }
         let options = &self.options;
         if options.boost.is_some() {
             writer.push_str("boost(");
@@ -227,6 +255,7 @@ impl WhereToken {
             WhereOperator::SpatialDisjoint => writer.push_str("spatial.disjoint("),
             WhereOperator::SpatialIntersects => writer.push_str("spatial.intersects("),
             WhereOperator::Regex => writer.push_str("regex("),
+            WhereOperator::VectorSearch => writer.push_str("vector.search("),
             _ => {}
         }
         self.write_inner_where(writer);

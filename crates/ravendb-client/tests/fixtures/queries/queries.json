@@ -1121,6 +1121,451 @@
   "shard_context_twice": {
     "error": "An item with the same key has already been added. Key: __shardContext"
   },
+  "with_tag": {
+    "rql": "from 'Users' where Name = $p0",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=7289244934757908840&tag=dashboard",
+    "body": "{\"Query\":\"from 'Users' where Name = $p0\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"A\"}}"
+  },
+  "with_tag_escaped": {
+    "rql": "from 'Users'",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=1091577231625094918&tag=reports%2Fa%20b%26c%3Dd",
+    "body": "{\"Query\":\"from 'Users'\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "with_tag_twice": {
+    "rql": "from 'Users'",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=1091577231625094918&tag=second",
+    "body": "{\"Query\":\"from 'Users'\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "with_tag_projection": {
+    "rql": "from 'Users' select Name",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=14637624735373755858&tag=t",
+    "body": "{\"Query\":\"from 'Users' select Name\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "with_tag_raw": {
+    "rql": "from Users",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=6316204937921158352&tag=raw",
+    "body": "{\"Query\":\"from Users\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "with_tag_customization": {
+    "rql": "from 'Users'",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=1091577231625094918&tag=custom",
+    "body": "{\"Query\":\"from 'Users'\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "error_with_tag_blank": {
+    "error": "Query tag cannot be null or whitespace. (Parameter 'tag')"
+  },
+  "error_with_tag_empty": {
+    "error": "Query tag cannot be null or whitespace. (Parameter 'tag')"
+  },
+  "order_by_nulls_first": {
+    "rql": "from 'Users' order by Name nulls first",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=17053312977402387634",
+    "body": "{\"Query\":\"from 'Users' order by Name nulls first\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "order_by_nulls_last": {
+    "rql": "from 'Users' order by Name nulls last",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=6996861003211805873",
+    "body": "{\"Query\":\"from 'Users' order by Name nulls last\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "order_by_nulls_default": {
+    "rql": "from 'Users' order by Name",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=17918327805604013084",
+    "body": "{\"Query\":\"from 'Users' order by Name\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "order_by_long_nulls_first": {
+    "rql": "from 'Users' order by Age as long nulls first",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=3973667053290838768",
+    "body": "{\"Query\":\"from 'Users' order by Age as long nulls first\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "order_by_descending_nulls_first": {
+    "rql": "from 'Users' order by Name desc nulls first",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=822484280868269833",
+    "body": "{\"Query\":\"from 'Users' order by Name desc nulls first\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "order_by_descending_double_nulls_last": {
+    "rql": "from 'Users' order by Score as double desc nulls last",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=17659094321351938643",
+    "body": "{\"Query\":\"from 'Users' order by Score as double desc nulls last\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "order_by_nulls_then_order_by": {
+    "rql": "from 'Users' order by Name nulls last, Age as long desc",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=2268762213114890160",
+    "body": "{\"Query\":\"from 'Users' order by Name nulls last, Age as long desc\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "order_by_distance_nulls_first": {
+    "rql": "from index 'Users/ByLocation' order by spatial.distance(Location, spatial.point($p0, $p1)) nulls first",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=14456852739960319628",
+    "body": "{\"Query\":\"from index 'Users/ByLocation' order by spatial.distance(Location, spatial.point($p0, $p1)) nulls first\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":32.1,\"p1\":-85.4}}"
+  },
+  "order_by_distance_round_nulls_last": {
+    "rql": "from index 'Users/ByLocation' order by spatial.distance(Location, spatial.point($p1, $p2), $p0) nulls last",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=6214478431945147179",
+    "body": "{\"Query\":\"from index 'Users/ByLocation' order by spatial.distance(Location, spatial.point($p1, $p2), $p0) nulls last\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":0.5,\"p1\":32.1,\"p2\":-85.4}}"
+  },
+  "order_by_distance_wkt_nulls_first": {
+    "rql": "from index 'Users/ByLocation' order by spatial.distance(Location, spatial.wkt($p0)) nulls first",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=5673794016008480823",
+    "body": "{\"Query\":\"from index 'Users/ByLocation' order by spatial.distance(Location, spatial.wkt($p0)) nulls first\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"POINT(-85.4 32.1)\"}}"
+  },
+  "order_by_distance_wkt_round_nulls_last": {
+    "rql": "from index 'Users/ByLocation' order by spatial.distance(Location, spatial.wkt($p1), $p0) nulls last",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=10132727911689434718",
+    "body": "{\"Query\":\"from index 'Users/ByLocation' order by spatial.distance(Location, spatial.wkt($p1), $p0) nulls last\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":2.0,\"p1\":\"POINT(-85.4 32.1)\"}}"
+  },
+  "order_by_distance_descending_nulls_last": {
+    "rql": "from index 'Users/ByLocation' order by spatial.distance(Location, spatial.point($p0, $p1)) desc nulls last",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=12547807492853476458",
+    "body": "{\"Query\":\"from index 'Users/ByLocation' order by spatial.distance(Location, spatial.point($p0, $p1)) desc nulls last\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":32.1,\"p1\":-85.4}}"
+  },
+  "order_by_distance_descending_round_nulls_first": {
+    "rql": "from index 'Users/ByLocation' order by spatial.distance(Location, spatial.point($p1, $p2), $p0) desc nulls first",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=14580237443837221399",
+    "body": "{\"Query\":\"from index 'Users/ByLocation' order by spatial.distance(Location, spatial.point($p1, $p2), $p0) desc nulls first\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":0.5,\"p1\":32.1,\"p2\":-85.4}}"
+  },
+  "order_by_distance_descending_wkt_nulls_first": {
+    "rql": "from index 'Users/ByLocation' order by spatial.distance(Location, spatial.wkt($p0)) desc nulls first",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=15560958091812441642",
+    "body": "{\"Query\":\"from index 'Users/ByLocation' order by spatial.distance(Location, spatial.wkt($p0)) desc nulls first\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"POINT(-85.4 32.1)\"}}"
+  },
+  "order_by_distance_descending_wkt_round_nulls_last": {
+    "rql": "from index 'Users/ByLocation' order by spatial.distance(Location, spatial.wkt($p1), $p0) desc nulls last",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=9017452292266216535",
+    "body": "{\"Query\":\"from index 'Users/ByLocation' order by spatial.distance(Location, spatial.wkt($p1), $p0) desc nulls last\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":2.0,\"p1\":\"POINT(-85.4 32.1)\"}}"
+  },
+  "order_by_distance_dynamic_point_nulls_first": {
+    "rql": "from 'Users' order by spatial.distance(spatial.point(Latitude, Longitude), spatial.point($p1, $p2), $p0) nulls first",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=1177680156811010036",
+    "body": "{\"Query\":\"from 'Users' order by spatial.distance(spatial.point(Latitude, Longitude), spatial.point($p1, $p2), $p0) nulls first\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":100.0,\"p1\":32.1,\"p2\":-85.4}}"
+  },
+  "order_by_distance_dynamic_wkt_nulls_last": {
+    "rql": "from 'Users' order by spatial.distance(spatial.wkt(Shape), spatial.wkt($p0)) nulls last",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=3611483983840229827",
+    "body": "{\"Query\":\"from 'Users' order by spatial.distance(spatial.wkt(Shape), spatial.wkt($p0)) nulls last\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"POINT(-85.4 32.1)\"}}"
+  },
+  "order_by_distance_descending_dynamic_point_nulls_last": {
+    "rql": "from 'Users' order by spatial.distance(spatial.point(Latitude, Longitude), spatial.point($p0, $p1)) desc nulls last",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=3961176564916208854",
+    "body": "{\"Query\":\"from 'Users' order by spatial.distance(spatial.point(Latitude, Longitude), spatial.point($p0, $p1)) desc nulls last\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":32.1,\"p1\":-85.4}}"
+  },
+  "order_by_distance_descending_dynamic_wkt_nulls_first": {
+    "rql": "from 'Users' order by spatial.distance(spatial.wkt(Shape), spatial.wkt($p1), $p0) desc nulls first",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=979233917263995868",
+    "body": "{\"Query\":\"from 'Users' order by spatial.distance(spatial.wkt(Shape), spatial.wkt($p1), $p0) desc nulls first\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":0.5,\"p1\":\"POINT(-85.4 32.1)\"}}"
+  },
+  "where_greater_than_now": {
+    "rql": "from 'Users' where Birthday > now()",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=3810740964735823823",
+    "body": "{\"Query\":\"from 'Users' where Birthday > now()\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "where_less_than_now_offset": {
+    "rql": "from 'Users' where Birthday < now($p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=4556448069524593852",
+    "body": "{\"Query\":\"from 'Users' where Birthday < now($p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"+30d\"}}"
+  },
+  "where_greater_than_or_equal_today": {
+    "rql": "from 'Users' where Birthday >= today()",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=908846434174213219",
+    "body": "{\"Query\":\"from 'Users' where Birthday >= today()\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "where_less_than_or_equal_today": {
+    "rql": "from 'Users' where Birthday <= today()",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=10560901084536809531",
+    "body": "{\"Query\":\"from 'Users' where Birthday <= today()\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "where_equals_now": {
+    "rql": "from 'Users' where Birthday = now()",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=14402948749368039295",
+    "body": "{\"Query\":\"from 'Users' where Birthday = now()\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "where_not_equals_today": {
+    "rql": "from 'Users' where Birthday != today()",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=16841071745484438587",
+    "body": "{\"Query\":\"from 'Users' where Birthday != today()\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "where_not_now": {
+    "rql": "from 'Users' where exists(Birthday) and not Birthday > now($p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=7237912114960310890",
+    "body": "{\"Query\":\"from 'Users' where exists(Birthday) and not Birthday > now($p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"-1h\"}}"
+  },
+  "where_equals_raven_cmpxchg": {
+    "rql": "from 'Users' where Name = cmpxchg($p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=720263346391810872",
+    "body": "{\"Query\":\"from 'Users' where Name = cmpxchg($p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"names/john\"}}"
+  },
+  "filter_now": {
+    "rql": "from 'Users' filter Birthday > now() and Birthday < today()",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=2839476470872455123",
+    "body": "{\"Query\":\"from 'Users' filter Birthday > now() and Birthday < today()\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "vector_text": {
+    "rql": "from 'Users' where vector.search(embedding.text(Name), $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=11403042367160214119",
+    "body": "{\"Query\":\"from 'Users' where vector.search(embedding.text(Name), $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"animal\"}}"
+  },
+  "vector_text_similarity": {
+    "rql": "from 'Users' where vector.search(embedding.text(Name), $p0, 0.75, null)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=7633372759441969984",
+    "body": "{\"Query\":\"from 'Users' where vector.search(embedding.text(Name), $p0, 0.75, null)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"animal\"}}"
+  },
+  "vector_text_candidates": {
+    "rql": "from 'Users' where vector.search(embedding.text(Name), $p0, null, 20)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=16591402712153909518",
+    "body": "{\"Query\":\"from 'Users' where vector.search(embedding.text(Name), $p0, null, 20)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"animal\"}}"
+  },
+  "vector_text_all_options": {
+    "rql": "from 'Users' where exact(vector.search(embedding.text(Name), $p0, 0.1, 5))",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=13801784448289081575",
+    "body": "{\"Query\":\"from 'Users' where exact(vector.search(embedding.text(Name), $p0, 0.1, 5))\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"animal\"}}"
+  },
+  "vector_text_exact": {
+    "rql": "from 'Users' where exact(vector.search(embedding.text(Name), $p0))",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=2577446860437202807",
+    "body": "{\"Query\":\"from 'Users' where exact(vector.search(embedding.text(Name), $p0))\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"animal\"}}"
+  },
+  "vector_text_int8": {
+    "rql": "from 'Users' where vector.search(embedding.text_i8(Name), $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=9423266895957157117",
+    "body": "{\"Query\":\"from 'Users' where vector.search(embedding.text_i8(Name), $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"animal\"}}"
+  },
+  "vector_text_binary": {
+    "rql": "from 'Users' where vector.search(embedding.text_i1(Name), $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=11390843784630641115",
+    "body": "{\"Query\":\"from 'Users' where vector.search(embedding.text_i1(Name), $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"animal\"}}"
+  },
+  "vector_text_task": {
+    "rql": "from 'Users' where vector.search(embedding.text(Name,ai.task('embeddings-task')), $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=1762168044983997943",
+    "body": "{\"Query\":\"from 'Users' where vector.search(embedding.text(Name,ai.task('embeddings-task')), $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"animal\"}}"
+  },
+  "vector_text_task_int8": {
+    "rql": "from 'Users' where vector.search(embedding.text_i8(Name,ai.task('embeddings-task')), $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=2405398090566626575",
+    "body": "{\"Query\":\"from 'Users' where vector.search(embedding.text_i8(Name,ai.task('embeddings-task')), $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"animal\"}}"
+  },
+  "vector_text_value_task": {
+    "rql": "from 'Users' where vector.search(embedding.text(Name), embedding.text($p0, ai.task('embeddings-task')))",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=4840530209586749644",
+    "body": "{\"Query\":\"from 'Users' where vector.search(embedding.text(Name), embedding.text($p0, ai.task('embeddings-task')))\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"animal\"}}"
+  },
+  "vector_texts": {
+    "rql": "from 'Users' where vector.search(embedding.text(Name), $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=17448381545937950055",
+    "body": "{\"Query\":\"from 'Users' where vector.search(embedding.text(Name), $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":[\"cat\",\"dog\"]}}"
+  },
+  "vector_texts_value_task": {
+    "rql": "from 'Users' where vector.search(embedding.text(Name), embedding.text($p0, ai.task('embeddings-task')))",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=11536025645856716919",
+    "body": "{\"Query\":\"from 'Users' where vector.search(embedding.text(Name), embedding.text($p0, ai.task('embeddings-task')))\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":[\"cat\",\"dog\"]}}"
+  },
+  "vector_for_document": {
+    "rql": "from 'Users' where vector.search(embedding.text(Name), embedding.forDoc($p0))",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=5167245331104391269",
+    "body": "{\"Query\":\"from 'Users' where vector.search(embedding.text(Name), embedding.forDoc($p0))\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"users/1\"}}"
+  },
+  "vector_for_document_task": {
+    "rql": "from 'Users' where vector.search(embedding.text(Name,ai.task('embeddings-task')), embedding.forDoc($p0))",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=18084560576096853478",
+    "body": "{\"Query\":\"from 'Users' where vector.search(embedding.text(Name,ai.task('embeddings-task')), embedding.forDoc($p0))\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"users/1\"}}"
+  },
+  "vector_embedding_single": {
+    "rql": "from 'Users' where vector.search(Vector, $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=4964225081895534937",
+    "body": "{\"Query\":\"from 'Users' where vector.search(Vector, $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"zczMPQAAgL4AAGBA\"}}"
+  },
+  "vector_embedding_single_int8": {
+    "rql": "from 'Users' where vector.search(embedding.f32_i8(Vector), $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=3177593221541279324",
+    "body": "{\"Query\":\"from 'Users' where vector.search(embedding.f32_i8(Vector), $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"zczMPQAAgL4AAGBA\"}}"
+  },
+  "vector_embedding_single_binary": {
+    "rql": "from 'Users' where vector.search(embedding.f32_i1(Vector), $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=13483595978178286289",
+    "body": "{\"Query\":\"from 'Users' where vector.search(embedding.f32_i1(Vector), $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"zczMPQAAgL4AAGBA\"}}"
+  },
+  "vector_embedding_int8": {
+    "rql": "from 'Users' where vector.search(embedding.i8(Vector), $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=7847821556990603665",
+    "body": "{\"Query\":\"from 'Users' where vector.search(embedding.i8(Vector), $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"Af5/\"}}"
+  },
+  "vector_embedding_binary": {
+    "rql": "from 'Users' where vector.search(embedding.i1(Vector), $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=11251361325204820010",
+    "body": "{\"Query\":\"from 'Users' where vector.search(embedding.i1(Vector), $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"oP8=\"}}"
+  },
+  "vector_embedding_doubles": {
+    "rql": "from 'Users' where vector.search(Vector, $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=8382955212325688371",
+    "body": "{\"Query\":\"from 'Users' where vector.search(Vector, $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":[0.5,-1.25]}}"
+  },
+  "vector_embedding_list": {
+    "rql": "from 'Users' where vector.search(Vector, $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=8382955212325688371",
+    "body": "{\"Query\":\"from 'Users' where vector.search(Vector, $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":[0.5,-1.25]}}"
+  },
+  "vector_embeddings": {
+    "rql": "from 'Users' where vector.search(Vector, $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=14287362015711042155",
+    "body": "{\"Query\":\"from 'Users' where vector.search(Vector, $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":[[0.5,-1.25],[2.0,0.0]]}}"
+  },
+  "vector_embedding_list_inexact": {
+    "rql": "from 'Users' where vector.search(Vector, $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=4471368142843922911",
+    "body": "{\"Query\":\"from 'Users' where vector.search(Vector, $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":[0.10000000149011612,9.99999993922529E-09,3000000000.0]}}"
+  },
+  "vector_embedding_ints": {
+    "rql": "from 'Users' where vector.search(Vector, $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=7671171997513791720",
+    "body": "{\"Query\":\"from 'Users' where vector.search(Vector, $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":[1,-2,3]}}"
+  },
+  "vector_embedding_longs": {
+    "rql": "from 'Users' where vector.search(Vector, $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=16214097872456460917",
+    "body": "{\"Query\":\"from 'Users' where vector.search(Vector, $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":[1,-2]}}"
+  },
+  "vector_embedding_doubles_inexact": {
+    "rql": "from 'Users' where vector.search(Vector, $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=12763503757730855504",
+    "body": "{\"Query\":\"from 'Users' where vector.search(Vector, $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":[0.1,1E-08,3E+20]}}"
+  },
+  "vector_embeddings_inexact": {
+    "rql": "from 'Users' where vector.search(Vector, $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=7068584513621623965",
+    "body": "{\"Query\":\"from 'Users' where vector.search(Vector, $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":[[0.10000000149011612]]}}"
+  },
+  "vector_embeddings_bytes": {
+    "rql": "from 'Users' where vector.search(embedding.i1(Vector), $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=13038351070097205087",
+    "body": "{\"Query\":\"from 'Users' where vector.search(embedding.i1(Vector), $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":[\"AQI=\",\"/w==\"]}}"
+  },
+  "vector_embeddings_sbytes": {
+    "rql": "from 'Users' where vector.search(embedding.i8(Vector), $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=3514549084435433106",
+    "body": "{\"Query\":\"from 'Users' where vector.search(embedding.i8(Vector), $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":[[1,-2]]}}"
+  },
+  "vector_embeddings_doubles": {
+    "rql": "from 'Users' where vector.search(Vector, $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=13807926830503853893",
+    "body": "{\"Query\":\"from 'Users' where vector.search(Vector, $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":[[0.1,2.0]]}}"
+  },
+  "vector_base64": {
+    "rql": "from 'Users' where vector.search(Vector, $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=3363506117016339572",
+    "body": "{\"Query\":\"from 'Users' where vector.search(Vector, $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"AAAAPwAAoL8=\"}}"
+  },
+  "vector_base64_many": {
+    "rql": "from 'Users' where vector.search(Vector, $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=3819956125991652328",
+    "body": "{\"Query\":\"from 'Users' where vector.search(Vector, $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":[\"AAAAPwAAoL8=\",\"AAAAQAAAAAA=\"]}}"
+  },
+  "vector_base64_int8": {
+    "rql": "from 'Users' where vector.search(embedding.i8(Vector), $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=17369975228112929322",
+    "body": "{\"Query\":\"from 'Users' where vector.search(embedding.i8(Vector), $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"AQL/\"}}"
+  },
+  "vector_field_text": {
+    "rql": "from 'Users' where vector.search(NameVector, $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=17523413561312180151",
+    "body": "{\"Query\":\"from 'Users' where vector.search(NameVector, $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"animal\"}}"
+  },
+  "vector_field_embedding": {
+    "rql": "from 'Users' where vector.search(NameVector, $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=1186413884018028076",
+    "body": "{\"Query\":\"from 'Users' where vector.search(NameVector, $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"AAAAPwAAoL8=\"}}"
+  },
+  "vector_field_document": {
+    "rql": "from 'Users' where vector.search(NameVector, embedding.forDoc($p0))",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=6071002131069673381",
+    "body": "{\"Query\":\"from 'Users' where vector.search(NameVector, embedding.forDoc($p0))\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"users/1\"}}"
+  },
+  "vector_index": {
+    "rql": "from index 'Users/ByVector' where vector.search(Vector, $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=3667296130089827120",
+    "body": "{\"Query\":\"from index 'Users/ByVector' where vector.search(Vector, $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"animal\"}}"
+  },
+  "vector_escaped_field": {
+    "rql": "from 'Users' where vector.search(embedding.text(Full Name), $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=10039093367190837961",
+    "body": "{\"Query\":\"from 'Users' where vector.search(embedding.text(Full Name), $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"animal\"}}"
+  },
+  "vector_boost": {
+    "rql": "from 'Users' where boost(vector.search(embedding.text(Name), $p0), 2)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=8640860759254503279",
+    "body": "{\"Query\":\"from 'Users' where boost(vector.search(embedding.text(Name), $p0), 2)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"animal\"}}"
+  },
+  "vector_exact_boost": {
+    "rql": "from 'Users' where boost(exact(vector.search(embedding.text(Name), $p0)), 0.5)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=13929545387952721088",
+    "body": "{\"Query\":\"from 'Users' where boost(exact(vector.search(embedding.text(Name), $p0)), 0.5)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"animal\"}}"
+  },
+  "vector_and_where": {
+    "rql": "from 'Users' where Active = $p0 and vector.search(embedding.text(Name), $p1)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=9591359519418102366",
+    "body": "{\"Query\":\"from 'Users' where Active = $p0 and vector.search(embedding.text(Name), $p1)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":true,\"p1\":\"animal\"}}"
+  },
+  "vector_after_where": {
+    "rql": "from 'Users' where Active = $p0 vector.search(embedding.text(Name), $p1)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=783611249652662576",
+    "body": "{\"Query\":\"from 'Users' where Active = $p0 vector.search(embedding.text(Name), $p1)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":true,\"p1\":\"animal\"}}"
+  },
+  "vector_then_where": {
+    "rql": "from 'Users' where vector.search(embedding.text(Name), $p0) and Active = $p1",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=9937205815237840550",
+    "body": "{\"Query\":\"from 'Users' where vector.search(embedding.text(Name), $p0) and Active = $p1\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"animal\",\"p1\":true}}"
+  },
+  "vector_not_then_where": {
+    "rql": "from 'Users' where vector.search(embedding.text(Name), $p0) and Active != $p1",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=9698981671379733821",
+    "body": "{\"Query\":\"from 'Users' where vector.search(embedding.text(Name), $p0) and Active != $p1\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"animal\",\"p1\":true}}"
+  },
+  "vector_in_subclause": {
+    "rql": "from 'Users' where (vector.search(embedding.text(Name), $p0))",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=643402572668182933",
+    "body": "{\"Query\":\"from 'Users' where (vector.search(embedding.text(Name), $p0))\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"animal\"}}"
+  },
+  "vector_not": {
+    "rql": "from 'Users' where vector.search(embedding.text(Name), $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=11403042367160214119",
+    "body": "{\"Query\":\"from 'Users' where vector.search(embedding.text(Name), $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"animal\"}}"
+  },
+  "vector_two": {
+    "rql": "from 'Users' where vector.search(embedding.text(Name), $p0) or vector.search(embedding.text(Tags), $p1, 0.5, null)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=12639239411914168773",
+    "body": "{\"Query\":\"from 'Users' where vector.search(embedding.text(Name), $p0) or vector.search(embedding.text(Tags), $p1, 0.5, null)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"cat\",\"p1\":\"dog\"}}"
+  },
+  "vector_select_fields": {
+    "rql": "from 'Users' where vector.search(embedding.text(Name), $p0) select Name",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=12380203265807252788",
+    "body": "{\"Query\":\"from 'Users' where vector.search(embedding.text(Name), $p0) select Name\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"animal\"}}"
+  },
+  "error_vector_no_value": {
+    "error": "Cannot use VectorSearch without text(s), document id or embedding(s)."
+  },
+  "error_vector_two_tasks": {
+    "error": "Embeddings generation task identifier set in value factory cannot be used with field factory. It solely purpose to use already generated embeddings."
+  },
+  "error_vector_text_to_text": {
+    "error": "Invalid embedding configuration. SourceEmbedding: Text, DestinationEmbedding: Text"
+  },
+  "error_vector_embedding_to_text": {
+    "error": "Cannot quantize the embedding to Text. This option is only available for SourceQuantizationType."
+  },
+  "error_vector_requantize": {
+    "error": "Cannot quantize already quantized embeddings. Source VectorEmbeddingType is Int8; however the destination is Binary."
+  },
+  "error_vector_int8_to_single": {
+    "error": "Cannot quantize already quantized embeddings. Source VectorEmbeddingType is Int8; however the destination is Single."
+  },
+  "vector_int8_to_int8": {
+    "rql": "from 'Users' where vector.search(embedding.i8(Vector), $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=5896817752514321543",
+    "body": "{\"Query\":\"from 'Users' where vector.search(embedding.i8(Vector), $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"AQ==\"}}"
+  },
+  "error_vector_field_quantization": {
+    "error": "Cannot use method TargetQuantization with WithField since quantization is already done by the index."
+  },
+  "error_vector_stored_text": {
+    "error": "Invalid embedding configuration. SourceEmbedding: Text, DestinationEmbedding: Text"
+  },
   "error_and_after_or": {
     "error": "Cannot add AND, previous token was already an operator token."
   },

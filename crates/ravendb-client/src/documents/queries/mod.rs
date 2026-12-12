@@ -39,6 +39,7 @@ pub mod spatial;
 pub mod suggestions;
 pub mod time_series;
 pub mod timings;
+pub mod vector;
 
 pub use enums::{GroupByMethod, ProjectionBehavior, QueryOperator, SearchOperator};
 pub use field_path::FieldPath;

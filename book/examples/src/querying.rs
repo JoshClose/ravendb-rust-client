@@ -20,6 +20,8 @@ pub struct Employee {
     pub manager_id: Option<String>,
     #[serde(default)]
     pub address: Address,
+    #[serde(default)]
+    pub hired_at: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -217,6 +219,59 @@ pub async fn page_with_total(
     Ok((employees, stats.total_results))
 }
 // ANCHOR_END: statistics
+
+// ANCHOR: ordering_7_2
+use ravendb_client::documents::session::{MethodCall, NullsOrdering, OrderingType};
+
+/// Employees hired before today, by manager (those without one first), tagged so the
+/// server's logs and traffic watch show where the query came from (RavenDB 7.2).
+pub async fn by_manager(store: &DocumentStore) -> Result<Vec<Doc<Employee>>> {
+    let mut session = store.open_session()?;
+    session
+        .query::<Employee>()
+        // where HiredAt < today(), evaluated by the server
+        .where_less_than_method("HiredAt", MethodCall::today())
+        // order by ManagerId nulls first, Age as long desc
+        .order_by("ManagerId")
+        .nulls(NullsOrdering::First)
+        .order_by_descending_with("Age", OrderingType::Long)
+        .with_tag("org-chart")
+        .await
+}
+// ANCHOR_END: ordering_7_2
+
+// ANCHOR: vector_search
+use ravendb_client::documents::queries::vector::{
+    VectorSearchOptions, VectorTextField, VectorTextValue,
+};
+
+/// Employees whose title means something close to `wording`, and the ones whose title is
+/// closest to `employee_id`'s (RavenDB 7.2).
+pub async fn similar_titles(
+    store: &DocumentStore,
+    wording: &str,
+    employee_id: &str,
+) -> Result<(Vec<Doc<Employee>>, Vec<Doc<Employee>>)> {
+    let mut session = store.open_session()?;
+    // The server's built-in model turns the titles and `wording` into embeddings.
+    let by_text = session
+        .query::<Employee>()
+        .vector_search_with(
+            VectorTextField::new("Title"),
+            wording,
+            VectorSearchOptions::new().minimum_similarity(0.5),
+        )
+        .await?;
+    let by_document = session
+        .query::<Employee>()
+        .vector_search(
+            VectorTextField::new("Title"),
+            VectorTextValue::for_document(employee_id),
+        )
+        .await?;
+    Ok((by_text, by_document))
+}
+// ANCHOR_END: vector_search
 
 // ANCHOR: group_by
 #[derive(Debug, Deserialize)]
@@ -492,6 +547,7 @@ mod tests {
             age,
             manager_id: manager.map(str::to_owned),
             address: Address { city: city.into() },
+            hired_at: Some("2020-01-06T00:00:00.0000000Z".to_owned()),
         }
     }
 
@@ -569,6 +625,21 @@ mod tests {
         );
         let (page, total) = page_with_total(&store, 0).await?;
         assert_eq!((page.len(), total), (5, 5));
+        let by_manager = by_manager(&store).await?;
+        assert_eq!(
+            by_manager
+                .iter()
+                .map(|e| e.read().last_name.clone())
+                .collect::<Vec<_>>(),
+            ["Fuller", "Buchanan", "Leverling", "Davolio", "Dodsworth"]
+        );
+        let (by_text, by_document) = similar_titles(&store, "sales", "employees/2").await?;
+        assert!(!by_text.is_empty());
+        assert!(
+            by_document
+                .iter()
+                .any(|e| e.read().title == "Sales Representative")
+        );
         let counts = count_by_title(&store).await?;
         assert_eq!(
             (counts[0].title.as_str(), counts[0].count),

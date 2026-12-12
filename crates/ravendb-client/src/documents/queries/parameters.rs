@@ -47,6 +47,9 @@ pub(crate) enum ParameterValue {
     String(String),
     /// An `IEnumerable` (arrays, lists, tuples).
     Seq(Vec<ParameterValue>),
+    /// A `byte[]` (inside a vector search's embeddings): serialized as Base64, hashed as its
+    /// bytes.
+    Bytes(Vec<u8>),
     /// Anything else: an object C# serializes with the conventions (structs, maps, options).
     Complex(Value),
 }
@@ -70,6 +73,9 @@ impl ParameterValue {
             ParameterValue::Char(c) => Value::String(c.to_string()),
             ParameterValue::String(s) => Value::String(s.clone()),
             ParameterValue::Seq(items) => Value::Array(items.iter().map(Self::to_json).collect()),
+            ParameterValue::Bytes(bytes) => {
+                Value::String(crate::server_wide::support::base64_encode(bytes))
+            }
             ParameterValue::Complex(value) => value.clone(),
         }
     }

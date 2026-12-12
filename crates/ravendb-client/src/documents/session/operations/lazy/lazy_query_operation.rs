@@ -7,6 +7,7 @@
 //! result to a closure that sets the typed value of the [`Lazy`](crate::documents::session::Lazy).
 
 use super::LazyOperation;
+use crate::documents::commands::append_tag;
 use crate::documents::commands::multi_get::{GetRequest, GetResponse};
 use crate::documents::queries::QueryResult;
 use crate::documents::session::AdvancedSessionOperations;
@@ -44,10 +45,12 @@ impl LazyOperation for LazyQueryOperation {
         let index_query = self.operation.index_query();
         let content = serde_json::value::to_raw_value(index_query)
             .map_err(|error| Error::serialization("the index query", error))?;
+        let mut query = format!("?queryHash={}", index_query.query_hash());
+        append_tag(&mut query, index_query);
         Ok(Some(
             GetRequest::new("/queries")
                 .method(Method::POST)
-                .query(format!("?queryHash={}", index_query.query_hash()))
+                .query(query)
                 .can_cache_aggressively(
                     !index_query.disable_caching && !index_query.wait_for_non_stale_results,
                 )
@@ -84,5 +87,38 @@ impl LazyOperation for LazyQueryOperation {
 
     fn requires_retry(&self) -> bool {
         self.requires_retry
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::DocumentStore;
+    use crate::documents::queries::IndexQuery;
+
+    // Ported from the Node.js client's WithTagTest.ts "withTag_reachesLazyQueryRequests" (MIT).
+    #[test]
+    fn sends_the_tag_like_csharp() {
+        let store = DocumentStore::builder()
+            .urls(["http://127.0.0.1:8080"])
+            .database("db")
+            .initialize()
+            .unwrap();
+        let mut session = store.open_session().unwrap();
+        let mut index_query = IndexQuery::new("from Orders");
+        index_query.tag = Some("lazy query/tag".to_owned());
+        let hash = index_query.query_hash();
+        let mut operation = LazyQueryOperation::new(
+            QueryOperation::new(None, index_query, None, false, false),
+            Box::new(|_, _| Ok(())),
+        );
+        let request = operation
+            .create_request(session.advanced())
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            request.query.as_deref(),
+            Some(format!("?queryHash={hash}&tag=lazy%20query%2Ftag").as_str())
+        );
     }
 }

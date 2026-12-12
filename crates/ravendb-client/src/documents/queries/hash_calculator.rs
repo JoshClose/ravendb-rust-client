@@ -107,6 +107,15 @@ impl HashCalculator {
                     self.write_i32(i32::try_from(items.len()).unwrap_or(i32::MAX));
                 }
             }
+            ParameterValue::Bytes(bytes) => {
+                // An `IEnumerable` of bytes.
+                self.buffer.extend_from_slice(bytes);
+                if bytes.is_empty() {
+                    self.write_str("empty-enumerator");
+                } else {
+                    self.write_i32(i32::try_from(bytes.len()).unwrap_or(i32::MAX));
+                }
+            }
             ParameterValue::Complex(value) => {
                 let text = serde_json::json!({ "Value": value }).to_string();
                 self.buffer.extend_from_slice(text.as_bytes());
