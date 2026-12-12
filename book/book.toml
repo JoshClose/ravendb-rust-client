@@ -1,0 +1,32 @@
+# The guide for the documentation site (PLAN.md §7). Build it with `cargo xtask docs site`
+# (the whole multi-line site) or `cargo xtask docs check` (this tree only, plus the checks).
+# Both write the generated pages under generated/ first, so a plain `mdbook build`
+# only works after one of them has run.
+
+[book]
+title = "RavenDB Rust Client (unofficial)"
+description = "Guide for ravendb-client, an unofficial Rust client for RavenDB ported from the official C# client"
+authors = ["The ravendb-rust-client contributors"]
+language = "en"
+src = "src"
+
+[build]
+# Fail on a SUMMARY.md entry without a file instead of creating an empty page.
+create-missing = false
+
+[output.html]
+git-repository-url = "https://github.com/JoshClose/ravendb-rust-client"
+# `cargo xtask docs site` overrides this per line so every line's edit links point at
+# that line's branch. This default is for local builds of this branch.
+edit-url-template = "https://github.com/JoshClose/ravendb-rust-client/edit/v7.2/book/{path}"
+# `cargo xtask docs site` also sets `site-url` per line (/ravendb-rust-client/<line>/).
+additional-js = ["theme/version-menu.js"]
+additional-css = ["theme/version-menu.css"]
+
+[output.html.search]
+enable = true
+
+[output.html.playground]
+# Samples depend on ravendb-client, which the Rust playground doesn't have. They are
+# compiled and tested by `cargo test -p ravendb-book-examples` instead.
+runnable = false

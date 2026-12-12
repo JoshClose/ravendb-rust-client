@@ -1,0 +1,177 @@
+# Daily check for new upstream releases, new RavenDB lines and upcoming end of support.
+# See PLAN.md §5.4, §5.7 and §11 (decision 4: the check opens issues; Claude opens the sync
+# PR when asked). Runs from the default branch, which holds upstream/lines.toml.
+#
+# `cargo xtask upstream check` exits 0 = nothing due, 3 = something due, other = failure.
+# The markdown report goes to the job summary. Issues are built from the JSON report
+# (xtask/src/upstream/check.rs, struct Report), one per finding, de-duplicated by title:
+#   "Sync <branch> to RavenDB.Client <version>"        lines[] with newer releases
+#   "Line <line> reaches end of support on <date>"     lines[] with end_of_support_due
+#   "New RavenDB line <line> (first stable release <v>)" new_lines[]
+# An open issue with the same title is updated; a closed one is left closed. When a newer
+# release supersedes an open sync issue for the same branch, the old issue is closed.
+name: Upstream check
+
+on:
+  schedule:
+    - cron: "41 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: upstream-check
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    name: upstream check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the check reads each line's pin from origin/<branch>
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: cargo xtask upstream check --format markdown
+        id: check
+        run: |
+          set +e
+          cargo xtask upstream check --format markdown > upstream-check.md
+          code=$?
+          set -e
+          cat upstream-check.md
+          cat upstream-check.md >> "$GITHUB_STEP_SUMMARY"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          case "$code" in
+            0) echo "Nothing due." ;;
+            3) echo "Something is due." ;;
+            *) echo "::error::cargo xtask upstream check failed (exit code $code)"; exit "$code" ;;
+          esac
+
+      - name: cargo xtask upstream check --format json
+        if: steps.check.outputs.code == '3'
+        run: |
+          set +e
+          cargo xtask upstream check --format json > upstream-check.json
+          code=$?
+          set -e
+          if [ "$code" != 0 ] && [ "$code" != 3 ]; then
+            echo "::error::cargo xtask upstream check --format json failed (exit code $code)"
+            exit "$code"
+          fi
+
+      - name: Open or update one issue per finding
+        if: steps.check.outputs.code == '3'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create upstream --color 1d76db \
+            --description "Upstream RavenDB release, new line or end of support" --force
+          python3 - <<'EOF'
+          import json, os, subprocess, sys
+
+          LABEL = "upstream"
+          FOOTER = (
+              "\n\n---\n"
+              "Opened by the `upstream-check` workflow, which updates this issue while "
+              "`cargo xtask upstream check` keeps reporting it. Close it once handled; a "
+              "closed issue is not reopened."
+          )
+
+          def gh(*args, stdin=None):
+              return subprocess.run(["gh", *args], check=True, text=True,
+                                    capture_output=True, input=stdin).stdout.strip()
+
+          report = json.load(open("upstream-check.json", encoding="utf-8"))
+
+          # (title, body, prefix of titles this finding supersedes)
+          findings = []
+          for l in report["lines"]:
+              line, branch = l["line"], l["branch"]
+              if l["due"] and l["newer"]:
+                  target = l["newer"][-1]
+                  findings.append((
+                      f"Sync {branch} to RavenDB.Client {target}",
+                      f"Line {line} has new stable `RavenDB.Client` releases: "
+                      f"{', '.join(l['newer'])}. `{branch}` is pinned to {l['pin']}.\n\n"
+                      f"Sync `{branch}` to {target} with the `upstream-sync` skill "
+                      f"(PLAN.md §5.5). Sync the oldest line first and merge forward before "
+                      f"syncing a newer line (§5.8).\n\n"
+                      f"Upstream release: https://github.com/ravendb/ravendb/releases/tag/{target}",
+                      f"Sync {branch} to RavenDB.Client ",
+                  ))
+              if l["due"] and l["end_of_support_due"]:
+                  date = l["end_of_support"]
+                  findings.append((
+                      f"Line {line} reaches end of support on {date}",
+                      f"RavenDB's support for line {line} ends on {date} "
+                      f"(`upstream/lines.toml`). Before then (PLAN.md §3):\n\n"
+                      f"- [ ] Check RavenDB's support policy in case the date moved\n"
+                      f"- [ ] Sync and publish a final release from `{branch}`\n"
+                      f"- [ ] Set `status = \"eol\"` for {line} in `upstream/lines.toml` "
+                      f"on the default branch\n"
+                      f"- [ ] Freeze `{branch}` and note it in the README",
+                      None,
+                  ))
+          for n in report["new_lines"]:
+              line, first = n["line"], n["first_release"]
+              findings.append((
+                  f"New RavenDB line {line} (first stable release {first})",
+                  f"RavenDB.Client {first} is the first stable release of line {line} "
+                  f"(releases so far: {', '.join(n['releases'])}). To add it (PLAN.md §3):\n\n"
+                  f"- [ ] Cut `v{line}` from the newest line branch\n"
+                  f"- [ ] Pin it (`cargo xtask upstream bump`), regenerate its port map and "
+                  f"API snapshot\n"
+                  f"- [ ] Add it to `upstream/lines.toml` and extend the merge-forward chain\n"
+                  f"- [ ] Add `v{line}.*` to the tag patterns in `.github/workflows/release.yml`\n"
+                  f"- [ ] Update the README's supported-lines table\n"
+                  f"- [ ] A new major line may change the Rust API; a new minor line may not",
+                  None,
+              ))
+          if not findings:
+              print("::error::the check exited 3, but the JSON report has no findings")
+              sys.exit(1)
+
+          existing = json.loads(gh("issue", "list", "--label", LABEL, "--state", "all",
+                                   "--limit", "1000", "--json", "number,title,state,body"))
+          log = ["", "### Issues", ""]
+          for title, text, supersedes in findings:
+              body = text + FOOTER
+              same = [i for i in existing if i["title"] == title]
+              current = next((i for i in same if i["state"] == "OPEN"), None)
+              if current:
+                  number = current["number"]
+                  if current["body"].replace("\r\n", "\n").strip() != body.strip():
+                      gh("issue", "edit", str(number), "--body-file", "-", stdin=body)
+                      log.append(f"- updated #{number}: {title}")
+                  else:
+                      log.append(f"- unchanged #{number}: {title}")
+              elif same:
+                  number = same[0]["number"]
+                  log.append(f"- left closed #{number}: {title}")
+              else:
+                  url = gh("issue", "create", "--title", title, "--label", LABEL,
+                           "--body-file", "-", stdin=body)
+                  number = int(url.rstrip("/").rsplit("/", 1)[-1])
+                  log.append(f"- opened #{number}: {title}")
+              if supersedes:
+                  for old in existing:
+                      if (old["state"] == "OPEN" and old["title"].startswith(supersedes)
+                              and old["title"] != title):
+                          gh("issue", "close", str(old["number"]),
+                             "--comment", f"Superseded by #{number}.")
+                          log.append(f"- closed #{old['number']} (superseded): {old['title']}")
+          for w in report.get("warnings", []):
+              log.append(f"- warning: {w}")
+
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("\n".join(log) + "\n")
+          print("\n".join(log))
+          EOF

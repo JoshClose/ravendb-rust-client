@@ -1,0 +1,25 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/ravendb-client",
+    "crates/ravendb-client-derive",
+    "crates/ravendb-test-driver",
+    "book/examples",
+    "xtask",
+]
+exclude = ["spikes"]
+
+[workspace.package]
+# MAJOR.MINOR = the RavenDB line this branch targets; PATCH = our own counter (PLAN.md §3).
+version = "7.2.0-alpha.0"
+edition = "2024"
+rust-version = "1.92"
+license = "MIT"
+repository = "https://github.com/JoshClose/ravendb-rust-client"
+homepage = "https://joshclose.github.io/ravendb-rust-client/"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+await_holding_lock = "deny"

@@ -1,0 +1,34 @@
+name: Upstream sync
+description: An upstream RavenDB.Client change that needs porting, or a sync problem. (New releases are reported automatically by the upstream-check workflow.)
+labels: [upstream]
+body:
+  - type: dropdown
+    id: line
+    attributes:
+      label: Line
+      options:
+        - "6.2"
+        - "7.2"
+        - Both
+    validations:
+      required: true
+  - type: input
+    id: upstream-version
+    attributes:
+      label: Upstream version
+      description: The RavenDB.Client release (git tag in ravendb/ravendb) that has the change.
+      placeholder: 6.2.25
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: Change
+      description: What changed upstream. Link the commits or files under src/Raven.Client.
+    validations:
+      required: true
+  - type: textarea
+    id: rust
+    attributes:
+      label: Rust side
+      description: Affected port-map entries or Rust modules, if known, and anything the drift report missed.

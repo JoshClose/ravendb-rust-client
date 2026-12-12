@@ -1,0 +1,32 @@
+# Dependency updates land on the oldest line branch and reach newer lines through
+# merge-forward (PLAN.md §3, §5.8). Bumps that raise a dependency's MSRV above the
+# workspace rust-version fail CI's MSRV job; close or pin those.
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    target-branch: v6.2
+    schedule:
+      interval: weekly
+    groups:
+      cargo-minor-and-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: v6.2
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  - package-ecosystem: nuget
+    directory: /tools/api-extractor
+    target-branch: v6.2
+    schedule:
+      interval: weekly
+    groups:
+      nuget:
+        patterns: ["*"]

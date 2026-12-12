@@ -1,0 +1,20 @@
+# This branch's upstream pin. See PLAN.md §5.1. Updated by `cargo xtask upstream bump`.
+
+[ravendb]
+line       = "7.2"
+version    = "7.2.11"                                    # NuGet RavenDB.Client version == git tag
+commit     = "7f1401d51113168f7f00ae006b10160e99130816"  # the tag's commit
+synced_on  = "2026-12-11"
+test_image = "ravendb/ravendb:7.2.11-ubuntu.24.04-x64"
+
+[tracked_paths]               # what drift detection scans
+primary   = ["src/Raven.Client"]
+secondary = ["src/Sparrow", "src/Raven.TestDriver", "src/Raven.Embedded"]
+tests     = ["test/FastTests", "test/SlowTests", "test/SlowTests.Issues"]
+
+[reference_clients]
+# MIT ports to consult for how others translated a change. None has a 6.2 release,
+# so these (7.2-line) versions only help with code shared between 6.2 and 7.2.
+nodejs = "7.2.10"
+python = "7.2.11"
+java   = "v7.2.7"

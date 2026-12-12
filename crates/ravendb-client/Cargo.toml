@@ -1,0 +1,18 @@
+[package]
+name = "ravendb-client"
+description = "Unofficial Rust client for RavenDB, ported from the official C# client"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords = ["ravendb", "database", "nosql", "document", "client"]
+categories = ["database", "asynchronous"]
+
+[package.metadata.ravendb]
+# The upstream RavenDB.Client version this crate is synced to. Updated by `cargo xtask upstream bump`.
+upstream-version = "7.2.11"
+
+[lints]
+workspace = true

@@ -1,0 +1,205 @@
+# Nightly suites for every supported line. See PLAN.md §6 and §8.
+# GitHub runs scheduled workflows only from the default branch (v7.2), so this job reads
+# upstream/lines.toml there and checks out each line's branch itself.
+name: Nightly
+
+on:
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: "1"
+
+jobs:
+  lines:
+    name: read supported lines
+    runs-on: ubuntu-latest
+    outputs:
+      lines: ${{ steps.matrix.outputs.lines }}
+      servers: ${{ steps.matrix.outputs.servers }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # each line's pin is read from its own branch
+      - id: matrix
+        name: Build the line and server matrices
+        run: |
+          python3 - <<'EOF'
+          import json, os, subprocess, sys, tomllib
+
+          with open("upstream/lines.toml", "rb") as f:
+              lines = [l for l in tomllib.load(f)["line"] if l.get("status") == "supported"]
+          lines.sort(key=lambda l: tuple(int(p) for p in l["line"].split(".")))
+          if not lines:
+              print("::error::no supported lines in upstream/lines.toml")
+              sys.exit(1)
+
+          pins, failed = {}, False
+          for l in lines:
+              ref = f"origin/{l['branch']}:upstream/upstream.toml"
+              r = subprocess.run(["git", "show", ref], capture_output=True, text=True)
+              if r.returncode != 0:
+                  print(f"::error::cannot read {ref}: {r.stderr.strip()}")
+                  failed = True
+                  continue
+              pins[l["line"]] = tomllib.loads(r.stdout)["ravendb"]
+          if failed:
+              sys.exit(1)
+
+          # For each line: its pinned image, its <line>-latest image, every newer line's
+          # -latest image (forward compatibility), and ravendb/ravendb:latest.
+          servers = []
+          for i, l in enumerate(lines):
+              def add(label, image):
+                  servers.append({"line": l["line"], "branch": l["branch"],
+                                  "server": label, "image": image})
+              pin = pins[l["line"]]
+              add(f"pinned {pin['version']}", pin["test_image"])
+              add(f"{l['line']}-latest", f"ravendb/ravendb:{l['line']}-latest")
+              for newer in lines[i + 1:]:
+                  add(f"{newer['line']}-latest", f"ravendb/ravendb:{newer['line']}-latest")
+              add("latest", "ravendb/ravendb:latest")
+
+          line_matrix = {"include": [{"line": l["line"], "branch": l["branch"]} for l in lines]}
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"lines={json.dumps(line_matrix)}\n")
+              out.write(f"servers={json.dumps({'include': servers})}\n")
+          print(json.dumps(servers, indent=2))
+          EOF
+
+  integration:
+    name: ${{ matrix.line }} client vs ${{ matrix.server }}
+    needs: lines
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.lines.outputs.servers) }}
+    runs-on: ubuntu-latest
+    services:
+      ravendb:
+        image: ${{ matrix.image }}
+        ports:
+          - 8080:8080
+          - 38888:38888
+        env:
+          RAVEN_Setup_Mode: None
+          RAVEN_License_Eula_Accepted: "true"
+          RAVEN_Security_UnsecuredAccessAllowed: PublicNetwork
+          RAVEN_ServerUrl: http://0.0.0.0:8080
+          RAVEN_PublicServerUrl: http://127.0.0.1:8080
+          RAVEN_ServerUrl_Tcp: tcp://0.0.0.0:38888
+          RAVEN_PublicServerUrl_Tcp: tcp://127.0.0.1:38888
+    env:
+      RAVENDB_TEST_URL: http://127.0.0.1:8080
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.branch }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.branch }}
+      - name: Build tests while the server starts
+        run: cargo test --workspace --locked --no-run
+      - name: Wait for RavenDB
+        run: |
+          for _ in $(seq 1 90); do
+            if curl -fsS "$RAVENDB_TEST_URL/build/version"; then echo; exit 0; fi
+            sleep 2
+          done
+          echo "::error::RavenDB did not answer on $RAVENDB_TEST_URL/build/version"
+          exit 1
+      - run: cargo test --workspace --locked -- --include-ignored
+
+  # ---------------------------------------------------------------------------------------
+  # PLACEHOLDERS. The suites below arrive in later phases. Each job is off unless its
+  # repository variable is "true". When a suite exists, replace the placeholder steps and
+  # remove the `if:` so the job always runs.
+  # ---------------------------------------------------------------------------------------
+
+  cluster:
+    # PLACEHOLDER (Phase 1: topology and failover tests on a 3-node cluster).
+    name: ${{ matrix.line }} cluster suite
+    if: vars.NIGHTLY_CLUSTER_SUITE == 'true'
+    needs: lines
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.lines.outputs.lines) }}
+    runs-on: ubuntu-latest
+    env:
+      # An unlicensed server allows only one cluster node (HTTP 402 LicenseLimitException).
+      RAVEN_License: ${{ secrets.RAVEN_License }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.branch }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.branch }}
+      - name: PLACEHOLDER start a 3-node cluster
+        # `up` prints only KEY=VALUE lines on stdout (RAVENDB_TEST_URL, RAVENDB_TEST_CLUSTER_URLS).
+        run: cargo xtask test-server up --cluster >> "$GITHUB_ENV"
+      - name: PLACEHOLDER run the cluster suite
+        run: echo "::warning::cluster suite not implemented yet"
+      - name: Stop the cluster
+        if: always()
+        run: cargo xtask test-server down
+
+  secure:
+    # PLACEHOLDER (Phase 1: client-certificate authentication against a TLS server).
+    name: ${{ matrix.line }} secured suite
+    if: vars.NIGHTLY_SECURED_SUITE == 'true'
+    needs: lines
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.lines.outputs.lines) }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.branch }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.branch }}
+      - name: PLACEHOLDER start a TLS server with generated certificates
+        # `up` prints only KEY=VALUE lines on stdout (URL and certificate paths).
+        run: cargo xtask test-server up --secure >> "$GITHUB_ENV"
+      - name: PLACEHOLDER run the secured suite
+        run: echo "::warning::secured suite not implemented yet"
+      - name: Stop the server
+        if: always()
+        run: cargo xtask test-server down
+
+  licensed:
+    # PLACEHOLDER (when the first licensed-feature test lands, e.g. ETL targets in Phase 7).
+    # Needs the RAVEN_License repository secret: a RavenDB developer license.
+    name: ${{ matrix.line }} licensed-feature suite
+    if: vars.NIGHTLY_LICENSED_SUITE == 'true'
+    needs: lines
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.lines.outputs.lines) }}
+    runs-on: ubuntu-latest
+    env:
+      RAVEN_License: ${{ secrets.RAVEN_License }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.branch }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.branch }}
+      - name: PLACEHOLDER start a licensed server
+        run: cargo xtask test-server up
+      - name: PLACEHOLDER run the licensed-feature suite
+        run: echo "::warning::licensed-feature suite not implemented yet"
+      - name: Stop the server
+        if: always()
+        run: cargo xtask test-server down
