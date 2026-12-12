@@ -1,0 +1,337 @@
+{
+  "detect": [
+    {
+      "map": "from u in docs.Users select new { u.Name }",
+      "reduce": null,
+      "type": "Map",
+      "source_type": "Documents"
+    },
+    {
+      "map": "docs.Users.Select(u => new { u.Name })",
+      "reduce": null,
+      "type": "Map",
+      "source_type": "Documents"
+    },
+    {
+      "map": "  /* comment */ // line\n from u in docs.Users select new { u.Name }",
+      "reduce": "  ",
+      "type": "Map",
+      "source_type": "Documents"
+    },
+    {
+      "map": "from u in docs.Users select new { u.Name }",
+      "reduce": "from r in results group r by r.Name into g select new { Name = g.Key }",
+      "type": "MapReduce",
+      "source_type": "Documents"
+    },
+    {
+      "map": "map('Users', function (u) { return { Name: u.Name }; })",
+      "reduce": null,
+      "type": "JavaScriptMap",
+      "source_type": "Documents"
+    },
+    {
+      "map": "map('Users', function (u) { return { Name: u.Name }; })",
+      "reduce": "groupBy(x => x.Name)",
+      "type": "JavaScriptMapReduce",
+      "source_type": "Documents"
+    },
+    {
+      "map": "timeSeries.Companies.HeartRate.Select(ts => ts)",
+      "reduce": null,
+      "type": "Map",
+      "source_type": "TimeSeries"
+    },
+    {
+      "map": "timeSeries.map('Companies', 'HeartRate', function (ts) { return ts; })",
+      "reduce": null,
+      "type": "JavaScriptMap",
+      "source_type": "TimeSeries"
+    },
+    {
+      "map": "TimeSeries.Map('Companies', 'HeartRate', function (ts) { return ts; })",
+      "reduce": "x",
+      "type": "JavaScriptMapReduce",
+      "source_type": "TimeSeries"
+    },
+    {
+      "map": "counters.Companies.Likes.Select(c => c)",
+      "reduce": null,
+      "type": "Map",
+      "source_type": "Counters"
+    },
+    {
+      "map": "counters.map('Companies', 'Likes', function (c) { return c; })",
+      "reduce": null,
+      "type": "JavaScriptMap",
+      "source_type": "Counters"
+    },
+    {
+      "map": "from ts in timeSeries.Companies.HeartRate select ts",
+      "reduce": null,
+      "type": "Map",
+      "source_type": "TimeSeries"
+    },
+    {
+      "map": "from  c   in\tcounters select c",
+      "reduce": null,
+      "type": "Map",
+      "source_type": "Counters"
+    },
+    {
+      "map": "From u in docs.Users select u",
+      "reduce": null,
+      "type": "JavaScriptMap",
+      "source_type": "Documents"
+    },
+    {
+      "map": "\n\n// docs\n/* x */docs.Users.Select(u => u)",
+      "reduce": null,
+      "type": "Map",
+      "source_type": "Documents"
+    }
+  ],
+  "query_sources": [
+    {
+      "collection": "Users",
+      "source_type": "Documents",
+      "query_source": "docs.Users"
+    },
+    {
+      "collection": "Users",
+      "source_type": "Counters",
+      "query_source": "counters.Users"
+    },
+    {
+      "collection": "Users",
+      "source_type": "TimeSeries",
+      "query_source": "timeSeries.Users"
+    },
+    {
+      "collection": "Order_Lines",
+      "source_type": "Documents",
+      "query_source": "docs.Order_Lines"
+    },
+    {
+      "collection": "Order_Lines",
+      "source_type": "Counters",
+      "query_source": "counters.Order_Lines"
+    },
+    {
+      "collection": "Order_Lines",
+      "source_type": "TimeSeries",
+      "query_source": "timeSeries.Order_Lines"
+    },
+    {
+      "collection": "Ünïcode",
+      "source_type": "Documents",
+      "query_source": "docs.Ünïcode"
+    },
+    {
+      "collection": "Ünïcode",
+      "source_type": "Counters",
+      "query_source": "counters.Ünïcode"
+    },
+    {
+      "collection": "Ünïcode",
+      "source_type": "TimeSeries",
+      "query_source": "timeSeries.Ünïcode"
+    },
+    {
+      "collection": "Weird Name",
+      "source_type": "Documents",
+      "query_source": "docs[@\"Weird Name\"]"
+    },
+    {
+      "collection": "Weird Name",
+      "source_type": "Counters",
+      "query_source": "counters[@\"Weird Name\"]"
+    },
+    {
+      "collection": "Weird Name",
+      "source_type": "TimeSeries",
+      "query_source": "timeSeries[@\"Weird Name\"]"
+    },
+    {
+      "collection": "with\"quote",
+      "source_type": "Documents",
+      "query_source": "docs[@\"with\\\"quote\"]"
+    },
+    {
+      "collection": "with\"quote",
+      "source_type": "Counters",
+      "query_source": "counters[@\"with\\\"quote\"]"
+    },
+    {
+      "collection": "with\"quote",
+      "source_type": "TimeSeries",
+      "query_source": "timeSeries[@\"with\\\"quote\"]"
+    },
+    {
+      "collection": "tab\there",
+      "source_type": "Documents",
+      "query_source": "docs[@\"tab\\there\"]"
+    },
+    {
+      "collection": "tab\there",
+      "source_type": "Counters",
+      "query_source": "counters[@\"tab\\there\"]"
+    },
+    {
+      "collection": "tab\there",
+      "source_type": "TimeSeries",
+      "query_source": "timeSeries[@\"tab\\there\"]"
+    },
+    {
+      "collection": "1Users",
+      "source_type": "Documents",
+      "query_source": "docs[@\"1Users\"]"
+    },
+    {
+      "collection": "1Users",
+      "source_type": "Counters",
+      "query_source": "counters[@\"1Users\"]"
+    },
+    {
+      "collection": "1Users",
+      "source_type": "TimeSeries",
+      "query_source": "timeSeries[@\"1Users\"]"
+    },
+    {
+      "collection": "a\\b",
+      "source_type": "Documents",
+      "query_source": "docs[@\"a\\\\b\"]"
+    },
+    {
+      "collection": "a\\b",
+      "source_type": "Counters",
+      "query_source": "counters[@\"a\\\\b\"]"
+    },
+    {
+      "collection": "a\\b",
+      "source_type": "TimeSeries",
+      "query_source": "timeSeries[@\"a\\\\b\"]"
+    }
+  ],
+  "index_names": {
+    "Users_ByName": "Users/ByName",
+    "People_ByName": "People/ByName",
+    "Orders_Totals": "Orders/Totals"
+  },
+  "check_index_invalid": [
+    {
+      "map_attempts": 0,
+      "map_errors": 0,
+      "map_reference_attempts": null,
+      "map_reference_errors": null,
+      "reduce_attempts": null,
+      "reduce_errors": null,
+      "is_stale": false,
+      "invalid": false
+    },
+    {
+      "map_attempts": 10,
+      "map_errors": 10,
+      "map_reference_attempts": null,
+      "map_reference_errors": null,
+      "reduce_attempts": null,
+      "reduce_errors": null,
+      "is_stale": false,
+      "invalid": true
+    },
+    {
+      "map_attempts": 10,
+      "map_errors": 10,
+      "map_reference_attempts": null,
+      "map_reference_errors": null,
+      "reduce_attempts": null,
+      "reduce_errors": null,
+      "is_stale": true,
+      "invalid": false
+    },
+    {
+      "map_attempts": 10,
+      "map_errors": 2,
+      "map_reference_attempts": null,
+      "map_reference_errors": null,
+      "reduce_attempts": null,
+      "reduce_errors": null,
+      "is_stale": false,
+      "invalid": true
+    },
+    {
+      "map_attempts": 5,
+      "map_errors": 1,
+      "map_reference_attempts": null,
+      "map_reference_errors": null,
+      "reduce_attempts": null,
+      "reduce_errors": null,
+      "is_stale": false,
+      "invalid": false
+    },
+    {
+      "map_attempts": 5,
+      "map_errors": 5,
+      "map_reference_attempts": null,
+      "map_reference_errors": null,
+      "reduce_attempts": null,
+      "reduce_errors": null,
+      "is_stale": false,
+      "invalid": true
+    },
+    {
+      "map_attempts": 200,
+      "map_errors": 31,
+      "map_reference_attempts": null,
+      "map_reference_errors": null,
+      "reduce_attempts": null,
+      "reduce_errors": null,
+      "is_stale": true,
+      "invalid": true
+    },
+    {
+      "map_attempts": 200,
+      "map_errors": 30,
+      "map_reference_attempts": null,
+      "map_reference_errors": null,
+      "reduce_attempts": null,
+      "reduce_errors": null,
+      "is_stale": true,
+      "invalid": false
+    },
+    {
+      "map_attempts": 50,
+      "map_errors": 5,
+      "map_reference_attempts": 50,
+      "map_reference_errors": 5,
+      "reduce_attempts": 10,
+      "reduce_errors": 10,
+      "is_stale": false,
+      "invalid": true
+    },
+    {
+      "map_attempts": 3,
+      "map_errors": 1,
+      "map_reference_attempts": null,
+      "map_reference_errors": null,
+      "reduce_attempts": null,
+      "reduce_errors": null,
+      "is_stale": false,
+      "invalid": false
+    },
+    {
+      "map_attempts": 6,
+      "map_errors": 2,
+      "map_reference_attempts": null,
+      "map_reference_errors": null,
+      "reduce_attempts": null,
+      "reduce_errors": null,
+      "is_stale": false,
+      "invalid": true
+    }
+  ],
+  "failure_messages": [
+    "Index Users/ByName is invalid, out of 300 map attempts, 100 has failed. Error rate of 33.33% exceeds allowed 15% error rate",
+    "Index Orders/Totals is invalid, out of 300 map attempts and 30 reduce attempts, 100 and 7 has failed respectively. Error rate of 32.42% exceeds allowed 15% error rate"
+  ]
+}

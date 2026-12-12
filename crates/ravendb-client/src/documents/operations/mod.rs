@@ -21,6 +21,7 @@ pub mod counters;
 pub(crate) mod database_health_check;
 pub(crate) mod get_operation_state;
 pub mod identities;
+pub mod indexes;
 mod maintenance_operation_executor;
 mod operation;
 mod operation_executor;
