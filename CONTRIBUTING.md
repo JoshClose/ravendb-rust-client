@@ -64,6 +64,32 @@ User-visible changes update the guide in `book/src/` and its samples in `book/ex
 which are compiled and tested. Write your own text; RavenDB's documentation has no license
 that allows copying.
 
+## API compatibility
+
+Within a major line (6.x, 7.x) a release may add API but never break it (PLAN.md §3). From
+the first stable release on (`6.2.0` on this branch), `release.yml` runs
+[cargo-semver-checks](https://github.com/obi1kenobi/cargo-semver-checks) against the newest
+stable release of the same major version on crates.io before it publishes. To run the same
+check locally, for example on a change you suspect breaks something:
+
+```sh
+cargo install cargo-semver-checks --locked
+cargo semver-checks --package ravendb-client --baseline-version 6.2.0 --release-type minor --all-features
+cargo semver-checks --package ravendb-test-driver --baseline-version 6.2.0 --release-type minor --all-features
+```
+
+`--release-type minor` is deliberate: `PATCH` is our own counter and a routine sync may add
+API, so every release is checked for breaking changes only. Until `6.2.0` is published there
+is no baseline on crates.io; compare with a git revision instead, such as the branch you
+started from:
+
+```sh
+cargo semver-checks --package ravendb-client --baseline-rev v6.2 --release-type minor --all-features
+```
+
+`ravendb-client-derive` is a proc-macro crate, which cargo-semver-checks can't analyze; its
+behavior is covered by the client's tests.
+
 ## Design changes
 
 A change to a public design decision (session model, query API, conventions and so on) needs

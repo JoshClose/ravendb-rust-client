@@ -7,6 +7,11 @@ GitHub Release notes.
 
 ## Unreleased
 
+The first release from this branch will be **`6.2.0`**, published together with `7.2.0` from
+`v7.2` (PLAN.md §3, Phase 8). Nothing has been published before it, so there are no
+`6.2.0-alpha.N` releases; `6.2.0` is also the baseline that `cargo-semver-checks` compares
+later 6.x releases with. When it is released, this section becomes `## 6.2.0 (<date>)`.
+
 - Project scaffolding (Phase 0). Synced to RavenDB.Client 6.2.24.
 - Transport and document store (Phase 1): `DocumentStore`, the request executor (topology
   discovery and refresh, failover, read and load balancing, the HTTP cache, compression,
