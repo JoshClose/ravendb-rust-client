@@ -25,7 +25,11 @@ pub enum PatchStatus {
     /// `Patched`: the document was changed.
     Patched,
     /// `Skipped`: the change vector didn't match and
-    /// `skip_patch_if_change_vector_mismatch` was set.
+    /// `skip_patch_if_change_vector_mismatch` was set. The server answers a skipped patch
+    /// with `304 Not Modified`, so [`OperationExecutor::send_patch`] reports it as
+    /// [`NotModified`](Self::NotModified), as C# does.
+    ///
+    /// [`OperationExecutor::send_patch`]: super::OperationExecutor::send_patch
     Skipped,
     /// `NotModified`: the script ran but didn't change the document.
     NotModified,
