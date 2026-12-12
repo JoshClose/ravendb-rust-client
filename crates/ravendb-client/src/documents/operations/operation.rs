@@ -415,7 +415,7 @@ impl OperationHandle {
     }
 
     /// Port of `AddTimeoutReasonMessageIfNecessary`.
-    fn add_timeout_reason(&self, message: String) -> String {
+    pub(crate) fn add_timeout_reason(&self, message: String) -> String {
         let global = self
             .request_executor
             .conventions()

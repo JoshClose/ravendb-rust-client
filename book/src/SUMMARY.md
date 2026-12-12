@@ -18,7 +18,7 @@
   - [Document operations](client-api/document-operations.md)
 - [Changes API](client-api/changes.md)
 - [Bulk insert](client-api/bulk-insert.md)
-- [Smuggler](client-api/smuggler.md)
+- [Export and import](client-api/smuggler.md)
 
 # Querying and indexes
 
