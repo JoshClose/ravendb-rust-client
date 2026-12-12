@@ -7,12 +7,12 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Totals
 
-**373 of 1363 files done (27.4 %).**
+**392 of 1363 files done (28.8 %).**
 
 | Status | Files |
 |---|---:|
-| todo | 955 |
-| ported | 188 |
+| todo | 936 |
+| ported | 207 |
 | partial | 28 |
 | merged | 48 |
 | n/a | 137 |
@@ -28,14 +28,14 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | Documents/AI | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Documents/Attachments | 6 | 5 | 1 | 0 | 0 | 0 | 0 | 16.7 % |
 | Documents/BulkInsert | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Documents/Changes | 20 | 20 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
+| Documents/Changes | 20 | 3 | 16 | 1 | 0 | 0 | 0 | 80.0 % |
 | Documents/Commands | 65 | 31 | 31 | 3 | 0 | 0 | 0 | 47.7 % |
 | Documents/Conventions | 3 | 1 | 1 | 1 | 0 | 0 | 0 | 33.3 % |
 | Documents/DataArchival | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Documents/Identity | 7 | 2 | 5 | 0 | 0 | 0 | 0 | 71.4 % |
 | Documents/Indexes | 79 | 76 | 0 | 0 | 0 | 3 | 0 | 3.8 % |
 | Documents/Linq | 11 | 0 | 0 | 0 | 0 | 11 | 0 | 100.0 % |
-| Documents/Operations | 329 | 298 | 22 | 9 | 0 | 0 | 0 | 6.7 % |
+| Documents/Operations | 329 | 296 | 25 | 8 | 0 | 0 | 0 | 7.6 % |
 | Documents/Queries | 74 | 66 | 1 | 1 | 5 | 1 | 0 | 9.5 % |
 | Documents/Replication | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Documents/Session | 192 | 146 | 1 | 2 | 43 | 0 | 0 | 22.9 % |
@@ -76,6 +76,7 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 ## Partial and deferred
 
 - `src/Raven.Client/Constants.cs` (partial): Constants.VectorSearch.ConfigurationToMethodName and DefaultEmbeddingType come with VectorEmbeddingType in Phase 3 (queries)
+- `src/Raven.Client/Documents/Changes/EvictItemsFromCacheBasedOnChanges.cs` (partial): ported and unit-tested; nothing uses it until the session's aggressively_cache_for (Phase 2) calls listen_to_changes_and_update_the_cache
 - `src/Raven.Client/Documents/Commands/Batches/BatchCommand.cs` (partial): attachments are sent from memory and the multipart JSON part is not compressed (streamed uploads come with Phase 2 (session)); the cluster-wide batch is crate-private until the session uses it
 - `src/Raven.Client/Documents/Commands/Batches/ICommandData.cs` (partial): the OnBeforeSaveChanges hook comes with Phase 2 (session)
 - `src/Raven.Client/Documents/Commands/GetDocumentsCommand.cs` (partial): time-series includes come with Phase 2 (session)
@@ -88,7 +89,6 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 - `src/Raven.Client/Documents/Operations/IOperationProgress.cs` (partial): results and progress of operations owned by later phases (indexes, smuggler, backups, sharding) arrive as the Other variant until those phases type them
 - `src/Raven.Client/Documents/Operations/IndexInformation.cs` (partial): index states, types and priorities are strings until Phase 4 (indexes) adds their enums
 - `src/Raven.Client/Documents/Operations/MaintenanceOperationExecutor.cs` (partial): ForShard comes with Phase 5 (server-wide, cluster, sharding)
-- `src/Raven.Client/Documents/Operations/Operation.cs` (partial): polls for completion; the Changes API mode comes with Phase 6 (streaming subsystems)
 - `src/Raven.Client/Documents/Operations/OperationState.cs` (partial): results and progress of operations owned by later phases (indexes, smuggler, backups, sharding) arrive as the Other variant until those phases type them
 - `src/Raven.Client/Documents/Operations/PatchByQueryOperation.cs` (partial): the LINQ overloads are n/a; the sharded operation id comes with Phase 5 (server-wide, cluster, sharding)
 - `src/Raven.Client/Documents/Queries/IndexQuery.cs` (partial): query text, parameters, tag and the wait/skip flags; the rest comes with Phase 3 (queries)
