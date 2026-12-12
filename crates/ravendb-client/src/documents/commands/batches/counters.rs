@@ -49,6 +49,12 @@ impl CountersBatchCommandData {
         &self.counters
     }
 
+    /// Port of `Counters.Operations.Add`: another operation on the same document (the
+    /// session merges its counter changes into one command per document).
+    pub(crate) fn add_operation(&mut self, operation: CounterOperation) {
+        self.counters.operations.push(operation);
+    }
+
     /// Port of `HasDelete`.
     pub fn has_delete(&self, counter_name: &str) -> bool {
         self.has_operation_of_type(&CounterOperationType::Delete, counter_name)
