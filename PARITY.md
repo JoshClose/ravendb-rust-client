@@ -7,12 +7,12 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Totals
 
-**1159 of 1200 files done (96.6 %).**
+**1160 of 1200 files done (96.7 %).**
 
 | Status | Files |
 |---|---:|
-| todo | 5 |
-| ported | 812 |
+| todo | 4 |
+| ported | 813 |
 | partial | 29 |
 | merged | 82 |
 | n/a | 265 |
@@ -66,7 +66,7 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | Sparrow/Platform | 3 | 0 | 0 | 0 | 0 | 3 | 0 | 100.0 % |
 | Sparrow/Properties | 2 | 0 | 0 | 0 | 0 | 2 | 0 | 100.0 % |
 | Sparrow/Threading | 5 | 0 | 0 | 0 | 0 | 5 | 0 | 100.0 % |
-| Sparrow/Utils | 34 | 1 | 0 | 0 | 1 | 32 | 0 | 97.1 % |
+| Sparrow/Utils | 34 | 0 | 1 | 0 | 1 | 32 | 0 | 100.0 % |
 | Raven.TestDriver | 4 | 3 | 0 | 0 | 0 | 1 | 0 | 25.0 % |
 | Raven.Embedded | 10 | 0 | 0 | 0 | 0 | 3 | 7 | 30.0 % |
 

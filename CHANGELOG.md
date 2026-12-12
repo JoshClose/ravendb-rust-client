@@ -98,4 +98,6 @@ later 6.x releases with. When it is released, this section becomes `## 6.2.0 (<d
   `sharded_batch_behavior`; `EssentialIndexInformation` types its lock mode, priority, type and
   source type with the `documents::indexes` enums, as `IndexInformation` does; a session
   opened from a subscription batch holds the batch's included counters and time series, as
-  C#'s `LoadDataToSession` does.
+  C#'s `LoadDataToSession` does; saving a document that a cluster-wide transaction wrote
+  sends that transaction's index (`Known-Raft-Index`), as C#'s `UpdateEntityDocumentInfo`
+  does, so the server applies the transaction first.

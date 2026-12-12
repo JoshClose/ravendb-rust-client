@@ -1174,7 +1174,7 @@
 "src/Sparrow/UnmanagedMemory.cs" = { rust = [], status = "n/a", blob = "f38cef1d5616e264de72da718405018551e73732", note = "unmanaged-memory, SIMD and native-library primitives of the .NET runtime; Rust manages memory itself" }
 "src/Sparrow/UnmanagedPointer.cs" = { rust = [], status = "n/a", blob = "6b836e765d2ec63fce8ac6e1e7ab95197ff49107", note = "unmanaged-memory, SIMD and native-library primitives of the .NET runtime; Rust manages memory itself" }
 "src/Sparrow/Utils/CancellationTokenSourceExtensions.cs" = { rust = [], status = "n/a", blob = "180871ddd92790bb91f7b2e4c578a7b6d1b2788b", note = ".NET threading, disposal and timeout primitives; tokio, atomics and Drop cover them" }
-"src/Sparrow/Utils/ClientChangeVectorUtils.cs" = { rust = [], status = "todo", blob = "2bbf8a6897485805214f27034165a1966e464e4b" }
+"src/Sparrow/Utils/ClientChangeVectorUtils.cs" = { rust = ["crates/ravendb-client/src/util/client_change_vector_utils.rs"], status = "ported", blob = "2bbf8a6897485805214f27034165a1966e464e4b" }
 "src/Sparrow/Utils/CommandLineArgumentEscaper.cs" = { rust = [], status = "n/a", blob = "c3ed6381fd9cbe53f965f572347e070ef40c33dd", note = "platform detection, memory diagnostics and development markers of the .NET runtime; not part of a Rust client" }
 "src/Sparrow/Utils/ConcatStream.cs" = { rust = [], status = "n/a", blob = "886ac86299b2a1776de5b68914586683c95b6244", note = ".NET Stream and WebSocket helpers; tokio's AsyncRead/AsyncWrite and tokio-tungstenite cover them" }
 "src/Sparrow/Utils/CountingConcurrentStack.cs" = { rust = [], status = "n/a", blob = "39b1cf062ed390d4900e85ca75f377925add0bcc", note = ".NET collections and object pools; the Rust standard library covers them" }
