@@ -1,1 +1,230 @@
 //! Samples for the page `book/src/document-extensions/attachments.md`.
+
+// ANCHOR: put
+use ravendb_client::documents::operations::attachments::{
+    AttachmentDetails, PutAttachmentOperation,
+};
+use ravendb_client::prelude::*;
+
+/// Stores a picture on a user's document.
+pub async fn store_photo(
+    store: &DocumentStore,
+    user_id: &str,
+    png: Vec<u8>,
+) -> Result<AttachmentDetails> {
+    let details = store
+        .operations()
+        .send(PutAttachmentOperation::new(user_id, "photo.png", png).content_type("image/png"))
+        .await?;
+    // The server identifies content by hash, and stores identical content once.
+    println!("stored {} bytes, hash {}", details.size, details.hash);
+    Ok(details)
+}
+// ANCHOR_END: put
+
+// ANCHOR: put_stream
+use ravendb_client::http::StreamBody;
+
+/// Stores an attachment read from a stream while it is sent, without holding it in memory.
+pub async fn store_report(
+    store: &DocumentStore,
+    user_id: &str,
+    body: StreamBody,
+) -> Result<AttachmentDetails> {
+    store
+        .operations()
+        .send(
+            PutAttachmentOperation::new(user_id, "report.pdf", body)
+                .content_type("application/pdf"),
+        )
+        .await
+}
+
+/// `StreamBody::from_reader` takes any `tokio::io::AsyncRead + Send + 'static`: a
+/// `tokio::fs::File`, a socket, or (here) a buffer.
+pub fn report_body(pdf: Vec<u8>) -> StreamBody {
+    StreamBody::from_reader(std::io::Cursor::new(pdf))
+}
+// ANCHOR_END: put_stream
+
+// ANCHOR: get
+use ravendb_client::documents::operations::attachments::GetAttachmentOperation;
+
+/// Reads a user's picture; `None` if there is none.
+pub async fn load_photo(store: &DocumentStore, user_id: &str) -> Result<Option<Vec<u8>>> {
+    let Some(attachment) = store
+        .operations()
+        .send(GetAttachmentOperation::new(user_id, "photo.png"))
+        .await?
+    else {
+        return Ok(None);
+    };
+    println!(
+        "{} ({:?}, change vector {})",
+        attachment.details.name, attachment.details.content_type, attachment.details.change_vector
+    );
+    // The content streams from the response; `bytes` reads the rest of it.
+    let content = attachment.stream.bytes().await?;
+    Ok(Some(content.to_vec()))
+}
+// ANCHOR_END: get
+
+// ANCHOR: range
+/// Reads the first `count` bytes of an attachment, such as a file header.
+pub async fn read_header(
+    store: &DocumentStore,
+    user_id: &str,
+    name: &str,
+    count: u64,
+) -> Result<Option<Vec<u8>>> {
+    let operation = GetAttachmentOperation::new(user_id, name).range(Some(0), Some(count - 1));
+    match store.operations().send(operation).await? {
+        Some(attachment) => Ok(Some(attachment.stream.bytes().await?.to_vec())),
+        None => Ok(None),
+    }
+}
+// ANCHOR_END: range
+
+// ANCHOR: get_many
+use ravendb_client::documents::operations::attachments::{
+    AttachmentRequest, GetAttachmentsOperation,
+};
+
+/// Reads the pictures of several users in one request, as (user id, content) pairs.
+pub async fn load_photos(store: &DocumentStore, user_ids: &[&str]) -> Result<Vec<(String, usize)>> {
+    let requests = user_ids
+        .iter()
+        .map(|id| AttachmentRequest::new(*id, "photo.png"))
+        .collect::<Result<Vec<_>>>()?;
+    let mut attachments = store
+        .operations()
+        .send(GetAttachmentsOperation::new(requests))
+        .await?;
+    // Every detail is known before any content is read.
+    println!(
+        "{} of {} found",
+        attachments.attachments().len(),
+        user_ids.len()
+    );
+    let mut photos = Vec::new();
+    while let Some(attachment) = attachments.next().await? {
+        photos.push((attachment.details.document_id, attachment.content.len()));
+    }
+    Ok(photos)
+}
+// ANCHOR_END: get_many
+
+// ANCHOR: revision
+use ravendb_client::documents::attachments::AttachmentType;
+
+/// Reads a picture as it was in a revision of the user's document.
+pub async fn load_old_photo(
+    store: &DocumentStore,
+    user_id: &str,
+    revision_change_vector: &str,
+) -> Result<Option<Vec<u8>>> {
+    let operation = GetAttachmentOperation::new(user_id, "photo.png")
+        .attachment_type(AttachmentType::Revision)
+        .change_vector(revision_change_vector);
+    match store.operations().send(operation).await? {
+        Some(attachment) => Ok(Some(attachment.stream.bytes().await?.to_vec())),
+        None => Ok(None),
+    }
+}
+// ANCHOR_END: revision
+
+// ANCHOR: exists
+use ravendb_client::documents::commands::HeadAttachmentCommand;
+
+/// The change vector of a user's picture, without downloading it; `None` if there is none.
+pub async fn photo_change_vector(store: &DocumentStore, user_id: &str) -> Result<Option<String>> {
+    let mut command = HeadAttachmentCommand::new(user_id, "photo.png", None)?;
+    store
+        .request_executor(None)?
+        .execute(&mut command, None)
+        .await?;
+    Ok(command.into_result())
+}
+// ANCHOR_END: exists
+
+// ANCHOR: delete
+use ravendb_client::documents::operations::attachments::DeleteAttachmentOperation;
+
+/// Deletes a user's picture, unless someone replaced it since `seen` was read.
+pub async fn delete_photo(
+    store: &DocumentStore,
+    user_id: &str,
+    seen: &AttachmentDetails,
+) -> Result<()> {
+    let operation = DeleteAttachmentOperation::new(user_id, "photo.png")
+        .change_vector(seen.change_vector.clone());
+    match store.operations().send(operation).await {
+        Err(Error::Concurrency { .. }) => {
+            println!("the picture changed; not deleted");
+            Ok(())
+        }
+        other => other,
+    }
+}
+// ANCHOR_END: delete
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ravendb_client::documents::commands::PutDocumentCommand;
+    use serde_json::json;
+
+    #[test]
+    fn invalid_requests_fail_before_sending() {
+        assert!(AttachmentRequest::new("users/1", " ").is_err());
+    }
+
+    #[tokio::test]
+    #[ignore = "requires a RavenDB server"]
+    async fn the_samples_run() -> std::result::Result<(), Box<dyn std::error::Error>> {
+        let db = ravendb_test_driver::database().await?;
+        let store = db.store()?;
+        let executor = store.request_executor(None)?;
+        for id in ["users/1", "users/2"] {
+            let mut put = PutDocumentCommand::new(
+                id,
+                None,
+                &json!({ "Name": id, "@metadata": { "@collection": "Users" } }),
+            )?;
+            executor.execute(&mut put, None).await?;
+        }
+
+        let png = vec![0x89, b'P', b'N', b'G', 1, 2, 3];
+        let details = store_photo(&store, "users/1", png.clone()).await?;
+        assert_eq!(details.size, 7);
+        let report = report_body(b"%PDF-1.7 ...".to_vec());
+        assert_eq!(store_report(&store, "users/1", report).await?.size, 12);
+
+        assert_eq!(load_photo(&store, "users/1").await?, Some(png.clone()));
+        assert_eq!(load_photo(&store, "users/2").await?, None);
+        assert_eq!(
+            read_header(&store, "users/1", "report.pdf", 4).await?,
+            Some(b"%PDF".to_vec())
+        );
+        assert_eq!(
+            load_photos(&store, &["users/1", "users/2"]).await?,
+            [("users/1".to_owned(), 7)]
+        );
+        // Without revisions configured, there is no revision to read from.
+        assert_eq!(
+            load_old_photo(&store, "users/1", &details.change_vector).await?,
+            None
+        );
+        assert_eq!(
+            photo_change_vector(&store, "users/1").await?,
+            Some(details.change_vector.clone())
+        );
+
+        let replaced = store_photo(&store, "users/1", vec![9]).await?;
+        delete_photo(&store, "users/1", &details).await?;
+        assert!(photo_change_vector(&store, "users/1").await?.is_some());
+        delete_photo(&store, "users/1", &replaced).await?;
+        assert_eq!(photo_change_vector(&store, "users/1").await?, None);
+        Ok(())
+    }
+}

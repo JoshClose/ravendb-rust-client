@@ -6,6 +6,7 @@
 //! | `GetDocumentsCommand`, `GetDocumentsResult` | [`GetDocumentsCommand`], [`GetDocumentsResult`] |
 //! | `ConditionalGetDocumentsCommand`, `ConditionalGetResult` | [`ConditionalGetDocumentsCommand`], [`ConditionalGetResult`] |
 //! | `HeadDocumentCommand` | [`HeadDocumentCommand`] |
+//! | `HeadAttachmentCommand` | [`HeadAttachmentCommand`] |
 //! | `PutDocumentCommand` | [`PutDocumentCommand`] |
 //! | `DeleteDocumentCommand` | [`DeleteDocumentCommand`] |
 //! | `NextIdentityForCommand`, `SeedIdentityForCommand` | [`NextIdentityForCommand`], [`SeedIdentityForCommand`] |
@@ -43,6 +44,7 @@ pub use conditional_get_documents::{ConditionalGetDocumentsCommand, ConditionalG
 pub use delete_document::DeleteDocumentCommand;
 pub use get_documents::{GetDocumentsCommand, GetDocumentsResult};
 pub use get_next_operation_id::GetNextOperationIdCommand;
+pub use head_attachment::HeadAttachmentCommand;
 pub use head_document::HeadDocumentCommand;
 pub use hilo_return::HiLoReturnCommand;
 pub use kill_operation::KillOperationCommand;

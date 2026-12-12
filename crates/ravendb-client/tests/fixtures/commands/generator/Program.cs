@@ -409,6 +409,27 @@ await Case("patch_by_query", () => new PatchByQueryOperation("from Users update 
 
 // ---------------------------------------------------------------- attachments
 Area("requests_attachments.json");
+MemoryStream Text(string text) => new MemoryStream(Encoding.UTF8.GetBytes(text));
+await Case("put_attachment", () => new PutAttachmentOperation("users/1 é", "photo #1.png", Text("hello"), "image/png", "A:1-x").GetCommand(null, conventions, ctx, null));
+await Case("put_attachment_plain", () => new PutAttachmentOperation("users/1", "notes.txt", Text("abc")).GetCommand(null, conventions, ctx, null));
+await Case("put_attachment_blank_content_type", () => new PutAttachmentOperation("users/1", "notes.txt", Text("abc"), "  ").GetCommand(null, conventions, ctx, null));
+await Case("put_attachment_blank_name", () => new PutAttachmentOperation("users/1", " ", Text("abc")).GetCommand(null, conventions, ctx, null));
+await Case("get_attachment", () => new GetAttachmentOperation("users/1 é", "photo #1.png", AttachmentType.Document, null).GetCommand(null, conventions, ctx, null));
+await Case("get_attachment_document_change_vector", () => new GetAttachmentOperation("users/1", "photo.png", AttachmentType.Document, "A:1-x").GetCommand(null, conventions, ctx, null));
+await Case("get_attachment_revision", () => new GetAttachmentOperation("users/1", "photo.png", AttachmentType.Revision, "A:3-r").GetCommand(null, conventions, ctx, null));
+await Case("get_attachment_revision_no_change_vector", () => new GetAttachmentOperation("users/1", "photo.png", AttachmentType.Revision, null).GetCommand(null, conventions, ctx, null));
+await Case("get_attachment_range", () => new GetAttachmentOperation("users/1", "photo.png", AttachmentType.Document, null, 0, 9).GetCommand(null, conventions, ctx, null));
+await Case("get_attachment_range_from", () => new GetAttachmentOperation("users/1", "photo.png", AttachmentType.Document, null, 5, null).GetCommand(null, conventions, ctx, null));
+await Case("get_attachment_range_to", () => new GetAttachmentOperation("users/1", "photo.png", AttachmentType.Document, null, null, 10).GetCommand(null, conventions, ctx, null));
+await Case("get_attachment_range_invalid", () => new GetAttachmentOperation("users/1", "photo.png", AttachmentType.Document, null, 10, 5).GetCommand(null, conventions, ctx, null));
+await Case("get_attachment_revision_range", () => new GetAttachmentOperation("users/1", "photo.png", AttachmentType.Revision, "A:3-r", 2, 4).GetCommand(null, conventions, ctx, null));
+await Case("get_attachments", () => new GetAttachmentsOperation(new[] { new AttachmentRequest("users/1", "a.txt"), new AttachmentRequest("users/2 é", "b \"q\".png") }, AttachmentType.Document).GetCommand(null, conventions, ctx, null));
+await Case("get_attachments_revision", () => new GetAttachmentsOperation(new[] { new AttachmentRequest("users/1", "a.txt") }, AttachmentType.Revision).GetCommand(null, conventions, ctx, null));
+await Case("get_attachments_empty", () => new GetAttachmentsOperation(Array.Empty<AttachmentRequest>(), AttachmentType.Document).GetCommand(null, conventions, ctx, null));
+await Case("delete_attachment", () => new DeleteAttachmentOperation("users/1 é", "photo #1.png", "A:1-x").GetCommand(null, conventions, ctx, null));
+await Case("delete_attachment_plain", () => new DeleteAttachmentOperation("users/1", "a.txt").GetCommand(null, conventions, ctx, null));
+await Case("head_attachment", () => new HeadAttachmentCommand("users/1 é", "photo #1.png", "A:1-x"));
+await Case("head_attachment_no_change_vector", () => new HeadAttachmentCommand("users/1", "a.txt", null));
 
 // ---------------------------------------------------------------- compare exchange
 Area("requests_compare_exchange.json");
