@@ -35,3 +35,8 @@ GitHub Release notes.
   optimistic concurrency and deferred commands, change tracking (dirty flags or full
   diff, `what_changed`), unknown-field preservation, the advanced operations (evict,
   refresh, exists, metadata, …) and the session events.
+- Ongoing tasks (Phase 7): periodic and one-time backups to every destination, restore,
+  external and hub/sink pull replication, ETL to every 6.2 target (RavenDB, SQL, OLAP,
+  Elasticsearch, Kafka, RabbitMQ, Azure Queue Storage), connection strings, queue sinks, and
+  the operations that read, toggle and delete ongoing tasks. `DatabaseRecord` types its
+  backup, replication, ETL, connection string and queue sink fields.

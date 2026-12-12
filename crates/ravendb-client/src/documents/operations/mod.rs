@@ -17,19 +17,24 @@
 //! | `JsonPatchOperation`, `JsonPatchResult` | [`JsonPatchOperation`], [`JsonPatchResult`] |
 //!
 //! Owned by the operations work (agent c), except `configuration` and
-//! `database_health_check` operations, which belong to the request-executor work (agent a).
+//! `database_health_check` operations, which belong to the request-executor work (agent a),
+//! and the ongoing tasks of Phase 7 (`backups`, `connection_strings`, `etl`, `ongoing_tasks`,
+//! `queue_sink`, `replication`).
 
 pub mod attachments;
+pub mod backups;
 mod by_query;
 mod collection_statistics;
 pub mod compare_exchange;
 pub mod configuration;
+pub mod connection_strings;
 pub mod counters;
 pub mod data_archival;
 pub(crate) mod database_health_check;
 mod database_statistics;
 #[cfg(test)]
 mod document_fixture_tests;
+pub mod etl;
 pub mod expiration;
 #[cfg(test)]
 pub(crate) mod fixture_support;
@@ -38,17 +43,22 @@ pub mod identities;
 pub mod indexes;
 mod json_patch;
 mod maintenance_operation_executor;
+pub mod ongoing_tasks;
 mod operation;
 mod operation_executor;
 mod operation_state;
 mod patch;
 mod patch_request;
+pub mod queue_sink;
 pub mod refresh;
+pub mod replication;
 pub(crate) mod results_response;
 pub mod revisions;
 #[cfg(test)]
 mod settings_fixture_tests;
 mod statistics;
+#[cfg(test)]
+pub(crate) mod task_fixtures;
 pub mod time_series;
 pub mod transactions_recording;
 

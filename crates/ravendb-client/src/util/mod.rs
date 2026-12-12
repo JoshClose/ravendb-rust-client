@@ -6,7 +6,9 @@
 //! - `resource_name_validator`: `Util/ResourceNameValidator.cs`.
 //! - `size`: `Util/Size.cs`.
 //! - `time_value`: `Sparrow/TimeValue.cs`, the durations of time-series policies.
+//! - `macros`: `server_enum!` and `debug_with_secrets!` for DTO modules (not a C# port).
 
+pub(crate) mod macros;
 mod raft_id_generator;
 mod resource_name_validator;
 mod size;

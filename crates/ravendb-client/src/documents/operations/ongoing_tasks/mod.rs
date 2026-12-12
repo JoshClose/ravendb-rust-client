@@ -1,0 +1,34 @@
+//! Port of `Raven.Client.Documents.Operations.OngoingTasks`: reading, enabling, disabling and
+//! deleting the ongoing tasks of a database (replication, ETL, backups, subscriptions, pull
+//! replication and queue sinks).
+//!
+//! | C# | Rust |
+//! |---|---|
+//! | `GetOngoingTaskInfoOperation` | [`GetOngoingTaskInfoOperation`] |
+//! | `GetPullReplicationTasksInfoOperation` | [`GetPullReplicationTasksInfoOperation`] |
+//! | `ToggleOngoingTaskStateOperation` | [`ToggleOngoingTaskStateOperation`] |
+//! | `DeleteOngoingTaskOperation` | [`DeleteOngoingTaskOperation`] |
+//! | `OngoingTask` and its subclasses | [`OngoingTask`] and one struct per task type |
+
+mod delete;
+mod get_info;
+mod get_pull_replication_hub_tasks_info;
+mod task_info;
+mod toggle_state;
+
+pub use delete::{DeleteOngoingTaskCommand, DeleteOngoingTaskOperation};
+pub use get_info::{GetOngoingTaskInfoCommand, GetOngoingTaskInfoOperation};
+pub use get_pull_replication_hub_tasks_info::{
+    GetPullReplicationTasksInfoCommand, GetPullReplicationTasksInfoOperation,
+};
+pub use task_info::{
+    ModifyOngoingTaskResult, NextBackup, NodeId, OngoingTask, OngoingTaskBackup, OngoingTaskCommon,
+    OngoingTaskConnectionStatus, OngoingTaskElasticSearchEtl, OngoingTaskOlapEtl,
+    OngoingTaskPullReplicationAsHub, OngoingTaskPullReplicationAsSink, OngoingTaskQueueEtl,
+    OngoingTaskQueueSink, OngoingTaskRavenEtl, OngoingTaskReplication, OngoingTaskSqlEtl,
+    OngoingTaskState, OngoingTaskSubscription, OngoingTaskType, RunningBackup,
+};
+pub use toggle_state::{ToggleOngoingTaskStateOperation, ToggleTaskStateCommand};
+
+#[cfg(test)]
+mod fixture_tests;
