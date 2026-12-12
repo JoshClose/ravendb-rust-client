@@ -10,8 +10,12 @@
 
 mod build;
 mod execute;
+mod includes;
 
 pub(crate) use execute::ExecutedQuery;
+#[allow(unused_imports)]
+// the session's include builder (Phase 2) hands queries a QueryIncludes
+pub(crate) use includes::QueryIncludes;
 
 use crate::constants::documents::indexing::fields::DOCUMENT_ID_FIELD_NAME;
 use crate::constants::documents::querying::terms::{

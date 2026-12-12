@@ -15,7 +15,11 @@ using Raven.Client.Documents.Commands;
 using Raven.Client.Documents.Queries;
 using Raven.Client.Documents.Queries.Explanation;
 using Raven.Client.Documents.Queries.Highlighting;
+using Raven.Client.Documents.Queries.TimeSeries;
+using Raven.Client.Documents.Operations.TimeSeries;
+using Sparrow;
 using Raven.Client.Documents.Session;
+using Raven.Client.Documents.Session.Loaders;
 using Raven.Client.Http;
 using Sparrow.Json;
 
@@ -57,6 +61,10 @@ async Task Record(string name, Func<IAsyncDocumentSession, object> build)
 }
 
 IAsyncDocumentQuery<User> Users(IAsyncDocumentSession s) => s.Advanced.AsyncDocumentQuery<User>();
+// C#'s document query takes include paths only; the include builder for counters, time series,
+// revisions and compare exchange values comes through LINQ.
+IAsyncDocumentQuery<User> Inc(IAsyncDocumentSession s, Action<IQueryIncludeBuilder<User>> includes) =>
+    s.Query<User>().Include(includes).ToAsyncDocumentQuery();
 
 // ---- from ----------------------------------------------------------------------------
 await Record("collection", s => Users(s));
@@ -149,6 +157,9 @@ await Record("select_fields_behavior", s => Users(s).SelectFields<NameAndAge>(Pr
 await Record("select_fields_query_data", s => Users(s).SelectFields<NameAndAge>(new QueryData(new[] { "Name", "Address.City" }, new[] { "Name", "City" })));
 await Record("select_fields_query_data_behavior", s => Users(s).SelectFields<NameAndAge>(new QueryData(new[] { "Name" }, new[] { "Name" }) { ProjectionBehavior = ProjectionBehavior.FromIndex }));
 await Record("select_custom_function", s => Users(s).SelectFields<NameAndAge>(QueryData.CustomFunction("u", "{ Name: u.Name }")));
+await Record("select_time_series_raw", s => Users(s).SelectTimeSeries(b => b.Raw<TimeSeriesRawResult>("from Heartrate")));
+await Record("select_time_series_aggregation", s => Users(s).WhereEquals("Name", "A").SelectTimeSeries(b => b.Raw<TimeSeriesAggregationResult>(
+    "from Heartrate between '2024-01-01' and '2024-02-01' group by '1 day' select max(), min()")));
 await Record("project_into", s => Users(s).SelectFields<NameAndAge>());
 await Record("project_into_twice", s => Users(s).SelectFields<NameAndAge>().SelectFields<NameAndAge>());
 await Record("where_select_order", s => Users(s).WhereEquals("Name", "A").OrderBy("Age", OrderingType.Long).SelectFields<NameAndAge>("Name", "Age"));
@@ -168,6 +179,21 @@ await Record("explanations", s => Users(s).Search("Name", "John").IncludeExplana
 await Record("explanations_options", s => Users(s).Search("Name", "John").IncludeExplanations(new ExplanationOptions { GroupKey = "Name" }, out _));
 await Record("timings", s => Users(s).Timings(out _));
 await Record("include_highlight_timings", s => Users(s).Include("FriendId").Search("Name", "x").Highlight("Name", 50, 1, out Highlightings _).Timings(out _));
+
+// ---- includes of counters, time series, revisions and compare exchange values ------------
+await Record("include_builder_documents", s => Inc(s, b => b.IncludeDocuments("FriendId")));
+await Record("include_counter", s => Inc(s, b => b.IncludeCounter("likes")));
+await Record("include_counters", s => Inc(s, b => b.IncludeCounters(new[] { "likes", "dislikes" })));
+await Record("include_all_counters", s => Inc(s, b => b.IncludeAllCounters()));
+await Record("include_time_series_range", s => Inc(s, b => b.IncludeTimeSeries("Heartrate",
+    new DateTime(2024, 1, 2, 3, 4, 5, DateTimeKind.Utc), new DateTime(2024, 2, 3, 0, 0, 0, DateTimeKind.Utc))));
+await Record("include_time_series_all", s => Inc(s, b => b.IncludeTimeSeries("Heartrate")));
+await Record("include_time_series_last_time", s => Inc(s, b => b.IncludeTimeSeries("Heartrate", TimeSeriesRangeType.Last, TimeValue.FromMinutes(10))));
+await Record("include_time_series_last_count", s => Inc(s, b => b.IncludeTimeSeries("Heartrate", TimeSeriesRangeType.Last, 5)));
+await Record("include_revisions_before", s => Inc(s, b => b.IncludeRevisions(new DateTime(2024, 1, 2, 3, 4, 5, DateTimeKind.Utc))));
+await Record("include_revisions_path", s => Inc(s, b => b.IncludeRevisions(u => u.FriendId)));
+await Record("include_compare_exchange_value", s => Inc(s, b => b.IncludeCompareExchangeValue("FriendId")));
+await Record("include_mixed", s => Inc(s, b => b.IncludeDocuments("FriendId").IncludeCounter("likes").IncludeCompareExchangeValue("Name")).Timings(out _));
 
 // ---- group by and filter ---------------------------------------------------------------
 await Record("group_by_count", s => Users(s).GroupBy("Address.City").SelectKey().SelectCount());

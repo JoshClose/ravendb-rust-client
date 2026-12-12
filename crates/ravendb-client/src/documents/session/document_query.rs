@@ -775,6 +775,21 @@ impl<'s, T, M> DocumentQuery<'s, T, M> {
         }
     }
 
+    /// Port of `SelectTimeSeries(b => b.Raw<TTimeSeries>(queryText))`: projects the result of
+    /// a time-series query (`from Heartrate between $start and $end group by '1 hour' select
+    /// max()`) for each document, read as
+    /// [`TimeSeriesRawResult`](crate::documents::queries::time_series::TimeSeriesRawResult),
+    /// [`TimeSeriesAggregationResult`](crate::documents::queries::time_series::TimeSeriesAggregationResult)
+    /// or a type of your own.
+    pub fn select_time_series<R: DeserializeOwned>(
+        self,
+        time_series_query: impl AsRef<str>,
+    ) -> DocumentQuery<'s, R, Projected> {
+        use crate::constants::time_series::{QUERY_FUNCTION, SELECT_FIELD_NAME};
+        let field = format!("{SELECT_FIELD_NAME}({})", time_series_query.as_ref());
+        self.select_fields_with(QueryData::new([field], [QUERY_FUNCTION]))
+    }
+
     /// Returns the results as untracked `P` values without changing the query: for
     /// map-reduce and group-by results, raw projections and other results that aren't
     /// entities (C#'s `Query<TResult>` over such results).

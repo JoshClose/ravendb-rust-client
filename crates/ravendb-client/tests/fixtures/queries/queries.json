@@ -407,6 +407,16 @@
     "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=13142668823064380367",
     "body": "{\"Query\":\"from 'Users' as u select { Name: u.Name }\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
   },
+  "select_time_series_raw": {
+    "rql": "from 'Users' select timeseries(from Heartrate) as __timeSeriesQueryFunction",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=3806945895302958005",
+    "body": "{\"Query\":\"from 'Users' select timeseries(from Heartrate) as __timeSeriesQueryFunction\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "select_time_series_aggregation": {
+    "rql": "from 'Users' where Name = $p0 select timeseries(from Heartrate between '2024-01-01' and '2024-02-01' group by '1 day' select max(), min()) as __timeSeriesQueryFunction",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=5901097333178731352",
+    "body": "{\"Query\":\"from 'Users' where Name = $p0 select timeseries(from Heartrate between '2024-01-01' and '2024-02-01' group by '1 day' select max(), min()) as __timeSeriesQueryFunction\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"A\"}}"
+  },
   "project_into": {
     "rql": "from 'Users' select Name, Age",
     "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=8647705420124126755",
@@ -484,6 +494,66 @@
     "rql": "from 'Users' where search(Name, $p0) include FriendId,highlight(Name,50,1),timings()",
     "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=10840439606980754210",
     "body": "{\"Query\":\"from 'Users' where search(Name, $p0) include FriendId,highlight(Name,50,1),timings()\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"x\"}}"
+  },
+  "include_builder_documents": {
+    "rql": "from 'Users' include FriendId",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=16932204148620691516",
+    "body": "{\"Query\":\"from 'Users' include FriendId\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "include_counter": {
+    "rql": "from 'Users' include counters('likes')",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=11336332392820651425",
+    "body": "{\"Query\":\"from 'Users' include counters('likes')\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "include_counters": {
+    "rql": "from 'Users' include counters('likes'),counters('dislikes')",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=18104897708874112817",
+    "body": "{\"Query\":\"from 'Users' include counters('likes'),counters('dislikes')\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "include_all_counters": {
+    "rql": "from 'Users' include counters()",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=13300207338328501708",
+    "body": "{\"Query\":\"from 'Users' include counters()\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "include_time_series_range": {
+    "rql": "from 'Users' include timeseries('Heartrate', '2024-01-02T03:04:05.0000000Z', '2024-02-03T00:00:00.0000000Z')",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=15307666638053420878",
+    "body": "{\"Query\":\"from 'Users' include timeseries('Heartrate', '2024-01-02T03:04:05.0000000Z', '2024-02-03T00:00:00.0000000Z')\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "include_time_series_all": {
+    "rql": "from 'Users' include timeseries('Heartrate', null,null)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=3252737300534998422",
+    "body": "{\"Query\":\"from 'Users' include timeseries('Heartrate', null,null)\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "include_time_series_last_time": {
+    "rql": "from 'Users' include timeseries('Heartrate', last(600, 'Second'))",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=8726558039440985212",
+    "body": "{\"Query\":\"from 'Users' include timeseries('Heartrate', last(600, 'Second'))\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "include_time_series_last_count": {
+    "rql": "from 'Users' include timeseries('Heartrate', last(5))",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=12440130924920993612",
+    "body": "{\"Query\":\"from 'Users' include timeseries('Heartrate', last(5))\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "include_revisions_before": {
+    "rql": "from 'Users' include revisions('2024-01-02T03:04:05.0000000Z')",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=13859698651582883432",
+    "body": "{\"Query\":\"from 'Users' include revisions('2024-01-02T03:04:05.0000000Z')\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "include_revisions_path": {
+    "rql": "from 'Users' include revisions('FriendId')",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=3933455615073170210",
+    "body": "{\"Query\":\"from 'Users' include revisions('FriendId')\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "include_compare_exchange_value": {
+    "rql": "from 'Users' include cmpxchg('FriendId')",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=161252483757241375",
+    "body": "{\"Query\":\"from 'Users' include cmpxchg('FriendId')\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "include_mixed": {
+    "rql": "from 'Users' include FriendId,counters('likes'),cmpxchg('Name'),timings()",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=11335607696200549573",
+    "body": "{\"Query\":\"from 'Users' include FriendId,counters('likes'),cmpxchg('Name'),timings()\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
   },
   "group_by_count": {
     "rql": "from 'Users' group by Address.City select key(), count()",

@@ -3,6 +3,7 @@
 //! or the builder error. The fixtures were captured from `RavenDB.Client` 6.2.24 (the
 //! generator is in `tests/fixtures/queries/generator`); the queries are repeated here.
 
+use super::abstract_document_query::QueryIncludes;
 use super::*;
 use crate::DocumentStore;
 use crate::documents::commands::QueryCommand;
@@ -384,6 +385,17 @@ fn projections() {
     case("select_custom_function", |q| {
         q.select_fields_with::<NameAndAge>(QueryData::custom_function("u", "{ Name: u.Name }"))
     });
+    case("select_time_series_raw", |q| {
+        q.select_time_series::<crate::documents::queries::time_series::TimeSeriesRawResult>(
+            "from Heartrate",
+        )
+    });
+    case("select_time_series_aggregation", |q| {
+        q.where_equals("Name", "A")
+            .select_time_series::<crate::documents::queries::time_series::TimeSeriesAggregationResult>(
+                "from Heartrate between '2024-01-01' and '2024-02-01' group by '1 day' select max(), min()",
+            )
+    });
     case("project_into", |q| q.project_into::<NameAndAge>());
     case("project_into_twice", |q| {
         q.project_into::<NameAndAge>().project_into::<NameAndAge>()
@@ -472,6 +484,129 @@ fn includes_and_outputs() {
         .highlight("Name", 50, 1, &mut highlightings)
         .timings(&mut timings);
     check("include_highlight_timings", outcome(&query));
+}
+
+/// Runs the include hook of the session's include builder on a query of `User`.
+fn include_case(name: &str, includes: QueryIncludes) {
+    let store = store();
+    let mut session = store.open_session().unwrap();
+    let mut query = session.query::<User>();
+    query.inner_mut().apply(|q| q.include_builder(includes));
+    check(name, outcome(&query));
+}
+
+#[test]
+fn includes_of_other_kinds() {
+    use crate::documents::operations::time_series::{
+        AbstractTimeSeriesRange, TimeSeriesCountRange, TimeSeriesRange, TimeSeriesRangeType,
+        TimeSeriesTimeRange,
+    };
+    use crate::util::TimeValue;
+    use chrono::TimeZone;
+
+    let utc = |y, mo, d, h, mi, s| chrono::Utc.with_ymd_and_hms(y, mo, d, h, mi, s).unwrap();
+    let time_series = |range: AbstractTimeSeriesRange| QueryIncludes {
+        time_series: vec![(String::new(), vec![range])],
+        ..QueryIncludes::default()
+    };
+    include_case(
+        "include_builder_documents",
+        QueryIncludes {
+            documents: vec!["FriendId".into()],
+            ..QueryIncludes::default()
+        },
+    );
+    include_case(
+        "include_counter",
+        QueryIncludes {
+            counters: vec![(String::new(), false, vec!["likes".into()])],
+            ..QueryIncludes::default()
+        },
+    );
+    include_case(
+        "include_counters",
+        QueryIncludes {
+            counters: vec![(
+                String::new(),
+                false,
+                vec!["likes".into(), "dislikes".into()],
+            )],
+            ..QueryIncludes::default()
+        },
+    );
+    include_case(
+        "include_all_counters",
+        QueryIncludes {
+            counters: vec![(String::new(), true, Vec::new())],
+            ..QueryIncludes::default()
+        },
+    );
+    include_case(
+        "include_time_series_range",
+        time_series(AbstractTimeSeriesRange::Range(
+            TimeSeriesRange::new("Heartrate")
+                .from(utc(2024, 1, 2, 3, 4, 5))
+                .to(utc(2024, 2, 3, 0, 0, 0)),
+        )),
+    );
+    include_case(
+        "include_time_series_all",
+        time_series(AbstractTimeSeriesRange::Range(TimeSeriesRange::new(
+            "Heartrate",
+        ))),
+    );
+    include_case(
+        "include_time_series_last_time",
+        time_series(AbstractTimeSeriesRange::Time(TimeSeriesTimeRange::new(
+            "Heartrate",
+            TimeValue::from_minutes(10),
+            TimeSeriesRangeType::Last,
+        ))),
+    );
+    include_case(
+        "include_time_series_last_count",
+        time_series(AbstractTimeSeriesRange::Count(TimeSeriesCountRange::new(
+            "Heartrate",
+            5,
+            TimeSeriesRangeType::Last,
+        ))),
+    );
+    include_case(
+        "include_revisions_before",
+        QueryIncludes {
+            revisions_before: Some(utc(2024, 1, 2, 3, 4, 5)),
+            ..QueryIncludes::default()
+        },
+    );
+    include_case(
+        "include_revisions_path",
+        QueryIncludes {
+            revisions_by_change_vector: vec!["FriendId".into()],
+            ..QueryIncludes::default()
+        },
+    );
+    include_case(
+        "include_compare_exchange_value",
+        QueryIncludes {
+            compare_exchange_values: vec!["FriendId".into()],
+            ..QueryIncludes::default()
+        },
+    );
+
+    let store = store();
+    let mut session = store.open_session().unwrap();
+    let mut timings = QueryTimings::default();
+    let mut query = session.query::<User>();
+    query.inner_mut().apply(|q| {
+        q.include_builder(QueryIncludes {
+            documents: vec!["FriendId".into()],
+            counters: vec![(String::new(), false, vec!["likes".into()])],
+            compare_exchange_values: vec!["Name".into()],
+            ..QueryIncludes::default()
+        })
+    });
+    let query = query.timings(&mut timings);
+    check("include_mixed", outcome(&query));
 }
 
 #[test]
@@ -607,6 +742,7 @@ fn every_fixture_is_checked() {
     ordering_paging_and_distinct();
     projections();
     includes_and_outputs();
+    includes_of_other_kinds();
     group_by_and_filter();
     raw_queries();
     builder_errors();

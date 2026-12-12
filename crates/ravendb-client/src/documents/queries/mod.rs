@@ -30,6 +30,7 @@ pub(crate) mod parameters;
 mod query_data;
 pub(crate) mod query_field_util;
 mod query_result;
+pub mod time_series;
 pub mod timings;
 
 pub use enums::{GroupByMethod, ProjectionBehavior, QueryOperator, SearchOperator};

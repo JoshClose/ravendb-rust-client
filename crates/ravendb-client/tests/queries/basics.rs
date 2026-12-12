@@ -2,7 +2,7 @@
 
 use crate::common::{TestResult, User, database, store_all, wait_for_indexing};
 use ravendb_client::documents::conventions::DocumentConventions;
-use ravendb_client::documents::indexes::{IndexCreationTask, IndexDefinition};
+use ravendb_client::documents::indexes::{IndexCreationTask, IndexDefinition, SearchEngineType};
 use ravendb_client::prelude::*;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -30,6 +30,25 @@ impl IndexCreationTask for UsersByName {
     }
 }
 
+/// The users' names on Lucene, for `lucene()` and score ordering with boosts. The Node.js
+/// test queries the collection, but RavenDB 7 builds auto indexes with Corax, which has no
+/// `lucene()` and scores boosted terms differently.
+#[derive(Default)]
+struct UsersOnLucene;
+
+impl IndexCreationTask for UsersOnLucene {
+    fn index_name(&self) -> String {
+        "UsersOnLucene".into()
+    }
+
+    fn create_index_definition(&self, _: &DocumentConventions) -> Result<IndexDefinition> {
+        IndexDefinition::builder(self.index_name())
+            .map("from u in docs.Users select new { u.Name }")
+            .search_engine_type(SearchEngineType::Lucene)
+            .build()
+    }
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "PascalCase")]
 struct ReduceResult {
@@ -52,6 +71,7 @@ async fn add_users(store: &DocumentStore) -> Result<()> {
     )
     .await?;
     UsersByName.execute(store).await?;
+    UsersOnLucene.execute(store).await?;
     wait_for_indexing(store).await
 }
 
@@ -270,7 +290,7 @@ async fn where_operators() -> TestResult {
     assert_eq!(search.len(), 3);
 
     let lucene = session
-        .query::<User>()
+        .query_index_type::<UsersOnLucene, User>()
         .where_lucene("Name", "Tarzan")
         .await?;
     assert_eq!(names(&lucene), ["Tarzan"]);
@@ -428,7 +448,7 @@ async fn paging_tracking_and_terminals() -> TestResult {
     );
 
     let boosted = session
-        .query::<User>()
+        .query_index_type::<UsersOnLucene, User>()
         .where_equals("Name", "Tarzan")
         .boost(5.0)
         .or_else()
@@ -438,7 +458,7 @@ async fn paging_tracking_and_terminals() -> TestResult {
         .await?;
     assert_eq!(names(&boosted), ["Tarzan", "John", "John"]);
     let boosted = session
-        .query::<User>()
+        .query_index_type::<UsersOnLucene, User>()
         .where_equals("Name", "Tarzan")
         .boost(2.0)
         .or_else()
