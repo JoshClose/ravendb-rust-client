@@ -15,6 +15,8 @@
 //!
 //! The test database comes from the async test driver, created on a short-lived runtime.
 
+#![cfg_attr(not(feature = "licensed-tests"), allow(unused_imports, dead_code))]
+
 use ravendb_client::blocking::DocumentStoreBuilder;
 use ravendb_client::blocking::documents::indexes::IndexCreation;
 use ravendb_client::blocking::prelude::*;
@@ -601,6 +603,8 @@ fn time_series_in_the_session() -> TestResult {
 }
 
 // Node RevisionsTest.ts "revisions"
+// Needs a license: an unlicensed server allows at most 2 minimum revisions to keep per collection.
+#[cfg(feature = "licensed-tests")]
 #[test]
 #[ignore = "requires a RavenDB server"]
 fn revisions_in_the_session() -> TestResult {
@@ -954,4 +958,342 @@ async fn blocking_calls_panic_inside_a_runtime() {
         .expect("store");
     let mut session = store.open_session().expect("session");
     let _ = session.save_changes();
+}
+
+// RavenDB 7.2 APIs through the facade.
+
+/// A document with an embedding, for the vector search test.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, Document)]
+#[serde(rename_all = "PascalCase")]
+struct Product {
+    #[serde(default)]
+    id: Option<String>,
+    #[serde(default)]
+    name: String,
+    #[serde(default)]
+    embedding: Vec<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    priority: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    expires_at: Option<String>,
+}
+
+// Java VectorSearchTest.java (vector search through the query builder), Node WithTagTest.ts
+// (query tags), RavenDB_26091.ts (nulls ordering) and RavenQueryDateMethodsTest.ts (today())
+#[test]
+#[ignore = "requires a RavenDB server"]
+fn query_features_of_7_2() -> TestResult {
+    use ravendb_client::documents::queries::vector::{VectorEmbeddingField, VectorSearchOptions};
+    use ravendb_client::documents::session::{MethodCall, NullsOrdering};
+
+    let fixture = fixture()?;
+    let store = &fixture.store;
+    let mut session = store.open_session()?;
+    for (id, name, embedding, priority, expired) in [
+        ("products/1", "close", [0.1f32, 0.2, 0.3], Some(2), true),
+        ("products/2", "near", [0.15, 0.25, 0.35], None, false),
+        ("products/3", "far", [8.0, 9.3, 10.0], Some(1), false),
+    ] {
+        let expires_at = if expired {
+            "2020-01-01T00:00:00.0000000Z"
+        } else {
+            "2100-01-01T00:00:00.0000000Z"
+        };
+        session.store_with_id(
+            Product {
+                id: None,
+                name: name.to_owned(),
+                embedding: embedding.to_vec(),
+                priority,
+                expires_at: Some(expires_at.to_owned()),
+            },
+            id,
+        )?;
+    }
+    session.save_changes()?;
+
+    let mut session = store.open_session()?;
+    let closest = session
+        .query::<Product>()
+        .vector_search(
+            VectorEmbeddingField::new("Embedding"),
+            vec![0.1f32, 0.2, 0.3],
+        )
+        .wait_for_non_stale_results(None)
+        .with_tag("blocking-vector-search")
+        .first()?;
+    assert_eq!(closest.read().name, "close");
+    let exact = session
+        .query::<Product>()
+        .vector_search_with(
+            VectorEmbeddingField::new("Embedding"),
+            vec![0.1f32, 0.2, 0.3],
+            VectorSearchOptions::new()
+                .minimum_similarity(0.999)
+                .exact(true),
+        )
+        .to_list()?;
+    assert_eq!(exact.len(), 1);
+
+    let query = session
+        .query::<Product>()
+        .order_by_with(
+            "Priority",
+            ravendb_client::documents::session::OrderingType::Long,
+        )
+        .nulls(NullsOrdering::First)
+        .with_tag("blocking-nulls");
+    assert!(query.to_string().ends_with("nulls first"));
+    let ordered = query.wait_for_non_stale_results(None).to_list()?;
+    assert_eq!(
+        ordered
+            .iter()
+            .map(|p| p.read().name.clone())
+            .collect::<Vec<_>>(),
+        ["near", "far", "close"]
+    );
+
+    let expired = session
+        .query::<Product>()
+        .where_less_than_method("ExpiresAt", MethodCall::today())
+        .wait_for_non_stale_results(None)
+        .to_list()?;
+    assert_eq!(expired.len(), 1);
+    assert_eq!(expired[0].read().name, "close");
+    assert_eq!(
+        session
+            .query::<Product>()
+            .where_greater_than_or_equal_method("ExpiresAt", MethodCall::now())
+            .count()?,
+        2
+    );
+
+    let raw = session
+        .raw_query::<Product>("from Products where Name = $name")
+        .add_parameter("name", "far")
+        .with_tag("blocking-raw")
+        .to_list()?;
+    assert_eq!(raw.len(), 1);
+    Ok(())
+}
+
+// Node OptimisticConcurrencyModeTest.ts (the registerForConcurrencyCheck cases that need a
+// server)
+#[test]
+#[ignore = "requires a RavenDB server"]
+fn optimistic_concurrency_mode_and_registered_checks() -> TestResult {
+    use ravendb_client::documents::session::OptimisticConcurrencyMode;
+
+    let fixture = fixture()?;
+    let store = &fixture.store;
+    store_users(store, &[("users/1", "John", 3), ("users/2", "Jane", 5)])?;
+    let mut session = store.open_session()?;
+    let john = session.load::<User>("users/1").wait()?.expect("users/1");
+    let change_vector = session
+        .advanced()
+        .change_vector_for(&john)?
+        .expect("a change vector");
+
+    // Someone else changes users/1.
+    let mut other = store.open_session()?;
+    let theirs = other.load::<User>("users/1").wait()?.expect("users/1");
+    theirs.write().age = 4;
+    other.save_changes()?;
+
+    // A registered check fails the save even though users/1 isn't written.
+    let mut session = store.open_session()?;
+    assert_eq!(
+        session.advanced().optimistic_concurrency_mode(),
+        OptimisticConcurrencyMode::None
+    );
+    let jane = session.load::<User>("users/2").wait()?.expect("users/2");
+    jane.write().age = 6;
+    session
+        .advanced()
+        .register_for_concurrency_check("users/1", Some(&change_vector))?;
+    let error = session.save_changes().unwrap_err();
+    assert!(matches!(error, Error::Concurrency { .. }), "{error}");
+
+    // The mode, set on the session or in its options.
+    let mut session = store.open_session()?;
+    session
+        .advanced()
+        .set_optimistic_concurrency_mode(OptimisticConcurrencyMode::Writes)?;
+    assert_eq!(
+        session.advanced().optimistic_concurrency_mode(),
+        OptimisticConcurrencyMode::Writes
+    );
+    #[allow(deprecated)]
+    let refused = session.advanced().set_use_optimistic_concurrency(false);
+    assert!(matches!(refused, Err(Error::InvalidOperation { .. })));
+    let mut session = store.open_session_with(
+        SessionOptions::new()
+            .optimistic_concurrency_mode(OptimisticConcurrencyMode::WritesAndReads),
+    )?;
+    let jane = session.load::<User>("users/2").wait()?.expect("users/2");
+    jane.write().age = 7;
+    session.save_changes()?;
+    Ok(())
+}
+
+// Node RavenDB_27175: statusFollowsTheWorkerFromConnectingThroughProcessing
+#[test]
+#[ignore = "requires a RavenDB server"]
+fn subscription_worker_status() -> TestResult {
+    use ravendb_client::documents::subscriptions::SubscriptionWorkerState;
+
+    let fixture = fixture()?;
+    let store = &fixture.store;
+    store_users(store, &[("users/1", "John", 31)])?;
+    let name = store
+        .subscriptions()
+        .create_for::<User>(SubscriptionCreationOptions::new())?;
+    let worker = store.subscriptions().subscription_worker::<User>(
+        SubscriptionWorkerOptions::new(&name)
+            .time_to_wait_before_connection_retry(Duration::from_millis(500)),
+    )?;
+    assert_eq!(worker.status().state(), SubscriptionWorkerState::NotStarted);
+    assert!(worker.status().error().is_none());
+
+    let (sender, states) = mpsc::channel();
+    let _registration = worker.on_state_changed(move |status| {
+        let _ = sender.send(status.state());
+    });
+    let mut run = worker.run(|_batch| Ok::<(), Error>(()));
+    let deadline = Instant::now() + WAIT;
+    let mut seen = Vec::new();
+    while !seen.contains(&SubscriptionWorkerState::Processing) {
+        let left = deadline.saturating_duration_since(Instant::now());
+        seen.push(states.recv_timeout(left)?);
+    }
+    assert_eq!(seen[0], SubscriptionWorkerState::Connecting);
+    while worker.status().state() != SubscriptionWorkerState::WaitingForDocuments {
+        assert!(Instant::now() < deadline, "{:?}", worker.status().state());
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    worker.close();
+    run.wait_timeout(WAIT).expect("stopped")?;
+    Ok(())
+}
+
+// Node AiAgentTest.ts canCreateAiAgent and canListAndDeleteAiAgent.
+// Needs a license: an unlicensed server refuses AI agents.
+#[cfg(feature = "licensed-tests")]
+#[test]
+#[ignore = "requires a RavenDB server"]
+fn ai_agents() -> TestResult {
+    use ravendb_client::documents::operations::ai::agents::AiAgentConfiguration;
+    use ravendb_client::documents::operations::ai::{
+        AiConnectionString, AiModelType, OpenAiSettings,
+    };
+    use ravendb_client::documents::operations::connection_strings::PutConnectionStringOperation;
+
+    let fixture = fixture()?;
+    let store = &fixture.store;
+    store.maintenance().send(PutConnectionStringOperation::new(
+        AiConnectionString::new("ai-agents", AiModelType::Chat)
+            .with_identifier("openai-test")
+            .with_open_ai(OpenAiSettings::new(
+                "test-api-key",
+                "https://api.openai.example",
+                "gpt-test",
+            )),
+    ))?;
+    let mut agent = AiAgentConfiguration::new("TestAgent", "ai-agents", "You answer questions.");
+    agent.sample_object = Some(r#"{"answer":"text"}"#.to_owned());
+    let created = store.ai().create_agent(agent)?;
+    let identifier = created.identifier.expect("an identifier");
+    let stored = store.ai().agent(&identifier)?.expect("the agent");
+    assert_eq!(stored.name.as_deref(), Some("TestAgent"));
+
+    #[derive(Serialize)]
+    struct Answer {
+        text: String,
+    }
+    let typed = store.ai().create_agent_with_sample(
+        AiAgentConfiguration::new("Typed", "ai-agents", "Answer."),
+        &Answer {
+            text: "text".to_owned(),
+        },
+    )?;
+    assert_eq!(store.ai().agents()?.ai_agents.len(), 2);
+    store.ai().delete_agent(&identifier)?;
+    let left = store
+        .ai()
+        .for_database(store.database().unwrap())
+        .agents()?;
+    assert_eq!(left.ai_agents.len(), 1);
+    assert_eq!(left.ai_agents[0].identifier, typed.identifier);
+    Ok(())
+}
+
+// Node PutAttachmentOperationRemoteTest.ts "can put attachment with StoreAttachmentParameters"
+// through the session, and remote parameters on bulk-insert attachments.
+// Needs a license: an unlicensed server refuses remote attachments.
+#[cfg(feature = "licensed-tests")]
+#[test]
+#[ignore = "requires a RavenDB server"]
+fn remote_attachment_parameters() -> TestResult {
+    use chrono::{SubsecRound, Utc};
+    use ravendb_client::documents::attachments::{
+        RemoteAttachmentsConfiguration, RemoteAttachmentsDestinationConfiguration,
+        RemoteAttachmentsS3Settings,
+    };
+    use ravendb_client::documents::operations::attachments::remote::ConfigureRemoteAttachmentsOperation;
+    use ravendb_client::documents::operations::attachments::{
+        GetAttachmentOperation, RemoteAttachmentParameters, StoreAttachmentParameters,
+    };
+
+    let fixture = fixture()?;
+    let store = &fixture.store;
+    let identifier = "S3-Test";
+    store
+        .maintenance()
+        .send(ConfigureRemoteAttachmentsOperation::new(
+            RemoteAttachmentsConfiguration::new().with_destination(
+                identifier,
+                RemoteAttachmentsDestinationConfiguration::s3(
+                    RemoteAttachmentsS3Settings::new("test-bucket")
+                        .credentials("test-access-key", "test-secret-key")
+                        .region("us-east-1"),
+                ),
+            ),
+        )?)?;
+    store_users(store, &[("users/1", "John", 3)])?;
+    // An hour ahead, so nothing is uploaded.
+    let at = Utc::now().trunc_subsecs(0) + chrono::Duration::hours(1);
+
+    let mut session = store.open_session()?;
+    session.advanced().attachments().store_with_parameters(
+        "users/1",
+        StoreAttachmentParameters::new("doc.pdf", vec![4, 5, 6])?
+            .content_type("application/pdf")
+            .remote_parameters(RemoteAttachmentParameters::new(identifier, at)?),
+    )?;
+    session.save_changes()?;
+
+    let mut bulk_insert = store.bulk_insert()?;
+    bulk_insert
+        .attachments_for("users/1")?
+        .store("bulk.bin", vec![1, 2, 3])
+        .remote_parameters(RemoteAttachmentParameters::new(identifier, at)?)
+        .wait()?;
+    bulk_insert.finish()?;
+
+    for name in ["doc.pdf", "bulk.bin"] {
+        let attachment = store
+            .operations()
+            .send(GetAttachmentOperation::new("users/1", name))?
+            .expect("the attachment");
+        let parameters = attachment
+            .details
+            .remote_parameters
+            .as_ref()
+            .expect("remote parameters");
+        assert_eq!(
+            (parameters.identifier.as_str(), parameters.at),
+            (identifier, at)
+        );
+    }
+    Ok(())
 }

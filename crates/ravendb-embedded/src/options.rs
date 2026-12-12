@@ -162,17 +162,6 @@ impl ServerOptions {
         self
     }
 
-    /// Port of the obsolete `AcceptEula`: sets [`LicensingOptions::eula_accepted`].
-    pub fn accept_eula(mut self, accepted: bool) -> Self {
-        self.licensing = Some(
-            self.licensing
-                .take()
-                .unwrap_or_default()
-                .eula_accepted(accepted),
-        );
-        self
-    }
-
     /// Port of `Secured`: runs a secured (https) server with this certificate, and gives the
     /// stores the client certificate, which is registered as an admin.
     pub fn secured(mut self, security: SecurityOptions) -> Self {

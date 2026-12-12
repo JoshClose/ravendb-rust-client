@@ -13,6 +13,7 @@ use crate::documents::bulk_insert::{
     StoreAttachment as AsyncStoreAttachment, TimeSeriesBulkInsert as AsyncTimeSeriesBulkInsert,
 };
 use crate::documents::operations::BulkInsertProgress;
+use crate::documents::operations::attachments::RemoteAttachmentParameters;
 use crate::documents::session::Document;
 use crate::exceptions::Result;
 use crate::http::StreamBody;
@@ -326,6 +327,7 @@ impl fmt::Debug for StoreAttachment<'_> {
 impl StoreAttachment<'_> {
     forward_builder!(AsyncStoreAttachment {
         fn content_type(content_type: impl Into<String>);
+        fn remote_parameters(parameters: RemoteAttachmentParameters);
     });
 
     /// Writes the attachment (awaiting the async builder).

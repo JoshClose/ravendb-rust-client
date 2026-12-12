@@ -19,6 +19,7 @@ use crate::documents::queries::spatial::{
 };
 use crate::documents::queries::suggestions::{SuggestionBase, SuggestionBuilder, SuggestionResult};
 use crate::documents::queries::timings::QueryTimings;
+use crate::documents::queries::vector::{VectorSearchField, VectorSearchOptions};
 use crate::documents::queries::{
     FieldPath, GroupBy, IndexQuery, ProjectionBehavior, QueryData, QueryOperator, QueryResult,
     SearchOperator,
@@ -28,7 +29,7 @@ use crate::documents::session::{
     AggregationDocumentQuery as AsyncAggregationDocumentQuery, Document,
     DocumentQuery as AsyncDocumentQuery, DocumentQueryCustomization, FilterFactory,
     GroupByDocumentQuery as AsyncGroupByDocumentQuery, GroupByField, IncludeBuilder, MethodCall,
-    OrderingType, Projected, QueryResultMode, QueryStatistics,
+    NullsOrdering, OrderingType, Projected, QueryResultMode, QueryStatistics,
     SuggestionDocumentQuery as AsyncSuggestionDocumentQuery, Tracked, WhereParams,
 };
 use crate::exceptions::Result;
@@ -117,6 +118,22 @@ impl<'s, T, M> DocumentQuery<'s, T, M> {
         fn where_greater_than_or_equal(field: impl Into<FieldPath>, value: impl Serialize);
         fn where_less_than(field: impl Into<FieldPath>, value: impl Serialize);
         fn where_less_than_or_equal(field: impl Into<FieldPath>, value: impl Serialize);
+        fn where_greater_than_method(field: impl Into<FieldPath>, method: impl Into<MethodCall>);
+        fn where_greater_than_or_equal_method(
+            field: impl Into<FieldPath>,
+            method: impl Into<MethodCall>,
+        );
+        fn where_less_than_method(field: impl Into<FieldPath>, method: impl Into<MethodCall>);
+        fn where_less_than_or_equal_method(
+            field: impl Into<FieldPath>,
+            method: impl Into<MethodCall>,
+        );
+        fn vector_search<F>(field: F, value: impl Into<F::Value>) where [F: VectorSearchField];
+        fn vector_search_with<F>(
+            field: F,
+            value: impl Into<F::Value>,
+            options: VectorSearchOptions,
+        ) where [F: VectorSearchField];
         fn where_exists(field: impl Into<FieldPath>);
         fn where_regex(field: impl Into<FieldPath>, pattern: impl AsRef<str>);
         fn where_lucene(field: impl Into<FieldPath>, where_clause: impl AsRef<str>);
@@ -149,6 +166,7 @@ impl<'s, T, M> DocumentQuery<'s, T, M> {
         fn order_by_descending(field: impl Into<FieldPath>);
         fn order_by_descending_with(field: impl Into<FieldPath>, ordering: OrderingType);
         fn order_by_descending_sorter(field: impl Into<FieldPath>, sorter_name: impl AsRef<str>);
+        fn nulls(nulls: NullsOrdering);
         fn order_by_score();
         fn order_by_score_descending();
         fn random_ordering();
@@ -180,6 +198,7 @@ impl<'s, T, M> DocumentQuery<'s, T, M> {
         );
         fn no_tracking();
         fn no_caching();
+        fn with_tag(tag: impl AsRef<str>);
         fn wait_for_non_stale_results(timeout: Option<Duration>);
         fn projection(behavior: ProjectionBehavior);
         fn before_query_executed(action: impl FnMut(&mut IndexQuery) + Send + 's);

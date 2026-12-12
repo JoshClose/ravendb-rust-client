@@ -47,7 +47,6 @@ use crate::documents::queries::sorting::SorterDefinition;
 use crate::util::macros::server_enum;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 
 server_enum! {
@@ -149,10 +148,11 @@ pub struct DatabaseRecord {
     /// Port of `ConflictSolverConfig`: how replication conflicts are resolved.
     #[serde(default)]
     pub conflict_solver_config: Option<crate::server_wide::ConflictSolver>,
-    /// Port of `SchemaValidation` (RavenDB 7.2; `SchemaValidationConfiguration` is not ported
-    /// yet).
+    /// Port of `SchemaValidation` (RavenDB 7.2): the JSON schemas the server checks
+    /// collections against.
     #[serde(default)]
-    pub schema_validation: Option<Value>,
+    pub schema_validation:
+        Option<crate::documents::operations::schema_validation::SchemaValidationConfiguration>,
     /// Port of `DocumentsCompression`.
     #[serde(default)]
     pub documents_compression: Option<DocumentsCompressionConfiguration>,

@@ -59,8 +59,8 @@ use crate::documents::session::{
     AfterConversionToDocumentEvent, AfterConversionToEntityEvent, AfterSaveChangesEvent,
     BeforeConversionToDocumentEvent, BeforeConversionToEntityEvent, BeforeDeleteEvent,
     BeforeStoreEvent, ConditionalLoadResult, Doc, Document, DocumentsChanges, EntityInfo,
-    JavaScriptArray, JavaScriptDictionary, MetadataDictionary, SessionDisposingEvent, SessionInfo,
-    TransactionMode,
+    JavaScriptArray, JavaScriptDictionary, MetadataDictionary, OptimisticConcurrencyMode,
+    SessionDisposingEvent, SessionInfo, TransactionMode,
 };
 use crate::exceptions::Result;
 use crate::http::RequestExecutor;
@@ -345,18 +345,55 @@ impl AdvancedSessionOperations {
     }
 
     /// Same as
+    /// [`optimistic_concurrency_mode`](crate::documents::session::AdvancedSessionOperations::optimistic_concurrency_mode)
+    /// in the async API (RavenDB 7.2).
+    pub fn optimistic_concurrency_mode(&self) -> OptimisticConcurrencyMode {
+        self.inner_advanced().optimistic_concurrency_mode()
+    }
+
+    /// Same as
+    /// [`set_optimistic_concurrency_mode`](crate::documents::session::AdvancedSessionOperations::set_optimistic_concurrency_mode)
+    /// in the async API (RavenDB 7.2).
+    pub fn set_optimistic_concurrency_mode(
+        &mut self,
+        mode: OptimisticConcurrencyMode,
+    ) -> Result<()> {
+        self.advanced_mut().set_optimistic_concurrency_mode(mode)
+    }
+
+    /// Same as
+    /// [`register_for_concurrency_check`](crate::documents::session::AdvancedSessionOperations::register_for_concurrency_check)
+    /// in the async API (RavenDB 7.2).
+    pub fn register_for_concurrency_check(
+        &mut self,
+        id: &str,
+        change_vector: Option<&str>,
+    ) -> Result<()> {
+        self.advanced_mut()
+            .register_for_concurrency_check(id, change_vector)
+    }
+
+    /// Same as
     /// [`use_optimistic_concurrency`](crate::documents::session::AdvancedSessionOperations::use_optimistic_concurrency)
-    /// in the async API.
+    /// in the async API, which RavenDB 7.2 deprecates.
+    #[deprecated(note = "use `optimistic_concurrency_mode` instead")]
     pub fn use_optimistic_concurrency(&self) -> bool {
+        #[allow(deprecated)]
         self.inner_advanced().use_optimistic_concurrency()
     }
 
     /// Same as
     /// [`set_use_optimistic_concurrency`](crate::documents::session::AdvancedSessionOperations::set_use_optimistic_concurrency)
-    /// in the async API.
-    pub fn set_use_optimistic_concurrency(&mut self, use_optimistic_concurrency: bool) {
+    /// in the async API, which RavenDB 7.2 deprecates. Fails when the mode was set, as the
+    /// async method does.
+    #[deprecated(note = "use `set_optimistic_concurrency_mode` instead")]
+    pub fn set_use_optimistic_concurrency(
+        &mut self,
+        use_optimistic_concurrency: bool,
+    ) -> Result<()> {
+        #[allow(deprecated)]
         self.advanced_mut()
-            .set_use_optimistic_concurrency(use_optimistic_concurrency);
+            .set_use_optimistic_concurrency(use_optimistic_concurrency)
     }
 
     /// Same as

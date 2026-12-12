@@ -213,6 +213,14 @@ field says what the documents hold, and its type decides which values go with it
 As in C#, `vector_search` adds no `and` before it: write `and_also()` between it and an
 earlier condition.
 
+Embeddings your own model makes can be stored as `RavenVector`s, which the server keeps in
+its vector format instead of as JSON arrays. A `RavenVector` is also a value for an
+embedding field:
+
+```rust
+{{#include ../../examples/src/querying.rs:raven_vector}}
+```
+
 ## Facets
 
 `aggregate_by` returns the number of matches per value of a field, per range, or with

@@ -10,6 +10,7 @@
 
 use super::PatchStatus;
 use super::backups::{BackupProgress, BackupResult, ShardedBackupProgress, ShardedBackupResult};
+use super::schema_validation::{ValidateSchemaProgress, ValidateSchemaResult};
 use crate::documents::smuggler::{
     OfflineMigrationProgress, OfflineMigrationResult, ShardedSmugglerProgress,
     ShardedSmugglerResult, SmugglerProgress, SmugglerResult,
@@ -110,6 +111,9 @@ pub enum OperationResult {
     /// `RestoreResult`: a restore
     /// ([`RestoreBackupOperation`](crate::server_wide::operations::RestoreBackupOperation)).
     Restore(Box<RestoreResult>),
+    /// `ValidateSchemaResult` (RavenDB 7.2): a schema validation
+    /// ([`StartSchemaValidationOperation`](super::schema_validation::StartSchemaValidationOperation)).
+    ValidateSchema(Box<ValidateSchemaResult>),
     /// Any other result, as the server sent it (with its `$type`).
     Other(Value),
 }
@@ -129,7 +133,8 @@ impl OperationResult {
             | OperationResult::OfflineMigration(_)
             | OperationResult::Backup(_)
             | OperationResult::ShardedBackup(_)
-            | OperationResult::Restore(_) => None,
+            | OperationResult::Restore(_)
+            | OperationResult::ValidateSchema(_) => None,
         }
     }
 
@@ -169,6 +174,14 @@ impl OperationResult {
         }
     }
 
+    /// The schema validation result, if this is one.
+    pub fn as_validate_schema(&self) -> Option<&ValidateSchemaResult> {
+        match self {
+            OperationResult::ValidateSchema(result) => Some(result),
+            _ => None,
+        }
+    }
+
     fn from_value(value: Value) -> Self {
         let result = match dotnet_type(&value) {
             Some("Raven.Client.Documents.Operations.BulkOperationResult") => {
@@ -200,6 +213,8 @@ impl OperationResult {
             Some(RestoreResult::TYPE_NAME) => {
                 typed::<RestoreResult>(value).map(|r| OperationResult::Restore(Box::new(r)))
             }
+            Some(ValidateSchemaResult::TYPE_NAME) => typed::<ValidateSchemaResult>(value)
+                .map(|r| OperationResult::ValidateSchema(Box::new(r))),
             _ => Err(value),
         };
         result.unwrap_or_else(OperationResult::Other)
@@ -360,6 +375,8 @@ pub enum OperationProgress {
     ShardedBackup(Box<ShardedBackupProgress>),
     /// `RestoreProgress`: a running restore.
     Restore(Box<RestoreProgress>),
+    /// `ValidateSchemaProgress` (RavenDB 7.2): a running schema validation.
+    ValidateSchema(Box<ValidateSchemaProgress>),
     /// Any other progress, as the server sent it (with its `$type`).
     Other(Value),
 }
@@ -399,6 +416,8 @@ impl OperationProgress {
             Some(RestoreProgress::TYPE_NAME) => {
                 typed::<RestoreProgress>(value).map(|p| OperationProgress::Restore(Box::new(p)))
             }
+            Some(ValidateSchemaProgress::TYPE_NAME) => typed::<ValidateSchemaProgress>(value)
+                .map(|p| OperationProgress::ValidateSchema(Box::new(p))),
             _ => Err(value),
         };
         progress.unwrap_or_else(OperationProgress::Other)

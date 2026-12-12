@@ -141,7 +141,16 @@ A `blocking` feature (enabling tokio's `rt-multi-thread`) adds `ravendb_client::
   as the async type; `blocking::documents::operations::attachments::AttachmentResult::from_async`
   makes them readable with `std::io::Read`.
 - Both lines: the facade wraps the shared API on `v6.2`; 7.2-only APIs get their wrappers on
-  `v7.2`.
+  `v7.2`. On `v7.2` they are: `store.ai()` (`blocking::documents::ai::AiOperations`); the
+  query builder's vector search (`vector_search`, `vector_search_with`), `with_tag` (also
+  on raw queries), `nulls` and the `where_*_method` comparisons; the session's
+  `optimistic_concurrency_mode`, `set_optimistic_concurrency_mode` and
+  `register_for_concurrency_check` (the deprecated `use_optimistic_concurrency` pair stays,
+  deprecated as in the async API); `store_with_parameters` for remote attachments in the
+  session and `remote_parameters` on bulk-insert attachments; and the subscription worker's
+  `status` and `on_state_changed`. Not wrapped on `v7.2`: the multi-database and
+  multi-type HiLo generators' `generate_document_id_for_*` (the HiLo generator isn't
+  wrapped, as above); AI agent conversations aren't ported in the async API yet.
 
 ## Validation
 

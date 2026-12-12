@@ -18,7 +18,7 @@ use crate::documents::subscriptions::{
     SubscriptionBatch as AsyncSubscriptionBatch, SubscriptionBatchItem,
     SubscriptionCreationOptions, SubscriptionRun as AsyncSubscriptionRun, SubscriptionState,
     SubscriptionUpdateOptions, SubscriptionWorker as AsyncSubscriptionWorker,
-    SubscriptionWorkerOptions,
+    SubscriptionWorkerOptions, SubscriptionWorkerStatus,
 };
 use crate::exceptions::{BoxError, Error, Result};
 use serde::de::DeserializeOwned;
@@ -233,6 +233,21 @@ impl<T: Send + Sync + 'static> SubscriptionWorker<T> {
     /// API.
     pub fn current_node_tag(&self) -> Option<String> {
         self.inner.current_node_tag()
+    }
+
+    /// Same as [`status`](AsyncSubscriptionWorker::status) in the async API (RavenDB 7.2).
+    pub fn status(&self) -> SubscriptionWorkerStatus {
+        self.inner.status()
+    }
+
+    /// Same as [`on_state_changed`](AsyncSubscriptionWorker::on_state_changed) in the async
+    /// API (RavenDB 7.2). The handler runs on the store's runtime, like the worker's other
+    /// event handlers, so it must not call the blocking API.
+    pub fn on_state_changed(
+        &self,
+        handler: impl Fn(&SubscriptionWorkerStatus) + Send + Sync + 'static,
+    ) -> EventRegistration {
+        self.inner.on_state_changed(handler)
     }
 
     /// The blocking form of [`run`](AsyncSubscriptionWorker::run): starts the worker with

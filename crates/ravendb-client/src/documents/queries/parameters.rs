@@ -50,6 +50,9 @@ pub(crate) enum ParameterValue {
     /// A `byte[]` (inside a vector search's embeddings): serialized as Base64, hashed as its
     /// bytes.
     Bytes(Vec<u8>),
+    /// A `RavenVector<T>` (RavenDB 7.2): serialized as `{"@vector": [...]}`, hashed as the
+    /// sequence of its values (it is an `IEnumerable<T>`).
+    Vector(Vec<ParameterValue>),
     /// Anything else: an object C# serializes with the conventions (structs, maps, options).
     Complex(Value),
 }
@@ -76,6 +79,10 @@ impl ParameterValue {
             ParameterValue::Bytes(bytes) => {
                 Value::String(crate::server_wide::support::base64_encode(bytes))
             }
+            ParameterValue::Vector(items) => serde_json::json!({
+                crate::documents::raven_vector::VECTOR_PROPERTY_NAME:
+                    items.iter().map(Self::to_json).collect::<Vec<_>>()
+            }),
             ParameterValue::Complex(value) => value.clone(),
         }
     }

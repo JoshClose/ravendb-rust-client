@@ -67,6 +67,7 @@ impl<'s, T, M> RawDocumentQuery<'s, T, M> {
         fn timings(timings: &'s mut QueryTimings);
         fn no_tracking();
         fn no_caching();
+        fn with_tag(tag: impl AsRef<str>);
         fn projection(behavior: ProjectionBehavior);
         fn using_default_operator(operator: QueryOperator);
         fn before_query_executed(action: impl FnMut(&mut IndexQuery) + Send + 's);

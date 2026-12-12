@@ -7,6 +7,7 @@ use crate::blocking::documents::operations::attachments::{
 use crate::blocking::runtime::Runtime;
 use crate::documents::operations::attachments::{
     AttachmentName, AttachmentRequest, AttachmentResult as AsyncAttachmentResult,
+    StoreAttachmentParameters,
 };
 use crate::documents::session::{
     AttachmentsSessionOperations as AsyncAttachmentsSessionOperations, Doc,
@@ -94,6 +95,19 @@ impl AttachmentsSessionOperations<'_> {
             Error::invalid_operation(format!("Could not read the attachment content: {e}"))
         })?;
         self.inner.store(document_id, name, content, content_type)
+    }
+
+    /// Same as
+    /// [`store_with_parameters`](AsyncAttachmentsSessionOperations::store_with_parameters)
+    /// in the async API (RavenDB 7.2: remote attachments). Content given as an async stream
+    /// is read to the end on the store's runtime before the attachment is recorded.
+    pub fn store_with_parameters(
+        &mut self,
+        document_id: &str,
+        parameters: StoreAttachmentParameters,
+    ) -> Result<()> {
+        self.runtime
+            .block_on(self.inner.store_with_parameters(document_id, parameters))
     }
 
     /// Same as [`delete`](AsyncAttachmentsSessionOperations::delete) in the async API.

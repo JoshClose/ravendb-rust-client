@@ -161,6 +161,54 @@ where
 }
 // ANCHOR_END: recording
 
+// ANCHOR: schema_validation
+use ravendb_client::documents::operations::OperationResult;
+use ravendb_client::documents::operations::schema_validation::{
+    ConfigureSchemaValidationOperation, SchemaDefinition, SchemaValidationConfiguration,
+    StartSchemaValidationOperation, StartSchemaValidationParameters,
+};
+
+/// A JSON schema: products need a name and a stock that isn't negative.
+fn product_schema() -> String {
+    serde_json::json!({
+        "type": "object",
+        "properties": {
+            "Name": { "type": "string" },
+            "Stock": { "type": "integer", "minimum": 0 },
+        },
+        "required": ["Name", "Stock"],
+    })
+    .to_string()
+}
+
+/// Has the server refuse products that break the schema (RavenDB 7.2).
+pub async fn require_valid_products(store: &DocumentStore) -> Result<()> {
+    let configuration = SchemaValidationConfiguration::new()
+        .with_validator("Products", SchemaDefinition::new(product_schema()));
+    store
+        .maintenance()
+        .send(ConfigureSchemaValidationOperation::new(configuration))
+        .await?;
+    Ok(())
+}
+
+/// Checks the products already stored against the schema: the ids of the invalid ones.
+pub async fn invalid_products(store: &DocumentStore) -> Result<Vec<String>> {
+    let parameters = StartSchemaValidationParameters::new(product_schema(), "Products");
+    let operation = store
+        .maintenance()
+        .start(StartSchemaValidationOperation::new(parameters)?)
+        .await?;
+    let result = operation.wait_for_completion().await?;
+    let errors = result
+        .as_ref()
+        .and_then(OperationResult::as_validate_schema)
+        .map(|result| result.errors.keys().cloned().collect())
+        .unwrap_or_default();
+    Ok(errors)
+}
+// ANCHOR_END: schema_validation
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -225,6 +273,36 @@ mod tests {
         // A file of its own: the server refuses to overwrite one, and test servers are reused.
         let recording = format!("/tmp/sample-recording-{}", db.name());
         record(&store, &recording, async { Ok(()) }).await?;
+
+        let mut put = PutDocumentCommand::new(
+            "products/3",
+            None,
+            &json!({ "Name": "Tofu", "@metadata": { "@collection": "Products" } }),
+        )?;
+        store
+            .request_executor(None)?
+            .execute(&mut put, None)
+            .await?;
+        // products/2 came from the patch without a name, products/3 has no stock.
+        assert_eq!(
+            invalid_products(&store).await?,
+            ["products/2", "products/3"]
+        );
+        // Needs a license: an unlicensed server refuses to configure schema validation.
+        #[cfg(feature = "licensed-tests")]
+        {
+            require_valid_products(&store).await?;
+            let mut put = PutDocumentCommand::new(
+                "products/4",
+                None,
+                &json!({ "Name": "Ikura", "Stock": -1, "@metadata": { "@collection": "Products" } }),
+            )?;
+            let refused = store.request_executor(None)?.execute(&mut put, None).await;
+            assert!(
+                matches!(refused, Err(Error::SchemaValidation { .. })),
+                "{refused:?}"
+            );
+        }
 
         store.close().await;
         db.delete().await?;

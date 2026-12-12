@@ -110,6 +110,23 @@ which can be retried on another node, or from a stream or reader (`from_stream`,
 `from_reader`), which is read once while it is sent. The operation id comes from
 `GetNextOperationIdCommand` and lets you kill a replay that runs too long.
 
+## Schema validation
+
+RavenDB 7.2 can check documents against a JSON schema per collection. Once
+`ConfigureSchemaValidationOperation` sets the schemas, the server refuses writes that break
+them with `Error::SchemaValidation`; `StartSchemaValidationOperation` checks the documents
+already stored, in a background operation whose result lists the invalid ones:
+
+```rust
+{{#include ../../examples/src/document_operations.rs:schema_validation}}
+```
+
+`GetSchemaValidationConfigurationOperation` reads the schemas back, and they are part of the
+database record (`DatabaseRecord::schema_validation`). Collection names match ignoring case.
+Each `SchemaDefinition` can be `disabled`, and `StartSchemaValidationParameters` can cap the
+documents checked and the errors returned, or start from an etag. Configuring schemas needs
+a license that includes the feature.
+
 ## Other commands
 
 A few commands have no operation. Run them with `store.request_executor(None)?.execute(&mut

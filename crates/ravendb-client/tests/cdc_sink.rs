@@ -6,7 +6,10 @@
 //! canToggleCdcSinkState and canAddMultipleCdcSinks.
 //!
 //! CDC sinks need a license; the tests skip (with a note) when the server answers with a
-//! `LicenseLimitException`.
+//! `LicenseLimitException`, and the toggle test, which enables a sink, needs the
+//! `licensed-tests` feature.
+
+#![cfg_attr(not(feature = "licensed-tests"), allow(unused_imports, dead_code))]
 
 use ravendb_client::documents::operations::cdc_sink::{
     AddCdcSinkOperation, CdcColumnMapping, CdcSinkConfiguration, CdcSinkTableConfig,
@@ -129,6 +132,8 @@ async fn add_update_and_delete_a_cdc_sink() -> TestResult {
     Ok(())
 }
 
+// Needs a license: an unlicensed server refuses to enable a CDC sink.
+#[cfg(feature = "licensed-tests")]
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn cdc_sink_task_info_and_toggle() -> TestResult {

@@ -8,6 +8,7 @@ use super::operations::{MaintenanceOperationExecutor, OperationExecutor};
 use super::session::DocumentSession;
 use super::subscriptions::DocumentSubscriptions;
 use super::time_series::TimeSeriesOperations;
+use crate::blocking::documents::ai::AiOperations;
 use crate::blocking::runtime::Runtime;
 use crate::documents::bulk_insert::BulkInsertOptions;
 use crate::documents::conventions::DocumentConventions;
@@ -364,6 +365,12 @@ impl DocumentStore {
     /// value names and sets rollup and retention policies.
     pub fn time_series(&self) -> TimeSeriesOperations {
         TimeSeriesOperations::new(self.as_async().time_series(), self.runtime.clone())
+    }
+
+    /// Same as [`ai`](crate::DocumentStore::ai) in the async API (RavenDB 7.2): creates,
+    /// reads and deletes the AI agents of the store's database.
+    pub fn ai(&self) -> AiOperations {
+        AiOperations::new(self.as_async().ai(), self.runtime.clone())
     }
 }
 

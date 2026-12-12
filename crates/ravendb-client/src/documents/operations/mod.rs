@@ -58,6 +58,7 @@ pub mod refresh;
 pub mod replication;
 pub(crate) mod results_response;
 pub mod revisions;
+pub mod schema_validation;
 #[cfg(test)]
 mod settings_fixture_tests;
 pub mod sorters;

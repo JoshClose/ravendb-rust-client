@@ -138,7 +138,9 @@ call the blocking API.
 ## Parts of the async API without a blocking form
 
 The smuggler, raw commands through the `RequestExecutor` and the HiLo id generator have no
-blocking form. `store.as_async()` returns the async store, and `store.block_on(future)` runs
+blocking form. RavenDB 7.2's additions are wrapped (`store.ai()` for AI agents, vector
+search, query tags, optimistic concurrency modes, remote attachments), except the HiLo ids
+by collection and type. `store.as_async()` returns the async store, and `store.block_on(future)` runs
 any of its futures on the store's runtime:
 
 ```rust

@@ -287,13 +287,6 @@ mod tests {
         assert!(matches!(error, Error::InvalidOptions(_)), "{error}");
     }
 
-    #[test]
-    fn accept_eula_sets_the_licensing_option() {
-        let options = dirs().licensing(None).accept_eula(true);
-        let args = arg_strings(&launch(&options, 1).unwrap());
-        assert!(args.contains(&"--License.Eula.Accepted=True".to_owned()));
-    }
-
     fn client_certificate() -> ravendb_client::Certificate {
         // A throwaway self-signed certificate and key, generated for these tests only.
         ravendb_client::Certificate::from_pem(include_str!("../tests/data/client.pem")).unwrap()

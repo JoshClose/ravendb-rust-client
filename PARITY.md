@@ -7,24 +7,24 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Totals
 
-**1254 of 1363 files done (92.0 %).**
+**1295 of 1363 files done (95.0 %).**
 
 | Status | Files |
 |---|---:|
-| todo | 37 |
-| ported | 904 |
+| todo | 0 |
+| ported | 917 |
 | partial | 34 |
-| merged | 82 |
-| n/a | 268 |
-| deferred | 38 |
+| merged | 86 |
+| n/a | 292 |
+| deferred | 34 |
 | **total** | **1363** |
 
 ## By area
 
 | Area | Files | todo | ported | partial | merged | n/a | deferred | Done |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| (root) | 6 | 3 | 1 | 0 | 0 | 2 | 0 | 50.0 % |
-| Documents | 7 | 2 | 1 | 2 | 0 | 2 | 0 | 42.9 % |
+| (root) | 6 | 0 | 1 | 0 | 1 | 4 | 0 | 100.0 % |
+| Documents | 7 | 0 | 2 | 2 | 1 | 2 | 0 | 71.4 % |
 | Documents/AI | 9 | 0 | 0 | 1 | 0 | 0 | 8 | 0.0 % |
 | Documents/Attachments | 6 | 0 | 6 | 0 | 0 | 0 | 0 | 100.0 % |
 | Documents/BulkInsert | 5 | 0 | 2 | 1 | 2 | 0 | 0 | 80.0 % |
@@ -35,7 +35,7 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | Documents/Identity | 7 | 0 | 6 | 0 | 0 | 1 | 0 | 100.0 % |
 | Documents/Indexes | 79 | 0 | 48 | 5 | 12 | 14 | 0 | 93.7 % |
 | Documents/Linq | 11 | 0 | 0 | 0 | 0 | 11 | 0 | 100.0 % |
-| Documents/Operations | 329 | 7 | 279 | 1 | 6 | 10 | 26 | 89.7 % |
+| Documents/Operations | 329 | 0 | 286 | 1 | 6 | 10 | 26 | 91.8 % |
 | Documents/Queries | 74 | 0 | 60 | 0 | 5 | 9 | 0 | 100.0 % |
 | Documents/Replication | 10 | 0 | 6 | 0 | 0 | 4 | 0 | 100.0 % |
 | Documents/Session | 192 | 0 | 133 | 7 | 49 | 3 | 0 | 96.4 % |
@@ -43,21 +43,21 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | Documents/Subscriptions | 15 | 0 | 9 | 6 | 0 | 0 | 0 | 60.0 % |
 | Documents/TimeSeries | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 100.0 % |
 | Exceptions | 93 | 0 | 92 | 0 | 0 | 1 | 0 | 100.0 % |
-| Extensions | 20 | 1 | 4 | 1 | 2 | 12 | 0 | 90.0 % |
+| Extensions | 20 | 0 | 4 | 1 | 2 | 13 | 0 | 95.0 % |
 | Http | 23 | 0 | 22 | 0 | 1 | 0 | 0 | 100.0 % |
-| Json | 43 | 2 | 2 | 1 | 2 | 36 | 0 | 93.0 % |
+| Json | 43 | 0 | 2 | 1 | 3 | 37 | 0 | 97.7 % |
 | Logging | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 100.0 % |
 | Properties | 3 | 0 | 0 | 0 | 0 | 3 | 0 | 100.0 % |
-| ServerWide | 6 | 0 | 4 | 1 | 0 | 1 | 0 | 83.3 % |
+| ServerWide | 6 | 0 | 5 | 0 | 0 | 1 | 0 | 100.0 % |
 | ServerWide/Commands | 14 | 0 | 14 | 0 | 0 | 0 | 0 | 100.0 % |
 | ServerWide/Operations | 88 | 0 | 87 | 0 | 0 | 1 | 0 | 100.0 % |
 | ServerWide/Sharding | 13 | 0 | 13 | 0 | 0 | 0 | 0 | 100.0 % |
 | ServerWide/Tcp | 4 | 0 | 3 | 1 | 0 | 0 | 0 | 75.0 % |
-| Util | 30 | 4 | 6 | 2 | 1 | 17 | 0 | 80.0 % |
-| Sparrow | 28 | 5 | 0 | 1 | 1 | 21 | 0 | 78.6 % |
+| Util | 30 | 0 | 6 | 3 | 1 | 20 | 0 | 90.0 % |
+| Sparrow | 28 | 0 | 0 | 1 | 1 | 26 | 0 | 96.4 % |
 | Sparrow/Backups | 2 | 0 | 1 | 0 | 0 | 1 | 0 | 100.0 % |
-| Sparrow/Binary | 4 | 1 | 0 | 0 | 0 | 3 | 0 | 75.0 % |
-| Sparrow/Collections | 4 | 2 | 0 | 0 | 0 | 2 | 0 | 50.0 % |
+| Sparrow/Binary | 4 | 0 | 0 | 0 | 0 | 4 | 0 | 100.0 % |
+| Sparrow/Collections | 4 | 0 | 0 | 0 | 0 | 4 | 0 | 100.0 % |
 | Sparrow/Compression | 4 | 0 | 0 | 0 | 0 | 4 | 0 | 100.0 % |
 | Sparrow/Debugging | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 100.0 % |
 | Sparrow/Exceptions | 2 | 0 | 0 | 0 | 0 | 2 | 0 | 100.0 % |
@@ -65,12 +65,12 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | Sparrow/Json | 43 | 0 | 0 | 0 | 0 | 43 | 0 | 100.0 % |
 | Sparrow/Logging | 8 | 0 | 0 | 0 | 0 | 8 | 0 | 100.0 % |
 | Sparrow/LowMemory | 8 | 0 | 0 | 0 | 0 | 8 | 0 | 100.0 % |
-| Sparrow/Platform | 3 | 1 | 0 | 0 | 0 | 2 | 0 | 66.7 % |
+| Sparrow/Platform | 3 | 0 | 0 | 0 | 0 | 3 | 0 | 100.0 % |
 | Sparrow/Properties | 2 | 0 | 0 | 0 | 0 | 2 | 0 | 100.0 % |
 | Sparrow/Threading | 5 | 0 | 0 | 0 | 0 | 5 | 0 | 100.0 % |
-| Sparrow/Utils | 34 | 9 | 0 | 0 | 0 | 25 | 0 | 73.5 % |
+| Sparrow/Utils | 34 | 0 | 1 | 0 | 1 | 32 | 0 | 100.0 % |
 | Raven.TestDriver | 5 | 0 | 3 | 0 | 0 | 2 | 0 | 100.0 % |
-| Raven.Embedded | 11 | 0 | 3 | 0 | 0 | 4 | 4 | 63.6 % |
+| Raven.Embedded | 11 | 0 | 6 | 0 | 0 | 5 | 0 | 100.0 % |
 | Raven.Embedded/Logging | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 100.0 % |
 
 ## Partial and deferred
@@ -138,12 +138,8 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 - `src/Raven.Client/Documents/Subscriptions/SubscriptionWorker.cs` (partial): the sharded worker's overrides and the ForTestingPurposes hooks are not ported; OnStateChanged's handler gets the status only
 - `src/Raven.Client/Extensions/RemoteAttachmentExtensions.cs` (partial): IsRemoteStorageAttachment and IsConfigured; the conversions from the backup S3Settings and AzureSettings wait for the backup types, and GetRemoteAttachmentParameters is server-side
 - `src/Raven.Client/Json/MetadataAsDictionary.cs` (partial): a JSON map with typed getters; C#'s nested dictionaries and per-key dirty tracking are not ported
-- `src/Raven.Client/ServerWide/DatabaseRecord.cs` (partial): SchemaValidation (7.2) is a serde_json::Value until schema validation is ported; the server-side logic (AddIndex, DeleteIndex, GetDestinations, WhoseTaskIsIt, task-name helpers, ReorderMembers) is not part of the client
 - `src/Raven.Client/ServerWide/Tcp/TcpConnectionHeader.cs` (partial): DetailedReplicationHubAccess (replication only) is not modelled
+- `src/Raven.Client/Util/HttpClientHandlerHelper.cs` (partial): the pooled-connection idle timeout; reqwest has no pooled-connection lifetime setting (not possible with reqwest)
 - `src/Raven.Client/Util/StreamWithTimeout.cs` (partial): the subscription TCP connection's read and write timeouts; HTTP response streams (query streams, attachments) rely on the request timeout and tokio::time::timeout instead, a deliberate difference (not scheduled)
 - `src/Raven.Client/Util/TcpUtils.cs` (partial): the subscription connection only; the replication helpers are server-side uses
-- `src/Raven.Embedded/EmbeddedServer.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)
-- `src/Raven.Embedded/ProcessHelper.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)
-- `src/Raven.Embedded/RuntimeFrameworkVersionMatcher.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)
-- `src/Raven.Embedded/ServerOptions.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)
 - `src/Sparrow/TimeValue.cs` (partial): what the client serializes; the server-side arithmetic helpers are not ported
