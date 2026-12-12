@@ -17,3 +17,6 @@ GitHub Release notes.
   with its additions: zstd as the default compression, `optimistic_concurrency_mode` and
   `session_patch_behavior` conventions, remote attachment parameters, HiLo ids by
   collection and type, the AI and schema-validation errors, and the new license limits.
+- Changes API (Phase 6): `store.changes(database)` with document, collection, prefix, index,
+  operation, counter and time-series subscriptions as `Stream`s, reconnecting with C#'s
+  back-off; operation handles wait for completion through it (`OperationStatusFetchMode`).

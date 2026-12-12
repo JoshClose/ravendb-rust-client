@@ -7,12 +7,12 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Totals
 
-**392 of 1363 files done (28.8 %).**
+**395 of 1363 files done (29.0 %).**
 
 | Status | Files |
 |---|---:|
-| todo | 936 |
-| ported | 207 |
+| todo | 933 |
+| ported | 210 |
 | partial | 28 |
 | merged | 48 |
 | n/a | 137 |
@@ -28,7 +28,7 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | Documents/AI | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Documents/Attachments | 6 | 5 | 1 | 0 | 0 | 0 | 0 | 16.7 % |
 | Documents/BulkInsert | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Documents/Changes | 20 | 3 | 16 | 1 | 0 | 0 | 0 | 80.0 % |
+| Documents/Changes | 20 | 0 | 19 | 1 | 0 | 0 | 0 | 95.0 % |
 | Documents/Commands | 65 | 31 | 31 | 3 | 0 | 0 | 0 | 47.7 % |
 | Documents/Conventions | 3 | 1 | 1 | 1 | 0 | 0 | 0 | 33.3 % |
 | Documents/DataArchival | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.0 % |

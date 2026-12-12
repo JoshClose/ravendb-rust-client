@@ -30,10 +30,10 @@
 "src/Raven.Client/Documents/BulkInsert/BulkInsertOptions.cs" = { rust = [], status = "todo", blob = "4ea716ddaa620cc6fd2b705fda23e78a3ccddc69" }
 "src/Raven.Client/Documents/BulkInsert/BulkInsertWriter.cs" = { rust = [], status = "todo", blob = "40c790faa8c80a986219c7e4eae826f569327fc9" }
 "src/Raven.Client/Documents/BulkInsert/BulkInsertWriterBase.cs" = { rust = [], status = "todo", blob = "09c659edcad360b96d116d0045341660efce91bf" }
-"src/Raven.Client/Documents/Changes/AbstractDatabaseChanges.cs" = { rust = [], status = "todo", blob = "20bac0cb105c035e7f2ebf8d8415941e8b0e069e" }
-"src/Raven.Client/Documents/Changes/AbstractDatabaseConnectionState.cs" = { rust = [], status = "todo", blob = "92642d3c201dcb3a17e8ce5adc57ebee9448e375" }
+"src/Raven.Client/Documents/Changes/AbstractDatabaseChanges.cs" = { rust = ["crates/ravendb-client/src/documents/changes/database_changes.rs", "crates/ravendb-client/src/documents/changes/connection.rs"], status = "ported", blob = "20bac0cb105c035e7f2ebf8d8415941e8b0e069e" }
+"src/Raven.Client/Documents/Changes/AbstractDatabaseConnectionState.cs" = { rust = ["crates/ravendb-client/src/documents/changes/connection_state.rs"], status = "ported", blob = "92642d3c201dcb3a17e8ce5adc57ebee9448e375" }
 "src/Raven.Client/Documents/Changes/AggressiveCacheDatabaseChanges.cs" = { rust = ["crates/ravendb-client/src/documents/changes/database_changes.rs", "crates/ravendb-client/src/documents/changes/connection.rs"], status = "ported", blob = "25c48dfcfc56f8f0220a91ae0892ab5362089369" }
-"src/Raven.Client/Documents/Changes/ChangeNotification.cs" = { rust = [], status = "todo", blob = "d41c0fa4218ddd276ce1c24f0c066debd1eafaa5" }
+"src/Raven.Client/Documents/Changes/ChangeNotification.cs" = { rust = ["crates/ravendb-client/src/documents/changes/change_notification.rs"], status = "ported", blob = "d41c0fa4218ddd276ce1c24f0c066debd1eafaa5", note = "the TrafficWatch change classes are server-side and IndexRenameChange is never created by FromJson, so neither is ported" }
 "src/Raven.Client/Documents/Changes/ChangesObservable.cs" = { rust = ["crates/ravendb-client/src/documents/changes/observable.rs"], status = "ported", blob = "77742cf5e8776db9e6002e140b01780d8e29cd68" }
 "src/Raven.Client/Documents/Changes/ChangesSupportedFeatures.cs" = { rust = ["crates/ravendb-client/src/documents/changes/change_notification.rs"], status = "ported", blob = "c68499d36ad15daf5f8281a56fdf52d32b8df572" }
 "src/Raven.Client/Documents/Changes/DatabaseChange.cs" = { rust = ["crates/ravendb-client/src/documents/changes/observable.rs"], status = "ported", blob = "01df15baaad35b6f0dada782ba17ee74283444c6" }
