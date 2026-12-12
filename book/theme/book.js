@@ -241,7 +241,7 @@ function mdbook_something_else_has_focus(e) {
         if (headings.length < 2) {
             return;
         }
-        const linkClass = "text-raven-500 hover:text-raven-700 data-active:text-petrol-600 dark:text-raven-400 dark:hover:text-raven-300 dark:data-active:text-petrol-300";
+        const linkClass = "text-raven-500 hover:text-raven-700 data-active:text-rust-600 dark:text-raven-400 dark:hover:text-raven-300 dark:data-active:text-rust-300";
         const entries = [];
         let section = null;
         headings.forEach(function (heading) {

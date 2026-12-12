@@ -1,3 +1,5 @@
+<p class="rdb-logo"><img src="brand/logo.svg" alt="ravendb-client" width="488" height="276"><img src="brand/logo-dark.svg" alt="ravendb-client" width="488" height="276"></p>
+
 # Introduction
 
 `ravendb-client` is an async Rust client for [RavenDB](https://ravendb.net), the NoSQL

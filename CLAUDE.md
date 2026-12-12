@@ -48,7 +48,8 @@ cargo test -p ravendb-book-examples       # docs samples
 | `.upstream/` | Upstream and reference-client clones (gitignored) |
 | `book/src/`, `book/examples/` | Docs site pages and their compiled, tested samples |
 | `book/theme/`, `book/tailwind/` | The site's mdBook theme; its CSS, highlight.js, elements.js and fonts are built from `book/tailwind`. Based on Tailwind Plus, so not MIT: see `book/theme/README.md` |
-| `docs/` | Porting guide and ADRs (not published) |
+| `book/src/brand/` | The logos (SVG masters), also served by the site at `/brand/` |
+| `docs/` | Porting guide, ADRs and the style guide (not published) |
 | `.github/workflows/` | ci, nightly, upstream-check, docs, release |
 
 ## Branches
@@ -99,6 +100,9 @@ cargo test -p ravendb-book-examples       # docs samples
   `RAVENDB_TEST_LICENSE_FILE`, set in `.cargo/config.toml`). It enables `test-server up
   --cluster` and licensed features. Never print, copy or commit its contents.
 - User-visible changes update the guide page and its sample in `book/examples`.
+- Visual work (the site, README, diagrams, images) follows
+  [docs/style-guide.md](docs/style-guide.md): its logos, colours and type. Don't redraw
+  the logos or add colours outside its scales.
 
 ## Skills (`.claude/skills/`)
 
