@@ -4,8 +4,9 @@ With revisions turned on for a collection, the server keeps a copy of a document
 it changes, and one more when it is deleted. You can read those copies, put a document back
 the way it was, and delete the copies you no longer want.
 
-This page covers the operations and raw commands. Reading revisions through the session
-(`session.advanced().revisions()` in C#) comes with the session.
+This page covers the operations and raw commands, then reading revisions and forcing new
+ones through the session (`session.advanced().revisions()`, see
+[In the session](#in-the-session)).
 
 | Task | Rust | Executor |
 |---|---|---|
@@ -167,6 +168,59 @@ parameters as the enforcement, and its result is an `AdoptOrphanedRevisionsResul
 {{#include ../../examples/src/revisions.rs:adopt}}
 ```
 
+## In the session
+
+`session.advanced().revisions()` returns `RevisionsSessionOperations`. Its reads return
+revisions as `Doc<T>` handles that the session tracks as read-only snapshots. You can read
+their metadata with `metadata_for` and `change_vector_for`, but `save_changes` never writes
+them. They don't replace the document's own entity in the session either: loading the
+document still returns the current version.
+
+| Method | Returns |
+|---|---|
+| `get_for::<T>(id)`, with `.start(n)` and `.page_size(n)` (0 and 25 by default) | `Vec<Doc<T>>`, newest first |
+| `get_metadata_for(id)`, same paging | the `@metadata` of each revision |
+| `get::<T>(change_vector)` | `Option<Doc<T>>` |
+| `get_many::<T, _, _>(change_vectors)` | a map from change vector to `Option<Doc<T>>` |
+| `get_before::<T>(id, date)` | the revision that was current at `date` |
+| `get_count_for(id)` | the number of revisions, as `i64` |
+
+```rust
+{{#include ../../examples/src/revisions.rs:session_read}}
+```
+
+Each read is one request, counted against the session's request limit. A revision that a
+load included (`include_revisions(path)` or `include_revisions_before(date)` on the load
+builder) is served from the session without a request. Dates match to 100 nanoseconds, the
+precision the server keeps.
+
+### Forcing a revision
+
+`force_revision_creation_for(&doc, ForceRevisionStrategy::Before)` makes the next
+`save_changes` create a revision of the document as it was stored before the session's
+changes. This works even when revisions aren't configured for its collection.
+`force_revision_creation_for_id` does the same by document id, for a document the session
+doesn't track:
+
+```rust
+{{#include ../../examples/src/revisions.rs:session_force}}
+```
+
+- The entity must be tracked, and the document must already exist on the server. A new
+  document fails in `save_changes`, with the server's error.
+- Asking twice for the same document with the same strategy is fine. Asking with a different
+  strategy fails with `Error::InvalidOperation`.
+
+### Lazily
+
+`revisions().lazily()` returns `LazyRevisionsOperations`, with the same reads (except the
+count). Each returns a `Lazy` that runs with the session's other lazy operations, all in one
+request, when the first value is asked for:
+
+```rust
+{{#include ../../examples/src/revisions.rs:session_lazy}}
+```
+
 ## Differences from C#
 
 - C#'s constructor overloads become named constructors and builder methods:
@@ -178,3 +232,8 @@ parameters as the enforcement, and its result is an `AdoptOrphanedRevisionsResul
 - `RevertRevisionsByIdOperation` compresses its request body according to the store's
   conventions; C# always compresses it.
 - The results of the long-running operations are read with `TryFrom<OperationResult>`.
+- In the session, C#'s `GetForAsync(id, start, pageSize)` becomes `get_for(id)` with
+  `start` and `page_size` builder methods. `GetAsync(id, date)` becomes `get_before`, and
+  `GetAsync(changeVectors)` becomes `get_many`. `ForceRevisionCreationFor(id)` becomes
+  `force_revision_creation_for_id`, and its strategy is a required argument.
+- A session with tracking off doesn't track the revisions it returns.

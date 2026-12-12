@@ -168,6 +168,78 @@ pub async fn delete_photo(
 }
 // ANCHOR_END: delete
 
+// ANCHOR: session_store
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, Document)]
+#[serde(rename_all = "PascalCase")]
+pub struct Employee {
+    #[serde(default)]
+    pub id: Option<String>,
+    pub name: String,
+}
+
+/// Stores an employee with a picture and a CV, in one `save_changes`.
+pub async fn hire(
+    store: &DocumentStore,
+    name: &str,
+    photo: Vec<u8>,
+    cv: &'static [u8],
+) -> Result<String> {
+    let mut session = store.open_session()?;
+    let employee = session
+        .store(Employee {
+            id: None,
+            name: name.to_owned(),
+        })
+        .await?;
+    let mut attachments = session.advanced().attachments();
+    // By tracked entity...
+    attachments.store_for(&employee, "photo.png", photo, Some("image/png"))?;
+    // ...or by document id. A reader is read into memory first.
+    let id = employee.id().expect("store assigned an id");
+    attachments
+        .store_stream(&id, "cv.pdf", cv, Some("application/pdf"))
+        .await?;
+    session.save_changes().await?;
+
+    // The session updated the document's `@attachments` from the batch results.
+    let names = session.advanced().attachments().names(&employee)?;
+    assert_eq!(names.len(), 2);
+    Ok(id)
+}
+// ANCHOR_END: session_store
+
+// ANCHOR: session_read
+/// The size of an employee's picture, if there is one, read through the session.
+pub async fn photo_size(store: &DocumentStore, employee_id: &str) -> Result<Option<usize>> {
+    let mut session = store.open_session()?;
+    let mut attachments = session.advanced().attachments();
+    if !attachments.exists(employee_id, "photo.png").await? {
+        return Ok(None);
+    }
+    let Some(photo) = attachments.get(employee_id, "photo.png").await? else {
+        return Ok(None);
+    };
+    Ok(Some(photo.stream.bytes().await?.len()))
+}
+// ANCHOR_END: session_read
+
+// ANCHOR: session_change
+/// Renames the CV, moves the picture to the archived copy of the employee, and copies it
+/// back, all in one batch.
+pub async fn archive(store: &DocumentStore, employee_id: &str, archive_id: &str) -> Result<()> {
+    let mut session = store.open_session()?;
+    let mut attachments = session.advanced().attachments();
+    attachments.rename(employee_id, "cv.pdf", "cv-old.pdf")?;
+    attachments.move_to(employee_id, "photo.png", archive_id, "photo.png")?;
+    attachments.copy(archive_id, "photo.png", employee_id, "thumbnail.png")?;
+    // A second command for an attachment with a pending one fails before anything is sent.
+    assert!(attachments.delete(employee_id, "cv.pdf").is_err());
+    session.save_changes().await
+}
+// ANCHOR_END: session_change
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -225,6 +297,34 @@ mod tests {
         assert!(photo_change_vector(&store, "users/1").await?.is_some());
         delete_photo(&store, "users/1", &replaced).await?;
         assert_eq!(photo_change_vector(&store, "users/1").await?, None);
+        Ok(())
+    }
+
+    #[tokio::test]
+    #[ignore = "requires a RavenDB server"]
+    async fn the_session_samples_run() -> std::result::Result<(), Box<dyn std::error::Error>> {
+        let db = ravendb_test_driver::database().await?;
+        let store = db.store()?;
+        let id = hire(&store, "Jane", vec![1, 2, 3], b"%PDF-1.7").await?;
+        assert_eq!(photo_size(&store, &id).await?, Some(3));
+        let archive_id = {
+            let mut session = store.open_session()?;
+            let archived = session
+                .store(Employee {
+                    id: None,
+                    name: "Jane (archived)".to_owned(),
+                })
+                .await?;
+            session.save_changes().await?;
+            archived.id().expect("an id")
+        };
+        archive(&store, &id, &archive_id).await?;
+        assert_eq!(photo_size(&store, &id).await?, None);
+        assert_eq!(photo_size(&store, &archive_id).await?, Some(3));
+        let mut session = store.open_session()?;
+        let mut attachments = session.advanced().attachments();
+        assert!(attachments.exists(&id, "thumbnail.png").await?);
+        assert!(attachments.exists(&id, "cv-old.pdf").await?);
         Ok(())
     }
 }
