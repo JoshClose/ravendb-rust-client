@@ -14,3 +14,9 @@ GitHub Release notes.
   inflector, HiLo id generation, the raw document commands and batches, operation
   executors and handles, the database lifecycle operations, and the full error mapping.
   `ravendb-test-driver` can start a three-node cluster.
+- The session (Phase 2): `#[derive(Document)]`, `store.open_session()`, `Doc<T>` handles
+  with an identity map, `load` (includes, `load_many`, by prefix, conditional), `store`
+  with HiLo and server-generated ids, `delete`, `save_changes` in one batch with
+  optimistic concurrency and deferred commands, change tracking (dirty flags or full
+  diff, `what_changed`), unknown-field preservation, the advanced operations (evict,
+  refresh, exists, metadata, …) and the session events.

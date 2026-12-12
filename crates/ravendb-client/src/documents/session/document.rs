@@ -61,6 +61,51 @@ use serde::de::DeserializeOwned;
 /// HiLo ids, and the handle knows the id. `serde_json::Value` implements the trait as a
 /// dynamic document (C#'s `dynamic` objects): its `Id` property is the identity when the
 /// conventions' `add_id_field_to_dynamic_objects` is on.
+///
+/// # Mistakes the derive rejects
+///
+/// An identity field that isn't a string:
+///
+/// ```compile_fail
+/// # use serde::{Deserialize, Serialize};
+/// #[derive(Serialize, Deserialize, ravendb_client::Document)]
+/// struct Order {
+///     id: u64,
+/// }
+/// ```
+///
+/// Two identity fields, or an attribute the derive doesn't know:
+///
+/// ```compile_fail
+/// # use serde::{Deserialize, Serialize};
+/// #[derive(Serialize, Deserialize, ravendb_client::Document)]
+/// struct Order {
+///     #[ravendb(id)]
+///     key: String,
+///     #[ravendb(id)]
+///     other_key: String,
+/// }
+/// ```
+///
+/// ```compile_fail
+/// # use serde::{Deserialize, Serialize};
+/// #[derive(Serialize, Deserialize, ravendb_client::Document)]
+/// #[ravendb(colection = "Orders")]
+/// struct Order {
+///     id: String,
+/// }
+/// ```
+///
+/// An empty collection name:
+///
+/// ```compile_fail
+/// # use serde::{Deserialize, Serialize};
+/// #[derive(Serialize, Deserialize, ravendb_client::Document)]
+/// #[ravendb(collection = "")]
+/// struct Order {
+///     id: String,
+/// }
+/// ```
 pub trait Document: Serialize + DeserializeOwned + Send + Sync + 'static {
     /// What the session needs to know about the type besides its id.
     const DESCRIPTOR: DocumentDescriptor = DocumentDescriptor::new();
