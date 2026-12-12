@@ -1,0 +1,430 @@
+{
+  "put_indexes": {
+    "method": "PUT",
+    "url": "http://127.0.0.1:8080/databases/db/admin/indexes",
+    "headers": {},
+    "body": "{\"Indexes\":[{\"ClusterState\":{\"LastIndex\":0,\"LastStateIndex\":0,\"LastRollingDeploymentIndex\":0},\"LockMode\":null,\"AdditionalSources\":{},\"CompoundFields\":[],\"AdditionalAssemblies\":[],\"Maps\":[\"from u in docs.Users select new { u.Name }\"],\"Reduce\":null,\"Fields\":{},\"Configuration\":{},\"SchemaDefinitions\":null,\"SourceType\":\"Documents\",\"ArchivedDataProcessingBehavior\":null,\"Type\":\"Map\",\"OutputReduceToCollection\":null,\"ReduceOutputIndex\":null,\"PatternForOutputReduceToCollectionReferences\":null,\"PatternReferencesCollectionName\":null,\"DeploymentMode\":null,\"Name\":\"Users/ByName\",\"Priority\":null,\"State\":null}]}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "put_indexes_mixed": {
+    "method": "PUT",
+    "url": "http://127.0.0.1:8080/databases/db/admin/indexes",
+    "headers": {},
+    "body": "{\"Indexes\":[{\"ClusterState\":{\"LastIndex\":0,\"LastStateIndex\":0,\"LastRollingDeploymentIndex\":0},\"LockMode\":null,\"AdditionalSources\":{},\"CompoundFields\":[],\"AdditionalAssemblies\":[],\"Maps\":[\"from u in docs.Users select new { u.Name }\"],\"Reduce\":null,\"Fields\":{},\"Configuration\":{},\"SchemaDefinitions\":null,\"SourceType\":\"Documents\",\"ArchivedDataProcessingBehavior\":null,\"Type\":\"Map\",\"OutputReduceToCollection\":null,\"ReduceOutputIndex\":null,\"PatternForOutputReduceToCollectionReferences\":null,\"PatternReferencesCollectionName\":null,\"DeploymentMode\":null,\"Name\":\"Users/ByName\",\"Priority\":null,\"State\":null},{\"ClusterState\":{\"LastIndex\":0,\"LastStateIndex\":0,\"LastRollingDeploymentIndex\":0},\"LockMode\":null,\"AdditionalSources\":{},\"CompoundFields\":[],\"AdditionalAssemblies\":[],\"Maps\":[\"map('Users', function (u) { return { Name: u.Name }; })\"],\"Reduce\":null,\"Fields\":{},\"Configuration\":{},\"SchemaDefinitions\":null,\"SourceType\":\"Documents\",\"ArchivedDataProcessingBehavior\":null,\"Type\":\"JavaScriptMap\",\"OutputReduceToCollection\":null,\"ReduceOutputIndex\":null,\"PatternForOutputReduceToCollectionReferences\":null,\"PatternReferencesCollectionName\":null,\"DeploymentMode\":null,\"Name\":\"Users/ByNameJs\",\"Priority\":null,\"State\":null}]}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "put_indexes_javascript": {
+    "method": "PUT",
+    "url": "http://127.0.0.1:8080/databases/db/indexes",
+    "headers": {},
+    "body": "{\"Indexes\":[{\"ClusterState\":{\"LastIndex\":0,\"LastStateIndex\":0,\"LastRollingDeploymentIndex\":0},\"LockMode\":null,\"AdditionalSources\":{},\"CompoundFields\":[],\"AdditionalAssemblies\":[],\"Maps\":[\"map('Users', function (u) { return { Name: u.Name }; })\"],\"Reduce\":null,\"Fields\":{},\"Configuration\":{},\"SchemaDefinitions\":null,\"SourceType\":\"Documents\",\"ArchivedDataProcessingBehavior\":null,\"Type\":\"JavaScriptMap\",\"OutputReduceToCollection\":null,\"ReduceOutputIndex\":null,\"PatternForOutputReduceToCollectionReferences\":null,\"PatternReferencesCollectionName\":null,\"DeploymentMode\":null,\"Name\":\"Users/ByNameJs\",\"Priority\":null,\"State\":null}]}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "put_indexes_no_name": {
+    "error": "ArgumentNullException: Value cannot be null. (Parameter 'Name')"
+  },
+  "put_indexes_none": {
+    "error": "ArgumentNullException: Value cannot be null. (Parameter 'indexToAdd')"
+  },
+  "put_indexes_no_maps": {
+    "error": "ArgumentNullException: Value cannot be null. (Parameter 'Index definitions contains no Maps')"
+  },
+  "get_index": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/indexes?name=Users%2FByName%20%C3%A9",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_indexes": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/indexes?start=5&pageSize=10",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_index_names": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/indexes?start=0&pageSize=25&namesOnly=true",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_index_statistics": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/indexes/stats?name=Users%2FByName%20%C3%A9",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_indexes_statistics": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/indexes/stats",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_indexing_status": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/indexes/status",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_index_errors": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/indexes/errors",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_index_errors_names": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/indexes/errors?&name=Users%2FByName&name=a%20b%2Bc",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_index_errors_empty_names": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/indexes/errors",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "delete_index_errors": {
+    "method": "DELETE",
+    "url": "http://127.0.0.1:8080/databases/db/indexes/errors",
+    "headers": {},
+    "body": null,
+    "is_read_request": false,
+    "response_type": "Empty",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "delete_index_errors_names": {
+    "method": "DELETE",
+    "url": "http://127.0.0.1:8080/databases/db/indexes/errors?&name=Users%2FByName&name=a%20b%2Bc",
+    "headers": {},
+    "body": null,
+    "is_read_request": false,
+    "response_type": "Empty",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "delete_index": {
+    "method": "DELETE",
+    "url": "http://127.0.0.1:8080/databases/db/indexes?name=Users%2FByName%20%C3%A9",
+    "headers": {},
+    "body": null,
+    "is_read_request": false,
+    "response_type": "Empty",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "disable_index": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/admin/indexes/disable?name=Users%2FByName%20%C3%A9&clusterWide=False",
+    "headers": {},
+    "body": null,
+    "is_read_request": false,
+    "response_type": "Empty",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "disable_index_cluster_wide": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/admin/indexes/disable?name=Users%2FByName&clusterWide=True",
+    "headers": {},
+    "body": null,
+    "is_read_request": false,
+    "response_type": "Empty",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "enable_index": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/admin/indexes/enable?name=Users%2FByName%20%C3%A9&clusterWide=False",
+    "headers": {},
+    "body": null,
+    "is_read_request": false,
+    "response_type": "Empty",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "enable_index_cluster_wide": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/admin/indexes/enable?name=Users%2FByName&clusterWide=True",
+    "headers": {},
+    "body": null,
+    "is_read_request": false,
+    "response_type": "Empty",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "reset_index": {
+    "method": "RESET",
+    "url": "http://127.0.0.1:8080/databases/db/indexes?name=Users%2FByName%20%C3%A9",
+    "headers": {},
+    "body": null,
+    "is_read_request": false,
+    "response_type": "Empty",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "reset_index_in_place": {
+    "method": "RESET",
+    "url": "http://127.0.0.1:8080/databases/db/indexes?name=Users%2FByName&mode=InPlace",
+    "headers": {},
+    "body": null,
+    "is_read_request": false,
+    "response_type": "Empty",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "reset_index_side_by_side": {
+    "method": "RESET",
+    "url": "http://127.0.0.1:8080/databases/db/indexes?name=Users%2FByName&mode=SideBySide",
+    "headers": {},
+    "body": null,
+    "is_read_request": false,
+    "response_type": "Empty",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "set_indexes_lock": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/indexes/set-lock",
+    "headers": {},
+    "body": "{\"IndexNames\":[\"Users/ByName\"],\"Mode\":\"LockedIgnore\"}",
+    "is_read_request": false,
+    "response_type": "Empty",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "set_indexes_lock_parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/indexes/set-lock",
+    "headers": {},
+    "body": "{\"IndexNames\":[\"Users/ByName\",\"Orders/Totals\"],\"Mode\":\"LockedError\"}",
+    "is_read_request": false,
+    "response_type": "Empty",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "set_indexes_lock_auto": {
+    "error": "InvalidOperationException: 'Indexes list contains Auto-Indexes. Lock Mode' is not set for Auto-Indexes."
+  },
+  "set_indexes_lock_empty": {
+    "error": "ArgumentNullException: Value cannot be null. (Parameter 'IndexNames')"
+  },
+  "set_indexes_priority": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/indexes/set-priority",
+    "headers": {},
+    "body": "{\"IndexNames\":[\"Users/ByName\"],\"Priority\":\"Low\"}",
+    "is_read_request": false,
+    "response_type": "Empty",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "set_indexes_priority_parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/indexes/set-priority",
+    "headers": {},
+    "body": "{\"IndexNames\":[\"Users/ByName\",\"Auto/Users/ByAge\"],\"Priority\":\"High\"}",
+    "is_read_request": false,
+    "response_type": "Empty",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "set_indexes_priority_empty": {
+    "error": "ArgumentNullException: Value cannot be null. (Parameter 'IndexNames')"
+  },
+  "start_index": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/admin/indexes/start?name=Users%2FByName%20%C3%A9",
+    "headers": {},
+    "body": null,
+    "is_read_request": false,
+    "response_type": "Empty",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "stop_index": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/admin/indexes/stop?name=Users%2FByName%20%C3%A9",
+    "headers": {},
+    "body": null,
+    "is_read_request": false,
+    "response_type": "Empty",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "start_indexing": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/admin/indexes/start",
+    "headers": {},
+    "body": null,
+    "is_read_request": false,
+    "response_type": "Empty",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "stop_indexing": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/admin/indexes/stop",
+    "headers": {},
+    "body": null,
+    "is_read_request": false,
+    "response_type": "Empty",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_terms": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/indexes/terms?name=Users%2FByName%20%C3%A9&field=Name%20x&fromValue=&pageSize=",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_terms_from": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/indexes/terms?name=Users%2FByName&field=Name&fromValue=a%20b%2Fc&pageSize=128",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "index_has_changed": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/indexes/has-changed",
+    "headers": {},
+    "body": "{\"ClusterState\":{\"LastIndex\":0,\"LastStateIndex\":0,\"LastRollingDeploymentIndex\":0},\"LockMode\":null,\"AdditionalSources\":{},\"CompoundFields\":[],\"AdditionalAssemblies\":[],\"Maps\":[\"from u in docs.Users select new { u.Name }\"],\"Reduce\":null,\"Fields\":{},\"Configuration\":{},\"SchemaDefinitions\":null,\"SourceType\":\"Documents\",\"ArchivedDataProcessingBehavior\":null,\"Type\":\"Map\",\"OutputReduceToCollection\":null,\"ReduceOutputIndex\":null,\"PatternForOutputReduceToCollectionReferences\":null,\"PatternReferencesCollectionName\":null,\"DeploymentMode\":null,\"Name\":\"Users/ByName\",\"Priority\":null,\"State\":null}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "index_has_changed_no_name": {
+    "error": "ArgumentNullException: Value cannot be null. (Parameter 'Name')"
+  },
+  "get_index_performance_statistics": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/indexes/performance",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_index_performance_statistics_names": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/indexes/performance?&name=Users%2FByName&name=a%20b%2Bc",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "index_creation_put": {
+    "method": "PUT",
+    "url": "http://127.0.0.1:8080/databases/db/admin/indexes",
+    "headers": {},
+    "body": "{\"Indexes\":[{\"ClusterState\":{\"LastIndex\":0,\"LastStateIndex\":0,\"LastRollingDeploymentIndex\":0},\"LockMode\":null,\"AdditionalSources\":{},\"CompoundFields\":[],\"AdditionalAssemblies\":[],\"Maps\":[\"docs.Users.Select(u => new {\\r\\n    Name = u.Name,\\r\\n    LastName = u.LastName\\r\\n})\"],\"Reduce\":null,\"Fields\":{\"Name\":{\"Storage\":\"Yes\",\"Indexing\":\"Search\",\"TermVector\":\"WithPositionsAndOffsets\",\"Spatial\":null,\"Vector\":null,\"Analyzer\":\"StandardAnalyzer\",\"Suggestions\":true},\"LastName\":{\"Storage\":\"No\",\"Indexing\":\"Exact\",\"TermVector\":null,\"Spatial\":null,\"Vector\":null,\"Analyzer\":null,\"Suggestions\":null}},\"Configuration\":{},\"SchemaDefinitions\":null,\"SourceType\":\"Documents\",\"ArchivedDataProcessingBehavior\":null,\"Type\":\"Map\",\"OutputReduceToCollection\":null,\"ReduceOutputIndex\":null,\"PatternForOutputReduceToCollectionReferences\":null,\"PatternReferencesCollectionName\":null,\"DeploymentMode\":null,\"Name\":\"Users/ByName\",\"Priority\":\"Normal\",\"State\":\"Normal\"},{\"ClusterState\":{\"LastIndex\":0,\"LastStateIndex\":0,\"LastRollingDeploymentIndex\":0},\"LockMode\":null,\"AdditionalSources\":{},\"CompoundFields\":[],\"AdditionalAssemblies\":[],\"Maps\":[\"map('Users', function (u) { return { Name: u.Name, Count: 1 }; })\"],\"Reduce\":\"groupBy(x => x.Name).aggregate(g => ({ Name: g.key, Count: g.values.reduce((a, v) => a + v.Count, 0) }))\",\"Fields\":{\"Name\":{\"Storage\":null,\"Indexing\":\"Search\",\"TermVector\":null,\"Spatial\":null,\"Vector\":null,\"Analyzer\":null,\"Suggestions\":null}},\"Configuration\":{},\"SchemaDefinitions\":null,\"SourceType\":\"Documents\",\"ArchivedDataProcessingBehavior\":null,\"Type\":\"JavaScriptMapReduce\",\"OutputReduceToCollection\":null,\"ReduceOutputIndex\":null,\"PatternForOutputReduceToCollectionReferences\":null,\"PatternReferencesCollectionName\":null,\"DeploymentMode\":null,\"Name\":\"Users/ByNameJs\",\"Priority\":\"Low\",\"State\":\"Normal\"}]}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "index_creation_put_vector": {
+    "method": "PUT",
+    "url": "http://127.0.0.1:8080/databases/db/admin/indexes",
+    "headers": {},
+    "body": "{\"Indexes\":[{\"ClusterState\":{\"LastIndex\":0,\"LastStateIndex\":0,\"LastRollingDeploymentIndex\":0},\"LockMode\":null,\"AdditionalSources\":{},\"CompoundFields\":[],\"AdditionalAssemblies\":[],\"Maps\":[\"docs.Dtos.Select(d => new {\\r\\n    Embedding = this.CreateVector(d.Embedding),\\r\\n    Quantized = this.CreateVector(d.Quantized),\\r\\n    Text = this.CreateVector(d.Name)\\r\\n})\"],\"Reduce\":null,\"Fields\":{\"Text\":{\"Storage\":\"Yes\",\"Indexing\":null,\"TermVector\":null,\"Spatial\":null,\"Vector\":{\"Dimensions\":null,\"SourceEmbeddingType\":\"Text\",\"DestinationEmbeddingType\":\"Binary\",\"NumberOfCandidatesForIndexing\":null,\"NumberOfEdges\":null},\"Analyzer\":null,\"Suggestions\":null},\"Embedding\":{\"Storage\":null,\"Indexing\":null,\"TermVector\":null,\"Spatial\":null,\"Vector\":{\"Dimensions\":3,\"SourceEmbeddingType\":\"Single\",\"DestinationEmbeddingType\":\"Int8\",\"NumberOfCandidatesForIndexing\":20,\"NumberOfEdges\":10},\"Analyzer\":null,\"Suggestions\":null},\"Quantized\":{\"Storage\":null,\"Indexing\":null,\"TermVector\":null,\"Spatial\":null,\"Vector\":{\"Dimensions\":null,\"SourceEmbeddingType\":\"Int8\",\"DestinationEmbeddingType\":\"Int8\",\"NumberOfCandidatesForIndexing\":null,\"NumberOfEdges\":null},\"Analyzer\":null,\"Suggestions\":null}},\"Configuration\":{\"Indexing.Static.SearchEngineType\":\"Corax\"},\"SchemaDefinitions\":null,\"SourceType\":\"Documents\",\"ArchivedDataProcessingBehavior\":null,\"Type\":\"Map\",\"OutputReduceToCollection\":null,\"ReduceOutputIndex\":null,\"PatternForOutputReduceToCollectionReferences\":null,\"PatternReferencesCollectionName\":null,\"DeploymentMode\":null,\"Name\":\"Dtos/ByVector\",\"Priority\":\"Normal\",\"State\":\"Normal\"}]}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  }
+}

@@ -7,23 +7,23 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Totals
 
-**395 of 1363 files done (29.0 %).**
+**491 of 1363 files done (36.0 %).**
 
 | Status | Files |
 |---|---:|
-| todo | 933 |
-| ported | 210 |
-| partial | 28 |
-| merged | 48 |
-| n/a | 137 |
-| deferred | 7 |
+| todo | 834 |
+| ported | 283 |
+| partial | 29 |
+| merged | 60 |
+| n/a | 148 |
+| deferred | 9 |
 | **total** | **1363** |
 
 ## By area
 
 | Area | Files | todo | ported | partial | merged | n/a | deferred | Done |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| (root) | 6 | 3 | 0 | 1 | 0 | 2 | 0 | 33.3 % |
+| (root) | 6 | 3 | 1 | 0 | 0 | 2 | 0 | 50.0 % |
 | Documents | 7 | 4 | 0 | 2 | 0 | 1 | 0 | 14.3 % |
 | Documents/AI | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Documents/Attachments | 6 | 5 | 1 | 0 | 0 | 0 | 0 | 16.7 % |
@@ -31,11 +31,11 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | Documents/Changes | 20 | 0 | 19 | 1 | 0 | 0 | 0 | 95.0 % |
 | Documents/Commands | 65 | 31 | 31 | 3 | 0 | 0 | 0 | 47.7 % |
 | Documents/Conventions | 3 | 1 | 1 | 1 | 0 | 0 | 0 | 33.3 % |
-| Documents/DataArchival | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
+| Documents/DataArchival | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 100.0 % |
 | Documents/Identity | 7 | 2 | 5 | 0 | 0 | 0 | 0 | 71.4 % |
-| Documents/Indexes | 79 | 76 | 0 | 0 | 0 | 3 | 0 | 3.8 % |
+| Documents/Indexes | 79 | 0 | 46 | 5 | 12 | 14 | 2 | 91.1 % |
 | Documents/Linq | 11 | 0 | 0 | 0 | 0 | 11 | 0 | 100.0 % |
-| Documents/Operations | 329 | 296 | 25 | 8 | 0 | 0 | 0 | 7.6 % |
+| Documents/Operations | 329 | 274 | 50 | 5 | 0 | 0 | 0 | 15.2 % |
 | Documents/Queries | 74 | 66 | 1 | 1 | 5 | 1 | 0 | 9.5 % |
 | Documents/Replication | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Documents/Session | 192 | 146 | 1 | 2 | 43 | 0 | 0 | 22.9 % |
@@ -75,19 +75,22 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Partial and deferred
 
-- `src/Raven.Client/Constants.cs` (partial): Constants.VectorSearch.ConfigurationToMethodName and DefaultEmbeddingType come with VectorEmbeddingType in Phase 3 (queries)
 - `src/Raven.Client/Documents/Changes/EvictItemsFromCacheBasedOnChanges.cs` (partial): ported and unit-tested; nothing uses it until the session's aggressively_cache_for (Phase 2) calls listen_to_changes_and_update_the_cache
 - `src/Raven.Client/Documents/Commands/Batches/BatchCommand.cs` (partial): attachments are sent from memory and the multipart JSON part is not compressed (streamed uploads come with Phase 2 (session)); the cluster-wide batch is crate-private until the session uses it
 - `src/Raven.Client/Documents/Commands/Batches/ICommandData.cs` (partial): the OnBeforeSaveChanges hook comes with Phase 2 (session)
 - `src/Raven.Client/Documents/Commands/GetDocumentsCommand.cs` (partial): time-series includes come with Phase 2 (session)
 - `src/Raven.Client/Documents/Conventions/DocumentConventions.cs` (partial): the session conventions (FindIdentityProperty, ShouldIgnoreEntityChanges, FindClrType, serialization hooks) come with Phase 2 (session); OperationStatusFetchMode and Sharding.BatchBehavior with Phases 5 and 6; the LINQ, Newtonsoft and HttpClient hooks (FindPropertyNameForIndexDefinition included) are n/a
-- `src/Raven.Client/Documents/DocumentStore.cs` (partial): sessions come with Phase 2 (session); ExecuteIndexes with Phase 4 (indexes); changes, subscriptions, bulk insert, smuggler and aggressive caching with Phase 6 (streaming subsystems); the AI operations with Phase 7 (ongoing tasks and integrations)
-- `src/Raven.Client/Documents/DocumentStoreBase.cs` (partial): sessions come with Phase 2 (session); ExecuteIndexes with Phase 4 (indexes); changes, subscriptions, bulk insert, smuggler and aggressive caching with Phase 6 (streaming subsystems); the AI operations with Phase 7 (ongoing tasks and integrations)
-- `src/Raven.Client/Documents/Operations/DatabaseStatistics.cs` (partial): index states, types and priorities are strings until Phase 4 (indexes) adds their enums
+- `src/Raven.Client/Documents/DocumentStore.cs` (partial): sessions come with Phase 2 (session); subscriptions, bulk insert, smuggler and aggressive caching with Phase 6 (streaming subsystems); the AI operations with Phase 7 (ongoing tasks and integrations)
+- `src/Raven.Client/Documents/DocumentStoreBase.cs` (partial): sessions come with Phase 2 (session); subscriptions, bulk insert, smuggler and aggressive caching with Phase 6 (streaming subsystems); the AI operations with Phase 7 (ongoing tasks and integrations)
+- `src/Raven.Client/Documents/Indexes/Counters/CountersIndexDefinitionBuilder.cs` (partial): fields are named by string; the expression-keyed overloads are n/a (ADR-0003)
+- `src/Raven.Client/Documents/Indexes/IndexCreation.cs` (partial): no assembly scanning: callers list the tasks
+- `src/Raven.Client/Documents/Indexes/IndexDefinitionBuilder.cs` (partial): fields are named by string; the expression-keyed overloads are n/a (ADR-0003)
+- `src/Raven.Client/Documents/Indexes/IndexDefinitionHelper.cs` (partial): index type detection and query sources; the LINQ translation is n/a
+- `src/Raven.Client/Documents/Indexes/NumberUtil.cs` (deferred): used by queries; ported with Phase 3 (queries)
+- `src/Raven.Client/Documents/Indexes/Suggestions/SuggestionOptions.cs` (deferred): used by queries; ported with Phase 3 (queries)
+- `src/Raven.Client/Documents/Indexes/TimeSeries/TimeSeriesIndexDefinitionBuilder.cs` (partial): fields are named by string; the expression-keyed overloads are n/a (ADR-0003)
 - `src/Raven.Client/Documents/Operations/DeleteByQueryOperation.cs` (partial): the LINQ overloads are n/a; the sharded operation id comes with Phase 5 (server-wide, cluster, sharding)
-- `src/Raven.Client/Documents/Operations/GetStatisticsOperation.cs` (partial): index states, types and priorities are strings until Phase 4 (indexes and maintenance operations)
 - `src/Raven.Client/Documents/Operations/IOperationProgress.cs` (partial): results and progress of operations owned by later phases (indexes, smuggler, backups, sharding) arrive as the Other variant until those phases type them
-- `src/Raven.Client/Documents/Operations/IndexInformation.cs` (partial): index states, types and priorities are strings until Phase 4 (indexes) adds their enums
 - `src/Raven.Client/Documents/Operations/MaintenanceOperationExecutor.cs` (partial): ForShard comes with Phase 5 (server-wide, cluster, sharding)
 - `src/Raven.Client/Documents/Operations/OperationState.cs` (partial): results and progress of operations owned by later phases (indexes, smuggler, backups, sharding) arrive as the Other variant until those phases type them
 - `src/Raven.Client/Documents/Operations/PatchByQueryOperation.cs` (partial): the LINQ overloads are n/a; the sharded operation id comes with Phase 5 (server-wide, cluster, sharding)

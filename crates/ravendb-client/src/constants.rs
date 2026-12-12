@@ -478,9 +478,10 @@ pub(crate) mod database_record {
 }
 
 /// `Constants.VectorSearch` (internal in C#): the RQL method names of vector search.
-/// `ConfigurationToMethodName` and `DefaultEmbeddingType` come with `VectorEmbeddingType` in
-/// Phase 3 (queries).
 pub(crate) mod vector_search {
+    use crate::documents::indexes::vector::VectorEmbeddingType;
+    use crate::exceptions::{Error, Result};
+
     pub(crate) const AI_TASK_METHOD_NAME: &str = "ai.task";
     pub(crate) const EMBEDDING_FOR_DOCUMENT: &str = "embedding.forDoc";
     pub(crate) const EMBEDDING_FOR_RAW: &str = "embedding.Raw";
@@ -492,6 +493,32 @@ pub(crate) mod vector_search {
     pub(crate) const EMBEDDING_SINGLE_INT1: &str = "embedding.f32_i1";
     pub(crate) const EMBEDDING_INT8: &str = "embedding.i8";
     pub(crate) const EMBEDDING_INT1: &str = "embedding.i1";
+
+    /// Port of `ConfigurationToMethodName`: the RQL method that converts an embedding of
+    /// type `source` to `destination` (empty when none is needed).
+    pub(crate) fn configuration_to_method_name(
+        source: &VectorEmbeddingType,
+        destination: &VectorEmbeddingType,
+    ) -> Result<&'static str> {
+        use VectorEmbeddingType::{Binary, Int8, Single, Text};
+        Ok(match (source, destination) {
+            (Single, Single) => "",
+            (Single, Int8) => EMBEDDING_SINGLE_INT8,
+            (Single, Binary) => EMBEDDING_SINGLE_INT1,
+            (Text, Single) => EMBEDDING_TEXT,
+            (Text, Int8) => EMBEDDING_TEXT_INT8,
+            (Text, Binary) => EMBEDDING_TEXT_INT1,
+            (Int8, Int8) => EMBEDDING_INT8,
+            (Binary, Binary) => EMBEDDING_INT1,
+            _ => {
+                return Err(Error::invalid_operation(format!(
+                    "Invalid embedding configuration. SourceEmbedding: {source}, DestinationEmbedding: {destination}"
+                )));
+            }
+        })
+    }
+
+    pub(crate) const DEFAULT_EMBEDDING_TYPE: VectorEmbeddingType = VectorEmbeddingType::Single;
     pub(crate) const DEFAULT_IS_EXACT: bool = false;
 }
 
@@ -503,6 +530,27 @@ pub(crate) mod company_information {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn vector_method_names_match_csharp() {
+        // helpers.json "vector_method_names": Constants.VectorSearch.ConfigurationToMethodName
+        // for every pair of embedding types.
+        let helpers: serde_json::Value =
+            serde_json::from_str(include_str!("../tests/fixtures/indexes/helpers.json")).unwrap();
+        for case in helpers["vector_method_names"].as_array().unwrap() {
+            let source = case["source"].as_str().unwrap().into();
+            let destination = case["destination"].as_str().unwrap().into();
+            let expected = case["method_name"].as_str().unwrap();
+            match vector_search::configuration_to_method_name(&source, &destination) {
+                Ok(name) => assert_eq!(name, expected),
+                Err(error) => assert_eq!(format!("error: {error}"), expected),
+            }
+        }
+        assert_eq!(
+            vector_search::DEFAULT_EMBEDDING_TYPE.as_str(),
+            helpers["vector_default_embedding_type"]
+        );
+    }
 
     #[test]
     fn composed_values_match_csharp() {

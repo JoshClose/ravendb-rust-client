@@ -1,0 +1,921 @@
+{
+  "detect": [
+    {
+      "map": "from u in docs.Users select new { u.Name }",
+      "reduce": null,
+      "type": "Map",
+      "source_type": "Documents"
+    },
+    {
+      "map": "docs.Users.Select(u => new { u.Name })",
+      "reduce": null,
+      "type": "Map",
+      "source_type": "Documents"
+    },
+    {
+      "map": "  /* comment */ // line\n from u in docs.Users select new { u.Name }",
+      "reduce": "  ",
+      "type": "Map",
+      "source_type": "Documents"
+    },
+    {
+      "map": "from u in docs.Users select new { u.Name }",
+      "reduce": "from r in results group r by r.Name into g select new { Name = g.Key }",
+      "type": "MapReduce",
+      "source_type": "Documents"
+    },
+    {
+      "map": "map('Users', function (u) { return { Name: u.Name }; })",
+      "reduce": null,
+      "type": "JavaScriptMap",
+      "source_type": "Documents"
+    },
+    {
+      "map": "map('Users', function (u) { return { Name: u.Name }; })",
+      "reduce": "groupBy(x => x.Name)",
+      "type": "JavaScriptMapReduce",
+      "source_type": "Documents"
+    },
+    {
+      "map": "timeSeries.Companies.HeartRate.Select(ts => ts)",
+      "reduce": null,
+      "type": "Map",
+      "source_type": "TimeSeries"
+    },
+    {
+      "map": "timeSeries.map('Companies', 'HeartRate', function (ts) { return ts; })",
+      "reduce": null,
+      "type": "JavaScriptMap",
+      "source_type": "TimeSeries"
+    },
+    {
+      "map": "TimeSeries.Map('Companies', 'HeartRate', function (ts) { return ts; })",
+      "reduce": "x",
+      "type": "JavaScriptMapReduce",
+      "source_type": "TimeSeries"
+    },
+    {
+      "map": "counters.Companies.Likes.Select(c => c)",
+      "reduce": null,
+      "type": "Map",
+      "source_type": "Counters"
+    },
+    {
+      "map": "counters.map('Companies', 'Likes', function (c) { return c; })",
+      "reduce": null,
+      "type": "JavaScriptMap",
+      "source_type": "Counters"
+    },
+    {
+      "map": "from ts in timeSeries.Companies.HeartRate select ts",
+      "reduce": null,
+      "type": "Map",
+      "source_type": "TimeSeries"
+    },
+    {
+      "map": "from  c   in\tcounters select c",
+      "reduce": null,
+      "type": "Map",
+      "source_type": "Counters"
+    },
+    {
+      "map": "From u in docs.Users select u",
+      "reduce": null,
+      "type": "JavaScriptMap",
+      "source_type": "Documents"
+    },
+    {
+      "map": "\n\n// docs\n/* x */docs.Users.Select(u => u)",
+      "reduce": null,
+      "type": "Map",
+      "source_type": "Documents"
+    }
+  ],
+  "query_sources": [
+    {
+      "collection": "Users",
+      "source_type": "Documents",
+      "query_source": "docs.Users"
+    },
+    {
+      "collection": "Users",
+      "source_type": "Counters",
+      "query_source": "counters.Users"
+    },
+    {
+      "collection": "Users",
+      "source_type": "TimeSeries",
+      "query_source": "timeSeries.Users"
+    },
+    {
+      "collection": "Order_Lines",
+      "source_type": "Documents",
+      "query_source": "docs.Order_Lines"
+    },
+    {
+      "collection": "Order_Lines",
+      "source_type": "Counters",
+      "query_source": "counters.Order_Lines"
+    },
+    {
+      "collection": "Order_Lines",
+      "source_type": "TimeSeries",
+      "query_source": "timeSeries.Order_Lines"
+    },
+    {
+      "collection": "Ünïcode",
+      "source_type": "Documents",
+      "query_source": "docs.Ünïcode"
+    },
+    {
+      "collection": "Ünïcode",
+      "source_type": "Counters",
+      "query_source": "counters.Ünïcode"
+    },
+    {
+      "collection": "Ünïcode",
+      "source_type": "TimeSeries",
+      "query_source": "timeSeries.Ünïcode"
+    },
+    {
+      "collection": "Weird Name",
+      "source_type": "Documents",
+      "query_source": "docs[@\"Weird Name\"]"
+    },
+    {
+      "collection": "Weird Name",
+      "source_type": "Counters",
+      "query_source": "counters[@\"Weird Name\"]"
+    },
+    {
+      "collection": "Weird Name",
+      "source_type": "TimeSeries",
+      "query_source": "timeSeries[@\"Weird Name\"]"
+    },
+    {
+      "collection": "with\"quote",
+      "source_type": "Documents",
+      "query_source": "docs[@\"with\\\"quote\"]"
+    },
+    {
+      "collection": "with\"quote",
+      "source_type": "Counters",
+      "query_source": "counters[@\"with\\\"quote\"]"
+    },
+    {
+      "collection": "with\"quote",
+      "source_type": "TimeSeries",
+      "query_source": "timeSeries[@\"with\\\"quote\"]"
+    },
+    {
+      "collection": "tab\there",
+      "source_type": "Documents",
+      "query_source": "docs[@\"tab\\there\"]"
+    },
+    {
+      "collection": "tab\there",
+      "source_type": "Counters",
+      "query_source": "counters[@\"tab\\there\"]"
+    },
+    {
+      "collection": "tab\there",
+      "source_type": "TimeSeries",
+      "query_source": "timeSeries[@\"tab\\there\"]"
+    },
+    {
+      "collection": "1Users",
+      "source_type": "Documents",
+      "query_source": "docs[@\"1Users\"]"
+    },
+    {
+      "collection": "1Users",
+      "source_type": "Counters",
+      "query_source": "counters[@\"1Users\"]"
+    },
+    {
+      "collection": "1Users",
+      "source_type": "TimeSeries",
+      "query_source": "timeSeries[@\"1Users\"]"
+    },
+    {
+      "collection": "a\\b",
+      "source_type": "Documents",
+      "query_source": "docs[@\"a\\\\b\"]"
+    },
+    {
+      "collection": "a\\b",
+      "source_type": "Counters",
+      "query_source": "counters[@\"a\\\\b\"]"
+    },
+    {
+      "collection": "a\\b",
+      "source_type": "TimeSeries",
+      "query_source": "timeSeries[@\"a\\\\b\"]"
+    }
+  ],
+  "index_names": {
+    "Users_ByName": "Users/ByName",
+    "People_ByName": "People/ByName",
+    "Orders_Totals": "Orders/Totals"
+  },
+  "check_index_invalid": [
+    {
+      "map_attempts": 0,
+      "map_errors": 0,
+      "map_reference_attempts": null,
+      "map_reference_errors": null,
+      "reduce_attempts": null,
+      "reduce_errors": null,
+      "is_stale": false,
+      "invalid": false
+    },
+    {
+      "map_attempts": 10,
+      "map_errors": 10,
+      "map_reference_attempts": null,
+      "map_reference_errors": null,
+      "reduce_attempts": null,
+      "reduce_errors": null,
+      "is_stale": false,
+      "invalid": true
+    },
+    {
+      "map_attempts": 10,
+      "map_errors": 10,
+      "map_reference_attempts": null,
+      "map_reference_errors": null,
+      "reduce_attempts": null,
+      "reduce_errors": null,
+      "is_stale": true,
+      "invalid": false
+    },
+    {
+      "map_attempts": 10,
+      "map_errors": 2,
+      "map_reference_attempts": null,
+      "map_reference_errors": null,
+      "reduce_attempts": null,
+      "reduce_errors": null,
+      "is_stale": false,
+      "invalid": true
+    },
+    {
+      "map_attempts": 5,
+      "map_errors": 1,
+      "map_reference_attempts": null,
+      "map_reference_errors": null,
+      "reduce_attempts": null,
+      "reduce_errors": null,
+      "is_stale": false,
+      "invalid": false
+    },
+    {
+      "map_attempts": 5,
+      "map_errors": 5,
+      "map_reference_attempts": null,
+      "map_reference_errors": null,
+      "reduce_attempts": null,
+      "reduce_errors": null,
+      "is_stale": false,
+      "invalid": true
+    },
+    {
+      "map_attempts": 200,
+      "map_errors": 31,
+      "map_reference_attempts": null,
+      "map_reference_errors": null,
+      "reduce_attempts": null,
+      "reduce_errors": null,
+      "is_stale": true,
+      "invalid": true
+    },
+    {
+      "map_attempts": 200,
+      "map_errors": 30,
+      "map_reference_attempts": null,
+      "map_reference_errors": null,
+      "reduce_attempts": null,
+      "reduce_errors": null,
+      "is_stale": true,
+      "invalid": false
+    },
+    {
+      "map_attempts": 50,
+      "map_errors": 5,
+      "map_reference_attempts": 50,
+      "map_reference_errors": 5,
+      "reduce_attempts": 10,
+      "reduce_errors": 10,
+      "is_stale": false,
+      "invalid": true
+    },
+    {
+      "map_attempts": 3,
+      "map_errors": 1,
+      "map_reference_attempts": null,
+      "map_reference_errors": null,
+      "reduce_attempts": null,
+      "reduce_errors": null,
+      "is_stale": false,
+      "invalid": false
+    },
+    {
+      "map_attempts": 6,
+      "map_errors": 2,
+      "map_reference_attempts": null,
+      "map_reference_errors": null,
+      "reduce_attempts": null,
+      "reduce_errors": null,
+      "is_stale": false,
+      "invalid": true
+    }
+  ],
+  "failure_messages": [
+    "Index Users/ByName is invalid, out of 300 map attempts, 100 has failed. Error rate of 33.33% exceeds allowed 15% error rate",
+    "Index Orders/Totals is invalid, out of 300 map attempts and 30 reduce attempts, 100 and 7 has failed respectively. Error rate of 32.42% exceeds allowed 15% error rate"
+  ],
+  "vector_method_names": [
+    {
+      "source": "Single",
+      "destination": "Single",
+      "method_name": ""
+    },
+    {
+      "source": "Single",
+      "destination": "Int8",
+      "method_name": "embedding.f32_i8"
+    },
+    {
+      "source": "Single",
+      "destination": "Binary",
+      "method_name": "embedding.f32_i1"
+    },
+    {
+      "source": "Single",
+      "destination": "Text",
+      "method_name": "error: Invalid embedding configuration. SourceEmbedding: Single, DestinationEmbedding: Text"
+    },
+    {
+      "source": "Int8",
+      "destination": "Single",
+      "method_name": "error: Invalid embedding configuration. SourceEmbedding: Int8, DestinationEmbedding: Single"
+    },
+    {
+      "source": "Int8",
+      "destination": "Int8",
+      "method_name": "embedding.i8"
+    },
+    {
+      "source": "Int8",
+      "destination": "Binary",
+      "method_name": "error: Invalid embedding configuration. SourceEmbedding: Int8, DestinationEmbedding: Binary"
+    },
+    {
+      "source": "Int8",
+      "destination": "Text",
+      "method_name": "error: Invalid embedding configuration. SourceEmbedding: Int8, DestinationEmbedding: Text"
+    },
+    {
+      "source": "Binary",
+      "destination": "Single",
+      "method_name": "error: Invalid embedding configuration. SourceEmbedding: Binary, DestinationEmbedding: Single"
+    },
+    {
+      "source": "Binary",
+      "destination": "Int8",
+      "method_name": "error: Invalid embedding configuration. SourceEmbedding: Binary, DestinationEmbedding: Int8"
+    },
+    {
+      "source": "Binary",
+      "destination": "Binary",
+      "method_name": "embedding.i1"
+    },
+    {
+      "source": "Binary",
+      "destination": "Text",
+      "method_name": "error: Invalid embedding configuration. SourceEmbedding: Binary, DestinationEmbedding: Text"
+    },
+    {
+      "source": "Text",
+      "destination": "Single",
+      "method_name": "embedding.text"
+    },
+    {
+      "source": "Text",
+      "destination": "Int8",
+      "method_name": "embedding.text_i8"
+    },
+    {
+      "source": "Text",
+      "destination": "Binary",
+      "method_name": "embedding.text_i1"
+    },
+    {
+      "source": "Text",
+      "destination": "Text",
+      "method_name": "error: Invalid embedding configuration. SourceEmbedding: Text, DestinationEmbedding: Text"
+    }
+  ],
+  "vector_default_embedding_type": "Single",
+  "vector_validation": [
+    {
+      "name": "default",
+      "auto": false,
+      "options": {
+        "Dimensions": null,
+        "SourceEmbeddingType": "Single",
+        "DestinationEmbeddingType": "Single",
+        "NumberOfCandidatesForIndexing": null,
+        "NumberOfEdges": null
+      },
+      "error": null
+    },
+    {
+      "name": "destination_text",
+      "auto": false,
+      "options": {
+        "Dimensions": null,
+        "SourceEmbeddingType": "Single",
+        "DestinationEmbeddingType": "Text",
+        "NumberOfCandidatesForIndexing": null,
+        "NumberOfEdges": null
+      },
+      "error": "Destination embedding type cannot be Text."
+    },
+    {
+      "name": "destination_text_and_zero_dimensions",
+      "auto": false,
+      "options": {
+        "Dimensions": 0,
+        "SourceEmbeddingType": "Single",
+        "DestinationEmbeddingType": "Text",
+        "NumberOfCandidatesForIndexing": null,
+        "NumberOfEdges": null
+      },
+      "error": "Destination embedding type cannot be Text."
+    },
+    {
+      "name": "zero_dimensions",
+      "auto": false,
+      "options": {
+        "Dimensions": 0,
+        "SourceEmbeddingType": "Single",
+        "DestinationEmbeddingType": "Single",
+        "NumberOfCandidatesForIndexing": null,
+        "NumberOfEdges": null
+      },
+      "error": "Number of vector dimensions has to be positive."
+    },
+    {
+      "name": "negative_dimensions",
+      "auto": false,
+      "options": {
+        "Dimensions": -3,
+        "SourceEmbeddingType": "Single",
+        "DestinationEmbeddingType": "Single",
+        "NumberOfCandidatesForIndexing": null,
+        "NumberOfEdges": null
+      },
+      "error": "Number of vector dimensions has to be positive."
+    },
+    {
+      "name": "dimensions",
+      "auto": false,
+      "options": {
+        "Dimensions": 3,
+        "SourceEmbeddingType": "Single",
+        "DestinationEmbeddingType": "Single",
+        "NumberOfCandidatesForIndexing": null,
+        "NumberOfEdges": null
+      },
+      "error": null
+    },
+    {
+      "name": "text_with_dimensions",
+      "auto": false,
+      "options": {
+        "Dimensions": 3,
+        "SourceEmbeddingType": "Text",
+        "DestinationEmbeddingType": "Single",
+        "NumberOfCandidatesForIndexing": null,
+        "NumberOfEdges": null
+      },
+      "error": "Dimensions are set internally by the embedder."
+    },
+    {
+      "name": "text_int8",
+      "auto": false,
+      "options": {
+        "Dimensions": null,
+        "SourceEmbeddingType": "Text",
+        "DestinationEmbeddingType": "Int8",
+        "NumberOfCandidatesForIndexing": null,
+        "NumberOfEdges": null
+      },
+      "error": null
+    },
+    {
+      "name": "int8_single",
+      "auto": false,
+      "options": {
+        "Dimensions": null,
+        "SourceEmbeddingType": "Int8",
+        "DestinationEmbeddingType": "Single",
+        "NumberOfCandidatesForIndexing": null,
+        "NumberOfEdges": null
+      },
+      "error": "Quantization cannot be performed on already quantized vector."
+    },
+    {
+      "name": "int8_binary",
+      "auto": false,
+      "options": {
+        "Dimensions": null,
+        "SourceEmbeddingType": "Int8",
+        "DestinationEmbeddingType": "Binary",
+        "NumberOfCandidatesForIndexing": null,
+        "NumberOfEdges": null
+      },
+      "error": "Quantization cannot be performed on already quantized vector."
+    },
+    {
+      "name": "int8_int8",
+      "auto": false,
+      "options": {
+        "Dimensions": null,
+        "SourceEmbeddingType": "Int8",
+        "DestinationEmbeddingType": "Int8",
+        "NumberOfCandidatesForIndexing": null,
+        "NumberOfEdges": null
+      },
+      "error": null
+    },
+    {
+      "name": "binary_int8",
+      "auto": false,
+      "options": {
+        "Dimensions": null,
+        "SourceEmbeddingType": "Binary",
+        "DestinationEmbeddingType": "Int8",
+        "NumberOfCandidatesForIndexing": null,
+        "NumberOfEdges": null
+      },
+      "error": "Quantization cannot be performed on already quantized vector."
+    },
+    {
+      "name": "binary_binary",
+      "auto": false,
+      "options": {
+        "Dimensions": null,
+        "SourceEmbeddingType": "Binary",
+        "DestinationEmbeddingType": "Binary",
+        "NumberOfCandidatesForIndexing": null,
+        "NumberOfEdges": null
+      },
+      "error": null
+    },
+    {
+      "name": "single_binary",
+      "auto": false,
+      "options": {
+        "Dimensions": null,
+        "SourceEmbeddingType": "Single",
+        "DestinationEmbeddingType": "Binary",
+        "NumberOfCandidatesForIndexing": null,
+        "NumberOfEdges": null
+      },
+      "error": null
+    },
+    {
+      "name": "zero_edges",
+      "auto": false,
+      "options": {
+        "Dimensions": null,
+        "SourceEmbeddingType": "Single",
+        "DestinationEmbeddingType": "Single",
+        "NumberOfCandidatesForIndexing": null,
+        "NumberOfEdges": 0
+      },
+      "error": "Number of edges has to be positive."
+    },
+    {
+      "name": "negative_candidates",
+      "auto": false,
+      "options": {
+        "Dimensions": null,
+        "SourceEmbeddingType": "Single",
+        "DestinationEmbeddingType": "Single",
+        "NumberOfCandidatesForIndexing": -5,
+        "NumberOfEdges": null
+      },
+      "error": "Number of candidate nodes has to be positive."
+    },
+    {
+      "name": "edges_and_candidates",
+      "auto": false,
+      "options": {
+        "Dimensions": null,
+        "SourceEmbeddingType": "Single",
+        "DestinationEmbeddingType": "Single",
+        "NumberOfCandidatesForIndexing": 32,
+        "NumberOfEdges": 16
+      },
+      "error": null
+    },
+    {
+      "name": "auto_without_source_field",
+      "auto": true,
+      "options": {
+        "SourceFieldName": null,
+        "EmbeddingsGenerationTaskIdentifier": "task",
+        "Dimensions": null,
+        "SourceEmbeddingType": "Single",
+        "DestinationEmbeddingType": "Single",
+        "NumberOfCandidatesForIndexing": null,
+        "NumberOfEdges": null
+      },
+      "error": "Source field name cannot be null."
+    },
+    {
+      "name": "auto_without_task",
+      "auto": true,
+      "options": {
+        "SourceFieldName": "Name",
+        "EmbeddingsGenerationTaskIdentifier": null,
+        "Dimensions": null,
+        "SourceEmbeddingType": "Single",
+        "DestinationEmbeddingType": "Single",
+        "NumberOfCandidatesForIndexing": null,
+        "NumberOfEdges": null
+      },
+      "error": "EmbeddingsGenerationTaskIdentifier cannot be null."
+    },
+    {
+      "name": "auto_destination_text",
+      "auto": true,
+      "options": {
+        "SourceFieldName": null,
+        "EmbeddingsGenerationTaskIdentifier": null,
+        "Dimensions": null,
+        "SourceEmbeddingType": "Single",
+        "DestinationEmbeddingType": "Text",
+        "NumberOfCandidatesForIndexing": null,
+        "NumberOfEdges": null
+      },
+      "error": "Destination embedding type cannot be Text."
+    },
+    {
+      "name": "auto",
+      "auto": true,
+      "options": {
+        "SourceFieldName": "Name",
+        "EmbeddingsGenerationTaskIdentifier": "task",
+        "Dimensions": null,
+        "SourceEmbeddingType": "Text",
+        "DestinationEmbeddingType": "Single",
+        "NumberOfCandidatesForIndexing": null,
+        "NumberOfEdges": null
+      },
+      "error": null
+    }
+  ],
+  "vector_factory": [
+    {
+      "name": "default",
+      "options": {
+        "Dimensions": null,
+        "SourceEmbeddingType": "Single",
+        "DestinationEmbeddingType": "Single",
+        "NumberOfCandidatesForIndexing": null,
+        "NumberOfEdges": null
+      },
+      "error": null
+    },
+    {
+      "name": "int8",
+      "options": {
+        "Dimensions": null,
+        "SourceEmbeddingType": "Int8",
+        "DestinationEmbeddingType": "Int8",
+        "NumberOfCandidatesForIndexing": null,
+        "NumberOfEdges": null
+      },
+      "error": null
+    },
+    {
+      "name": "binary",
+      "options": {
+        "Dimensions": null,
+        "SourceEmbeddingType": "Binary",
+        "DestinationEmbeddingType": "Binary",
+        "NumberOfCandidatesForIndexing": null,
+        "NumberOfEdges": null
+      },
+      "error": null
+    },
+    {
+      "name": "text",
+      "options": {
+        "Dimensions": null,
+        "SourceEmbeddingType": "Text",
+        "DestinationEmbeddingType": "Single",
+        "NumberOfCandidatesForIndexing": null,
+        "NumberOfEdges": null
+      },
+      "error": null
+    },
+    {
+      "name": "text_int8",
+      "options": {
+        "Dimensions": null,
+        "SourceEmbeddingType": "Text",
+        "DestinationEmbeddingType": "Int8",
+        "NumberOfCandidatesForIndexing": null,
+        "NumberOfEdges": null
+      },
+      "error": null
+    },
+    {
+      "name": "single_binary",
+      "options": {
+        "Dimensions": null,
+        "SourceEmbeddingType": "Single",
+        "DestinationEmbeddingType": "Binary",
+        "NumberOfCandidatesForIndexing": null,
+        "NumberOfEdges": null
+      },
+      "error": null
+    },
+    {
+      "name": "int8_to_single",
+      "options": {
+        "Dimensions": null,
+        "SourceEmbeddingType": "Int8",
+        "DestinationEmbeddingType": "Int8",
+        "NumberOfCandidatesForIndexing": null,
+        "NumberOfEdges": null
+      },
+      "error": "Cannot change the quantization of the already quantizied vector."
+    },
+    {
+      "name": "binary_to_int8",
+      "options": {
+        "Dimensions": null,
+        "SourceEmbeddingType": "Binary",
+        "DestinationEmbeddingType": "Binary",
+        "NumberOfCandidatesForIndexing": null,
+        "NumberOfEdges": null
+      },
+      "error": "Cannot change the quantization of the already quantizied vector."
+    },
+    {
+      "name": "int8_to_int8",
+      "options": {
+        "Dimensions": null,
+        "SourceEmbeddingType": "Int8",
+        "DestinationEmbeddingType": "Int8",
+        "NumberOfCandidatesForIndexing": null,
+        "NumberOfEdges": null
+      },
+      "error": null
+    },
+    {
+      "name": "destination_then_source",
+      "options": {
+        "Dimensions": null,
+        "SourceEmbeddingType": "Text",
+        "DestinationEmbeddingType": "Single",
+        "NumberOfCandidatesForIndexing": null,
+        "NumberOfEdges": null
+      },
+      "error": null
+    },
+    {
+      "name": "all",
+      "options": {
+        "Dimensions": 256,
+        "SourceEmbeddingType": "Single",
+        "DestinationEmbeddingType": "Int8",
+        "NumberOfCandidatesForIndexing": 32,
+        "NumberOfEdges": 16
+      },
+      "error": null
+    },
+    {
+      "name": "dimensions_reset",
+      "options": {
+        "Dimensions": null,
+        "SourceEmbeddingType": "Single",
+        "DestinationEmbeddingType": "Single",
+        "NumberOfCandidatesForIndexing": null,
+        "NumberOfEdges": null
+      },
+      "error": null
+    }
+  ],
+  "schema_compare": [
+    {
+      "name": "both_null",
+      "a": null,
+      "b": null,
+      "result": "None",
+      "bits": 0,
+      "equals": true
+    },
+    {
+      "name": "null_and_empty",
+      "a": null,
+      "b": {},
+      "result": "SchemaValidationConfiguration",
+      "bits": 32768,
+      "equals": true
+    },
+    {
+      "name": "same",
+      "a": {
+        "Users": "{}"
+      },
+      "b": {
+        "Users": "{}"
+      },
+      "result": "None",
+      "bits": 0,
+      "equals": true
+    },
+    {
+      "name": "other_value",
+      "a": {
+        "Users": "{}"
+      },
+      "b": {
+        "Users": "{ }"
+      },
+      "result": "SchemaValidationConfiguration",
+      "bits": 32768,
+      "equals": true
+    },
+    {
+      "name": "other_key",
+      "a": {
+        "Users": "{}"
+      },
+      "b": {
+        "users": "{}"
+      },
+      "result": "SchemaValidationConfiguration",
+      "bits": 32768,
+      "equals": true
+    },
+    {
+      "name": "more_keys",
+      "a": {
+        "Users": "{}"
+      },
+      "b": {
+        "Users": "{}",
+        "Orders": "{}"
+      },
+      "result": "SchemaValidationConfiguration",
+      "bits": 32768,
+      "equals": true
+    }
+  ],
+  "compare_all": 65514,
+  "vector_compare": [
+    {
+      "name": "both_null",
+      "result": "None",
+      "field_options_equal": true
+    },
+    {
+      "name": "null_and_default",
+      "result": "Fields",
+      "field_options_equal": false
+    },
+    {
+      "name": "same",
+      "result": "None",
+      "field_options_equal": true
+    },
+    {
+      "name": "other_dimensions",
+      "result": "Fields",
+      "field_options_equal": false
+    },
+    {
+      "name": "other_edges",
+      "result": "Fields",
+      "field_options_equal": false
+    },
+    {
+      "name": "other_candidates",
+      "result": "Fields",
+      "field_options_equal": false
+    },
+    {
+      "name": "other_destination",
+      "result": "Fields",
+      "field_options_equal": false
+    }
+  ]
+}

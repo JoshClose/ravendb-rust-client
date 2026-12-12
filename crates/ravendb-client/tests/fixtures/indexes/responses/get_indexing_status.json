@@ -1,0 +1,1 @@
+{"Status":"Running","Indexes":[{"Name":"Companies/ByHeartRate","Status":"Running"},{"Name":"Companies/ByHeartRateTs","Status":"Running"},{"Name":"Users/ByName","Status":"Running"},{"Name":"Users/Failing","Status":"Running"},{"Name":"Users/CountByLastName","Status":"Running"},{"Name":"Users/ByNameJs","Status":"Running"}]}

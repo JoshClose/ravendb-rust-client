@@ -11,6 +11,6 @@ pub use compact_settings::CompactSettings;
 pub use database_record::{
     DatabaseLockMode, DatabasePromotionStatus, DatabaseRecord, DatabaseRecordWithEtag,
     DatabaseStateStatus, DatabaseTopology, DeletionInProgressStatus,
-    DocumentsCompressionConfiguration, LeaderStamp,
+    DocumentsCompressionConfiguration, IndexHistoryEntry, LeaderStamp,
 };
 pub use rachis_state::RachisState;

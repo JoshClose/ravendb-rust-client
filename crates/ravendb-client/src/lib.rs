@@ -42,6 +42,11 @@ pub use crate::documents::{DocumentStore, DocumentStoreBuilder};
 pub use crate::exceptions::{Error, Result};
 pub use crate::http::{Certificate, RavenCommand, RequestExecutor};
 
+/// The `indexmap` crate, re-exported because index definitions keep their fields, maps and
+/// configuration in insertion order (as C# sends them) with [`indexmap::IndexMap`] and
+/// [`indexmap::IndexSet`]. Use this path to name them without depending on a matching version.
+pub use indexmap;
+
 /// The upstream `RavenDB.Client` version this crate is synced to.
 ///
 /// Sent to the server in the `Raven-Client-Version` header. Updated by

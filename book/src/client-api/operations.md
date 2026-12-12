@@ -16,10 +16,10 @@ Each executor has two ways to run an operation:
   operation id, and you get an `OperationHandle` to wait on. C# overloads `Send` for
   this; Rust has a separate method.
 
-> **Phase 1 status.** The executors, operation handles, statistics, identities, delete and
-> patch by query, and database create, read, list and delete work. Index operations and the
-> rest of the maintenance operations arrive in Phase 4, the remaining server and cluster
-> operations in Phase 5.
+> **Status.** The executors, operation handles, statistics, identities, delete and patch by
+> query, and database create, read, list and delete work. Index operations are on the
+> [Indexes](../querying/indexes.md) page. The other maintenance operations arrive in Phase 4,
+> and the remaining server and cluster operations in Phase 5.
 
 ## Database operations
 
