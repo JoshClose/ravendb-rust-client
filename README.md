@@ -11,9 +11,17 @@ official C# client (`RavenDB.Client`). The crate is `ravendb-client`, imported a
 ## Status
 
 The client covers the C# client's API (sessions, queries, indexes, operations, the Changes
-API, bulk insert, subscriptions, ongoing tasks, server and cluster operations), but nothing is
-published on crates.io yet. The first releases will be `6.2.0` and `7.2.0`; there are no
-alpha releases. [PLAN.md](PLAN.md) has the design and the roadmap;
+API, bulk insert, subscriptions, ongoing tasks, server and cluster operations), and its first
+releases on crates.io are pre-releases: `6.2.0-alpha.1` and `7.2.0-alpha.1`. The API can
+still change before `6.2.0` and `7.2.0`. Until then, depend on the exact pre-release, because
+Cargo only picks a pre-release when the requirement names one:
+
+```toml
+[dependencies]
+ravendb-client = "7.2.0-alpha.1" # or "6.2.0-alpha.1" for a RavenDB 6.2 server
+```
+
+The tilde requirements below apply from the first stable releases on. [PLAN.md](PLAN.md) has the design and the roadmap;
 [PARITY.md](PARITY.md) (generated from the port map) lists what is ported, file by file.
 
 ## Supported RavenDB lines
