@@ -1,0 +1,75 @@
+# Contributing
+
+Thanks for helping. This is an unofficial, community port of the RavenDB C# client, and it is
+early: see the status in the [README](README.md) and the roadmap in [PLAN.md](PLAN.md).
+
+Before writing code, read:
+
+- [docs/porting-guide.md](docs/porting-guide.md): how C# maps to Rust, where code and tests
+  go, and how to update the port map
+- [docs/adr/](docs/adr/README.md): design decisions, accepted and proposed
+
+## Tools
+
+- Rust stable. The minimum supported version is the workspace `rust-version` (1.92); CI
+  checks it.
+- Docker, for the integration tests. The test driver starts a RavenDB container itself, or
+  uses the server in `RAVENDB_TEST_URL`.
+- The .NET 10 SDK, only if you run `cargo xtask api-dump`.
+- mdBook 0.5 and lychee, only if you run `cargo xtask docs check`.
+
+## Which branch to target
+
+Each RavenDB line has its own branch: `v6.2` and `v7.2`. Changes flow forward from the oldest
+line, never backward.
+
+- A change both lines need (most fixes, refactors, tooling, CI, docs for shared features)
+  targets **`v6.2`**. A maintainer merges it forward to `v7.2`.
+- A change only 7.2 needs (a feature 6.2 doesn't have, such as AI or vector search) targets
+  **`v7.2`**.
+- When porting a C# file, `cargo xtask upstream route <file>` tells you which.
+
+Don't open the same change against both branches.
+
+## Before opening a pull request
+
+```sh
+cargo fmt --all
+cargo clippy --workspace --all-targets --all-features -- -D warnings
+cargo test --workspace
+cargo test --workspace -- --include-ignored    # integration tests; needs Docker
+cargo xtask upstream verify      # if you touched the port map or ported code
+cargo xtask docs check           # if you touched book/ or public docs
+```
+
+In the pull request, list the upstream C# files the change ports, if any.
+
+## Tests
+
+- Unit tests (no server) go next to the code. Tests that need a server go in
+  `crates/ravendb-client/tests/` and are marked `#[ignore = "requires a RavenDB server"]`.
+- Port tests from the MIT-licensed Node.js, Python and Java clients, and say where each came
+  from. The upstream C# tests are AGPL-licensed: use them to understand behavior, but write
+  your own test code.
+
+## Port map and parity
+
+Ported code updates its entries in `upstream/port-map.toml` (status and Rust paths), then runs
+`cargo xtask upstream mark` and `cargo xtask parity`. Don't edit blob SHAs, `PARITY.md` or the
+API snapshots by hand. Details are in the porting guide.
+
+## Documentation
+
+User-visible changes update the guide in `book/src/` and its samples in `book/examples/`,
+which are compiled and tested. Write your own text; RavenDB's documentation has no license
+that allows copying.
+
+## Design changes
+
+A change to a public design decision (session model, query API, conventions and so on) needs
+an ADR. Copy [docs/adr/template.md](docs/adr/template.md), take the next number, and open it
+as "Proposed" in the pull request.
+
+## License
+
+By contributing, you agree that your contributions are licensed under the [MIT license](LICENSE).

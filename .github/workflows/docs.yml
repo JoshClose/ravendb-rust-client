@@ -1,0 +1,86 @@
+# Builds the whole documentation site and deploys it to GitHub Pages (PLAN.md §7, §8).
+#
+# The site has a guide and an API reference for every line in upstream/lines.toml, each
+# built from the tip of its branch, so it is rebuilt in full whenever any line changes.
+# The build logic lives in `cargo xtask docs site`; this workflow always runs the default
+# branch's version of it, whichever branch triggered the run.
+#
+# One-time setup: Settings → Pages → Source: "GitHub Actions". The `github-pages`
+# environment must allow deployments from the `v*` branches and tags, not just the default
+# branch (Settings → Environments → github-pages → Deployment branches and tags).
+name: docs
+
+on:
+  push:
+    # Line branches only (v6.2, v7.2, …), not work branches such as v7.2-phase-1.
+    branches: ["v[0-9]+.[0-9]+"]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Queue deploys instead of running them side by side; never cancel one halfway.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: build site
+    runs-on: ubuntu-latest
+    steps:
+      # The default branch, with full history so every line's branch is available as
+      # origin/<branch> for `git worktree`.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+
+      # Until the default branch has the tooling (before a new line's setup PR merges),
+      # build with the triggering commit's copy. Lines without a book/ are skipped.
+      - name: Fall back to the triggering commit's tooling
+        run: |
+          if [ ! -f xtask/Cargo.toml ]; then
+            echo "::notice::${{ github.event.repository.default_branch }} has no xtask yet; using ${{ github.sha }}"
+            git checkout --quiet "${{ github.sha }}"
+          fi
+
+      # Nightly builds the API reference the way docs.rs does; stable (installed last, so
+      # it is the default) builds everything else.
+      - uses: dtolnay/rust-toolchain@nightly
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: mdbook@0.5
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: docs-site
+
+      - uses: actions/configure-pages@v6
+
+      - name: cargo xtask docs site
+        run: cargo xtask docs site --out _site
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    name: deploy
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

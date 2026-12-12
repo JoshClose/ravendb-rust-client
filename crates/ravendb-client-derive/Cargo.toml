@@ -1,0 +1,15 @@
+[package]
+name = "ravendb-client-derive"
+description = "Derive macros for ravendb-client (unofficial RavenDB client)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[lib]
+proc-macro = true
+
+[lints]
+workspace = true

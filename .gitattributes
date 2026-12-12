@@ -1,2 +1,27 @@
 # Store text files with LF line endings in the repository.
 * text=auto
+
+# Files that must keep LF in the working tree too (shells and tools reject CRLF).
+*.sh            text eol=lf
+*.bash          text eol=lf
+
+# Language-aware diffs.
+*.rs    text diff=rust
+*.cs    text diff=csharp
+*.md    text diff=markdown
+*.toml  text
+*.json  text
+
+# Binary files.
+*.png         binary
+*.jpg         binary
+*.ico         binary
+*.pfx         binary
+*.nupkg       binary
+*.ravendbdump binary
+
+# Generated files: collapsed in GitHub diffs and left out of language stats.
+PARITY.md               linguist-generated=true
+upstream/api/*.json     linguist-generated=true
+upstream/sync/*.md      linguist-generated=true
+Cargo.lock              linguist-generated=true

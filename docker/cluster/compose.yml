@@ -1,0 +1,82 @@
+# A 3-node RavenDB cluster for tests (PLAN.md §6). Start it with
+#
+#     cargo xtask test-server up --cluster
+#
+# which sets the variables below, runs `docker compose up`, waits for the nodes and joins
+# B and C to A. `cargo xtask test-server down` removes it.
+#
+# Networking: node-b and node-c share node-a's network namespace (`network_mode`), so each
+# node listens on its own port and every node is reachable at 127.0.0.1:<port> both from the
+# other nodes and from the host. That lets the public URLs the cluster topology reports work
+# for test clients on the host, on Docker Desktop and on Linux alike.
+#
+# Variables (all set by xtask):
+#   RAVENDB_IMAGE                         server image, test_image from upstream/upstream.toml
+#   RAVENDB_PORT_A/B/C                    HTTP ports (default 8081, 8082, 8083)
+#   RAVENDB_TCP_PORT_A/B/C                TCP ports, HTTP port + 30808 (default 38889-38891)
+#   RAVEN_License                         the license JSON; xtask sets it from RAVEN_License or
+#                                         ravendb-license.json (RAVENDB_TEST_LICENSE_FILE)
+
+name: ravendb-rust-test-cluster
+
+x-node: &node
+  image: ${RAVENDB_IMAGE:?set RAVENDB_IMAGE}
+
+x-labels: &labels
+  ravendb-rust-test: "true"
+  ravendb-rust-test.role: cluster
+
+x-env: &env
+  RAVEN_Setup_Mode: None
+  RAVEN_License_Eula_Accepted: "true"
+  RAVEN_Security_UnsecuredAccessAllowed: PublicNetwork
+  # No value: taken from the environment of `docker compose` if set there, else left unset.
+  RAVEN_License:
+
+services:
+  node-a:
+    <<: *node
+    labels:
+      <<: *labels
+      ravendb-rust-test.url: http://127.0.0.1:${RAVENDB_PORT_A:-8081}
+    environment:
+      <<: *env
+      RAVEN_ServerUrl: http://0.0.0.0:${RAVENDB_PORT_A:-8081}
+      RAVEN_PublicServerUrl: http://127.0.0.1:${RAVENDB_PORT_A:-8081}
+      RAVEN_ServerUrl_Tcp: tcp://0.0.0.0:${RAVENDB_TCP_PORT_A:-38889}
+      RAVEN_PublicServerUrl_Tcp: tcp://127.0.0.1:${RAVENDB_TCP_PORT_A:-38889}
+    ports:
+      - 127.0.0.1:${RAVENDB_PORT_A:-8081}:${RAVENDB_PORT_A:-8081}
+      - 127.0.0.1:${RAVENDB_TCP_PORT_A:-38889}:${RAVENDB_TCP_PORT_A:-38889}
+      - 127.0.0.1:${RAVENDB_PORT_B:-8082}:${RAVENDB_PORT_B:-8082}
+      - 127.0.0.1:${RAVENDB_TCP_PORT_B:-38890}:${RAVENDB_TCP_PORT_B:-38890}
+      - 127.0.0.1:${RAVENDB_PORT_C:-8083}:${RAVENDB_PORT_C:-8083}
+      - 127.0.0.1:${RAVENDB_TCP_PORT_C:-38891}:${RAVENDB_TCP_PORT_C:-38891}
+
+  node-b:
+    <<: *node
+    labels:
+      <<: *labels
+      ravendb-rust-test.url: http://127.0.0.1:${RAVENDB_PORT_B:-8082}
+    network_mode: service:node-a
+    depends_on: [node-a]
+    environment:
+      <<: *env
+      RAVEN_ServerUrl: http://0.0.0.0:${RAVENDB_PORT_B:-8082}
+      RAVEN_PublicServerUrl: http://127.0.0.1:${RAVENDB_PORT_B:-8082}
+      RAVEN_ServerUrl_Tcp: tcp://0.0.0.0:${RAVENDB_TCP_PORT_B:-38890}
+      RAVEN_PublicServerUrl_Tcp: tcp://127.0.0.1:${RAVENDB_TCP_PORT_B:-38890}
+
+  node-c:
+    <<: *node
+    labels:
+      <<: *labels
+      ravendb-rust-test.url: http://127.0.0.1:${RAVENDB_PORT_C:-8083}
+    network_mode: service:node-a
+    depends_on: [node-a]
+    environment:
+      <<: *env
+      RAVEN_ServerUrl: http://0.0.0.0:${RAVENDB_PORT_C:-8083}
+      RAVEN_PublicServerUrl: http://127.0.0.1:${RAVENDB_PORT_C:-8083}
+      RAVEN_ServerUrl_Tcp: tcp://0.0.0.0:${RAVENDB_TCP_PORT_C:-38891}
+      RAVEN_PublicServerUrl_Tcp: tcp://127.0.0.1:${RAVENDB_TCP_PORT_C:-38891}

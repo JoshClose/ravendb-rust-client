@@ -1,0 +1,17 @@
+# lychee settings for `cargo xtask docs check` (which adds the paths to check and runs
+# offline unless given `--online`).
+
+# Remote links that can't pass yet, or that lychee can't check reliably.
+exclude = [
+    # Not published until Phase 1.
+    '^https://crates\.io/crates/ravendb-client',
+    '^https://docs\.rs/ravendb-client',
+    # The site itself, which may not be deployed yet.
+    '^https://joshclose\.github\.io/ravendb-rust-client',
+    # "Suggest an edit" links need a GitHub login, and new pages aren't on GitHub yet.
+    '^https://github\.com/JoshClose/ravendb-rust-client/edit/',
+]
+
+max_retries = 2
+timeout = 20
+accept = ["200..=299", "429"]

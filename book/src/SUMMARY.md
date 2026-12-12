@@ -1,0 +1,41 @@
+# Summary
+
+[Introduction](introduction.md)
+
+# Getting started
+
+- [Getting started](getting-started.md)
+- [Choosing a version](choosing-a-version.md)
+- [Coming from C#](coming-from-csharp.md)
+
+# Client API
+
+- [Document store](client-api/document-store.md)
+  - [Conventions](client-api/conventions.md)
+  - [Security and certificates](client-api/security.md)
+- [Session](client-api/session.md)
+- [Operations](client-api/operations.md)
+- [Changes API](client-api/changes.md)
+- [Bulk insert](client-api/bulk-insert.md)
+- [Smuggler](client-api/smuggler.md)
+
+# Querying and indexes
+
+- [Querying](querying/querying.md)
+- [Indexes](querying/indexes.md)
+
+# Features
+
+- [Document extensions](document-extensions.md)
+- [Data subscriptions](subscriptions.md)
+- [Compare exchange](compare-exchange.md)
+- [Ongoing tasks](ongoing-tasks.md)
+- [Sharding](sharding.md)
+
+# Reference
+
+- [Testing your app](testing.md)
+- [API reference](api-reference.md)
+- [Feature parity](parity.md)
+- [Changelog](changelog.md)
+- [Contributing](contributing.md)

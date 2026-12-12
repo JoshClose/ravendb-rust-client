@@ -1,0 +1,47 @@
+name: Bug report
+description: Something in ravendb-client doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is an unofficial client, not supported by RavenDB Ltd. Report problems with the
+        RavenDB server itself to RavenDB, not here.
+  - type: input
+    id: crate-version
+    attributes:
+      label: ravendb-client version
+      placeholder: 6.2.0-alpha.1
+    validations:
+      required: true
+  - type: input
+    id: server-version
+    attributes:
+      label: RavenDB server version
+      description: Shown in the Studio footer, or at `/build/version` on the server.
+      placeholder: 6.2.24
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Rust version and OS
+      placeholder: rustc 1.92.0, Ubuntu 24.04
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead. Include the full error.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: The smallest code that shows the problem.
+      render: rust
+  - type: textarea
+    id: csharp
+    attributes:
+      label: C# client behavior
+      description: If you know how the official C# client behaves in the same case, describe it.
