@@ -56,6 +56,7 @@ pub use lazy::{EagerSessionOperations, Lazy, LazySessionOperations};
 pub use loaders::{LoadBuilder, LoadManyBuilder, LoadStartingWithBuilder, MultiLoaderWithInclude};
 pub use metadata::MetadataDictionary;
 pub use response_time_information::{ResponseTimeInformation, ResponseTimeItem};
+pub use session_counters::SessionDocumentCounters;
 pub use session_info::SessionInfo;
 pub use session_options::{
     ForceRevisionStrategy, SessionOptions, ShardedBatchBehavior, TransactionMode,

@@ -1,5 +1,54 @@
 //! Samples for the "Counters" page (`book/src/document-extensions/counters.md`).
 
+// ANCHOR: session
+use ravendb_client::DocumentStore as Store;
+
+/// Counts a like and a view of `post_id` in a session, then reads the new totals (no request:
+/// `save_changes` returned them).
+pub async fn like_in_session(store: &Store, post_id: &str) -> ravendb_client::Result<(i64, i64)> {
+    let mut session = store.open_session()?;
+    let mut counters = session.counters_for(post_id);
+    counters.increment("likes", 1)?;
+    counters.increment("views", 1)?;
+    session.save_changes().await?;
+
+    let mut counters = session.counters_for(post_id);
+    let likes = counters.get("likes").await?.unwrap_or_default();
+    let views = counters.get("views").await?.unwrap_or_default();
+    Ok((likes, views))
+}
+// ANCHOR_END: session
+
+// ANCHOR: include
+/// A post with its `likes` counter, loaded in one request.
+#[derive(Debug, serde::Serialize, serde::Deserialize, ravendb_client::Document)]
+#[serde(rename_all = "PascalCase")]
+pub struct Post {
+    #[serde(default)]
+    pub id: Option<String>,
+    pub title: String,
+}
+
+/// The title and likes of `post_id`, read with one request.
+pub async fn post_with_likes(
+    store: &Store,
+    post_id: &str,
+) -> ravendb_client::Result<Option<(String, Option<i64>)>> {
+    let mut session = store.open_session()?;
+    let Some(post) = session
+        .load::<Post>(post_id)
+        .include_counter("likes")
+        .await?
+    else {
+        return Ok(None);
+    };
+    // Served from the session: the include brought the counter.
+    let likes = session.counters_for_entity(&post).get("likes").await?;
+    assert_eq!(session.advanced().number_of_requests(), 1);
+    Ok(Some((post.read().title.clone(), likes)))
+}
+// ANCHOR_END: include
+
 // ANCHOR: increment
 use ravendb_client::documents::operations::counters::{
     CounterBatch, CounterBatchOperation, CounterOperation, DocumentCountersOperation,
@@ -103,6 +152,13 @@ mod tests {
         assert_eq!(all, [("likes".to_owned(), 2), ("views".to_owned(), 2)]);
         let per_node = likes_per_node(&store, "posts/1").await?;
         assert_eq!(per_node.iter().map(|(_, v)| v).sum::<i64>(), 2);
+
+        assert_eq!(like_in_session(&store, "posts/1").await?, (3, 3));
+        assert_eq!(
+            post_with_likes(&store, "posts/1").await?,
+            Some(("Hello".to_owned(), Some(3)))
+        );
+        assert_eq!(post_with_likes(&store, "posts/2").await?, None);
 
         store.close().await;
         db.delete().await?;

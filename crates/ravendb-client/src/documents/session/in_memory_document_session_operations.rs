@@ -26,8 +26,8 @@ use super::includes_util;
 use super::{AdvancedSessionOperations, ForceRevisionStrategy, TransactionMode};
 use crate::constants::documents::metadata;
 use crate::documents::commands::batches::{
-    BatchPatchCommandData, CommandData, CommandType, DeleteCommandData, ForceRevisionCommandData,
-    JsonPatchCommandData, PatchCommandData, PutCommandData,
+    BatchPatchCommandData, CommandData, CommandType, CountersBatchCommandData, DeleteCommandData,
+    ForceRevisionCommandData, JsonPatchCommandData, PatchCommandData, PutCommandData,
 };
 use crate::documents::conventions::{ChangeTracking, DocumentConventions, EntityRef};
 use crate::exceptions::{Error, Result};
@@ -58,6 +58,9 @@ pub(crate) enum DeferredCommand {
     JsonPatch(JsonPatchCommandData),
     Delete(DeleteCommandData),
     BatchPatch(Arc<BatchPatchCommandData>),
+    /// Kept typed so the session's counters can add operations to it (C# casts the
+    /// `DeferredCommandsDictionary` entry to `CountersBatchCommandData`).
+    Counters(CountersBatchCommandData),
     Other(Arc<dyn CommandData>),
 }
 
@@ -90,6 +93,12 @@ impl DeferredCommand {
         {
             return DeferredCommand::BatchPatch(Arc::new(patch));
         }
+        if let Some(counters) = any
+            .downcast_mut::<Option<CountersBatchCommandData>>()
+            .and_then(Option::take)
+        {
+            return DeferredCommand::Counters(counters);
+        }
         match slot {
             Some(command) => DeferredCommand::Other(Arc::new(command)),
             // Unreachable: the downcasts above only take the value when they return.
@@ -103,6 +112,7 @@ impl DeferredCommand {
             DeferredCommand::JsonPatch(command) => command,
             DeferredCommand::Delete(command) => command,
             DeferredCommand::BatchPatch(command) => &**command,
+            DeferredCommand::Counters(command) => command,
             DeferredCommand::Other(command) => &**command,
         }
     }
@@ -726,6 +736,7 @@ impl AdvancedSessionOperations {
         info.deleted = true;
         let key = id_key(&info.id);
         self.included_documents_by_id.remove(&key);
+        self.counters_by_doc_id.remove(&key);
         self.known_missing_ids.insert(key);
         Ok(())
     }
@@ -756,6 +767,7 @@ impl AdvancedSessionOperations {
             self.documents_by_id.remove(&id_key(id));
         }
         self.known_missing_ids.insert(id_key(id));
+        self.counters_by_doc_id.remove(&id_key(id));
         let change_vector = if self.use_optimistic_concurrency {
             change_vector
         } else {
@@ -987,6 +999,7 @@ impl AdvancedSessionOperations {
                 let command: Arc<dyn CommandData> = command.clone();
                 Box::new(SharedCommand(command))
             }
+            DeferredCommand::Counters(command) => Box::new(command.clone()),
             DeferredCommand::Other(command) => Box::new(SharedCommand(Arc::clone(command))),
         }
     }
