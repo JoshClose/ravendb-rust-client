@@ -20,9 +20,6 @@ requirement, as explained in [Choosing a version](choosing-a-version.md):
 {{#include ../generated/cargo-release.toml}}
 ```
 
-Cargo never picks a pre-release unless asked to, so during the alpha phase the requirement
-has to name one, for example `"~6.2.0-alpha.1"`.
-
 ## Pick a line
 
 Use the series that matches the RavenDB server you connect to: `6.2.x` for a 6.2 server,
