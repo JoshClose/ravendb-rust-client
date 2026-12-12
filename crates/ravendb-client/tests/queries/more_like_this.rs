@@ -5,6 +5,7 @@ use crate::common::{TestResult, database, wait_for_indexing};
 use ravendb_client::documents::conventions::DocumentConventions;
 use ravendb_client::documents::indexes::{
     FieldIndexing, FieldStorage, FieldTermVector, IndexCreationTask, IndexDefinition,
+    SearchEngineType,
 };
 use ravendb_client::documents::queries::QueryData;
 use ravendb_client::documents::queries::more_like_this::{
@@ -462,9 +463,11 @@ impl IndexCreationTask for ComplexDataIndex {
     }
 
     fn create_index_definition(&self, _: &DocumentConventions) -> Result<IndexDefinition> {
+        // Corax refuses to index the complex `Property` field, so the index asks for Lucene.
         IndexDefinition::builder(self.index_name())
             .map("from doc in docs.ComplexDatas select new { doc.Property, doc.Property.Body }")
             .index("Body", FieldIndexing::Search)
+            .search_engine_type(SearchEngineType::Lucene)
             .build()
     }
 }

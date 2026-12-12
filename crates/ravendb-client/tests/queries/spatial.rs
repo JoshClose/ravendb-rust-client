@@ -3,7 +3,9 @@
 use crate::common::{TestResult, database, wait_for_indexing};
 use ravendb_client::documents::conventions::DocumentConventions;
 use ravendb_client::documents::indexes::spatial::{SpatialOptions, SpatialRelation, SpatialUnits};
-use ravendb_client::documents::indexes::{FieldIndexing, IndexCreationTask, IndexDefinition};
+use ravendb_client::documents::indexes::{
+    FieldIndexing, IndexCreationTask, IndexDefinition, SearchEngineType,
+};
 use ravendb_client::documents::operations::indexes::PutIndexesOperation;
 use ravendb_client::documents::queries::spatial::DynamicSpatialField;
 use ravendb_client::prelude::*;
@@ -183,10 +185,15 @@ async fn can_do_spatial_search_with_client_api_3() -> TestResult {
         index_query.query,
         "from index 'SpatialIdx' where spatial.within(coordinates, spatial.circle($p0, $p1, $p2))"
     );
-    let parameters = serde_json::to_value(&index_query.query_parameters)?;
-    assert_eq!(parameters["p0"], 5.0);
-    assert_eq!(parameters["p1"], 38.9103);
-    assert_eq!(parameters["p2"], -77.3942);
+    let parameters = index_query.query_parameters.unwrap_or_default();
+    assert_eq!(
+        parameters,
+        [
+            ("p0".to_owned(), serde_json::json!(5.0)),
+            ("p1".to_owned(), serde_json::json!(38.9103)),
+            ("p2".to_owned(), serde_json::json!(-77.3942)),
+        ]
+    );
     Ok(())
 }
 
@@ -509,10 +516,12 @@ impl IndexCreationTask for GeoIndex {
     }
 
     fn create_index_definition(&self, _: &DocumentConventions) -> Result<IndexDefinition> {
-        // The default strategy is the geohash prefix tree the Node.js test sets.
+        // The default strategy is the geohash prefix tree the Node.js test sets. Corax
+        // indexes only points, so the index asks for Lucene.
         IndexDefinition::builder(self.index_name())
             .map("from doc in docs.GeoDocuments select new { WKT = CreateSpatialField(doc.WKT) }")
             .spatial("WKT", SpatialOptions::new())
+            .search_engine_type(SearchEngineType::Lucene)
             .build()
     }
 }
