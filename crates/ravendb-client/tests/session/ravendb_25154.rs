@@ -7,8 +7,9 @@
 //!   shouldTrackExternalEntity_…, shouldNotThrowConcurrencyException_whenExternallyTracked…,
 //!   shouldThrowException_whenRegisteringExternalEntity…, shouldAllowReregistering…,
 //!   shouldTrackMultipleExternalEntities_…, shouldNotTrackExternalEntity_…): as in C#, the
-//!   method is internal to the client (subscription batches use it), so these are tested
-//!   with subscriptions;
+//!   method is internal to the client (subscription batches use it), so it's tested through
+//!   subscription batch sessions (`batch_sessions_with_writes_and_reads_…` in
+//!   `tests/subscriptions.rs`);
 //! - the `prepareForSaveChanges` cases are unit tests in
 //!   `src/documents/session/document_session.rs`.
 

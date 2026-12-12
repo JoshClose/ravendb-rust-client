@@ -103,7 +103,7 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 - `src/Raven.Client/Documents/Session/IAsyncAdvancedSessionOperations.Stream.cs` (partial): the LINQ overloads are n/a; streams take an IndexQuery or RQL, and the query-builder overloads come with Phase 3
 - `src/Raven.Client/Documents/Session/IAsyncAdvancedSessionOperations.cs` (partial): raw queries (AsyncRawQuery) come with Phase 3
 - `src/Raven.Client/Documents/Session/IMetadataDictionary.cs` (partial): a JSON map with typed getters; C#'s nested dictionaries and per-key dirty tracking are not ported
-- `src/Raven.Client/Documents/Session/InMemoryDocumentSessionOperations.cs` (partial): RegisterExternalLoadedIntoTheSession comes with subscriptions (Phase 6); the cluster-transaction index read from saved documents' change vectors (ActionsToRunOnSuccess.UpdateEntityDocumentInfo) is not ported
+- `src/Raven.Client/Documents/Session/InMemoryDocumentSessionOperations.cs` (partial): the cluster-transaction index read from saved documents' change vectors (ActionsToRunOnSuccess.UpdateEntityDocumentInfo) is not ported
 - `src/Raven.Client/Documents/Session/Operations/Lazy/LazyGetCompareExchangeValuesOperation.cs` (partial): the keys form; the starts-with constructor has no public caller in 6.2
 - `src/Raven.Client/Documents/Session/Operations/StreamOperation.cs` (partial): time-series streams wait for the time-series query results (Phase 3)
 - `src/Raven.Client/Documents/Subscriptions/AbstractSubscriptionWorker.cs` (partial): the sharded worker's overrides and the ForTestingPurposes hooks are not ported; OnStateChanged's handler gets the status only
