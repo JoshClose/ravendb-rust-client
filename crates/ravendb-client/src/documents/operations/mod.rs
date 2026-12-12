@@ -22,9 +22,11 @@
 //! and the ongoing tasks of Phase 7 (`backups`, `connection_strings`, `etl`, `ongoing_tasks`,
 //! `queue_sink`, `replication`).
 
+pub mod ai;
 pub mod attachments;
 pub mod backups;
 mod by_query;
+pub mod cdc_sink;
 mod collection_revisions_statistics;
 mod collection_statistics;
 pub mod compare_exchange;

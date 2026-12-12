@@ -15,8 +15,10 @@ Directory.CreateDirectory(outDir);
 var areas = new (string Name, Func<Fixtures, Task> Run)[]
 {
     ("backups", Backups.Run),
-    ("connection_strings", ConnectionStrings.Run),
-    ("etl", Etl.Run),
+    ("connection_strings", async fx => { await ConnectionStrings.Run(fx); await Etl72.RunConnectionStrings(fx); }),
+    ("etl", async fx => { await Etl.Run(fx); await Etl72.RunEtl(fx); }),
+    ("ai", Ai.Run),
+    ("cdc_sink", CdcSink.Run),
     ("ongoing_tasks", OngoingTasks.Run),
     ("queue_sink", QueueSink.Run),
     ("replication", Replication.Run),

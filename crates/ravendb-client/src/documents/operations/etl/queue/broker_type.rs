@@ -14,6 +14,10 @@ server_enum! {
         RabbitMq,
         /// `AzureQueueStorage`.
         AzureQueueStorage,
+        /// `AmazonSqs`.
+        AmazonSqs,
+        /// `AzureServiceBus`.
+        AzureServiceBus,
     }
 }
 
@@ -28,6 +32,8 @@ mod tests {
             (QueueBrokerType::Kafka, "Kafka"),
             (QueueBrokerType::RabbitMq, "RabbitMq"),
             (QueueBrokerType::AzureQueueStorage, "AzureQueueStorage"),
+            (QueueBrokerType::AmazonSqs, "AmazonSqs"),
+            (QueueBrokerType::AzureServiceBus, "AzureServiceBus"),
         ] {
             let json = serde_json::to_string(&value).unwrap();
             assert_eq!(json, format!("\"{name}\""));
@@ -37,8 +43,8 @@ mod tests {
             );
         }
         assert_eq!(
-            serde_json::from_str::<QueueBrokerType>("\"AmazonSqs\"").unwrap(),
-            QueueBrokerType::Unknown("AmazonSqs".into())
+            serde_json::from_str::<QueueBrokerType>("\"FutureBroker\"").unwrap(),
+            QueueBrokerType::Unknown("FutureBroker".into())
         );
     }
 }

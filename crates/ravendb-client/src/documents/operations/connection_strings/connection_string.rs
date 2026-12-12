@@ -4,6 +4,12 @@
 //! C#'s abstract `ConnectionString` class becomes the [`ConnectionString`] trait, implemented
 //! by each connection string type. Not ported: `ToAuditJson` and `IsEqual` (the server uses
 //! them to log and compare connection strings) and the internal `GetConnectionStringType`.
+//!
+//! C#'s internal `UsedBy` (with `ConnectionStringUsage` and `ConnectionStringUsageKind`) lists
+//! the tasks and AI agents that use a connection string: the server fills it in when it returns
+//! connection strings to the Studio and never stores it. C# writes it, empty, whenever it sends
+//! a connection string; each Rust type does the same through the private `UsedBy` marker and
+//! ignores it when reading.
 
 use crate::exceptions::Result;
 use crate::util::macros::server_enum;
@@ -25,6 +31,25 @@ server_enum! {
         ElasticSearch,
         /// `Queue`: [`QueueConnectionString`](crate::documents::operations::etl::queue::QueueConnectionString).
         Queue,
+        /// `Snowflake`: [`SnowflakeConnectionString`](crate::documents::operations::etl::snowflake::SnowflakeConnectionString).
+        Snowflake,
+        /// `Ai`: [`AiConnectionString`](crate::documents::operations::ai::AiConnectionString).
+        Ai,
+    }
+}
+
+/// C#'s internal `UsedBy` list as a connection string sends it: always empty (the server fills
+/// it in only in what it returns, and ignores it in what it stores). Never read.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct UsedBy;
+
+impl Serialize for UsedBy {
+    fn serialize<S: serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> std::result::Result<S::Ok, S::Error> {
+        use serde::ser::SerializeSeq;
+        serializer.serialize_seq(Some(0))?.end()
     }
 }
 
@@ -35,7 +60,9 @@ server_enum! {
 /// [`SqlConnectionString`](crate::documents::operations::etl::sql::SqlConnectionString),
 /// [`OlapConnectionString`](crate::documents::operations::etl::olap::OlapConnectionString),
 /// [`ElasticSearchConnectionString`](crate::documents::operations::etl::elastic_search::ElasticSearchConnectionString)
-/// and [`QueueConnectionString`](crate::documents::operations::etl::queue::QueueConnectionString).
+/// [`QueueConnectionString`](crate::documents::operations::etl::queue::QueueConnectionString),
+/// [`SnowflakeConnectionString`](crate::documents::operations::etl::snowflake::SnowflakeConnectionString)
+/// and [`AiConnectionString`](crate::documents::operations::ai::AiConnectionString).
 pub trait ConnectionString: Serialize + DeserializeOwned + Clone + Send + Sync + 'static {
     /// Port of `Name`.
     fn name(&self) -> Option<&str>;

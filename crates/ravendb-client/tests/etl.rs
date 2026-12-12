@@ -4,7 +4,8 @@
 //! (canAddEtl, canAddEtlWithScript, canUpdateEtl, canResetEtlTask), `Sql/SqlTest.ts`
 //! (canAddEtl, canResetEtlTask), `Olap/OlapTest.ts` (canSetupOlap),
 //! `ElasticSearch/ElasticSearchTest.ts` (canSetupElasticSearch), `Queue/KafkaTest.ts`
-//! (canSetupKafka) and `Queue/RabbitMqTest.ts` (canSetupRabbitMq). Sessions are replaced by
+//! (canSetupKafka) and `Queue/RabbitMqTest.ts` (canSetupRabbitMq), and (7.2) Snowflake and
+//! Amazon SQS tasks set up the same way. Sessions are replaced by
 //! raw document commands, and reading the task back by deleting it (the ongoing task info of
 //! ETL tasks belongs to another area).
 //!
@@ -23,8 +24,12 @@ use ravendb_client::documents::operations::etl::olap::{
     OlapConnectionString, OlapEtlConfiguration,
 };
 use ravendb_client::documents::operations::etl::queue::{
-    AzureQueueStorageConnectionSettings, EtlQueue, KafkaConnectionSettings, QueueBrokerType,
-    QueueConnectionString, QueueEtlConfiguration, RabbitMqConnectionSettings,
+    AmazonSqsConnectionSettings, AmazonSqsCredentials, AzureQueueStorageConnectionSettings,
+    EtlQueue, KafkaConnectionSettings, QueueBrokerType, QueueConnectionString,
+    QueueEtlConfiguration, RabbitMqConnectionSettings,
+};
+use ravendb_client::documents::operations::etl::snowflake::{
+    SnowflakeConnectionString, SnowflakeEtlConfiguration, SnowflakeEtlTable,
 };
 use ravendb_client::documents::operations::etl::sql::{
     SqlConnectionString, SqlEtlConfiguration, SqlEtlTable,
@@ -430,6 +435,53 @@ async fn can_setup_azure_queue_storage_etl() -> TestResult {
             ),
         ),
         queue_etl("a1", QueueBrokerType::AzureQueueStorage),
+        OngoingTaskType::QueueEtl,
+        |etl| etl.queues = vec![EtlQueue::new("test", false)],
+    )
+    .await
+}
+
+// 7.2: Snowflake ETL and the Amazon SQS queue broker. No Snowflake account or broker runs;
+// the tasks are only stored. The Snowflake configuration follows the Java client's
+// `SnowflakeEtlTest` (MIT). A 7.2.11 server has no Azure Service Bus ETL (it fails to start
+// the process with "Unknown broker type"); that broker is a queue sink source there.
+
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn can_setup_snowflake_etl() -> TestResult {
+    let mut etl = SnowflakeEtlConfiguration::new(
+        "snowflake",
+        "s1",
+        [Transformation::new(
+            "Script #1",
+            "loadToOrders(this)",
+            ["Orders"],
+        )],
+    );
+    etl.command_timeout = Some(30);
+    etl.snowflake_tables = vec![SnowflakeEtlTable::new("Orders", "Id")];
+    setup_add_update_delete(
+        SnowflakeConnectionString::new("s1", "account=acc;user=usr;password=pwd;db=Orders"),
+        etl,
+        OngoingTaskType::SnowflakeEtl,
+        |etl| etl.snowflake_tables[0].insert_only_mode = true,
+    )
+    .await
+}
+
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn can_setup_amazon_sqs_etl() -> TestResult {
+    setup_add_update_delete(
+        QueueConnectionString::amazon_sqs(
+            "sqs1",
+            AmazonSqsConnectionSettings::with_basic(AmazonSqsCredentials::new(
+                "access",
+                "secret",
+                "us-east-1",
+            )),
+        ),
+        queue_etl("sqs1", QueueBrokerType::AmazonSqs),
         OngoingTaskType::QueueEtl,
         |etl| etl.queues = vec![EtlQueue::new("test", false)],
     )

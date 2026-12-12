@@ -7,7 +7,9 @@
 
 use super::EtlType;
 use super::configuration::etl_configuration;
-use crate::documents::operations::connection_strings::{ConnectionString, ConnectionStringType};
+use crate::documents::operations::connection_strings::{
+    ConnectionString, ConnectionStringType, UsedBy,
+};
 use crate::exceptions::Result;
 use serde::{Deserialize, Serialize};
 
@@ -27,6 +29,9 @@ pub struct RavenConnectionString {
     connection_string_type: ConnectionStringType,
     /// Port of `Name`.
     pub name: Option<String>,
+    /// C#'s internal `UsedBy`, always written empty.
+    #[serde(skip_deserializing)]
+    used_by: UsedBy,
 }
 
 impl Default for RavenConnectionString {
@@ -36,6 +41,7 @@ impl Default for RavenConnectionString {
             database: None,
             connection_string_type: ConnectionStringType::Raven,
             name: None,
+            used_by: UsedBy,
         }
     }
 }
@@ -104,6 +110,16 @@ etl_configuration! {
         /// Port of `LoadRequestTimeoutInSec`: how long a batch sent to the destination may
         /// take.
         pub load_request_timeout_in_sec: Option<i32> = None,
+        /// Port of `SkipOverwriteIfUnchanged`: keep a destination document as it is when the
+        /// transformed result equals what it already stores, so its etag doesn't change and
+        /// nothing downstream (indexes, subscriptions, revisions, replication, ETL) runs.
+        ///
+        /// Applies only to scripts that load into the source document's collection (or tasks
+        /// without a script): loads into other collections, and scripts that add attachments,
+        /// counters or time series, always rewrite the document. Changes to `@collection`,
+        /// `@expires`, `@refresh`, `@archive-at` and `@archived` are still written; changes to
+        /// other `@` metadata alone are not.
+        pub skip_overwrite_if_unchanged: bool = false,
     }
 }
 

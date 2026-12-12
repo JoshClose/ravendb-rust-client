@@ -1,5 +1,5 @@
 //! The ETL configurations and operations against `tests/fixtures/ongoing_tasks/etl.json`,
-//! captured from `RavenDB.Client` 6.2.24 (generator: `Etl.cs`).
+//! captured from `RavenDB.Client` 7.2.11 (generator: `Etl.cs` and `Etl72.cs`).
 //!
 //! `{name}_serialized` is what `AddEtlOperation` and `UpdateEtlOperation` send (C#'s default
 //! serializer); `{name}_to_json` is C#'s `ToJson()`, the form the server answers with (ongoing
@@ -8,6 +8,7 @@
 use super::elastic_search::{ElasticSearchEtlConfiguration, ElasticSearchIndex};
 use super::olap::{OlapEtlConfiguration, OlapEtlTable};
 use super::queue::{EtlQueue, QueueBrokerType, QueueEtlConfiguration};
+use super::snowflake::{SnowflakeEtlConfiguration, SnowflakeEtlTable};
 use super::sql::{SqlEtlConfiguration, SqlEtlTable};
 use super::*;
 use crate::documents::operations::connection_strings::ConnectionString;
@@ -220,7 +221,41 @@ fn etl_matches_csharp() {
         &maintenance(ResetEtlOperation::new("raven etl/ü", "users & orders")),
     );
 
+    // 7.2: Snowflake ETL, and updates that reset scripts (generator: `Etl72.cs`).
+    check_dto(&fixtures, "snowflake", &snowflake());
+    fixtures.check(
+        "add_snowflake",
+        &maintenance(AddEtlOperation::new(snowflake())),
+    );
+    fixtures.check(
+        "update_raven_reset",
+        &maintenance(UpdateEtlOperation::new(7, raven()).reset_transformations(["users", "all"])),
+    );
+    fixtures.check(
+        "update_raven_reset_none",
+        &maintenance(
+            UpdateEtlOperation::new(7, raven()).reset_transformations(Vec::<String>::new()),
+        ),
+    );
+
     fixtures.assert_all_checked();
+}
+
+fn snowflake() -> SnowflakeEtlConfiguration {
+    let mut etl = SnowflakeEtlConfiguration::new(
+        "snowflake-etl",
+        "snowflake-cs",
+        [Transformation::new(
+            "orders",
+            "loadToOrders({ Id: id(this) });",
+            ["Orders"],
+        )],
+    );
+    etl.command_timeout = Some(30);
+    let mut lines = SnowflakeEtlTable::new("OrderLines", "OrderId");
+    lines.insert_only_mode = true;
+    etl.snowflake_tables = vec![SnowflakeEtlTable::new("Orders", "Id"), lines];
+    etl
 }
 
 #[test]

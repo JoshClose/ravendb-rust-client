@@ -4,7 +4,9 @@
 //!
 //! Not ported: `IsEqual` and `ToAuditJson` (server-side).
 
-use crate::documents::operations::connection_strings::{ConnectionString, ConnectionStringType};
+use crate::documents::operations::connection_strings::{
+    ConnectionString, ConnectionStringType, UsedBy,
+};
 use crate::exceptions::Result;
 use crate::util::macros::debug_with_secrets;
 use serde::{Deserialize, Serialize};
@@ -26,6 +28,9 @@ pub struct ElasticSearchConnectionString {
     pub enable_compatibility_mode: bool,
     /// Port of `Name`.
     pub name: Option<String>,
+    /// C#'s internal `UsedBy`, always written empty.
+    #[serde(skip_deserializing)]
+    used_by: UsedBy,
 }
 
 impl Default for ElasticSearchConnectionString {
@@ -36,6 +41,7 @@ impl Default for ElasticSearchConnectionString {
             connection_string_type: ConnectionStringType::ElasticSearch,
             enable_compatibility_mode: false,
             name: None,
+            used_by: UsedBy,
         }
     }
 }

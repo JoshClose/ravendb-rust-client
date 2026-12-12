@@ -4,10 +4,12 @@
 use super::ConnectionStringType;
 use crate::documents::conventions::DocumentConventions;
 use crate::documents::operations::MaintenanceOperation;
+use crate::documents::operations::ai::AiConnectionString;
 use crate::documents::operations::etl::RavenConnectionString;
 use crate::documents::operations::etl::elastic_search::ElasticSearchConnectionString;
 use crate::documents::operations::etl::olap::OlapConnectionString;
 use crate::documents::operations::etl::queue::QueueConnectionString;
+use crate::documents::operations::etl::snowflake::SnowflakeConnectionString;
 use crate::documents::operations::etl::sql::SqlConnectionString;
 use crate::exceptions::{Error, Result};
 use crate::http::raven_command::take_result;
@@ -123,4 +125,10 @@ pub struct GetConnectionStringsResult {
     /// Port of `QueueConnectionStrings`.
     #[serde(default, deserialize_with = "null_as_default")]
     pub queue_connection_strings: HashMap<String, QueueConnectionString>,
+    /// Port of `SnowflakeConnectionStrings`.
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub snowflake_connection_strings: HashMap<String, SnowflakeConnectionString>,
+    /// Port of `AiConnectionStrings`.
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub ai_connection_strings: HashMap<String, AiConnectionString>,
 }

@@ -1,6 +1,7 @@
 //! Port of `Raven.Client.Documents.Operations.ETL`: ETL configurations and transformation
-//! scripts for every target of 6.2 (RavenDB, SQL, OLAP, Elasticsearch, and queues: Kafka,
-//! RabbitMQ, Azure Queue Storage), and the operations that add, update and reset ETL tasks.
+//! scripts for every target of 7.2 (RavenDB, SQL, OLAP, Elasticsearch, Snowflake, and queues:
+//! Kafka, RabbitMQ, Azure Queue Storage, Amazon SQS, Azure Service Bus), and the operations
+//! that add, update and reset ETL tasks.
 //!
 //! Each target has its configuration type and connection string type:
 //!
@@ -10,7 +11,11 @@
 //! | SQL | [`sql::SqlEtlConfiguration`] | [`sql::SqlConnectionString`] |
 //! | OLAP | [`olap::OlapEtlConfiguration`] | [`olap::OlapConnectionString`] |
 //! | Elasticsearch | [`elastic_search::ElasticSearchEtlConfiguration`] | [`elastic_search::ElasticSearchConnectionString`] |
-//! | Kafka, RabbitMQ, Azure Queue Storage | [`queue::QueueEtlConfiguration`] | [`queue::QueueConnectionString`] |
+//! | Snowflake | [`snowflake::SnowflakeEtlConfiguration`] | [`snowflake::SnowflakeConnectionString`] |
+//! | Kafka, RabbitMQ, Azure Queue Storage, Amazon SQS, Azure Service Bus | [`queue::QueueEtlConfiguration`] | [`queue::QueueConnectionString`] |
+//!
+//! The AI tasks (embeddings generation and GenAI) are ETL tasks too, with their own operations:
+//! see [`ai`](crate::documents::operations::ai).
 //!
 //! Not ported: `EtlConfigurationCompareDifferences`, an internal flags enum the server uses
 //! to compare configurations.
@@ -24,6 +29,7 @@ mod process_state;
 pub mod queue;
 mod raven;
 mod reset;
+pub mod snowflake;
 pub mod sql;
 mod transformation;
 mod update;

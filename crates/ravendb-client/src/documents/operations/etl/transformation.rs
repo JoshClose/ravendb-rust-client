@@ -252,7 +252,8 @@ impl Transformation {
                             EtlType::Sql | EtlType::Olap => "Table",
                             EtlType::ElasticSearch => "Index",
                             EtlType::Queue => "Queue",
-                            EtlType::Unknown(other) => {
+                            // Like C#, which throws for the 7.2 types too.
+                            other => {
                                 return Err(Error::invalid_argument(format!(
                                     "Unknown ETL type: {other}"
                                 )));
@@ -267,7 +268,12 @@ impl Transformation {
             None => is_empty_script = true,
         }
 
-        if is_empty_script && *etl_type != EtlType::Raven {
+        if is_empty_script
+            && !matches!(
+                etl_type,
+                EtlType::Raven | EtlType::EmbeddingsGeneration | EtlType::GenAi
+            )
+        {
             errors.push(format!("Script '{name}' must not be empty"));
         }
 

@@ -3,7 +3,9 @@
 //! Not ported: `IsEqual` and `ToAuditJson` (server-side).
 
 use super::provider::{UnsupportedFactory, supported_provider};
-use crate::documents::operations::connection_strings::{ConnectionString, ConnectionStringType};
+use crate::documents::operations::connection_strings::{
+    ConnectionString, ConnectionStringType, UsedBy,
+};
 use crate::exceptions::Result;
 use crate::util::macros::debug_with_secrets;
 use serde::{Deserialize, Serialize};
@@ -25,9 +27,12 @@ pub struct SqlConnectionString {
     connection_string_type: ConnectionStringType,
     /// Port of `Name`.
     pub name: Option<String>,
+    /// C#'s internal `UsedBy`, always written empty.
+    #[serde(skip_deserializing)]
+    used_by: UsedBy,
 }
 
-debug_with_secrets!(SqlConnectionString { factory_name, connection_string_type, name } secrets { connection_string });
+debug_with_secrets!(SqlConnectionString { factory_name, connection_string_type, name, used_by } secrets { connection_string });
 
 impl Default for SqlConnectionString {
     fn default() -> Self {
@@ -36,6 +41,7 @@ impl Default for SqlConnectionString {
             factory_name: None,
             connection_string_type: ConnectionStringType::Sql,
             name: None,
+            used_by: UsedBy,
         }
     }
 }

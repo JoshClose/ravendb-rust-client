@@ -1,5 +1,5 @@
 //! Checks the ongoing-task commands against `tests/fixtures/ongoing_tasks/ongoing_tasks.json`,
-//! captured from `RavenDB.Client` 6.2.24; the inputs of each case are repeated here.
+//! captured from `RavenDB.Client` 7.2.11; the inputs of each case are repeated here.
 
 use super::*;
 use crate::documents::operations::MaintenanceOperation;

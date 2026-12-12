@@ -1,7 +1,7 @@
 # Ongoing tasks
 
 Ongoing tasks are the database's background jobs: backups, replication to other databases,
-ETL to other systems, and queue sinks that read messages into documents. All of them are
+ETL to other systems, and sinks that read messages or database changes into documents. All of them are
 maintenance operations, so they go through `store.maintenance()` (see
 [Operations](client-api/operations.md)), and they live in modules that follow the C#
 namespaces:
@@ -11,14 +11,17 @@ namespaces:
 | `documents::operations::backups` | periodic and one-time backups, backup status | `Raven.Client.Documents.Operations.Backups` |
 | `server_wide::operations` (`RestoreBackupOperation`) | restore into a new database | `Raven.Client.ServerWide.Operations` |
 | `documents::operations::replication` | external replication, hub and sink (pull) replication, hub access | `…Operations.Replication` |
-| `documents::operations::etl` | Raven, SQL, OLAP, Elasticsearch and queue (Kafka, RabbitMQ, Azure Queue Storage) ETL | `…Operations.ETL` |
-| `documents::operations::queue_sink` | Kafka and RabbitMQ sinks | `…Operations.QueueSink` |
+| `documents::operations::etl` | Raven, SQL, OLAP, Elasticsearch, Snowflake and queue (Kafka, RabbitMQ, Azure Queue Storage, Amazon SQS) ETL | `…Operations.ETL` |
+| `documents::operations::queue_sink` | Kafka, RabbitMQ and Azure Service Bus sinks | `…Operations.QueueSink` |
+| `documents::operations::cdc_sink` | CDC sinks from PostgreSQL, SQL Server or MySQL | `…Operations.CdcSink` |
+| `documents::operations::ai` | embeddings generation and GenAI tasks (see [AI integrations](ai.md)) | `…Operations.AI` |
 | `documents::operations::connection_strings` | the connection strings tasks use | `…Operations.ConnectionStrings` |
 | `documents::operations::ongoing_tasks` | read, enable, disable and delete any task | `…Operations.OngoingTasks` |
 
-> **Phase 7 status.** Every task type of the 6.2 client is ported. Server-wide backup and
-> replication tasks (`ServerWide.Operations.OngoingTasks`) arrive with the other server
-> operations in Phase 5.
+> **Phase 7 status.** Every task type of the 7.2 client is ported. Snowflake ETL, the Amazon
+> SQS and Azure Service Bus brokers, CDC sinks and the AI tasks are new in RavenDB 7.2 and
+> exist only in the `7.2.x` series. Server-wide backup and replication tasks
+> (`ServerWide.Operations.OngoingTasks`) arrive with the other server operations in Phase 5.
 
 > **Licenses.** Most tasks need a license. Without one, the server answers with
 > `Error::LicenseLimit`, which names the limit in `limit_type`. A server without a license
@@ -59,7 +62,8 @@ To restore from the cloud, pass a `RestoreFromS3Configuration`,
 A task that writes to another database or system names a connection string rather than
 holding the address itself. There's one connection string type per target:
 `RavenConnectionString`, `SqlConnectionString`, `OlapConnectionString`,
-`ElasticSearchConnectionString` and `QueueConnectionString`. External replication copies
+`ElasticSearchConnectionString`, `QueueConnectionString` and, with RavenDB 7.2,
+`SnowflakeConnectionString` and `AiConnectionString`. External replication copies
 every document to another RavenDB database:
 
 ```rust
@@ -90,7 +94,8 @@ serialized in full.
 An ETL task runs a JavaScript transformation over a collection and loads the result into
 the target. `Transformation` holds the script, and each target has its configuration type
 (`RavenEtlConfiguration`, `SqlEtlConfiguration`, `OlapEtlConfiguration`,
-`ElasticSearchEtlConfiguration`, `QueueEtlConfiguration`). `AddEtlOperation` takes any of
+`ElasticSearchEtlConfiguration`, `QueueEtlConfiguration`, and `SnowflakeEtlConfiguration` with
+RavenDB 7.2). `AddEtlOperation` takes any of
 them:
 
 ```rust
@@ -98,11 +103,28 @@ them:
 ```
 
 `UpdateEtlOperation` replaces a task's configuration, and `ResetEtlOperation` makes a
-transformation start over from the first document.
+transformation start over from the first document. With RavenDB 7.2,
+`UpdateEtlOperation::reset_transformations` does both in one request.
 
-A queue sink is the reverse of queue ETL: it reads messages from Kafka or RabbitMQ and runs
-a script that stores them as documents. Add one with `AddQueueSinkOperation` and a
-`QueueSinkConfiguration`.
+A queue sink is the reverse of queue ETL: it reads messages from Kafka, RabbitMQ or (7.2)
+Azure Service Bus and runs a script that stores them as documents. Add one with
+`AddQueueSinkOperation` and a `QueueSinkConfiguration`. For Service Bus,
+`AzureServiceBusSinkSource` builds the entries of a script's `queues`: a queue name, or a
+topic and subscription.
+
+## CDC sinks
+
+A CDC sink (RavenDB 7.2) follows the change stream of a relational database and writes the
+rows of the tables you map as documents, through a SQL connection string. Child tables can
+be embedded in their parent's documents (`embedded_tables`) or referenced by id
+(`linked_tables`):
+
+```rust
+{{#include ../examples/src/ongoing_tasks.rs:cdc_sink}}
+```
+
+`UpdateCdcSinkOperation` replaces a sink's configuration. The operations that inspect the
+source schema or test a mapping against it aren't ported yet.
 
 ## Managing tasks
 

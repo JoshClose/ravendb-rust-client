@@ -1,6 +1,6 @@
 //! The connection string types and operations against `tests/fixtures/ongoing_tasks/
-//! connection_strings.json`, captured from `RavenDB.Client` 6.2.24 (generator:
-//! `ConnectionStrings.cs`).
+//! connection_strings.json`, captured from `RavenDB.Client` 7.2.11 (generator:
+//! `ConnectionStrings.cs` and `Etl72.cs`).
 //!
 //! `{name}_serialized` is what the operations send (C#'s default serializer); `{name}_to_json`
 //! is C#'s `ToJson()`, the form the server answers with, which must read back to the same
@@ -212,7 +212,7 @@ fn azure_queue_storage_passwordless() -> QueueConnectionString {
 /// `{name}_serialized` is exactly what `value` serializes to, and both forms read back to
 /// `value`. `unordered` compares as JSON values (for maps with several entries, which a
 /// `HashMap` writes in any order).
-fn check_dto<T>(fixtures: &Fixtures, name: &str, value: &T, unordered: bool)
+pub(super) fn check_dto<T>(fixtures: &Fixtures, name: &str, value: &T, unordered: bool)
 where
     T: serde::Serialize + DeserializeOwned + PartialEq + Debug,
 {
@@ -350,8 +350,13 @@ fn connection_strings_match_csharp() {
         "{error:?} vs {expected}"
     );
 
+    line_7_2::check(&fixtures);
     fixtures.assert_all_checked();
 }
+
+// The 7.2-only cases.
+#[path = "fixture_tests_7_2.rs"]
+mod line_7_2;
 
 #[test]
 fn computed_type_is_written_but_not_read() {

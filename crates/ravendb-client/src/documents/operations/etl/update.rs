@@ -16,6 +16,7 @@ use serde::{Deserialize, Serialize};
 pub struct UpdateEtlOperation<C: EtlConfiguration> {
     task_id: i64,
     configuration: C,
+    transformations_to_reset: Option<Vec<String>>,
 }
 
 impl<C: EtlConfiguration> UpdateEtlOperation<C> {
@@ -24,7 +25,19 @@ impl<C: EtlConfiguration> UpdateEtlOperation<C> {
         Self {
             task_id,
             configuration,
+            transformations_to_reset: None,
         }
+    }
+
+    /// Port of the `transformationsToReset` argument: the scripts that start over and process
+    /// every document again.
+    pub fn reset_transformations<I, S>(mut self, names: I) -> Self
+    where
+        I: IntoIterator<Item = S>,
+        S: Into<String>,
+    {
+        self.transformations_to_reset = Some(names.into_iter().map(Into::into).collect());
+        self
     }
 }
 
@@ -32,12 +45,11 @@ impl<C: EtlConfiguration> MaintenanceOperation for UpdateEtlOperation<C> {
     type Command = UpdateEtlCommand;
 
     fn get_command(&self, _conventions: &DocumentConventions) -> Result<Self::Command> {
-        Ok(UpdateEtlCommand {
-            task_id: self.task_id,
-            configuration: RequestBody::json(&self.configuration)?,
-            raft_unique_request_id: RaftIdGenerator::new_id(),
-            result: None,
-        })
+        Ok(UpdateEtlCommand::new(
+            self.task_id,
+            RequestBody::json(&self.configuration)?,
+            self.transformations_to_reset.clone(),
+        ))
     }
 }
 
@@ -47,8 +59,27 @@ impl<C: EtlConfiguration> MaintenanceOperation for UpdateEtlOperation<C> {
 pub struct UpdateEtlCommand {
     task_id: i64,
     configuration: RequestBody,
+    transformations_to_reset: Option<Vec<String>>,
+    pub(crate) query_suffix: String,
     raft_unique_request_id: String,
     result: Option<UpdateEtlOperationResult>,
+}
+
+impl UpdateEtlCommand {
+    pub(crate) fn new(
+        task_id: i64,
+        configuration: RequestBody,
+        transformations_to_reset: Option<Vec<String>>,
+    ) -> Self {
+        Self {
+            task_id,
+            configuration,
+            transformations_to_reset,
+            query_suffix: String::new(),
+            raft_unique_request_id: RaftIdGenerator::new_id(),
+            result: None,
+        }
+    }
 }
 
 impl RavenCommand for UpdateEtlCommand {
@@ -59,11 +90,17 @@ impl RavenCommand for UpdateEtlCommand {
     }
 
     fn create_request(&self, node: &ServerNode) -> Result<RavenRequest> {
-        Ok(RavenRequest::put(format!(
+        let mut url = format!(
             "{}/databases/{}/admin/etl?id={}",
             node.url, node.database, self.task_id
-        ))
-        .with_body(self.configuration.clone()))
+        );
+        // Like C#, the names are not escaped.
+        if let Some(names) = &self.transformations_to_reset {
+            url.push_str("&reset=");
+            url.push_str(&names.join("&reset="));
+        }
+        url.push_str(&self.query_suffix);
+        Ok(RavenRequest::put(url).with_body(self.configuration.clone()))
     }
 
     fn set_response(&mut self, response: Option<&[u8]>, _from_cache: bool) -> Result<()> {

@@ -1,5 +1,5 @@
 //! Checks the replication commands and DTOs against
-//! `tests/fixtures/ongoing_tasks/replication.json`, captured from `RavenDB.Client` 6.2.24; the
+//! `tests/fixtures/ongoing_tasks/replication.json`, captured from `RavenDB.Client` 7.2.11; the
 //! inputs of each case are repeated here.
 
 use super::*;

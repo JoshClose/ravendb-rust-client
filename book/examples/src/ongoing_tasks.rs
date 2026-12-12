@@ -211,6 +211,43 @@ pub async fn raven_connection_strings(store: &DocumentStore) -> Result<Vec<Strin
 }
 // ANCHOR_END: connection_strings
 
+// ANCHOR: cdc_sink
+use ravendb_client::documents::operations::cdc_sink::{
+    AddCdcSinkOperation, CdcColumnMapping, CdcSinkConfiguration, CdcSinkTableConfig,
+};
+use ravendb_client::documents::operations::etl::sql::SqlConnectionString;
+
+/// Keeps a `Customers` collection in step with the `customers` table of a PostgreSQL
+/// database (RavenDB 7.2). Returns `None` when the server's license has no CDC sink.
+pub async fn mirror_customers(store: &DocumentStore, postgres: &str) -> Result<Option<i64>> {
+    store
+        .maintenance()
+        .send(PutConnectionStringOperation::new(SqlConnectionString::new(
+            "crm", postgres, "Npgsql",
+        )))
+        .await?;
+
+    // Rows of `customers`, keyed by `id`; each mapped column becomes a property.
+    let mut table = CdcSinkTableConfig::new("Customers", "customers", ["id"]);
+    table.columns = vec![
+        CdcColumnMapping::new("id", "Id"),
+        CdcColumnMapping::new("name", "Name"),
+        CdcColumnMapping::new("email", "Email"),
+    ];
+    let sink = CdcSinkConfiguration::new("crm customers", "crm", [table]);
+    assert!(sink.validate(true, None)?.is_empty());
+    match store
+        .maintenance()
+        .send(AddCdcSinkOperation::new(sink))
+        .await
+    {
+        Ok(result) => Ok(Some(result.task_id)),
+        Err(Error::LicenseLimit { .. }) => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+// ANCHOR_END: cdc_sink
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -265,6 +302,12 @@ mod tests {
         );
         if let Some(etl) = add_employee_etl(&store).await? {
             assert!(etl > 0);
+        }
+        // No PostgreSQL runs here; the sink is only stored.
+        if let Some(sink) =
+            mirror_customers(&store, "Host=localhost;Database=crm;Username=u;Password=p").await?
+        {
+            assert!(sink > 0);
         }
 
         pause_and_remove_backup(&store, "nightly").await?;

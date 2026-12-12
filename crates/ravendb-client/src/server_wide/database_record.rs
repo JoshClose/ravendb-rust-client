@@ -16,13 +16,21 @@ use crate::documents::indexes::analysis::AnalyzerDefinition;
 use crate::documents::indexes::{
     AutoIndexDefinition, IndexDefinition, RollingIndex, RollingIndexDeployment,
 };
+use crate::documents::operations::ai::agents::AiAgentConfiguration;
+use crate::documents::operations::ai::{
+    AiConnectionString, EmbeddingsGenerationConfiguration, GenAiConfiguration,
+};
 use crate::documents::operations::backups::PeriodicBackupConfiguration;
+use crate::documents::operations::cdc_sink::CdcSinkConfiguration;
 use crate::documents::operations::data_archival::DataArchivalConfiguration;
 use crate::documents::operations::etl::elastic_search::{
     ElasticSearchConnectionString, ElasticSearchEtlConfiguration,
 };
 use crate::documents::operations::etl::olap::{OlapConnectionString, OlapEtlConfiguration};
 use crate::documents::operations::etl::queue::{QueueConnectionString, QueueEtlConfiguration};
+use crate::documents::operations::etl::snowflake::{
+    SnowflakeConnectionString, SnowflakeEtlConfiguration,
+};
 use crate::documents::operations::etl::sql::{SqlConnectionString, SqlEtlConfiguration};
 use crate::documents::operations::etl::{RavenConnectionString, RavenEtlConfiguration};
 use crate::documents::operations::expiration::ExpirationConfiguration;
@@ -219,15 +227,15 @@ pub struct DatabaseRecord {
     /// Port of `QueueConnectionStrings`, by name.
     #[serde(default, deserialize_with = "null_as_default")]
     pub queue_connection_strings: HashMap<String, QueueConnectionString>,
-    /// Port of `SnowflakeConnectionStrings` (Phase 7).
+    /// Port of `SnowflakeConnectionStrings`, by name.
     #[serde(default, deserialize_with = "null_as_default")]
-    pub snowflake_connection_strings: HashMap<String, Value>,
-    /// Port of `AiConnectionStrings` (`AiConnectionString`, Phase 7).
+    pub snowflake_connection_strings: HashMap<String, SnowflakeConnectionString>,
+    /// Port of `AiConnectionStrings`, by name.
     #[serde(default, deserialize_with = "null_as_default")]
-    pub ai_connection_strings: HashMap<String, Value>,
-    /// Port of `AiAgents` (`AiAgentConfiguration`, Phase 7).
+    pub ai_connection_strings: HashMap<String, AiConnectionString>,
+    /// Port of `AiAgents`.
     #[serde(default, deserialize_with = "null_as_default")]
-    pub ai_agents: Vec<Value>,
+    pub ai_agents: Vec<AiAgentConfiguration>,
     /// Port of `RavenEtls`.
     #[serde(default, deserialize_with = "null_as_default")]
     pub raven_etls: Vec<RavenEtlConfiguration>,
@@ -246,18 +254,18 @@ pub struct DatabaseRecord {
     /// Port of `QueueSinks`.
     #[serde(default, deserialize_with = "null_as_default")]
     pub queue_sinks: Vec<QueueSinkConfiguration>,
-    /// Port of `CdcSinks` (`CdcSinkConfiguration`, Phase 7).
+    /// Port of `CdcSinks`.
     #[serde(default, deserialize_with = "null_as_default")]
-    pub cdc_sinks: Vec<Value>,
-    /// Port of `SnowflakeEtls` (Phase 7).
+    pub cdc_sinks: Vec<CdcSinkConfiguration>,
+    /// Port of `SnowflakeEtls`.
     #[serde(default, deserialize_with = "null_as_default")]
-    pub snowflake_etls: Vec<Value>,
-    /// Port of `EmbeddingsGenerations` (`EmbeddingsGenerationConfiguration`, Phase 7).
+    pub snowflake_etls: Vec<SnowflakeEtlConfiguration>,
+    /// Port of `EmbeddingsGenerations`.
     #[serde(default, deserialize_with = "null_as_default")]
-    pub embeddings_generations: Vec<Value>,
-    /// Port of `GenAis` (`GenAiConfiguration`, Phase 7).
+    pub embeddings_generations: Vec<EmbeddingsGenerationConfiguration>,
+    /// Port of `GenAis`.
     #[serde(default, deserialize_with = "null_as_default")]
-    pub gen_ais: Vec<Value>,
+    pub gen_ais: Vec<GenAiConfiguration>,
     /// Port of `Client` (`ClientConfiguration`, ported with the request executor's client
     /// configuration support).
     #[serde(default)]

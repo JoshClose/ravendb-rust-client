@@ -126,6 +126,10 @@ pub struct S3Settings {
     /// when `None`).
     #[serde(default)]
     pub storage_class: Option<S3StorageClass>,
+    /// Port of `DisableChecksumValidation`: don't send or check upload checksums (for
+    /// S3-compatible servers that don't support them).
+    #[serde(default)]
+    pub disable_checksum_validation: bool,
     /// Port of `AwsAccessKey`.
     #[serde(default)]
     pub aws_access_key: Option<String>,
@@ -154,6 +158,7 @@ debug_with_secrets!(S3Settings {
     custom_server_url,
     force_path_style,
     storage_class,
+    disable_checksum_validation,
     aws_access_key,
     aws_region_name,
     remote_folder_name,

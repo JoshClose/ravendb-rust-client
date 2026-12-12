@@ -13,7 +13,15 @@ server_enum! {
         Olap,
         /// `ElasticSearch`.
         ElasticSearch,
-        /// `Queue`: Kafka, RabbitMQ or Azure Queue Storage.
+        /// `Queue`: Kafka, RabbitMQ, Azure Queue Storage, Amazon SQS or Azure Service Bus.
         Queue,
+        /// `Snowflake`.
+        Snowflake,
+        /// `EmbeddingsGeneration`: an AI task that generates embeddings
+        /// ([`EmbeddingsGenerationConfiguration`](crate::documents::operations::ai::EmbeddingsGenerationConfiguration)).
+        EmbeddingsGeneration,
+        /// `GenAi`: an AI task that processes documents with a chat model
+        /// ([`GenAiConfiguration`](crate::documents::operations::ai::GenAiConfiguration)).
+        GenAi,
     }
 }

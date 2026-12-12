@@ -1,6 +1,6 @@
 //! Test helpers for the ongoing-task areas (Phase 7): checks Rust commands and DTOs against
 //! the fixtures in `tests/fixtures/ongoing_tasks/<area>.json`, captured from `RavenDB.Client`
-//! 6.2.24 by the generator next to them.
+//! 7.2.11 by the generator next to them.
 //!
 //! Each file has two sections:
 //!

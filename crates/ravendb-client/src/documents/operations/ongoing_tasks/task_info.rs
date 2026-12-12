@@ -7,11 +7,14 @@
 //! the `Serialize` impls; their property order is kept.
 
 use crate::documents::data_archival::ArchivedDataProcessingBehavior;
+use crate::documents::operations::ai::{EmbeddingsGenerationConfiguration, GenAiConfiguration};
 use crate::documents::operations::backups::{BackupType, BackupUploadMode, RetentionPolicy};
+use crate::documents::operations::cdc_sink::CdcSinkConfiguration;
 use crate::documents::operations::etl::RavenEtlConfiguration;
 use crate::documents::operations::etl::elastic_search::ElasticSearchEtlConfiguration;
 use crate::documents::operations::etl::olap::OlapEtlConfiguration;
 use crate::documents::operations::etl::queue::{QueueBrokerType, QueueEtlConfiguration};
+use crate::documents::operations::etl::snowflake::SnowflakeEtlConfiguration;
 use crate::documents::operations::etl::sql::SqlEtlConfiguration;
 use crate::documents::operations::queue_sink::QueueSinkConfiguration;
 use crate::documents::operations::replication::PullReplicationMode;
@@ -37,6 +40,8 @@ server_enum! {
         ElasticSearchEtl,
         /// `QueueEtl`.
         QueueEtl,
+        /// `SnowflakeEtl`.
+        SnowflakeEtl,
         /// `Backup`: a periodic backup.
         Backup,
         /// `Subscription`: a data subscription.
@@ -47,6 +52,12 @@ server_enum! {
         PullReplicationAsSink,
         /// `QueueSink`.
         QueueSink,
+        /// `CdcSink`.
+        CdcSink,
+        /// `EmbeddingsGeneration`: an AI task that generates embeddings.
+        EmbeddingsGeneration,
+        /// `GenAi`: an AI task that processes documents with a chat model.
+        GenAi,
     }
 }
 
@@ -297,6 +308,12 @@ pub struct OngoingTaskPullReplicationAsSink {
     /// Port of `AllowedSinkToHubPaths`.
     #[serde(default)]
     pub allowed_sink_to_hub_paths: Option<Vec<String>>,
+    /// Port of `HubCursor`: how far the hub has sent (7.2).
+    #[serde(default)]
+    pub hub_cursor: Option<String>,
+    /// Port of `SinkCursor`: how far the sink has sent (7.2).
+    #[serde(default)]
+    pub sink_cursor: Option<String>,
 }
 
 /// Port of `OngoingTaskRavenEtl`.
@@ -480,7 +497,103 @@ pub struct OngoingTaskQueueSink {
     pub configuration: Option<QueueSinkConfiguration>,
 }
 
+/// Port of `OngoingTaskSnowflakeEtl`.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+#[non_exhaustive]
+pub struct OngoingTaskSnowflakeEtl {
+    /// The properties every task has.
+    #[serde(flatten)]
+    pub common: OngoingTaskCommon,
+    /// Port of `ConnectionStringName`.
+    #[serde(default)]
+    pub connection_string_name: Option<String>,
+    /// Port of `ConnectionString`.
+    #[serde(default)]
+    pub connection_string: Option<String>,
+    /// Port of `Configuration`.
+    #[serde(default)]
+    pub configuration: Option<SnowflakeEtlConfiguration>,
+}
+
+/// Port of `EmbeddingsGeneration` (C#'s name for the task information of an embeddings
+/// generation task).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+#[non_exhaustive]
+pub struct OngoingTaskEmbeddingsGeneration {
+    /// The properties every task has.
+    #[serde(flatten)]
+    pub common: OngoingTaskCommon,
+    /// Port of `ConnectionStringName`.
+    #[serde(default)]
+    pub connection_string_name: Option<String>,
+    /// Port of `Configuration`.
+    #[serde(default)]
+    pub configuration: Option<EmbeddingsGenerationConfiguration>,
+}
+
+/// Port of `GenAi` (C#'s name for the task information of a GenAI task).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+#[non_exhaustive]
+pub struct OngoingTaskGenAi {
+    /// The properties every task has.
+    #[serde(flatten)]
+    pub common: OngoingTaskCommon,
+    /// Port of `ConnectionStringName`.
+    #[serde(default)]
+    pub connection_string_name: Option<String>,
+    /// Port of `Configuration`.
+    #[serde(default)]
+    pub configuration: Option<GenAiConfiguration>,
+    /// Port of `ChangeVector`: where the task is.
+    #[serde(default)]
+    pub change_vector: Option<String>,
+}
+
+/// Port of `OngoingTaskCdcSink`.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+#[non_exhaustive]
+pub struct OngoingTaskCdcSink {
+    /// The properties every task has.
+    #[serde(flatten)]
+    pub common: OngoingTaskCommon,
+    /// Port of `ConnectionStringName`.
+    #[serde(default)]
+    pub connection_string_name: Option<String>,
+    /// Port of `FactoryName`: the source's ADO.NET provider.
+    #[serde(default)]
+    pub factory_name: Option<String>,
+    /// Port of `Configuration`.
+    #[serde(default)]
+    pub configuration: Option<CdcSinkConfiguration>,
+    /// Port of `LastBatchTime`: when the last batch completed (UTC).
+    #[serde(default, with = "crate::serde::date_time::option")]
+    pub last_batch_time: Option<DateTime<Utc>>,
+    /// Port of `LastCheckpoint`: the last persisted LSN or GTID.
+    #[serde(default)]
+    pub last_checkpoint: Option<String>,
+    /// Port of `SecondsSinceLastBatch`.
+    #[serde(default)]
+    pub seconds_since_last_batch: Option<f64>,
+    /// Port of `LastActivityTime`: the last activity of the source (UTC).
+    #[serde(default, with = "crate::serde::date_time::option")]
+    pub last_activity_time: Option<DateTime<Utc>>,
+    /// Port of `SecondsSinceLastActivity`.
+    #[serde(default)]
+    pub seconds_since_last_activity: Option<f64>,
+    /// Port of `HealthIssue`: what is wrong, when something is.
+    #[serde(default)]
+    pub health_issue: Option<String>,
+}
+
 deref_common!(
+    OngoingTaskSnowflakeEtl,
+    OngoingTaskEmbeddingsGeneration,
+    OngoingTaskGenAi,
+    OngoingTaskCdcSink,
     OngoingTaskSubscription,
     OngoingTaskReplication,
     OngoingTaskPullReplicationAsHub,
@@ -525,6 +638,14 @@ pub enum OngoingTask {
     PullReplicationAsSink(OngoingTaskPullReplicationAsSink),
     /// `OngoingTaskQueueSink`.
     QueueSink(OngoingTaskQueueSink),
+    /// `OngoingTaskSnowflakeEtl`.
+    SnowflakeEtl(OngoingTaskSnowflakeEtl),
+    /// `OngoingTaskCdcSink`.
+    CdcSink(OngoingTaskCdcSink),
+    /// `EmbeddingsGeneration`.
+    EmbeddingsGeneration(OngoingTaskEmbeddingsGeneration),
+    /// `GenAi`.
+    GenAi(OngoingTaskGenAi),
 }
 
 impl OngoingTask {
@@ -542,6 +663,10 @@ impl OngoingTask {
             OngoingTask::PullReplicationAsHub(task) => &task.common,
             OngoingTask::PullReplicationAsSink(task) => &task.common,
             OngoingTask::QueueSink(task) => &task.common,
+            OngoingTask::SnowflakeEtl(task) => &task.common,
+            OngoingTask::CdcSink(task) => &task.common,
+            OngoingTask::EmbeddingsGeneration(task) => &task.common,
+            OngoingTask::GenAi(task) => &task.common,
         }
     }
 
@@ -569,6 +694,10 @@ impl OngoingTask {
             OngoingTask::PullReplicationAsHub(_) => OngoingTaskType::PullReplicationAsHub,
             OngoingTask::PullReplicationAsSink(_) => OngoingTaskType::PullReplicationAsSink,
             OngoingTask::QueueSink(_) => OngoingTaskType::QueueSink,
+            OngoingTask::SnowflakeEtl(_) => OngoingTaskType::SnowflakeEtl,
+            OngoingTask::CdcSink(_) => OngoingTaskType::CdcSink,
+            OngoingTask::EmbeddingsGeneration(_) => OngoingTaskType::EmbeddingsGeneration,
+            OngoingTask::GenAi(_) => OngoingTaskType::GenAi,
         }
     }
 
@@ -607,6 +736,10 @@ impl OngoingTask {
                 OngoingTask::PullReplicationAsSink(read(json)?)
             }
             OngoingTaskType::QueueSink => OngoingTask::QueueSink(read(json)?),
+            OngoingTaskType::SnowflakeEtl => OngoingTask::SnowflakeEtl(read(json)?),
+            OngoingTaskType::CdcSink => OngoingTask::CdcSink(read(json)?),
+            OngoingTaskType::EmbeddingsGeneration => OngoingTask::EmbeddingsGeneration(read(json)?),
+            OngoingTaskType::GenAi => OngoingTask::GenAi(read(json)?),
             OngoingTaskType::Unknown(name) => {
                 return Err(crate::exceptions::Error::not_supported(format!(
                     "Unknown task type: {name}"
@@ -941,5 +1074,38 @@ mod tests {
         assert_eq!(result.task_id, 5);
         assert_eq!(result.raft_command_index, 12);
         assert_eq!(result.responsible_node.as_deref(), Some("A"));
+    }
+
+    /// Ported from the Java client's `SnowflakeEtlTest.canDeserializeOngoingTask` (MIT).
+    #[test]
+    fn reads_a_snowflake_etl_task() {
+        let json = br#"{"TaskType":"SnowflakeEtl","TaskId":7,"TaskName":"snowflake-etl","ConnectionStringName":"snowflake-cs","ConnectionString":"account=acc;","Configuration":{"Name":"snowflake-etl","CommandTimeout":30,"SnowflakeTables":[{"TableName":"Orders","DocumentIdColumn":"Id","InsertOnlyMode":false}]}}"#;
+        let OngoingTask::SnowflakeEtl(task) =
+            OngoingTask::from_json_as(&OngoingTaskType::SnowflakeEtl, json).unwrap()
+        else {
+            panic!()
+        };
+        assert_eq!(task.task_type, OngoingTaskType::SnowflakeEtl);
+        assert_eq!(task.task_id, 7);
+        assert_eq!(task.connection_string_name.as_deref(), Some("snowflake-cs"));
+        assert_eq!(task.connection_string.as_deref(), Some("account=acc;"));
+        let configuration = task.configuration.unwrap();
+        assert_eq!(configuration.snowflake_tables.len(), 1);
+        assert_eq!(configuration.command_timeout, Some(30));
+    }
+
+    #[test]
+    fn reads_a_cdc_sink_task() {
+        let json = br#"{"TaskType":"CdcSink","TaskId":9,"TaskName":"orders","TaskState":"Enabled","ConnectionStringName":"pg","FactoryName":"Npgsql","Configuration":{"Name":"orders","ConnectionStringName":"pg","Tables":[]},"LastBatchTime":"2026-12-11T10:15:30.0000000Z","LastCheckpoint":"0/16B3748","SecondsSinceLastBatch":1.5,"LastActivityTime":null,"SecondsSinceLastActivity":null,"HealthIssue":"lagging"}"#;
+        let OngoingTask::CdcSink(task) =
+            OngoingTask::from_json_as(&OngoingTaskType::CdcSink, json).unwrap()
+        else {
+            panic!()
+        };
+        assert_eq!(task.factory_name.as_deref(), Some("Npgsql"));
+        assert!(task.last_batch_time.is_some());
+        assert_eq!(task.seconds_since_last_batch, Some(1.5));
+        assert_eq!(task.health_issue.as_deref(), Some("lagging"));
+        assert_eq!(task.last_checkpoint.as_deref(), Some("0/16B3748"));
     }
 }

@@ -5,7 +5,9 @@
 use crate::documents::operations::backups::{
     AzureSettings, FtpSettings, GlacierSettings, GoogleCloudSettings, LocalSettings, S3Settings,
 };
-use crate::documents::operations::connection_strings::{ConnectionString, ConnectionStringType};
+use crate::documents::operations::connection_strings::{
+    ConnectionString, ConnectionStringType, UsedBy,
+};
 use crate::exceptions::Result;
 use serde::{Deserialize, Serialize};
 
@@ -39,6 +41,9 @@ pub struct OlapConnectionString {
     pub ftp_settings: Option<FtpSettings>,
     /// Port of `Name`.
     pub name: Option<String>,
+    /// C#'s internal `UsedBy`, always written empty.
+    #[serde(skip_deserializing)]
+    used_by: UsedBy,
 }
 
 impl Default for OlapConnectionString {
@@ -52,6 +57,7 @@ impl Default for OlapConnectionString {
             google_cloud_settings: None,
             ftp_settings: None,
             name: None,
+            used_by: UsedBy,
         }
     }
 }
@@ -173,6 +179,7 @@ mod reflection_order {
         custom_server_url: Text<'a>,
         force_path_style: &'a bool,
         storage_class: &'a Option<S3StorageClass>,
+        disable_checksum_validation: &'a bool,
         aws_access_key: Text<'a>,
         aws_secret_key: Text<'a>,
         aws_session_token: Text<'a>,

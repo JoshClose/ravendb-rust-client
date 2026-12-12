@@ -7,16 +7,16 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Totals
 
-**713 of 1363 files done (52.3 %).**
+**869 of 1363 files done (63.8 %).**
 
 | Status | Files |
 |---|---:|
-| todo | 593 |
-| ported | 489 |
-| partial | 47 |
-| merged | 70 |
-| n/a | 154 |
-| deferred | 10 |
+| todo | 399 |
+| ported | 629 |
+| partial | 51 |
+| merged | 73 |
+| n/a | 167 |
+| deferred | 44 |
 | **total** | **1363** |
 
 ## By area
@@ -24,8 +24,8 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | Area | Files | todo | ported | partial | merged | n/a | deferred | Done |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | (root) | 6 | 3 | 1 | 0 | 0 | 2 | 0 | 50.0 % |
-| Documents | 7 | 4 | 0 | 2 | 0 | 1 | 0 | 14.3 % |
-| Documents/AI | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
+| Documents | 7 | 3 | 1 | 2 | 0 | 1 | 0 | 28.6 % |
+| Documents/AI | 9 | 0 | 0 | 1 | 0 | 0 | 8 | 0.0 % |
 | Documents/Attachments | 6 | 0 | 5 | 1 | 0 | 0 | 0 | 83.3 % |
 | Documents/BulkInsert | 5 | 0 | 2 | 1 | 2 | 0 | 0 | 80.0 % |
 | Documents/Changes | 20 | 0 | 20 | 0 | 0 | 0 | 0 | 100.0 % |
@@ -35,9 +35,9 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | Documents/Identity | 7 | 0 | 6 | 0 | 0 | 1 | 0 | 100.0 % |
 | Documents/Indexes | 79 | 0 | 46 | 5 | 12 | 14 | 2 | 91.1 % |
 | Documents/Linq | 11 | 0 | 0 | 0 | 0 | 11 | 0 | 100.0 % |
-| Documents/Operations | 329 | 186 | 134 | 5 | 3 | 1 | 0 | 41.9 % |
+| Documents/Operations | 329 | 13 | 266 | 8 | 6 | 10 | 26 | 85.7 % |
 | Documents/Queries | 74 | 66 | 1 | 1 | 5 | 1 | 0 | 9.5 % |
-| Documents/Replication | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
+| Documents/Replication | 10 | 0 | 6 | 0 | 0 | 4 | 0 | 100.0 % |
 | Documents/Session | 192 | 77 | 57 | 9 | 46 | 2 | 1 | 54.7 % |
 | Documents/Smuggler | 13 | 0 | 13 | 0 | 0 | 0 | 0 | 100.0 % |
 | Documents/Subscriptions | 15 | 0 | 9 | 6 | 0 | 0 | 0 | 60.0 % |
@@ -50,7 +50,7 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | Properties | 3 | 0 | 0 | 0 | 0 | 3 | 0 | 100.0 % |
 | ServerWide | 6 | 3 | 0 | 3 | 0 | 0 | 0 | 0.0 % |
 | ServerWide/Commands | 14 | 8 | 6 | 0 | 0 | 0 | 0 | 42.9 % |
-| ServerWide/Operations | 88 | 78 | 8 | 2 | 0 | 0 | 0 | 9.1 % |
+| ServerWide/Operations | 88 | 77 | 9 | 2 | 0 | 0 | 0 | 10.2 % |
 | ServerWide/Sharding | 13 | 13 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | ServerWide/Tcp | 4 | 0 | 3 | 1 | 0 | 0 | 0 | 75.0 % |
 | Util | 30 | 20 | 4 | 1 | 1 | 4 | 0 | 30.0 % |
@@ -75,6 +75,15 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Partial and deferred
 
+- `src/Raven.Client/Documents/AI/AiAnswer.cs` (deferred): conversations with AI agents are not ported yet (they need a model provider to test against)
+- `src/Raven.Client/Documents/AI/AiConversation.cs` (deferred): conversations with AI agents are not ported yet (they need a model provider to test against)
+- `src/Raven.Client/Documents/AI/AiConversationCreationOptions.cs` (deferred): conversations with AI agents are not ported yet (they need a model provider to test against)
+- `src/Raven.Client/Documents/AI/AiConversationResult.cs` (deferred): conversations with AI agents are not ported yet (they need a model provider to test against)
+- `src/Raven.Client/Documents/AI/AiMessagePromptTypes.cs` (deferred): conversations with AI agents are not ported yet (they need a model provider to test against)
+- `src/Raven.Client/Documents/AI/AiOperations.cs` (partial): agents only (create, get, list, delete); Conversation and GetConversationMessages wait for the conversations, which are not ported yet
+- `src/Raven.Client/Documents/AI/AiOutputOptions.cs` (deferred): conversations with AI agents are not ported yet (they need a model provider to test against)
+- `src/Raven.Client/Documents/AI/ContentPart.cs` (deferred): conversations with AI agents are not ported yet (they need a model provider to test against)
+- `src/Raven.Client/Documents/AI/IAiConversationOperations.cs` (deferred): conversations with AI agents are not ported yet (they need a model provider to test against)
 - `src/Raven.Client/Documents/Attachments/RemoteAttachmentsS3Settings.cs` (partial): StorageClass is the S3StorageClass name as a String until S3StorageClass is ported (it is shared with 6.2)
 - `src/Raven.Client/Documents/BulkInsert/BulkInsertOperation.cs` (partial): the typed TimeSeriesFor<TValues> writer is not ported yet; the untyped one is. Attachments take StoreAttachmentParameters' remote parameters through the store builder
 - `src/Raven.Client/Documents/Commands/Batches/BatchCommand.cs` (partial): attachments are sent from memory (a session reads a stored stream first) and the multipart JSON part is not compressed
@@ -90,11 +99,40 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 - `src/Raven.Client/Documents/Indexes/NumberUtil.cs` (deferred): used by queries; ported with Phase 3 (queries)
 - `src/Raven.Client/Documents/Indexes/Suggestions/SuggestionOptions.cs` (deferred): used by queries; ported with Phase 3 (queries)
 - `src/Raven.Client/Documents/Indexes/TimeSeries/TimeSeriesIndexDefinitionBuilder.cs` (partial): fields are named by string; the expression-keyed overloads are n/a (ADR-0003)
+- `src/Raven.Client/Documents/Operations/AI/Agents/AiAgentActionRequest.cs` (deferred): conversations with AI agents are not ported yet (they need a model provider to test against)
+- `src/Raven.Client/Documents/Operations/AI/Agents/AiAgentActionResponse.cs` (deferred): conversations with AI agents are not ported yet (they need a model provider to test against)
+- `src/Raven.Client/Documents/Operations/AI/Agents/AiAgentArtificialActionResponse.cs` (deferred): conversations with AI agents are not ported yet (they need a model provider to test against)
+- `src/Raven.Client/Documents/Operations/AI/Agents/AiConversationDetailLevel.cs` (deferred): conversations with AI agents are not ported yet (they need a model provider to test against)
+- `src/Raven.Client/Documents/Operations/AI/Agents/AiConversationMessage.cs` (deferred): conversations with AI agents are not ported yet (they need a model provider to test against)
+- `src/Raven.Client/Documents/Operations/AI/Agents/AiConversationMessagesResult.cs` (deferred): conversations with AI agents are not ported yet (they need a model provider to test against)
+- `src/Raven.Client/Documents/Operations/AI/Agents/ConversationResult.cs` (deferred): conversations with AI agents are not ported yet (they need a model provider to test against)
+- `src/Raven.Client/Documents/Operations/AI/Agents/ConversionRequestBody.cs` (deferred): conversations with AI agents are not ported yet (they need a model provider to test against)
+- `src/Raven.Client/Documents/Operations/AI/Agents/GetConversationMessagesOperation.cs` (deferred): conversations with AI agents are not ported yet (they need a model provider to test against)
+- `src/Raven.Client/Documents/Operations/AI/Agents/RunConversationOperation.cs` (deferred): conversations with AI agents are not ported yet (they need a model provider to test against)
+- `src/Raven.Client/Documents/Operations/AI/AiUsage.cs` (deferred): conversations with AI agents are not ported yet (they need a model provider to test against)
+- `src/Raven.Client/Documents/Operations/Backups/BackupProgress.cs` (partial): the SmugglerResult/SmugglerProgress base-class properties and SnapshotBackup are kept as JSON in the smuggler and snapshot_backup fields (Phase 7 ran beside Phase 6); typing them with the smuggler's ported result types is a follow-up
+- `src/Raven.Client/Documents/Operations/Backups/BackupResult.cs` (partial): the SmugglerResult/SmugglerProgress base-class properties and SnapshotBackup are kept as JSON in the smuggler and snapshot_backup fields (Phase 7 ran beside Phase 6); typing them with the smuggler's ported result types is a follow-up
+- `src/Raven.Client/Documents/Operations/CdcSink/Schema/CdcSinkSchemaRequest.cs` (deferred): the operations that read the source database's schema or test a mapping against it are not ported yet (they need a source database to test against)
+- `src/Raven.Client/Documents/Operations/CdcSink/Schema/CdcSinkSourceColumn.cs` (deferred): the operations that read the source database's schema or test a mapping against it are not ported yet (they need a source database to test against)
+- `src/Raven.Client/Documents/Operations/CdcSink/Schema/CdcSinkSourceForeignKey.cs` (deferred): the operations that read the source database's schema or test a mapping against it are not ported yet (they need a source database to test against)
+- `src/Raven.Client/Documents/Operations/CdcSink/Schema/CdcSinkSourceSchema.cs` (deferred): the operations that read the source database's schema or test a mapping against it are not ported yet (they need a source database to test against)
+- `src/Raven.Client/Documents/Operations/CdcSink/Schema/CdcSinkSourceTable.cs` (deferred): the operations that read the source database's schema or test a mapping against it are not ported yet (they need a source database to test against)
+- `src/Raven.Client/Documents/Operations/CdcSink/Schema/GetCdcSinkSchemaOperation.cs` (deferred): the operations that read the source database's schema or test a mapping against it are not ported yet (they need a source database to test against)
+- `src/Raven.Client/Documents/Operations/CdcSink/Test/CdcTestRequest.cs` (deferred): the operations that read the source database's schema or test a mapping against it are not ported yet (they need a source database to test against)
+- `src/Raven.Client/Documents/Operations/CdcSink/Test/CdcTestResult.cs` (deferred): the operations that read the source database's schema or test a mapping against it are not ported yet (they need a source database to test against)
+- `src/Raven.Client/Documents/Operations/CdcSink/Test/TestCdcSinkMappingOperation.cs` (deferred): the operations that read the source database's schema or test a mapping against it are not ported yet (they need a source database to test against)
+- `src/Raven.Client/Documents/Operations/CdcSink/Test/TestCdcSinkMappingRequest.cs` (deferred): the operations that read the source database's schema or test a mapping against it are not ported yet (they need a source database to test against)
+- `src/Raven.Client/Documents/Operations/CdcSink/Test/TestCdcSinkMappingResult.cs` (deferred): the operations that read the source database's schema or test a mapping against it are not ported yet (they need a source database to test against)
+- `src/Raven.Client/Documents/Operations/CdcSink/Test/TestCdcSinkOperation.cs` (deferred): the operations that read the source database's schema or test a mapping against it are not ported yet (they need a source database to test against)
+- `src/Raven.Client/Documents/Operations/CdcSink/Test/TestCdcSinkRowResult.cs` (deferred): the operations that read the source database's schema or test a mapping against it are not ported yet (they need a source database to test against)
+- `src/Raven.Client/Documents/Operations/CdcSink/Test/TestCdcSinkRowSelector.cs` (deferred): the operations that read the source database's schema or test a mapping against it are not ported yet (they need a source database to test against)
+- `src/Raven.Client/Documents/Operations/CdcSink/Test/VerifyCdcSinkOperation.cs` (deferred): the operations that read the source database's schema or test a mapping against it are not ported yet (they need a source database to test against)
 - `src/Raven.Client/Documents/Operations/DeleteByQueryOperation.cs` (partial): the LINQ overloads are n/a; the sharded operation id comes with Phase 5 (server-wide, cluster, sharding)
 - `src/Raven.Client/Documents/Operations/IOperationProgress.cs` (partial): results and progress of operations owned by later phases (indexes, smuggler, backups, sharding) arrive as the Other variant until those phases type them
 - `src/Raven.Client/Documents/Operations/MaintenanceOperationExecutor.cs` (partial): ForShard comes with Phase 5 (server-wide, cluster, sharding)
 - `src/Raven.Client/Documents/Operations/OperationState.cs` (partial): results and progress of operations owned by later phases (indexes, smuggler, backups, sharding) arrive as the Other variant until those phases type them
 - `src/Raven.Client/Documents/Operations/PatchByQueryOperation.cs` (partial): the LINQ overloads are n/a; the sharded operation id comes with Phase 5 (server-wide, cluster, sharding)
+- `src/Raven.Client/Documents/Operations/Replication/UpdatePullReplicationAsSinkOperation.cs` (partial): C# loads CertificateWithPrivateKey and fails when it has no private key; without a PKCS#12 parser only the base64 check is done and the server rejects a certificate it can't use (not scheduled)
 - `src/Raven.Client/Documents/Queries/IndexQuery.cs` (partial): query text, parameters, tag and the wait/skip flags; the rest comes with Phase 3 (queries)
 - `src/Raven.Client/Documents/Session/AsyncDocumentSession.Stream.cs` (partial): the LINQ overloads are n/a; streams take an IndexQuery or RQL, and the query-builder overloads come with Phase 3
 - `src/Raven.Client/Documents/Session/AsyncDocumentSession.TimeSeriesStream.cs` (deferred): needs the time-series query results (Phase 3)
@@ -118,7 +156,7 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 - `src/Raven.Client/Http/IRavenHttpClientFactory.cs` (partial): the factory is built in; a user-supplied factory (C#'s HttpClientFactory convention) can follow in Phase 8
 - `src/Raven.Client/Json/MetadataAsDictionary.cs` (partial): a JSON map with typed getters; C#'s nested dictionaries and per-key dirty tracking are not ported
 - `src/Raven.Client/ServerWide/CompactSettings.cs` (partial): the compaction result is untyped until Phase 5 (server-wide, cluster, sharding)
-- `src/Raven.Client/ServerWide/DatabaseRecord.cs` (partial): configuration types owned by later phases are serde_json::Value until those phases type them; the server-side helpers are not part of the client
+- `src/Raven.Client/ServerWide/DatabaseRecord.cs` (partial): the fields whose types aren't ported yet (sharding, conflict solver, schema validation, sorters, integrations, client and studio configuration) are serde_json::Value until their areas type them; the server-side helpers are not part of the client
 - `src/Raven.Client/ServerWide/DatabaseTopology.cs` (partial): the topology DTO is complete; the server-side helpers (WhoseTaskIsIt and others) are not part of the client
 - `src/Raven.Client/ServerWide/Operations/CompactDatabaseOperation.cs` (partial): the compaction result is untyped until Phase 5 (server-wide, cluster, sharding)
 - `src/Raven.Client/ServerWide/Operations/DatabaseRecordBuilder.cs` (partial): regular databases only; sharded databases and later-phase configuration come with Phase 5 (server-wide, cluster, sharding)

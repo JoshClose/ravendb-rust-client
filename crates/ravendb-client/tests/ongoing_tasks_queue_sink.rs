@@ -2,22 +2,25 @@
 //! deleted. No broker runs; the sinks stay disabled.
 //!
 //! Ported from the Node.js client's tests (MIT): `test/Ported/Server/Etl/Sink/QueueSink.ts`
-//! (`canSetupKafkaSink`, `canSetupRabbitMqSink`). The task is read back from the database
-//! record and with `GetOngoingTaskInfoOperation`.
+//! (`canSetupKafkaSink`, `canSetupRabbitMqSink`), and (7.2) an Azure Service Bus sink set up
+//! the same way. The task is read back from the database record and with
+//! `GetOngoingTaskInfoOperation`.
 //!
 //! Queue sinks need a license; the tests skip (with a note) when the server answers with a
 //! `LicenseLimitException`.
 
 use ravendb_client::documents::operations::connection_strings::PutConnectionStringOperation;
 use ravendb_client::documents::operations::etl::queue::{
-    KafkaConnectionSettings, QueueBrokerType, QueueConnectionString, RabbitMqConnectionSettings,
+    AzureServiceBusConnectionSettings, KafkaConnectionSettings, QueueBrokerType,
+    QueueConnectionString, RabbitMqConnectionSettings,
 };
 use ravendb_client::documents::operations::ongoing_tasks::{
     DeleteOngoingTaskOperation, GetOngoingTaskInfoOperation, OngoingTask, OngoingTaskState,
     OngoingTaskType,
 };
 use ravendb_client::documents::operations::queue_sink::{
-    AddQueueSinkOperation, QueueSinkConfiguration, QueueSinkScript, UpdateQueueSinkOperation,
+    AddQueueSinkOperation, AzureServiceBusSinkSource, QueueSinkConfiguration, QueueSinkScript,
+    UpdateQueueSinkOperation,
 };
 use ravendb_client::prelude::*;
 use ravendb_client::server_wide::operations::GetDatabaseRecordOperation;
@@ -157,6 +160,22 @@ async fn can_setup_rabbit_mq_sink() -> TestResult {
     setup_queue_sink(
         QueueBrokerType::RabbitMq,
         QueueConnectionString::rabbit_mq("k1", RabbitMqConnectionSettings::new("localhost:9050")),
+    )
+    .await
+}
+
+/// 7.2: an Azure Service Bus sink (its queue entries are what `AzureServiceBusSinkSource`
+/// builds).
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn can_setup_azure_service_bus_sink() -> TestResult {
+    assert_eq!(AzureServiceBusSinkSource::queue("users")?, "users");
+    setup_queue_sink(
+        QueueBrokerType::AzureServiceBus,
+        QueueConnectionString::azure_service_bus(
+            "k1",
+            AzureServiceBusConnectionSettings::passwordless("rvn-test.servicebus.windows.net"),
+        ),
     )
     .await
 }
