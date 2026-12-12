@@ -5,7 +5,8 @@
 //! client's RavenDB_19559Test.java and the Python client's
 //! test_compare_exchange_session_api.py (MIT).
 //!
-//! Not ported: the query tests of RavenDB_14006.ts (Phase 3), RavenDB_13456.ts (needs client
+//! The dynamic query test of RavenDB_14006.ts is in tests/queries/includes.rs. Not ported: its
+//! static-index and JavaScript-projection query variants, and RavenDB_13456.ts (needs client
 //! configuration of the identity parts separator; the cluster-wide part is the server's id
 //! check).
 

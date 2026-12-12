@@ -50,6 +50,17 @@ only, such as statistics of that shard:
 A request executor for a single shard is also available by name:
 `store.request_executor(Some("Orders$1"))`.
 
+## Sessions and queries
+
+Sessions and queries work on a sharded database as on any other: the orchestrator sends
+each request to the shards it concerns and merges the results. `shard_context` limits a
+query to the shards that store some documents (`by_document_id`, `by_document_ids`) or the
+shards of prefixed settings (`by_prefix`, `by_prefixes`):
+
+```rust
+{{#include ../examples/src/sharding.rs:session}}
+```
+
 ## Prefixed sharding
 
 A prefixed setting keeps all documents whose ids start with a prefix on chosen shards, for
@@ -94,6 +105,7 @@ requests with `Error::LicenseLimit`.
 | `new AddDatabaseShardOperation("db", new[] { "A" })` | `AddDatabaseShardOperation::new("db")?.nodes(["A"])` |
 | `ShardHelper.GetShardNumberFor(record.Sharding, id)` | `record.sharding?.shard_number_for(id)` |
 
-Sessions and queries on sharded databases arrive with the session (Phase 3). The C# client
-has no public operation for moving buckets between shards (resharding); the Studio and the
-server's admin endpoints do that.
+| `session.Query<Order>().Customize(x => x.ShardContext(s => s.ByDocumentId("companies/1")))` | `session.query::<Order>().shard_context(\|s\| { s.by_document_id("companies/1"); })` |
+
+The C# client has no public operation for moving buckets between shards (resharding); the
+Studio and the server's admin endpoints do that.

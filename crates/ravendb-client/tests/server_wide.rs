@@ -21,7 +21,7 @@
 
 use ravendb_client::documents::commands::PutDocumentCommand;
 use ravendb_client::documents::indexes::analysis::AnalyzerDefinition;
-use ravendb_client::documents::indexes::{FieldIndexing, IndexDefinition, IndexFieldOptions};
+use ravendb_client::documents::indexes::{FieldIndexing, IndexDefinition, SearchEngineType};
 use ravendb_client::documents::operations::GetStatisticsOperation;
 use ravendb_client::documents::operations::backups::{
     BackupType, FtpSettings, PeriodicBackupConfiguration, RestoreBackupConfiguration,
@@ -78,6 +78,7 @@ use ravendb_client::server_wide::{
     DatabaseLockMode, DatabaseRecord, DatabaseRecordWithEtag, DocumentsCompressionConfiguration,
     ScriptResolver,
 };
+use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
@@ -753,24 +754,29 @@ namespace SlowTests.Data.RavenDB_8355
 }
 ";
 
-/// Puts an index whose `Name` field uses the analyzer.
-fn index_with_analyzer(analyzer: &str) -> PutIndexesOperation {
-    let mut index = IndexDefinition::new();
-    index.name = "Customers/ByName".to_owned();
-    index
-        .maps
-        .insert("from c in docs.Customers select new { c.Name }".to_owned());
-    index.fields.insert(
-        "Name".to_owned(),
-        IndexFieldOptions::new()
-            .indexing(FieldIndexing::Search)
-            .analyzer(analyzer),
-    );
-    PutIndexesOperation::new([index])
+/// Puts a Lucene index whose `Name` field uses the analyzer.
+fn index_with_analyzer(analyzer: &str) -> Result<PutIndexesOperation> {
+    Ok(PutIndexesOperation::new([IndexDefinition::builder(
+        "Customers/ByName",
+    )
+    .map("from c in docs.Customers select new { c.Name }")
+    .index("Name", FieldIndexing::Search)
+    .analyze("Name", analyzer)
+    .search_engine_type(SearchEngineType::Lucene)
+    .build()?]))
 }
 
-// Node RavenDB_16328_Analyzers "canUseCustomAnalyzer" (without the query, which needs the
-// session).
+/// A customer of RavenDB_16328_Analyzers.ts.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, Document)]
+#[serde(rename_all = "PascalCase")]
+struct Customer {
+    #[serde(default)]
+    id: Option<String>,
+    name: String,
+}
+
+// Node RavenDB_16328_Analyzers "canUseCustomAnalyzer" (up to the count; the re-indexing
+// errors after the delete are covered by the database-level test in tests/queries).
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn can_use_a_server_wide_analyzer() -> TestResult {
@@ -780,7 +786,7 @@ async fn can_use_a_server_wide_analyzer() -> TestResult {
 
     let error = store
         .maintenance()
-        .send(index_with_analyzer(&name))
+        .send(index_with_analyzer(&name)?)
         .await
         .unwrap_err();
     assert!(matches!(error, Error::IndexCompilation { .. }), "{error:?}");
@@ -797,7 +803,39 @@ async fn can_use_a_server_wide_analyzer() -> TestResult {
             AnalyzerDefinition::new(&name, ANALYZER_CODE.replace("MyAnalyzer", &name)),
         ])?)
         .await?;
-    let result = store.maintenance().send(index_with_analyzer(&name)).await;
+    let result = async {
+        store
+            .maintenance()
+            .send(index_with_analyzer(&name)?)
+            .await?;
+        let mut session = store.open_session()?;
+        for name in [
+            "Rogério",
+            "Rogerio",
+            "Paulo Rogerio",
+            "Paulo Rogério",
+            "Paulo Rogerio Secondado",
+            "Paulo Rogério Secondado",
+        ] {
+            session
+                .store(Customer {
+                    id: None,
+                    name: name.to_owned(),
+                })
+                .await?;
+        }
+        session.save_changes().await?;
+        // The analyzer folds accents, so both spellings match.
+        let count = session
+            .query_index::<Customer>("Customers/ByName")
+            .wait_for_non_stale_results(None)
+            .search("Name", "Rogério*")
+            .count()
+            .await?;
+        assert_eq!(count, 6);
+        Ok::<(), Box<dyn std::error::Error>>(())
+    }
+    .await;
     server
         .send(DeleteServerWideAnalyzerOperation::new(&name))
         .await?;

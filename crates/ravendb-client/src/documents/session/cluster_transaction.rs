@@ -5,8 +5,8 @@
 //! tracked by a cluster-wide session, and the atomic guards of its documents.
 //!
 //! `CmpXchg.cs` (`CmpXchg.Value(key)`, a marker for LINQ queries and patches) is not ported:
-//! LINQ isn't. Queries (Phase 3) read compare-exchange values with RQL's `cmpxchg()` and
-//! register included values through [`AdvancedSessionOperations::register_compare_exchange_includes`].
+//! LINQ isn't. Queries read compare-exchange values with RQL's `cmpxchg()` and register
+//! included values through [`AdvancedSessionOperations::register_compare_exchange_includes`].
 
 mod lazy;
 mod session_value;

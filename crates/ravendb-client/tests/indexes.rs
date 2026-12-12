@@ -4,9 +4,10 @@
 //! IndexesOperationsTests.ts`, `test/Ported/Indexing/IndexesFromClientTest.ts` and
 //! `StaticIndexesFromClient.ts`, and, for the index kinds, `test/Ported/Indexing/
 //! JavaScriptIndexTest.ts`, `Counters/BasicCountersIndexes_*Test.ts` and
-//! `TimeSeries/BasicTimeSeriesIndexes_*Test.ts`. Queries don't exist yet (Phase 3), so
-//! results are checked through index statistics, terms and output documents; documents are
-//! written with raw commands until the session exists (Phase 2).
+//! `TimeSeries/BasicTimeSeriesIndexes_*Test.ts`. These tests predate the session and the
+//! query builder, so results are checked through index statistics, terms and output
+//! documents, and documents are written with raw commands; queries against indexes are
+//! tested in `tests/queries`.
 
 use ravendb_client::constants::documents::indexing::SIDE_BY_SIDE_INDEX_NAME_PREFIX;
 use ravendb_client::documents::commands::GetDocumentsCommand;

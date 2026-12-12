@@ -1,7 +1,7 @@
 //! Port of `Raven.Client/Documents/Indexes/FieldUtil.cs` (internal): the range suffixes of
 //! numeric fields (`Age_L_Range`, `Price_D_Range`), used when building queries.
 
-// The query builder (Phase 3) is the caller.
+// Nothing in C#'s client calls these helpers either; the port keeps them for parity.
 #![cfg_attr(not(test), allow(dead_code))]
 
 use super::RangeType;

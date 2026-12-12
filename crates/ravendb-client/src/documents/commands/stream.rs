@@ -2,8 +2,10 @@
 //!
 //! C#'s `StreamResult` (the HTTP response of a stream request) is [`StreamResultResponse`]
 //! here, as in the Node.js client: Rust can't have `StreamResult` and `StreamResult<T>` side
-//! by side. `AbstractStreamResult` is folded into [`StreamResult<T>`]; `TimeSeriesStreamResult`
-//! comes with time-series streaming.
+//! by side. `AbstractStreamResult` is folded into [`StreamResult<T>`], and so is
+//! `TimeSeriesStreamResult<T>`: a streamed time-series query gives a `StreamResult` of a
+//! [`TimeSeriesRawResult`](crate::documents::queries::time_series::TimeSeriesRawResult) or
+//! [`TimeSeriesAggregationResult`](crate::documents::queries::time_series::TimeSeriesAggregationResult).
 
 use crate::exceptions::Result;
 use crate::http::{

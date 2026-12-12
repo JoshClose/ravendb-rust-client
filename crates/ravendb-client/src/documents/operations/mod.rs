@@ -23,6 +23,7 @@
 //! `queue_sink`, `replication`).
 
 pub mod ai;
+pub mod analyzers;
 pub mod attachments;
 pub mod backups;
 mod by_query;
@@ -61,6 +62,7 @@ pub(crate) mod results_response;
 pub mod revisions;
 #[cfg(test)]
 mod settings_fixture_tests;
+pub mod sorters;
 mod statistics;
 #[cfg(test)]
 pub(crate) mod task_fixtures;

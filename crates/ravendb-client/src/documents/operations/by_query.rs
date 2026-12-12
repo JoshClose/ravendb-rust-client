@@ -2,9 +2,9 @@
 //! `PatchByQueryOperation.cs`.
 //!
 //! Partial: the overloads that build the query from a LINQ expression
-//! (`DeleteByQueryOperation<TEntity>`) are not ported (LINQ is out of scope; Phase 3 adds a
-//! query builder). The `operationId` argument of the commands is internal to sharding
-//! and not ported.
+//! (`DeleteByQueryOperation<TEntity>`) are not ported (LINQ is out of scope): pass the query
+//! builder's [`index_query`](crate::documents::session::DocumentQuery::index_query) instead.
+//! The `operationId` argument of the commands is internal to sharding and not ported.
 
 use super::{Operation, OperationIdResult};
 use crate::documents::DocumentStore;

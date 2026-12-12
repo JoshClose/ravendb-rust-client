@@ -15,6 +15,9 @@ than fit in memory. The server doesn't page the results either, unlike
 | `load_into_stream(ids, output)` | the server's JSON for documents loaded by id |
 | `load_starting_with_into_stream(prefix, output)` | the server's JSON for documents loaded by id prefix |
 
+A query from the [query builder](../querying/querying.md) streams itself with `stream()` and
+`stream_into(output)`.
+
 The samples on this page use this entity:
 
 ```rust
@@ -69,11 +72,40 @@ them before you read the stream:
 Name the index with `.index_name(name)` when the query reads one. If the index doesn't
 exist, the stream fails with `Error::IndexDoesNotExist` and that name.
 
-With RavenDB 7.2, the query's `tag` (`IndexQuery::tag`), a label of your choosing, goes to
-the server with streamed queries too, in the `tag` query-string parameter.
+## Streaming a query from the query builder
 
-The query builder from [Querying](../querying/querying.md) streams through `stream_query`
-too.
+`DocumentQuery` and `RawDocumentQuery` have `stream()`, which sends the query and returns
+the stream in place of the results. It is C#'s `Advanced.StreamAsync(query)`; here the
+query borrows the session, so the query streams itself. The index name and the conditions
+come from the query:
+
+```rust
+{{#include ../../examples/src/streaming.rs:document_query}}
+```
+
+A query that `select`s fields streams projections of its projection type, and a single
+selected field of a scalar type streams as the field's value, as when the query runs.
+
+- The stream's `statistics()` take the place of the query's `statistics` out-parameter.
+  Streams fill no out-parameters and run no `after_query_executed` callbacks, as in C#.
+- `before_query_executed` callbacks run when the stream starts.
+- `after_stream_executed(callback)` runs a callback on each result's raw JSON before it is
+  converted. The callback is `'static`, because the stream outlives the query.
+- A stream reads no includes, so `with_includes` and `include` add nothing to the session.
+
+With RavenDB 7.2, the query's `tag` (`IndexQuery::tag`, set by the query builder's
+`with_tag`), a label of your choosing, goes to the server with streamed queries too, in the
+`tag` query-string parameter.
+
+### Time series
+
+A query with `select_time_series` streams one result per document. The result is the
+document's whole `TimeSeriesAggregationResult` or `TimeSeriesRawResult`, with its id in
+`StreamResult::id`:
+
+```rust
+{{#include ../../examples/src/streaming.rs:time_series}}
+```
 
 ## What a stream does and doesn't do
 
@@ -104,6 +136,8 @@ without deserializing it. The response is a JSON object with the query statistic
 `Results` array. `load_into_stream` and `load_starting_with_into_stream` write the response
 to a load: `Results` plus `Includes`. They count as session requests and track nothing.
 
+`stream_into(output)` on a query from the query builder does the same for that query.
+
 ```rust
 {{#include ../../examples/src/streaming.rs:into}}
 ```
@@ -113,9 +147,9 @@ because then it sends no request.
 
 ## Not in this version
 
-- Streaming the entries of a time series query one entry at a time (C#'s `StreamAsync`
-  overloads for `TimeSeriesAggregationResult` and `TimeSeriesRawResult` queries) comes
-  with the query builder. Until then, a query that selects a time series streams one
-  result per document, with the entries in the projection.
+- C# streams the entries of each time series result one at a time
+  (`TimeSeriesStreamResult<T>.Result.Stream`). Here a result's entries are read with the
+  result.
+- C#'s LINQ overloads of `StreamAsync` aren't ported (LINQ isn't).
 - C#'s `StreamWithTimeout`, which fails a stream when the server sends nothing for a while,
   isn't ported.
