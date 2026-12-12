@@ -1,0 +1,760 @@
+//! Port of `Raven.Client/ServerWide/DatabaseRecord.cs` (with `DatabaseRecordWithEtag`,
+//! `DatabaseLockMode`, `DatabaseStateStatus`, `DeletionInProgressStatus` and
+//! `DocumentsCompressionConfiguration`) and `DatabaseTopology.cs` (with `LeaderStamp` and
+//! `DatabasePromotionStatus`).
+//!
+//! Partial: every field is present and serialized in C#'s order (nulls written), so a record
+//! round-trips byte for byte, but the types of later phases are raw JSON
+//! ([`serde_json::Value`]) until those phases port them; each such field names its phase.
+//! Not ported: the server-side logic (`AddIndex`, `DeleteIndex`, `GetDestinations`,
+//! `WhoseTaskIsIt`, task-name helpers, `ReorderMembers`) and the internal sharding helpers.
+
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::collections::{HashMap, HashSet};
+use std::fmt;
+
+/// Declares a server enum: the C# names, plus `Unknown(String)` for names this client version
+/// doesn't know. The first variant is the default.
+macro_rules! server_enum {
+    (
+        $(#[$meta:meta])*
+        pub enum $name:ident {
+            $( $(#[$vmeta:meta])* $variant:ident ),+ $(,)?
+        }
+    ) => {
+        $(#[$meta])*
+        #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+        #[serde(from = "String", into = "String")]
+        #[non_exhaustive]
+        pub enum $name {
+            $( $(#[$vmeta])* $variant, )+
+            /// A value this client version doesn't know.
+            Unknown(String),
+        }
+
+        impl $name {
+            /// The C# name.
+            pub fn as_str(&self) -> &str {
+                match self {
+                    $( Self::$variant => stringify!($variant), )+
+                    Self::Unknown(value) => value,
+                }
+            }
+        }
+
+        impl From<String> for $name {
+            fn from(value: String) -> Self {
+                match value.as_str() {
+                    $( stringify!($variant) => Self::$variant, )+
+                    _ => Self::Unknown(value),
+                }
+            }
+        }
+
+        impl From<$name> for String {
+            fn from(value: $name) -> Self {
+                value.as_str().to_owned()
+            }
+        }
+
+        impl fmt::Display for $name {
+            fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                f.write_str(self.as_str())
+            }
+        }
+    };
+}
+
+server_enum! {
+    /// Port of `DatabaseLockMode`: whether the database can be deleted.
+    pub enum DatabaseLockMode {
+        /// `Unlock`: every change is applied.
+        Unlock,
+        /// `PreventDeletesIgnore`: deletion requests are ignored.
+        PreventDeletesIgnore,
+        /// `PreventDeletesError`: deletion requests fail.
+        PreventDeletesError,
+    }
+}
+
+server_enum! {
+    /// Port of `DatabaseStateStatus`.
+    pub enum DatabaseStateStatus {
+        /// `Normal`.
+        Normal,
+        /// `RestoreInProgress`.
+        RestoreInProgress,
+    }
+}
+
+server_enum! {
+    /// Port of `DeletionInProgressStatus`.
+    pub enum DeletionInProgressStatus {
+        /// `No`.
+        No,
+        /// `SoftDelete`: the data files stay on disk.
+        SoftDelete,
+        /// `HardDelete`: the data files are deleted.
+        HardDelete,
+    }
+}
+
+server_enum! {
+    /// Port of `DatabasePromotionStatus`: why a promotable node isn't a member yet.
+    pub enum DatabasePromotionStatus {
+        /// `WaitingForFirstPromotion`.
+        WaitingForFirstPromotion,
+        /// `NotResponding`.
+        NotResponding,
+        /// `IndexNotUpToDate`.
+        IndexNotUpToDate,
+        /// `ChangeVectorNotMerged`.
+        ChangeVectorNotMerged,
+        /// `WaitingForResponse`.
+        WaitingForResponse,
+        /// `Ok`.
+        Ok,
+        /// `OutOfCpuCredits`.
+        OutOfCpuCredits,
+        /// `EarlyOutOfMemory`.
+        EarlyOutOfMemory,
+        /// `HighDirtyMemory`.
+        HighDirtyMemory,
+        /// `RaftIndexNotUpToDate`.
+        RaftIndexNotUpToDate,
+    }
+}
+
+macro_rules! impl_default_first {
+    ($($name:ident => $variant:ident),+) => {
+        $(impl Default for $name {
+            fn default() -> Self {
+                Self::$variant
+            }
+        })+
+    };
+}
+
+impl_default_first!(
+    DatabaseLockMode => Unlock,
+    DatabaseStateStatus => Normal,
+    DeletionInProgressStatus => No,
+    DatabasePromotionStatus => WaitingForFirstPromotion
+);
+
+/// The configuration of a database, stored in the cluster (C#'s `DatabaseRecord`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+#[non_exhaustive]
+pub struct DatabaseRecord {
+    /// Port of `DatabaseName`.
+    #[serde(default)]
+    pub database_name: String,
+    /// Port of `Disabled`.
+    #[serde(default)]
+    pub disabled: bool,
+    /// Port of `Encrypted`.
+    #[serde(default)]
+    pub encrypted: bool,
+    /// Port of `EtagForBackup`.
+    #[serde(default)]
+    pub etag_for_backup: i64,
+    /// Port of `DeletionInProgress`: nodes (or `node$shard`) the database is being deleted
+    /// from.
+    #[serde(default)]
+    pub deletion_in_progress: Option<HashMap<String, DeletionInProgressStatus>>,
+    /// Port of `RollingIndexes` (`RollingIndex`, Phase 4).
+    #[serde(default)]
+    pub rolling_indexes: Option<HashMap<String, Value>>,
+    /// Port of `DatabaseState`.
+    #[serde(default)]
+    pub database_state: DatabaseStateStatus,
+    /// Port of `LockMode`.
+    #[serde(default)]
+    pub lock_mode: DatabaseLockMode,
+    /// Port of `Topology`: the nodes of a non-sharded database.
+    #[serde(default)]
+    pub topology: Option<DatabaseTopology>,
+    /// Port of `Sharding` (`ShardingConfiguration`, Phase 5).
+    #[serde(default)]
+    pub sharding: Option<Value>,
+    /// Port of `ConflictSolverConfig` (`ConflictSolver`, Phase 4).
+    #[serde(default)]
+    pub conflict_solver_config: Option<Value>,
+    /// Port of `SchemaValidation` (`SchemaValidationConfiguration`, Phase 4).
+    #[serde(default)]
+    pub schema_validation: Option<Value>,
+    /// Port of `DocumentsCompression`.
+    #[serde(default)]
+    pub documents_compression: Option<DocumentsCompressionConfiguration>,
+    /// Port of `Sorters` (`SorterDefinition`, Phase 4).
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub sorters: HashMap<String, Value>,
+    /// Port of `Analyzers` (`AnalyzerDefinition`, Phase 4).
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub analyzers: HashMap<String, Value>,
+    /// Port of `Indexes` (`IndexDefinition`, Phase 4).
+    #[serde(default)]
+    pub indexes: Option<HashMap<String, Value>>,
+    /// Port of `IndexesHistory` (`IndexHistoryEntry`, Phase 4).
+    #[serde(default)]
+    pub indexes_history: Option<HashMap<String, Vec<Value>>>,
+    /// Port of `AutoIndexes` (`AutoIndexDefinition`, Phase 4).
+    #[serde(default)]
+    pub auto_indexes: Option<HashMap<String, Value>>,
+    /// Port of `Settings`: database-level configuration overrides.
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub settings: HashMap<String, String>,
+    /// Port of `Revisions` (`RevisionsConfiguration`, Phase 4).
+    #[serde(default)]
+    pub revisions: Option<Value>,
+    /// Port of `RevisionsBin` (`RevisionsBinConfiguration`, Phase 4).
+    #[serde(default)]
+    pub revisions_bin: Option<Value>,
+    /// Port of `TimeSeries` (`TimeSeriesConfiguration`, Phase 4).
+    #[serde(default)]
+    pub time_series: Option<Value>,
+    /// Port of `RevisionsForConflicts` (`RevisionsCollectionConfiguration`, Phase 4).
+    #[serde(default)]
+    pub revisions_for_conflicts: Option<Value>,
+    /// Port of `Expiration` (`ExpirationConfiguration`, Phase 4).
+    #[serde(default)]
+    pub expiration: Option<Value>,
+    /// Port of `Refresh` (`RefreshConfiguration`, Phase 4).
+    #[serde(default)]
+    pub refresh: Option<Value>,
+    /// Port of `DataArchival` (`DataArchivalConfiguration`, Phase 4).
+    #[serde(default)]
+    pub data_archival: Option<Value>,
+    /// Port of `RemoteAttachments` (`RemoteAttachmentsConfiguration`, Phase 4).
+    #[serde(default)]
+    pub remote_attachments: Option<Value>,
+    /// Port of `Integrations` (`IntegrationConfigurations`, Phase 5).
+    #[serde(default)]
+    pub integrations: Option<Value>,
+    /// Port of `PeriodicBackups` (`PeriodicBackupConfiguration`, Phase 7).
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub periodic_backups: Vec<Value>,
+    /// Port of `ExternalReplications` (`ExternalReplication`, Phase 7).
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub external_replications: Vec<Value>,
+    /// Port of `SinkPullReplications` (`PullReplicationAsSink`, Phase 7).
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub sink_pull_replications: Vec<Value>,
+    /// Port of `HubPullReplications` (`PullReplicationDefinition`, Phase 7).
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub hub_pull_replications: Vec<Value>,
+    /// Port of `RavenConnectionStrings` (Phase 7).
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub raven_connection_strings: HashMap<String, Value>,
+    /// Port of `SqlConnectionStrings` (Phase 7).
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub sql_connection_strings: HashMap<String, Value>,
+    /// Port of `OlapConnectionStrings` (Phase 7).
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub olap_connection_strings: HashMap<String, Value>,
+    /// Port of `ElasticSearchConnectionStrings` (Phase 7).
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub elastic_search_connection_strings: HashMap<String, Value>,
+    /// Port of `QueueConnectionStrings` (Phase 7).
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub queue_connection_strings: HashMap<String, Value>,
+    /// Port of `SnowflakeConnectionStrings` (Phase 7).
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub snowflake_connection_strings: HashMap<String, Value>,
+    /// Port of `AiConnectionStrings` (`AiConnectionString`, Phase 7).
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub ai_connection_strings: HashMap<String, Value>,
+    /// Port of `AiAgents` (`AiAgentConfiguration`, Phase 7).
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub ai_agents: Vec<Value>,
+    /// Port of `RavenEtls` (Phase 7).
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub raven_etls: Vec<Value>,
+    /// Port of `SqlEtls` (Phase 7).
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub sql_etls: Vec<Value>,
+    /// Port of `ElasticSearchEtls` (Phase 7).
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub elastic_search_etls: Vec<Value>,
+    /// Port of `OlapEtls` (Phase 7).
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub olap_etls: Vec<Value>,
+    /// Port of `QueueEtls` (Phase 7).
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub queue_etls: Vec<Value>,
+    /// Port of `QueueSinks` (Phase 7).
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub queue_sinks: Vec<Value>,
+    /// Port of `CdcSinks` (`CdcSinkConfiguration`, Phase 7).
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub cdc_sinks: Vec<Value>,
+    /// Port of `SnowflakeEtls` (Phase 7).
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub snowflake_etls: Vec<Value>,
+    /// Port of `EmbeddingsGenerations` (`EmbeddingsGenerationConfiguration`, Phase 7).
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub embeddings_generations: Vec<Value>,
+    /// Port of `GenAis` (`GenAiConfiguration`, Phase 7).
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub gen_ais: Vec<Value>,
+    /// Port of `Client` (`ClientConfiguration`, ported with the request executor's client
+    /// configuration support).
+    #[serde(default)]
+    pub client: Option<Value>,
+    /// Port of `Studio` (`StudioConfiguration`, ported with the client configuration).
+    #[serde(default)]
+    pub studio: Option<Value>,
+    /// Port of `TruncatedClusterTransactionCommandsCount`.
+    #[serde(default)]
+    pub truncated_cluster_transaction_commands_count: i64,
+    /// Port of `UnusedDatabaseIds`.
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub unused_database_ids: HashSet<String>,
+    /// Port of the internal `SupportedFeatures`, written by the server.
+    #[serde(default)]
+    supported_features: Option<Vec<String>>,
+}
+
+impl Default for DatabaseRecord {
+    fn default() -> Self {
+        Self {
+            database_name: String::new(),
+            disabled: false,
+            encrypted: false,
+            etag_for_backup: 0,
+            deletion_in_progress: None,
+            rolling_indexes: None,
+            database_state: DatabaseStateStatus::Normal,
+            lock_mode: DatabaseLockMode::Unlock,
+            topology: None,
+            sharding: None,
+            conflict_solver_config: None,
+            schema_validation: None,
+            documents_compression: None,
+            sorters: HashMap::new(),
+            analyzers: HashMap::new(),
+            indexes: None,
+            indexes_history: None,
+            auto_indexes: None,
+            settings: HashMap::new(),
+            revisions: None,
+            revisions_bin: None,
+            time_series: None,
+            revisions_for_conflicts: None,
+            expiration: None,
+            refresh: None,
+            data_archival: None,
+            remote_attachments: None,
+            integrations: None,
+            periodic_backups: Vec::new(),
+            external_replications: Vec::new(),
+            sink_pull_replications: Vec::new(),
+            hub_pull_replications: Vec::new(),
+            raven_connection_strings: HashMap::new(),
+            sql_connection_strings: HashMap::new(),
+            olap_connection_strings: HashMap::new(),
+            elastic_search_connection_strings: HashMap::new(),
+            queue_connection_strings: HashMap::new(),
+            snowflake_connection_strings: HashMap::new(),
+            ai_connection_strings: HashMap::new(),
+            ai_agents: Vec::new(),
+            raven_etls: Vec::new(),
+            sql_etls: Vec::new(),
+            elastic_search_etls: Vec::new(),
+            olap_etls: Vec::new(),
+            queue_etls: Vec::new(),
+            queue_sinks: Vec::new(),
+            cdc_sinks: Vec::new(),
+            snowflake_etls: Vec::new(),
+            embeddings_generations: Vec::new(),
+            gen_ais: Vec::new(),
+            client: None,
+            studio: None,
+            truncated_cluster_transaction_commands_count: 0,
+            unused_database_ids: HashSet::new(),
+            supported_features: None,
+        }
+    }
+}
+
+impl DatabaseRecord {
+    /// Port of `DatabaseRecord(string databaseName)`: the name is trimmed.
+    pub fn new(database_name: impl AsRef<str>) -> Self {
+        Self {
+            database_name: database_name.as_ref().trim().to_owned(),
+            ..Self::default()
+        }
+    }
+
+    /// Port of `IsSharded`: whether the record defines shards.
+    pub fn is_sharded(&self) -> bool {
+        self.sharding
+            .as_ref()
+            .and_then(|sharding| sharding.get("Shards"))
+            .and_then(Value::as_object)
+            .is_some_and(|shards| !shards.is_empty())
+    }
+
+    /// Port of `GetIndexesCount`: static and auto indexes.
+    pub fn indexes_count(&self) -> usize {
+        self.indexes.as_ref().map_or(0, HashMap::len)
+            + self.auto_indexes.as_ref().map_or(0, HashMap::len)
+    }
+
+    /// Port of `ValidateTopologyNodes`: whether the record places the database on at least
+    /// one node (or every shard on one).
+    pub fn validate_topology_nodes(&self) -> bool {
+        if self.topology.as_ref().is_some_and(|t| t.count() > 0) {
+            return true;
+        }
+        let Some(shards) = self
+            .sharding
+            .as_ref()
+            .and_then(|sharding| sharding.get("Shards"))
+            .and_then(Value::as_object)
+        else {
+            return false;
+        };
+        shards.values().all(|shard| {
+            serde_json::from_value::<DatabaseTopology>(shard.clone())
+                .is_ok_and(|topology| topology.count() > 0)
+        })
+    }
+
+    /// Port of `SupportedFeatures`: the features the server reports for the database.
+    pub fn supported_features(&self) -> &[String] {
+        self.supported_features.as_deref().unwrap_or_default()
+    }
+}
+
+/// Port of `DatabaseRecordWithEtag`: a record read from the cluster, with its etag.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+#[non_exhaustive]
+pub struct DatabaseRecordWithEtag {
+    /// The record.
+    #[serde(flatten)]
+    pub record: DatabaseRecord,
+    /// Port of `Etag`: the Raft index of the record's last change.
+    #[serde(default)]
+    pub etag: i64,
+}
+
+impl std::ops::Deref for DatabaseRecordWithEtag {
+    type Target = DatabaseRecord;
+
+    fn deref(&self) -> &DatabaseRecord {
+        &self.record
+    }
+}
+
+/// Port of `DocumentsCompressionConfiguration`.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+#[non_exhaustive]
+pub struct DocumentsCompressionConfiguration {
+    /// Port of `Collections`: the collections to compress.
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub collections: Vec<String>,
+    /// Port of `CompressAllCollections`: compress every collection (then `collections` is
+    /// ignored).
+    #[serde(default)]
+    pub compress_all_collections: bool,
+    /// Port of `CompressRevisions`.
+    #[serde(default)]
+    pub compress_revisions: bool,
+}
+
+impl DocumentsCompressionConfiguration {
+    /// Port of `DocumentsCompressionConfiguration(compressRevisions, collections)`.
+    pub fn new<I, S>(compress_revisions: bool, collections: I) -> Self
+    where
+        I: IntoIterator<Item = S>,
+        S: Into<String>,
+    {
+        Self {
+            collections: collections.into_iter().map(Into::into).collect(),
+            compress_all_collections: false,
+            compress_revisions,
+        }
+    }
+
+    /// Port of `DocumentsCompressionConfiguration(compressRevisions, compressAllCollections,
+    /// collections)`.
+    pub fn with_all_collections<I, S>(
+        compress_revisions: bool,
+        compress_all_collections: bool,
+        collections: I,
+    ) -> Self
+    where
+        I: IntoIterator<Item = S>,
+        S: Into<String>,
+    {
+        Self {
+            compress_all_collections,
+            ..Self::new(compress_revisions, collections)
+        }
+    }
+}
+
+/// C#'s `Equals`: collections compare as case-insensitive sets.
+impl PartialEq for DocumentsCompressionConfiguration {
+    fn eq(&self, other: &Self) -> bool {
+        let set = |collections: &[String]| -> HashSet<String> {
+            collections.iter().map(|c| c.to_lowercase()).collect()
+        };
+        self.compress_revisions == other.compress_revisions
+            && self.compress_all_collections == other.compress_all_collections
+            && set(&self.collections) == set(&other.collections)
+    }
+}
+
+impl Eq for DocumentsCompressionConfiguration {}
+
+/// Port of `LeaderStamp`: the Raft term and index of the last topology change.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+#[non_exhaustive]
+pub struct LeaderStamp {
+    /// Port of `Index`.
+    #[serde(default = "minus_one")]
+    pub index: i64,
+    /// Port of `Term`.
+    #[serde(default = "minus_one")]
+    pub term: i64,
+    /// Port of `LeadersTicks`.
+    #[serde(default = "minus_one")]
+    pub leaders_ticks: i64,
+}
+
+impl Default for LeaderStamp {
+    fn default() -> Self {
+        Self {
+            index: -1,
+            term: -1,
+            leaders_ticks: -1,
+        }
+    }
+}
+
+fn minus_one() -> i64 {
+    -1
+}
+
+fn one() -> i32 {
+    1
+}
+
+/// Port of `DatabaseTopology`: the nodes of a database group and their roles.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+#[non_exhaustive]
+pub struct DatabaseTopology {
+    /// Port of `Members`: nodes that serve the database.
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub members: Vec<String>,
+    /// Port of `Promotables`: nodes catching up.
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub promotables: Vec<String>,
+    /// Port of `Rehabs`: nodes recovering from a failure.
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub rehabs: Vec<String>,
+    /// Port of `PredefinedMentors`: the mentor of each promotable node.
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub predefined_mentors: HashMap<String, String>,
+    /// Port of `DemotionReasons`.
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub demotion_reasons: HashMap<String, String>,
+    /// Port of `PromotablesStatus`.
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub promotables_status: HashMap<String, DatabasePromotionStatus>,
+    /// Port of `Stamp`.
+    #[serde(default)]
+    pub stamp: Option<LeaderStamp>,
+    /// Port of `DynamicNodesDistribution`: whether the cluster moves the database when nodes
+    /// fail.
+    #[serde(default)]
+    pub dynamic_nodes_distribution: bool,
+    /// Port of `ReplicationFactor` (1 by default).
+    #[serde(default = "one")]
+    pub replication_factor: i32,
+    /// Port of `PriorityOrder`: the order clients prefer the members in.
+    #[serde(default)]
+    pub priority_order: Option<Vec<String>>,
+    /// Port of `NodesModifiedAt`.
+    #[serde(default, with = "crate::serde::date_time::option")]
+    pub nodes_modified_at: Option<DateTime<Utc>>,
+    /// Port of `DatabaseTopologyIdBase64`.
+    #[serde(default)]
+    pub database_topology_id_base64: Option<String>,
+    /// Port of `ClusterTransactionIdBase64`.
+    #[serde(default)]
+    pub cluster_transaction_id_base64: Option<String>,
+}
+
+impl Default for DatabaseTopology {
+    fn default() -> Self {
+        Self {
+            members: Vec::new(),
+            promotables: Vec::new(),
+            rehabs: Vec::new(),
+            predefined_mentors: HashMap::new(),
+            demotion_reasons: HashMap::new(),
+            promotables_status: HashMap::new(),
+            stamp: None,
+            dynamic_nodes_distribution: false,
+            replication_factor: 1,
+            priority_order: None,
+            nodes_modified_at: None,
+            database_topology_id_base64: None,
+            cluster_transaction_id_base64: None,
+        }
+    }
+}
+
+impl DatabaseTopology {
+    /// An empty topology (replication factor 1).
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Port of `AllNodes`: members, promotables and rehabs.
+    pub fn all_nodes(&self) -> impl Iterator<Item = &str> {
+        self.members
+            .iter()
+            .chain(&self.promotables)
+            .chain(&self.rehabs)
+            .map(String::as_str)
+    }
+
+    /// Port of `Count`: the number of members, promotables and rehabs.
+    pub fn count(&self) -> usize {
+        self.members.len() + self.promotables.len() + self.rehabs.len()
+    }
+
+    /// Port of `RelevantFor`: whether `node_tag` holds the database.
+    pub fn relevant_for(&self, node_tag: &str) -> bool {
+        self.all_nodes().any(|node| node == node_tag)
+    }
+
+    /// Port of `RemoveFromTopology`: removes `node_tag` from every role and map.
+    pub fn remove_from_topology(&mut self, node_tag: &str) {
+        self.members.retain(|m| m != node_tag);
+        self.promotables.retain(|p| p != node_tag);
+        self.rehabs.retain(|r| r != node_tag);
+        self.demotion_reasons.remove(node_tag);
+        self.promotables_status.remove(node_tag);
+        self.predefined_mentors.remove(node_tag);
+        if let Some(priority_order) = &mut self.priority_order {
+            priority_order.retain(|p| p != node_tag);
+        }
+    }
+}
+
+fn null_as_default<'de, D, T>(deserializer: D) -> Result<T, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Default + Deserialize<'de>,
+{
+    crate::http::server_node::null_as_default(deserializer)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const DEFAULT: &str =
+        include_str!("../../tests/fixtures/commands/database_record_default.json");
+    const FULL: &str = include_str!("../../tests/fixtures/commands/database_record_full.json");
+
+    #[test]
+    fn writes_the_default_record_like_csharp() {
+        let record = DatabaseRecord::new("  db ");
+        assert_eq!(serde_json::to_string(&record).unwrap(), DEFAULT);
+        let read: DatabaseRecord = serde_json::from_str(DEFAULT).unwrap();
+        assert_eq!(read, record);
+    }
+
+    #[test]
+    fn writes_a_configured_record_like_csharp() {
+        let mut record = DatabaseRecord::new("db");
+        record.disabled = true;
+        record.encrypted = true;
+        record.lock_mode = DatabaseLockMode::PreventDeletesError;
+        record.topology = Some(DatabaseTopology {
+            members: vec!["A".into()],
+            ..DatabaseTopology::new()
+        });
+        record.documents_compression =
+            Some(DocumentsCompressionConfiguration::new(true, ["Users"]));
+        record.settings.insert("x".into(), "y".into());
+        assert_eq!(serde_json::to_string(&record).unwrap(), FULL);
+        assert_eq!(
+            serde_json::from_str::<DatabaseRecord>(FULL).unwrap(),
+            record
+        );
+    }
+
+    #[test]
+    fn reads_a_record_from_the_server() {
+        let read: DatabaseRecordWithEtag = serde_json::from_str(include_str!(
+            "../../tests/fixtures/commands/responses/database_record.json"
+        ))
+        .unwrap();
+        assert_eq!(read.etag, 3);
+        assert_eq!(read.database_name, "fixtures");
+        assert_eq!(read.indexes_count(), 0);
+        assert!(!read.is_sharded());
+        assert!(read.validate_topology_nodes());
+        assert_eq!(read.supported_features().len(), 2);
+        let topology = read.topology.as_ref().unwrap();
+        assert_eq!(
+            topology.stamp,
+            Some(LeaderStamp {
+                index: 3,
+                term: 1,
+                leaders_ticks: -2
+            })
+        );
+        assert!(topology.relevant_for("A"));
+        assert!(!topology.relevant_for("B"));
+        assert!(topology.nodes_modified_at.is_some());
+    }
+
+    #[test]
+    fn topology_helpers() {
+        let mut topology: DatabaseTopology = serde_json::from_str(
+            r#"{"Members":["A","B"],"Promotables":["C"],"Rehabs":null,"PromotablesStatus":{"C":"IndexNotUpToDate","D":"Later"},"PriorityOrder":["B","A"]}"#,
+        )
+        .unwrap();
+        assert_eq!(topology.replication_factor, 1);
+        assert_eq!(topology.count(), 3);
+        assert_eq!(
+            topology.promotables_status["D"],
+            DatabasePromotionStatus::Unknown("Later".into())
+        );
+        topology.remove_from_topology("B");
+        topology.remove_from_topology("C");
+        assert_eq!(topology.all_nodes().collect::<Vec<_>>(), ["A"]);
+        assert_eq!(
+            topology.priority_order.as_deref(),
+            Some(&["A".to_owned()][..])
+        );
+        assert!(topology.promotables_status.contains_key("D"));
+    }
+
+    #[test]
+    fn compression_compares_collections_case_insensitively() {
+        assert_eq!(
+            DocumentsCompressionConfiguration::new(false, ["Users", "orders"]),
+            DocumentsCompressionConfiguration::new(false, ["Orders", "users"])
+        );
+        assert_ne!(
+            DocumentsCompressionConfiguration::new(false, ["Users"]),
+            DocumentsCompressionConfiguration::with_all_collections(false, true, ["Users"])
+        );
+    }
+}

@@ -1,0 +1,1 @@
+{"Url":"/databases/db/ai/agents","Type":"Raven.Client.Exceptions.RateLimitException","Message":"Rate limit reached","Error":"Raven.Client.Exceptions.RateLimitException: Rate limit reached","RetryAfter":"00:01:30.5000000","StatusCode":"BadRequest"}

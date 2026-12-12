@@ -1,0 +1,1 @@
+{"Url":"/databases/db/admin/indexes","Type":"Raven.Client.Exceptions.Documents.Compilation.IndexCompilationException","Message":"Failed to compile","Error":"IndexCompilationException: Failed to compile","IndexDefinitionProperty":"Maps","ProblematicText":"from u in docs.Users select new { u.Name"}

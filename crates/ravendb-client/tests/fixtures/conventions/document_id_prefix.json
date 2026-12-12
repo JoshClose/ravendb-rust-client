@@ -1,0 +1,1650 @@
+[
+  {
+    "collection": "User",
+    "prefix": "user"
+  },
+  {
+    "collection": "Users",
+    "prefix": "users"
+  },
+  {
+    "collection": "user",
+    "prefix": "user"
+  },
+  {
+    "collection": "users",
+    "prefix": "users"
+  },
+  {
+    "collection": "USER",
+    "prefix": "USER"
+  },
+  {
+    "collection": "USERs",
+    "prefix": "USERs"
+  },
+  {
+    "collection": "Person",
+    "prefix": "person"
+  },
+  {
+    "collection": "People",
+    "prefix": "people"
+  },
+  {
+    "collection": "Peoples",
+    "prefix": "peoples"
+  },
+  {
+    "collection": "person",
+    "prefix": "person"
+  },
+  {
+    "collection": "people",
+    "prefix": "people"
+  },
+  {
+    "collection": "PERSON",
+    "prefix": "PERSON"
+  },
+  {
+    "collection": "Man",
+    "prefix": "man"
+  },
+  {
+    "collection": "Men",
+    "prefix": "men"
+  },
+  {
+    "collection": "Mens",
+    "prefix": "mens"
+  },
+  {
+    "collection": "Woman",
+    "prefix": "woman"
+  },
+  {
+    "collection": "Women",
+    "prefix": "women"
+  },
+  {
+    "collection": "Womens",
+    "prefix": "womens"
+  },
+  {
+    "collection": "Human",
+    "prefix": "human"
+  },
+  {
+    "collection": "Humen",
+    "prefix": "humen"
+  },
+  {
+    "collection": "German",
+    "prefix": "german"
+  },
+  {
+    "collection": "Germen",
+    "prefix": "germen"
+  },
+  {
+    "collection": "Talisman",
+    "prefix": "talisman"
+  },
+  {
+    "collection": "Talismen",
+    "prefix": "talismen"
+  },
+  {
+    "collection": "Child",
+    "prefix": "child"
+  },
+  {
+    "collection": "Children",
+    "prefix": "children"
+  },
+  {
+    "collection": "Childrens",
+    "prefix": "childrens"
+  },
+  {
+    "collection": "Grandchild",
+    "prefix": "grandchild"
+  },
+  {
+    "collection": "Grandchildren",
+    "prefix": "grandchildren"
+  },
+  {
+    "collection": "Sex",
+    "prefix": "sex"
+  },
+  {
+    "collection": "Sexes",
+    "prefix": "sexes"
+  },
+  {
+    "collection": "Move",
+    "prefix": "move"
+  },
+  {
+    "collection": "Moves",
+    "prefix": "moves"
+  },
+  {
+    "collection": "Remove",
+    "prefix": "remove"
+  },
+  {
+    "collection": "Removes",
+    "prefix": "removes"
+  },
+  {
+    "collection": "Company",
+    "prefix": "company"
+  },
+  {
+    "collection": "Companies",
+    "prefix": "companies"
+  },
+  {
+    "collection": "Category",
+    "prefix": "category"
+  },
+  {
+    "collection": "Categories",
+    "prefix": "categories"
+  },
+  {
+    "collection": "Address",
+    "prefix": "address"
+  },
+  {
+    "collection": "Addresses",
+    "prefix": "addresses"
+  },
+  {
+    "collection": "Order",
+    "prefix": "order"
+  },
+  {
+    "collection": "Orders",
+    "prefix": "orders"
+  },
+  {
+    "collection": "OrderLine",
+    "prefix": "OrderLine"
+  },
+  {
+    "collection": "OrderLines",
+    "prefix": "OrderLines"
+  },
+  {
+    "collection": "Product",
+    "prefix": "product"
+  },
+  {
+    "collection": "Products",
+    "prefix": "products"
+  },
+  {
+    "collection": "Employee",
+    "prefix": "employee"
+  },
+  {
+    "collection": "Employees",
+    "prefix": "employees"
+  },
+  {
+    "collection": "Supplier",
+    "prefix": "supplier"
+  },
+  {
+    "collection": "Suppliers",
+    "prefix": "suppliers"
+  },
+  {
+    "collection": "Region",
+    "prefix": "region"
+  },
+  {
+    "collection": "Regions",
+    "prefix": "regions"
+  },
+  {
+    "collection": "Territory",
+    "prefix": "territory"
+  },
+  {
+    "collection": "Territories",
+    "prefix": "territories"
+  },
+  {
+    "collection": "Shipper",
+    "prefix": "shipper"
+  },
+  {
+    "collection": "Shippers",
+    "prefix": "shippers"
+  },
+  {
+    "collection": "Box",
+    "prefix": "box"
+  },
+  {
+    "collection": "Boxes",
+    "prefix": "boxes"
+  },
+  {
+    "collection": "Fox",
+    "prefix": "fox"
+  },
+  {
+    "collection": "Foxes",
+    "prefix": "foxes"
+  },
+  {
+    "collection": "Tax",
+    "prefix": "tax"
+  },
+  {
+    "collection": "Taxes",
+    "prefix": "taxes"
+  },
+  {
+    "collection": "Index",
+    "prefix": "index"
+  },
+  {
+    "collection": "Indices",
+    "prefix": "indices"
+  },
+  {
+    "collection": "Indexes",
+    "prefix": "indexes"
+  },
+  {
+    "collection": "Indexer",
+    "prefix": "indexer"
+  },
+  {
+    "collection": "Indexers",
+    "prefix": "indexers"
+  },
+  {
+    "collection": "Vertex",
+    "prefix": "vertex"
+  },
+  {
+    "collection": "Vertices",
+    "prefix": "vertices"
+  },
+  {
+    "collection": "Matrix",
+    "prefix": "matrix"
+  },
+  {
+    "collection": "Matrices",
+    "prefix": "matrices"
+  },
+  {
+    "collection": "MatrixHelper",
+    "prefix": "MatrixHelper"
+  },
+  {
+    "collection": "MatricesHelper",
+    "prefix": "MatricesHelper"
+  },
+  {
+    "collection": "MatrixMatrix",
+    "prefix": "MatrixMatrix"
+  },
+  {
+    "collection": "MatricesMatrices",
+    "prefix": "MatricesMatrices"
+  },
+  {
+    "collection": "Complex",
+    "prefix": "complex"
+  },
+  {
+    "collection": "Complices",
+    "prefix": "complices"
+  },
+  {
+    "collection": "Apex",
+    "prefix": "apex"
+  },
+  {
+    "collection": "Apices",
+    "prefix": "apices"
+  },
+  {
+    "collection": "Ex",
+    "prefix": "ex"
+  },
+  {
+    "collection": "ices",
+    "prefix": "ices"
+  },
+  {
+    "collection": "Axis",
+    "prefix": "axis"
+  },
+  {
+    "collection": "Axes",
+    "prefix": "axes"
+  },
+  {
+    "collection": "Testis",
+    "prefix": "testis"
+  },
+  {
+    "collection": "Testes",
+    "prefix": "testes"
+  },
+  {
+    "collection": "Analysis",
+    "prefix": "analysis"
+  },
+  {
+    "collection": "Analyses",
+    "prefix": "analyses"
+  },
+  {
+    "collection": "Basis",
+    "prefix": "basis"
+  },
+  {
+    "collection": "Bases",
+    "prefix": "bases"
+  },
+  {
+    "collection": "Crisis",
+    "prefix": "crisis"
+  },
+  {
+    "collection": "Crises",
+    "prefix": "crises"
+  },
+  {
+    "collection": "Diagnosis",
+    "prefix": "diagnosis"
+  },
+  {
+    "collection": "Diagnoses",
+    "prefix": "diagnoses"
+  },
+  {
+    "collection": "Synopsis",
+    "prefix": "synopsis"
+  },
+  {
+    "collection": "Synopses",
+    "prefix": "synopses"
+  },
+  {
+    "collection": "Parenthesis",
+    "prefix": "parenthesis"
+  },
+  {
+    "collection": "Parentheses",
+    "prefix": "parentheses"
+  },
+  {
+    "collection": "Prognosis",
+    "prefix": "prognosis"
+  },
+  {
+    "collection": "Prognoses",
+    "prefix": "prognoses"
+  },
+  {
+    "collection": "Thesis",
+    "prefix": "thesis"
+  },
+  {
+    "collection": "Theses",
+    "prefix": "theses"
+  },
+  {
+    "collection": "Octopus",
+    "prefix": "octopus"
+  },
+  {
+    "collection": "Octopi",
+    "prefix": "octopi"
+  },
+  {
+    "collection": "Octopis",
+    "prefix": "octopis"
+  },
+  {
+    "collection": "Virus",
+    "prefix": "virus"
+  },
+  {
+    "collection": "Viri",
+    "prefix": "viri"
+  },
+  {
+    "collection": "Viris",
+    "prefix": "viris"
+  },
+  {
+    "collection": "Alias",
+    "prefix": "alias"
+  },
+  {
+    "collection": "Aliases",
+    "prefix": "aliases"
+  },
+  {
+    "collection": "Status",
+    "prefix": "status"
+  },
+  {
+    "collection": "Statuses",
+    "prefix": "statuses"
+  },
+  {
+    "collection": "StatusCode",
+    "prefix": "StatusCode"
+  },
+  {
+    "collection": "StatusCodes",
+    "prefix": "StatusCodes"
+  },
+  {
+    "collection": "Bus",
+    "prefix": "bus"
+  },
+  {
+    "collection": "Buses",
+    "prefix": "buses"
+  },
+  {
+    "collection": "Campus",
+    "prefix": "campus"
+  },
+  {
+    "collection": "Gas",
+    "prefix": "gas"
+  },
+  {
+    "collection": "Canvas",
+    "prefix": "canvas"
+  },
+  {
+    "collection": "Buffalo",
+    "prefix": "buffalo"
+  },
+  {
+    "collection": "Buffaloes",
+    "prefix": "buffaloes"
+  },
+  {
+    "collection": "Tomato",
+    "prefix": "tomato"
+  },
+  {
+    "collection": "Tomatoes",
+    "prefix": "tomatoes"
+  },
+  {
+    "collection": "Potato",
+    "prefix": "potato"
+  },
+  {
+    "collection": "Potatos",
+    "prefix": "potatos"
+  },
+  {
+    "collection": "Hero",
+    "prefix": "hero"
+  },
+  {
+    "collection": "Heros",
+    "prefix": "heros"
+  },
+  {
+    "collection": "Photo",
+    "prefix": "photo"
+  },
+  {
+    "collection": "Photos",
+    "prefix": "photos"
+  },
+  {
+    "collection": "Datum",
+    "prefix": "datum"
+  },
+  {
+    "collection": "Data",
+    "prefix": "data"
+  },
+  {
+    "collection": "Datas",
+    "prefix": "datas"
+  },
+  {
+    "collection": "Medium",
+    "prefix": "medium"
+  },
+  {
+    "collection": "Media",
+    "prefix": "media"
+  },
+  {
+    "collection": "Medias",
+    "prefix": "medias"
+  },
+  {
+    "collection": "Atrium",
+    "prefix": "atrium"
+  },
+  {
+    "collection": "Atria",
+    "prefix": "atria"
+  },
+  {
+    "collection": "Album",
+    "prefix": "album"
+  },
+  {
+    "collection": "Albums",
+    "prefix": "albums"
+  },
+  {
+    "collection": "Forum",
+    "prefix": "forum"
+  },
+  {
+    "collection": "Forums",
+    "prefix": "forums"
+  },
+  {
+    "collection": "Wife",
+    "prefix": "wife"
+  },
+  {
+    "collection": "Wives",
+    "prefix": "wives"
+  },
+  {
+    "collection": "Knife",
+    "prefix": "knife"
+  },
+  {
+    "collection": "Knives",
+    "prefix": "knives"
+  },
+  {
+    "collection": "Life",
+    "prefix": "life"
+  },
+  {
+    "collection": "Lives",
+    "prefix": "lives"
+  },
+  {
+    "collection": "Safe",
+    "prefix": "safe"
+  },
+  {
+    "collection": "Saves",
+    "prefix": "saves"
+  },
+  {
+    "collection": "Wolf",
+    "prefix": "wolf"
+  },
+  {
+    "collection": "Wolves",
+    "prefix": "wolves"
+  },
+  {
+    "collection": "Half",
+    "prefix": "half"
+  },
+  {
+    "collection": "Halves",
+    "prefix": "halves"
+  },
+  {
+    "collection": "Leaf",
+    "prefix": "leaf"
+  },
+  {
+    "collection": "Leafs",
+    "prefix": "leafs"
+  },
+  {
+    "collection": "Shelf",
+    "prefix": "shelf"
+  },
+  {
+    "collection": "Shelves",
+    "prefix": "shelves"
+  },
+  {
+    "collection": "Elf",
+    "prefix": "elf"
+  },
+  {
+    "collection": "Elves",
+    "prefix": "elves"
+  },
+  {
+    "collection": "Roof",
+    "prefix": "roof"
+  },
+  {
+    "collection": "Roofs",
+    "prefix": "roofs"
+  },
+  {
+    "collection": "Chief",
+    "prefix": "chief"
+  },
+  {
+    "collection": "Chiefs",
+    "prefix": "chiefs"
+  },
+  {
+    "collection": "Hive",
+    "prefix": "hive"
+  },
+  {
+    "collection": "Hives",
+    "prefix": "hives"
+  },
+  {
+    "collection": "Archive",
+    "prefix": "archive"
+  },
+  {
+    "collection": "Archives",
+    "prefix": "archives"
+  },
+  {
+    "collection": "Objective",
+    "prefix": "objective"
+  },
+  {
+    "collection": "Objectives",
+    "prefix": "objectives"
+  },
+  {
+    "collection": "Fly",
+    "prefix": "fly"
+  },
+  {
+    "collection": "Flies",
+    "prefix": "flies"
+  },
+  {
+    "collection": "Day",
+    "prefix": "day"
+  },
+  {
+    "collection": "Days",
+    "prefix": "days"
+  },
+  {
+    "collection": "Key",
+    "prefix": "key"
+  },
+  {
+    "collection": "Keys",
+    "prefix": "keys"
+  },
+  {
+    "collection": "Query",
+    "prefix": "query"
+  },
+  {
+    "collection": "Queries",
+    "prefix": "queries"
+  },
+  {
+    "collection": "Toy",
+    "prefix": "toy"
+  },
+  {
+    "collection": "Toys",
+    "prefix": "toys"
+  },
+  {
+    "collection": "Boy",
+    "prefix": "boy"
+  },
+  {
+    "collection": "Boys",
+    "prefix": "boys"
+  },
+  {
+    "collection": "City",
+    "prefix": "city"
+  },
+  {
+    "collection": "Cities",
+    "prefix": "cities"
+  },
+  {
+    "collection": "Story",
+    "prefix": "story"
+  },
+  {
+    "collection": "Stories",
+    "prefix": "stories"
+  },
+  {
+    "collection": "Soliloquy",
+    "prefix": "soliloquy"
+  },
+  {
+    "collection": "Soliloquies",
+    "prefix": "soliloquies"
+  },
+  {
+    "collection": "Wish",
+    "prefix": "wish"
+  },
+  {
+    "collection": "Wishes",
+    "prefix": "wishes"
+  },
+  {
+    "collection": "Church",
+    "prefix": "church"
+  },
+  {
+    "collection": "Churches",
+    "prefix": "churches"
+  },
+  {
+    "collection": "Kiss",
+    "prefix": "kiss"
+  },
+  {
+    "collection": "Kisses",
+    "prefix": "kisses"
+  },
+  {
+    "collection": "Glass",
+    "prefix": "glass"
+  },
+  {
+    "collection": "Glasses",
+    "prefix": "glasses"
+  },
+  {
+    "collection": "Dish",
+    "prefix": "dish"
+  },
+  {
+    "collection": "Dishes",
+    "prefix": "dishes"
+  },
+  {
+    "collection": "Batch",
+    "prefix": "batch"
+  },
+  {
+    "collection": "Batches",
+    "prefix": "batches"
+  },
+  {
+    "collection": "Quiz",
+    "prefix": "quiz"
+  },
+  {
+    "collection": "Quizzes",
+    "prefix": "quizzes"
+  },
+  {
+    "collection": "Ox",
+    "prefix": "ox"
+  },
+  {
+    "collection": "Oxen",
+    "prefix": "oxen"
+  },
+  {
+    "collection": "Oxens",
+    "prefix": "oxens"
+  },
+  {
+    "collection": "Box2",
+    "prefix": "box2"
+  },
+  {
+    "collection": "Box2s",
+    "prefix": "box2s"
+  },
+  {
+    "collection": "Mouse",
+    "prefix": "mouse"
+  },
+  {
+    "collection": "Mice",
+    "prefix": "mice"
+  },
+  {
+    "collection": "Mices",
+    "prefix": "mices"
+  },
+  {
+    "collection": "Louse",
+    "prefix": "louse"
+  },
+  {
+    "collection": "Lice",
+    "prefix": "lice"
+  },
+  {
+    "collection": "Lices",
+    "prefix": "lices"
+  },
+  {
+    "collection": "House",
+    "prefix": "house"
+  },
+  {
+    "collection": "Houses",
+    "prefix": "houses"
+  },
+  {
+    "collection": "Spouse",
+    "prefix": "spouse"
+  },
+  {
+    "collection": "Spouses",
+    "prefix": "spouses"
+  },
+  {
+    "collection": "Movie",
+    "prefix": "movie"
+  },
+  {
+    "collection": "Movies",
+    "prefix": "movies"
+  },
+  {
+    "collection": "Series",
+    "prefix": "series"
+  },
+  {
+    "collection": "Species",
+    "prefix": "species"
+  },
+  {
+    "collection": "Sheep",
+    "prefix": "sheep"
+  },
+  {
+    "collection": "Fish",
+    "prefix": "fish"
+  },
+  {
+    "collection": "Rice",
+    "prefix": "rice"
+  },
+  {
+    "collection": "Money",
+    "prefix": "money"
+  },
+  {
+    "collection": "Information",
+    "prefix": "information"
+  },
+  {
+    "collection": "Equipment",
+    "prefix": "equipment"
+  },
+  {
+    "collection": "News",
+    "prefix": "news"
+  },
+  {
+    "collection": "Shoe",
+    "prefix": "shoe"
+  },
+  {
+    "collection": "Shoes",
+    "prefix": "shoes"
+  },
+  {
+    "collection": "Hoe",
+    "prefix": "hoe"
+  },
+  {
+    "collection": "Hoes",
+    "prefix": "hoes"
+  },
+  {
+    "collection": "Analysis2",
+    "prefix": "analysis2"
+  },
+  {
+    "collection": "Analysis2s",
+    "prefix": "analysis2s"
+  },
+  {
+    "collection": "HttpRequest",
+    "prefix": "HttpRequest"
+  },
+  {
+    "collection": "HttpRequests",
+    "prefix": "HttpRequests"
+  },
+  {
+    "collection": "IOStream",
+    "prefix": "IOStream"
+  },
+  {
+    "collection": "IOStreams",
+    "prefix": "IOStreams"
+  },
+  {
+    "collection": "XMLDocument",
+    "prefix": "XMLDocument"
+  },
+  {
+    "collection": "XMLDocuments",
+    "prefix": "XMLDocuments"
+  },
+  {
+    "collection": "ETL",
+    "prefix": "ETL"
+  },
+  {
+    "collection": "ETLs",
+    "prefix": "ETLs"
+  },
+  {
+    "collection": "Etl",
+    "prefix": "etl"
+  },
+  {
+    "collection": "Etls",
+    "prefix": "etls"
+  },
+  {
+    "collection": "EtlConfiguration",
+    "prefix": "EtlConfiguration"
+  },
+  {
+    "collection": "EtlConfigurations",
+    "prefix": "EtlConfigurations"
+  },
+  {
+    "collection": "RavenEtlConfiguration",
+    "prefix": "RavenEtlConfiguration"
+  },
+  {
+    "collection": "RavenEtlConfigurations",
+    "prefix": "RavenEtlConfigurations"
+  },
+  {
+    "collection": "SqlEtl",
+    "prefix": "SqlEtl"
+  },
+  {
+    "collection": "SqlEtls",
+    "prefix": "SqlEtls"
+  },
+  {
+    "collection": "AIIntegration",
+    "prefix": "AIIntegration"
+  },
+  {
+    "collection": "AIIntegrations",
+    "prefix": "AIIntegrations"
+  },
+  {
+    "collection": "A",
+    "prefix": "a"
+  },
+  {
+    "collection": "As",
+    "prefix": "as"
+  },
+  {
+    "collection": "a",
+    "prefix": "a"
+  },
+  {
+    "collection": "as",
+    "prefix": "as"
+  },
+  {
+    "collection": "I",
+    "prefix": "i"
+  },
+  {
+    "collection": "Is",
+    "prefix": "is"
+  },
+  {
+    "collection": "s",
+    "prefix": "s"
+  },
+  {
+    "collection": "S",
+    "prefix": "s"
+  },
+  {
+    "collection": "Address2",
+    "prefix": "address2"
+  },
+  {
+    "collection": "Address2s",
+    "prefix": "address2s"
+  },
+  {
+    "collection": "User_Name",
+    "prefix": "User_Name"
+  },
+  {
+    "collection": "User_Names",
+    "prefix": "User_Names"
+  },
+  {
+    "collection": "_private",
+    "prefix": "_private"
+  },
+  {
+    "collection": "_privates",
+    "prefix": "_privates"
+  },
+  {
+    "collection": "camelCase",
+    "prefix": "camelcase"
+  },
+  {
+    "collection": "camelCases",
+    "prefix": "camelcases"
+  },
+  {
+    "collection": "snake_case",
+    "prefix": "snake_case"
+  },
+  {
+    "collection": "snake_cases",
+    "prefix": "snake_cases"
+  },
+  {
+    "collection": "kebab-case",
+    "prefix": "kebab-case"
+  },
+  {
+    "collection": "kebab-cases",
+    "prefix": "kebab-cases"
+  },
+  {
+    "collection": "dotted.Name",
+    "prefix": "dotted.name"
+  },
+  {
+    "collection": "dotted.Names",
+    "prefix": "dotted.names"
+  },
+  {
+    "collection": "List`1",
+    "prefix": "list`1"
+  },
+  {
+    "collection": "List`1s",
+    "prefix": "list`1s"
+  },
+  {
+    "collection": "Dictionary`2",
+    "prefix": "dictionary`2"
+  },
+  {
+    "collection": "Dictionary`2s",
+    "prefix": "dictionary`2s"
+  },
+  {
+    "collection": "User[]",
+    "prefix": "user[]"
+  },
+  {
+    "collection": "User[]s",
+    "prefix": "user[]s"
+  },
+  {
+    "collection": "Pair<User>",
+    "prefix": "Pair<User>"
+  },
+  {
+    "collection": "Pair<User>s",
+    "prefix": "Pair<User>s"
+  },
+  {
+    "collection": "with space",
+    "prefix": "with space"
+  },
+  {
+    "collection": "with spaces",
+    "prefix": "with spaces"
+  },
+  {
+    "collection": "trailing",
+    "prefix": "trailing"
+  },
+  {
+    "collection": "trailings",
+    "prefix": "trailings"
+  },
+  {
+    "collection": " leading",
+    "prefix": " leading"
+  },
+  {
+    "collection": " leadings",
+    "prefix": " leadings"
+  },
+  {
+    "collection": "UPPERCASE",
+    "prefix": "UPPERCASE"
+  },
+  {
+    "collection": "UPPERCASEs",
+    "prefix": "UPPERCASEs"
+  },
+  {
+    "collection": "MiXeDcAsE",
+    "prefix": "MiXeDcAsE"
+  },
+  {
+    "collection": "MiXeDcAsEs",
+    "prefix": "MiXeDcAsEs"
+  },
+  {
+    "collection": "Straße",
+    "prefix": "straße"
+  },
+  {
+    "collection": "Straßes",
+    "prefix": "straßes"
+  },
+  {
+    "collection": "Ñandú",
+    "prefix": "ñandú"
+  },
+  {
+    "collection": "Ñandús",
+    "prefix": "ñandús"
+  },
+  {
+    "collection": "Café",
+    "prefix": "café"
+  },
+  {
+    "collection": "Cafés",
+    "prefix": "cafés"
+  },
+  {
+    "collection": "Mädchen",
+    "prefix": "mädchen"
+  },
+  {
+    "collection": "Mädchens",
+    "prefix": "mädchens"
+  },
+  {
+    "collection": "Écoles",
+    "prefix": "écoles"
+  },
+  {
+    "collection": "İstanbul",
+    "prefix": "İstanbul"
+  },
+  {
+    "collection": "İstanbuls",
+    "prefix": "İstanbuls"
+  },
+  {
+    "collection": "istanbul",
+    "prefix": "istanbul"
+  },
+  {
+    "collection": "istanbuls",
+    "prefix": "istanbuls"
+  },
+  {
+    "collection": "ǅungla",
+    "prefix": "ǆungla"
+  },
+  {
+    "collection": "ǅunglas",
+    "prefix": "ǆunglas"
+  },
+  {
+    "collection": "Ⅳ",
+    "prefix": "ⅳ"
+  },
+  {
+    "collection": "Ⅳs",
+    "prefix": "ⅳs"
+  },
+  {
+    "collection": "Ⓐbc",
+    "prefix": "ⓐbc"
+  },
+  {
+    "collection": "Ⓐbcs",
+    "prefix": "ⓐbcs"
+  },
+  {
+    "collection": "Привет",
+    "prefix": "привет"
+  },
+  {
+    "collection": "Приветs",
+    "prefix": "приветs"
+  },
+  {
+    "collection": "Пользователь",
+    "prefix": "пользователь"
+  },
+  {
+    "collection": "Пользовательs",
+    "prefix": "пользовательs"
+  },
+  {
+    "collection": "用户",
+    "prefix": "用户"
+  },
+  {
+    "collection": "用户s",
+    "prefix": "用户s"
+  },
+  {
+    "collection": "\uD835\uDC00pple",
+    "prefix": "\uD835\uDC00pple"
+  },
+  {
+    "collection": "\uD835\uDC00pples",
+    "prefix": "\uD835\uDC00pples"
+  },
+  {
+    "collection": "ſtatus",
+    "prefix": "ſtatus"
+  },
+  {
+    "collection": "Ⅽhild",
+    "prefix": "ⅽhild"
+  },
+  {
+    "collection": "Ⅽhilds",
+    "prefix": "ⅽhilds"
+  },
+  {
+    "collection": "Kelvin",
+    "prefix": "kelvin"
+  },
+  {
+    "collection": "Kelvins",
+    "prefix": "kelvins"
+  },
+  {
+    "collection": "OX",
+    "prefix": "OX"
+  },
+  {
+    "collection": "OXen",
+    "prefix": "OXen"
+  },
+  {
+    "collection": "oX",
+    "prefix": "ox"
+  },
+  {
+    "collection": "oXen",
+    "prefix": "oxen"
+  },
+  {
+    "collection": "QUIZ",
+    "prefix": "QUIZ"
+  },
+  {
+    "collection": "QUIZzes",
+    "prefix": "QUIZzes"
+  },
+  {
+    "collection": "INFORMATION",
+    "prefix": "INFORMATION"
+  },
+  {
+    "collection": "Equipments",
+    "prefix": "equipments"
+  },
+  {
+    "collection": "Moneys",
+    "prefix": "moneys"
+  },
+  {
+    "collection": "SheepDog",
+    "prefix": "SheepDog"
+  },
+  {
+    "collection": "SheepDogs",
+    "prefix": "SheepDogs"
+  },
+  {
+    "collection": "Fishes",
+    "prefix": "fishes"
+  },
+  {
+    "collection": "",
+    "prefix": ""
+  },
+  {
+    "collection": " ",
+    "prefix": " "
+  },
+  {
+    "collection": " s",
+    "prefix": " s"
+  },
+  {
+    "collection": "Kelvin",
+    "prefix": "kelvin"
+  },
+  {
+    "collection": "Kelvins",
+    "prefix": "kelvins"
+  },
+  {
+    "collection": "Key",
+    "prefix": "key"
+  },
+  {
+    "collection": "Keys",
+    "prefix": "keys"
+  },
+  {
+    "collection": "Buſ",
+    "prefix": "buſ"
+  },
+  {
+    "collection": "Buſs",
+    "prefix": "buſs"
+  },
+  {
+    "collection": "Houſe",
+    "prefix": "houſe"
+  },
+  {
+    "collection": "Houſes",
+    "prefix": "houſes"
+  },
+  {
+    "collection": "İndex",
+    "prefix": "İndex"
+  },
+  {
+    "collection": "İndices",
+    "prefix": "İndices"
+  },
+  {
+    "collection": "Matrİx",
+    "prefix": "Matrİx"
+  },
+  {
+    "collection": "Matrİxes",
+    "prefix": "Matrİxes"
+  },
+  {
+    "collection": "Quİz",
+    "prefix": "Quİz"
+  },
+  {
+    "collection": "Quİzs",
+    "prefix": "Quİzs"
+  },
+  {
+    "collection": "İnformation",
+    "prefix": "İnformation"
+  },
+  {
+    "collection": "İnformations",
+    "prefix": "İnformations"
+  },
+  {
+    "collection": "\uD835\uDC00ser",
+    "prefix": "\uD835\uDC00ser"
+  },
+  {
+    "collection": "\uD835\uDC00sers",
+    "prefix": "\uD835\uDC00sers"
+  },
+  {
+    "collection": "AB\uD835\uDC00",
+    "prefix": "AB\uD835\uDC00"
+  },
+  {
+    "collection": "AB\uD835\uDC00s",
+    "prefix": "AB\uD835\uDC00s"
+  },
+  {
+    "collection": "ⅣBox",
+    "prefix": "ⅳbox"
+  },
+  {
+    "collection": "ⅣBoxes",
+    "prefix": "ⅳboxes"
+  },
+  {
+    "collection": "ⒶⒷc",
+    "prefix": "ⓐⓑc"
+  },
+  {
+    "collection": "ⒶⒷcs",
+    "prefix": "ⓐⓑcs"
+  },
+  {
+    "collection": "user\t",
+    "prefix": "user\t"
+  },
+  {
+    "collection": "user\ts",
+    "prefix": "user\ts"
+  },
+  {
+    "collection": "ıx",
+    "prefix": "ıx"
+  },
+  {
+    "collection": "ıxes",
+    "prefix": "ıxes"
+  },
+  {
+    "collection": "ſx",
+    "prefix": "ſx"
+  },
+  {
+    "collection": "ſxes",
+    "prefix": "ſxes"
+  },
+  {
+    "collection": "ßx",
+    "prefix": "ßx"
+  },
+  {
+    "collection": "ßxes",
+    "prefix": "ßxes"
+  },
+  {
+    "collection": "ŉx",
+    "prefix": "ŉx"
+  },
+  {
+    "collection": "ŉxes",
+    "prefix": "ŉxes"
+  },
+  {
+    "collection": "ᾳx",
+    "prefix": "ᾳx"
+  },
+  {
+    "collection": "ᾳxes",
+    "prefix": "ᾳxes"
+  },
+  {
+    "collection": "\uD801\uDC00bc",
+    "prefix": "\uD801\uDC28bc"
+  },
+  {
+    "collection": "\uD801\uDC00bcs",
+    "prefix": "\uD801\uDC28bcs"
+  },
+  {
+    "collection": "\uD801\uDC00\uD801\uDC01c",
+    "prefix": "\uD801\uDC28\uD801\uDC29c"
+  },
+  {
+    "collection": "\uD801\uDC00\uD801\uDC01cs",
+    "prefix": "\uD801\uDC28\uD801\uDC29cs"
+  },
+  {
+    "collection": "\uD801\uDC28bc",
+    "prefix": "\uD801\uDC28bc"
+  },
+  {
+    "collection": "\uD801\uDC28bcs",
+    "prefix": "\uD801\uDC28bcs"
+  },
+  {
+    "collection": "µx",
+    "prefix": "µx"
+  },
+  {
+    "collection": "µxes",
+    "prefix": "µxes"
+  },
+  {
+    "collection": "ᾀx",
+    "prefix": "ᾀx"
+  },
+  {
+    "collection": "ᾀxes",
+    "prefix": "ᾀxes"
+  },
+  {
+    "collection": "ᾈx",
+    "prefix": "ᾀx"
+  },
+  {
+    "collection": "ᾈxes",
+    "prefix": "ᾀxes"
+  },
+  {
+    "collection": "ῳx",
+    "prefix": "ῳx"
+  },
+  {
+    "collection": "ῳxes",
+    "prefix": "ῳxes"
+  },
+  {
+    "collection": "ǉx",
+    "prefix": "ǉx"
+  },
+  {
+    "collection": "ǉxes",
+    "prefix": "ǉxes"
+  },
+  {
+    "collection": "ǰx",
+    "prefix": "ǰx"
+  },
+  {
+    "collection": "ǰxes",
+    "prefix": "ǰxes"
+  },
+  {
+    "collection": "ΐx",
+    "prefix": "ΐx"
+  },
+  {
+    "collection": "ΐxes",
+    "prefix": "ΐxes"
+  },
+  {
+    "collection": "ﬀx",
+    "prefix": "ﬀx"
+  },
+  {
+    "collection": "ﬀxes",
+    "prefix": "ﬀxes"
+  },
+  {
+    "collection": "ͅx",
+    "prefix": "ͅx"
+  },
+  {
+    "collection": "ͅxes",
+    "prefix": "ͅxes"
+  },
+  {
+    "collection": "xẞΣİ",
+    "prefix": "xẞΣİ"
+  },
+  {
+    "collection": "xẞΣİs",
+    "prefix": "xẞΣİs"
+  },
+  {
+    "collection": "İİ",
+    "prefix": "İİ"
+  },
+  {
+    "collection": "İİs",
+    "prefix": "İİs"
+  },
+  {
+    "collection": "AbK",
+    "prefix": "AbK"
+  },
+  {
+    "collection": "AbKs",
+    "prefix": "AbKs"
+  },
+  {
+    "collection": "ÐÞ",
+    "prefix": "ÐÞ"
+  },
+  {
+    "collection": "ÐÞs",
+    "prefix": "ÐÞs"
+  },
+  {
+    "collection": "ႠႡ",
+    "prefix": "ႠႡ"
+  },
+  {
+    "collection": "ႠႡs",
+    "prefix": "ႠႡs"
+  },
+  {
+    "collection": "ᎠᎡ",
+    "prefix": "ᎠᎡ"
+  },
+  {
+    "collection": "ᎠᎡs",
+    "prefix": "ᎠᎡs"
+  },
+  {
+    "collection": "ꟅꟆ",
+    "prefix": "ꟅꟆ"
+  },
+  {
+    "collection": "ꟅꟆs",
+    "prefix": "ꟅꟆs"
+  }
+]

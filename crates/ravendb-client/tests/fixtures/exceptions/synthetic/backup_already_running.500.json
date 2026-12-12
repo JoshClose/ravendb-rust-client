@@ -1,0 +1,1 @@
+{"Url":"/databases/db/admin/backup/database","Type":"Raven.Client.Exceptions.Database.BackupAlreadyRunningException","Message":"A backup is already running","Error":"Raven.Client.Exceptions.Database.BackupAlreadyRunningException: A backup is already running","OperationId":5,"NodeTag":"B"}

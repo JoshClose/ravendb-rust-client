@@ -1,0 +1,1 @@
+{"Url":"/databases/db/docs?id=users%2F1","Type":"Raven.Client.Exceptions.ConcurrencyException","Message":"Optimistic concurrency violation","Error":"Raven.Client.Exceptions.ConcurrencyException: Optimistic concurrency violation","Id":"users/1","ExpectedChangeVector":"A:1-x","ActualChangeVector":"A:2-x"}

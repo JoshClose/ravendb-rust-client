@@ -1,0 +1,1 @@
+{"$type":"Raven.Client.Documents.Operations.OperationState, Raven.Client","Progress":null,"Result":{"$type":"Raven.Client.Documents.Operations.BulkOperationResult, Raven.Client","Total":1,"Message":"Processed 1 items.","Details":[],"Query":null,"DocumentsProcessed":0,"AttachmentsProcessed":0,"CountersProcessed":0,"TimeSeriesProcessed":0},"Status":"Completed"}

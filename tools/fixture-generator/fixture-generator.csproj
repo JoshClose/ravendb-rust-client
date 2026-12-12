@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Generates the expected values that ravendb-client's unit tests compare against, by running
+    the real RavenDB.Client code (ADR-0004, "Validation"). See Program.cs for what it writes and
+    how to run it. The package version must match the branch pin in upstream/upstream.toml.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>fixture-generator</AssemblyName>
+    <RootNamespace>FixtureGenerator</RootNamespace>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- A vulnerability advisory published later must not break the build of this dev tool. -->
+    <WarningsNotAsErrors>NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="RavenDB.Client" Version="7.2.11" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="words.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

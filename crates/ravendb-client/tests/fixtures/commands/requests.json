@@ -1,0 +1,820 @@
+{
+  "get_documents_by_id": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/docs?&metadataOnly=true&include=Address.City&include=Friends%5B%5D&id=users%2F1%20%C3%A9",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_documents_by_id_plain": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/docs?&id=users%2F1",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_documents_by_ids": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/docs?&include=Company&id=users%2F1&id=users%2F2&id=a%20b%2F%C3%BC",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_documents_by_ids_long": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/docs?&loadHash=14303680587585155936",
+    "headers": {},
+    "body": "{\"Ids\":[\"users/0-A\",\"users/1-A\",\"users/2-A\",\"users/3-A\",\"users/4-A\",\"users/5-A\",\"users/6-A\",\"users/7-A\",\"users/8-A\",\"users/9-A\",\"users/10-A\",\"users/11-A\",\"users/12-A\",\"users/13-A\",\"users/14-A\",\"users/15-A\",\"users/16-A\",\"users/17-A\",\"users/18-A\",\"users/19-A\",\"users/20-A\",\"users/21-A\",\"users/22-A\",\"users/23-A\",\"users/24-A\",\"users/25-A\",\"users/26-A\",\"users/27-A\",\"users/28-A\",\"users/29-A\",\"users/30-A\",\"users/31-A\",\"users/32-A\",\"users/33-A\",\"users/34-A\",\"users/35-A\",\"users/36-A\",\"users/37-A\",\"users/38-A\",\"users/39-A\",\"users/40-A\",\"users/41-A\",\"users/42-A\",\"users/43-A\",\"users/44-A\",\"users/45-A\",\"users/46-A\",\"users/47-A\",\"users/48-A\",\"users/49-A\",\"users/50-A\",\"users/51-A\",\"users/52-A\",\"users/53-A\",\"users/54-A\",\"users/55-A\",\"users/56-A\",\"users/57-A\",\"users/58-A\",\"users/59-A\",\"users/60-A\",\"users/61-A\",\"users/62-A\",\"users/63-A\",\"users/64-A\",\"users/65-A\",\"users/66-A\",\"users/67-A\",\"users/68-A\",\"users/69-A\",\"users/70-A\",\"users/71-A\",\"users/72-A\",\"users/73-A\",\"users/74-A\",\"users/75-A\",\"users/76-A\",\"users/77-A\",\"users/78-A\",\"users/79-A\",\"users/80-A\",\"users/81-A\",\"users/82-A\",\"users/83-A\",\"users/84-A\",\"users/85-A\",\"users/86-A\",\"users/87-A\",\"users/88-A\",\"users/89-A\",\"users/90-A\",\"users/91-A\",\"users/92-A\",\"users/93-A\",\"users/94-A\",\"users/95-A\",\"users/96-A\",\"users/97-A\",\"users/98-A\",\"users/99-A\",\"users/100-A\",\"users/101-A\",\"users/102-A\",\"users/103-A\",\"users/104-A\",\"users/105-A\",\"users/106-A\",\"users/107-A\",\"users/108-A\",\"users/109-A\",\"users/110-A\",\"users/111-A\",\"users/112-A\",\"users/113-A\",\"users/114-A\",\"users/115-A\",\"users/116-A\",\"users/117-A\",\"users/118-A\",\"users/119-A\"]}",
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_documents_by_ids_1023": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/docs?&id=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_documents_by_ids_1024": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/docs?&loadHash=3291322758602807748",
+    "headers": {},
+    "body": "{\"Ids\":[\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"]}",
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_documents_by_ids_unicode_long": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/docs?&id=u%C5%BCytkownicy%2F0-%C5%BC&id=u%C5%BCytkownicy%2F1-%C5%BC&id=u%C5%BCytkownicy%2F2-%C5%BC&id=u%C5%BCytkownicy%2F3-%C5%BC&id=u%C5%BCytkownicy%2F4-%C5%BC&id=u%C5%BCytkownicy%2F5-%C5%BC&id=u%C5%BCytkownicy%2F6-%C5%BC&id=u%C5%BCytkownicy%2F7-%C5%BC&id=u%C5%BCytkownicy%2F8-%C5%BC&id=u%C5%BCytkownicy%2F9-%C5%BC&id=u%C5%BCytkownicy%2F10-%C5%BC&id=u%C5%BCytkownicy%2F11-%C5%BC&id=u%C5%BCytkownicy%2F12-%C5%BC&id=u%C5%BCytkownicy%2F13-%C5%BC&id=u%C5%BCytkownicy%2F14-%C5%BC&id=u%C5%BCytkownicy%2F15-%C5%BC&id=u%C5%BCytkownicy%2F16-%C5%BC&id=u%C5%BCytkownicy%2F17-%C5%BC&id=u%C5%BCytkownicy%2F18-%C5%BC&id=u%C5%BCytkownicy%2F19-%C5%BC&id=u%C5%BCytkownicy%2F20-%C5%BC&id=u%C5%BCytkownicy%2F21-%C5%BC&id=u%C5%BCytkownicy%2F22-%C5%BC&id=u%C5%BCytkownicy%2F23-%C5%BC&id=u%C5%BCytkownicy%2F24-%C5%BC&id=u%C5%BCytkownicy%2F25-%C5%BC&id=u%C5%BCytkownicy%2F26-%C5%BC&id=u%C5%BCytkownicy%2F27-%C5%BC&id=u%C5%BCytkownicy%2F28-%C5%BC&id=u%C5%BCytkownicy%2F29-%C5%BC&id=u%C5%BCytkownicy%2F30-%C5%BC&id=u%C5%BCytkownicy%2F31-%C5%BC&id=u%C5%BCytkownicy%2F32-%C5%BC&id=u%C5%BCytkownicy%2F33-%C5%BC&id=u%C5%BCytkownicy%2F34-%C5%BC&id=u%C5%BCytkownicy%2F35-%C5%BC&id=u%C5%BCytkownicy%2F36-%C5%BC&id=u%C5%BCytkownicy%2F37-%C5%BC&id=u%C5%BCytkownicy%2F38-%C5%BC&id=u%C5%BCytkownicy%2F39-%C5%BC&id=u%C5%BCytkownicy%2F40-%C5%BC&id=u%C5%BCytkownicy%2F41-%C5%BC&id=u%C5%BCytkownicy%2F42-%C5%BC&id=u%C5%BCytkownicy%2F43-%C5%BC&id=u%C5%BCytkownicy%2F44-%C5%BC&id=u%C5%BCytkownicy%2F45-%C5%BC&id=u%C5%BCytkownicy%2F46-%C5%BC&id=u%C5%BCytkownicy%2F47-%C5%BC&id=u%C5%BCytkownicy%2F48-%C5%BC&id=u%C5%BCytkownicy%2F49-%C5%BC&id=u%C5%BCytkownicy%2F50-%C5%BC&id=u%C5%BCytkownicy%2F51-%C5%BC&id=u%C5%BCytkownicy%2F52-%C5%BC&id=u%C5%BCytkownicy%2F53-%C5%BC&id=u%C5%BCytkownicy%2F54-%C5%BC&id=u%C5%BCytkownicy%2F55-%C5%BC&id=u%C5%BCytkownicy%2F56-%C5%BC&id=u%C5%BCytkownicy%2F57-%C5%BC&id=u%C5%BCytkownicy%2F58-%C5%BC&id=u%C5%BCytkownicy%2F59-%C5%BC",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_documents_by_ids_with_includes": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/docs?&metadataOnly=true&include=Company&counter=likes&counter=dis%20likes&revisions=A%3A1-x&revisionsBefore=2024-01-02T03%3A04%3A05.1234567Z&cmpxchg=key%2F1&id=users%2F1",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_documents_by_ids_all_counters": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/docs?&counter=%40all_counters&id=users%2F1",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_documents_by_ids_time_series": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/docs?&timeseries=Heart%20Rate&from=2024-01-01T00:00:00.0000000Z&to=&timeseriestime=BloodPressure&timeType=Last&timeValue=300&timeUnit=Second&timeseriescount=Temperature&countType=Last&countValue=3&id=users%2F1",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_documents_starts_with": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/docs?&start=10&pageSize=25&metadataOnly=true&startsWith=users%2F&matches=j%2A%7Ck%3F&exclude=x%2A&startAfter=users%2F5",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_documents_starts_with_only": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/docs?&start=0&pageSize=25&startsWith=users%2F",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_documents_paging": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/docs?&start=0&pageSize=25",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_documents_cluster_wide": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/docs?&txMode=ClusterWide&id=users%2F1",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "head_document": {
+    "method": "HEAD",
+    "url": "http://127.0.0.1:8080/databases/db/docs?id=users%2F1",
+    "headers": {
+      "If-None-Match": "A:1-x"
+    },
+    "body": null,
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "head_document_no_change_vector": {
+    "method": "HEAD",
+    "url": "http://127.0.0.1:8080/databases/db/docs?id=users%2F1%20%C3%A9",
+    "headers": {},
+    "body": null,
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "conditional_get_documents": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/docs?id=users%2F1%20%C3%A9",
+    "headers": {
+      "If-None-Match": "\"A:1-x\""
+    },
+    "body": null,
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "put_document": {
+    "method": "PUT",
+    "url": "http://127.0.0.1:8080/databases/db/docs?id=users%2F1+%C3%BC",
+    "headers": {
+      "If-Match": "\"A:1-x\""
+    },
+    "body": "{\"Name\":\"Marcin\"}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "delete_document": {
+    "method": "DELETE",
+    "url": "http://127.0.0.1:8080/databases/db/docs?id=users%2F1+%C3%BC",
+    "headers": {
+      "If-Match": "\"A:1-x\""
+    },
+    "body": null,
+    "is_read_request": false,
+    "response_type": "Empty",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "next_identity_for": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/identity/next?name=users%7C%2F+%C3%A9",
+    "headers": {},
+    "body": null,
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "seed_identity_for": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/identity/seed?name=users&value=5",
+    "headers": {},
+    "body": null,
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "seed_identity_for_forced": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/identity/seed?name=users&value=5&force=True",
+    "headers": {},
+    "body": null,
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "get_next_operation_id": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/operations/next-operation-id",
+    "headers": {},
+    "body": null,
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "kill_operation": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/operations/kill?id=5",
+    "headers": {},
+    "body": null,
+    "is_read_request": false,
+    "response_type": "Empty",
+    "selected_node_tag": "A",
+    "timeout": null,
+    "raft": false
+  },
+  "get_operation_state": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/operations/state?id=5",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": "A",
+    "timeout": "00:00:15",
+    "raft": false
+  },
+  "get_server_wide_operation_state": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/operations/state?id=5",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_statistics": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/stats",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": "00:00:15",
+    "raft": false
+  },
+  "get_statistics_debug": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/stats?failure=check",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": "A",
+    "timeout": "00:00:15",
+    "raft": false
+  },
+  "get_identities": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/debug/identities",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "batch_put": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/bulk_docs?",
+    "headers": {},
+    "body": "{\"Commands\":[{\"Id\":\"users/1\",\"ChangeVector\":null,\"Document\":{\"Name\":\"John\",\"Age\":30},\"Type\":\"PUT\"}]}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "batch_put_full_legacy": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/bulk_docs?",
+    "headers": {},
+    "body": "{\"Commands\":[{\"Id\":\"users/1\",\"ChangeVector\":\"A:1-x\",\"Document\":{\"Name\":\"John\"},\"Type\":\"PUT\",\"ForceRevisionCreationStrategy\":\"Before\"}]}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "batch_put_full_atomic": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/bulk_docs?",
+    "headers": {},
+    "body": "{\"Commands\":[{\"Id\":\"users/1\",\"ChangeVector\":\"A:1-x\",\"Document\":{\"Name\":\"John\"},\"Type\":\"PUT\",\"OriginalChangeVector\":\"A:0-y\",\"ForceRevisionCreationStrategy\":\"Before\"}]}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "batch_delete_legacy": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/bulk_docs?",
+    "headers": {},
+    "body": "{\"Commands\":[{\"Id\":\"users/2\",\"ChangeVector\":\"A:1-x\",\"Type\":\"DELETE\",\"Document\":null}]}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "batch_delete_atomic": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/bulk_docs?",
+    "headers": {},
+    "body": "{\"Commands\":[{\"Id\":\"users/2\",\"ChangeVector\":\"A:1-x\",\"Type\":\"DELETE\",\"Document\":null,\"OriginalChangeVector\":\"A:1-x\"}]}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "batch_delete_prefixed": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/bulk_docs?",
+    "headers": {},
+    "body": "{\"Commands\":[{\"Id\":\"orders/\",\"ChangeVector\":null,\"Type\":\"DELETE\",\"Document\":null,\"IdPrefixed\":true}]}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "batch_patch": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/bulk_docs?",
+    "headers": {},
+    "body": "{\"Commands\":[{\"Id\":\"users/3\",\"ChangeVector\":\"A:3-z\",\"Patch\":{\"Script\":\"this.Name = args.name;\",\"Values\":{\"name\":\"Jane\",\"tags\":[\"a\",\"b\"],\"n\":5,\"d\":1.5,\"nothing\":null}},\"Type\":\"PATCH\",\"PatchIfMissing\":{\"Script\":\"this.Name = 'x'\",\"Values\":{}},\"CreateIfMissing\":{\"Name\":\"Created\"}}]}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "batch_patch_simple": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/bulk_docs?",
+    "headers": {},
+    "body": "{\"Commands\":[{\"Id\":\"users/3\",\"ChangeVector\":null,\"Patch\":{\"Script\":\"this.X = 1\",\"Values\":{}},\"Type\":\"PATCH\"}]}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "batch_batch_patch": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/bulk_docs?",
+    "headers": {},
+    "body": "{\"Commands\":[{\"Ids\":[{\"Id\":\"users/1\"},{\"Id\":\"users/2\",\"ChangeVector\":\"A:2-x\"}],\"Patch\":{\"Script\":\"this.X = 1\",\"Values\":{}},\"Type\":\"BatchPATCH\"}]}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "batch_copy_attachment": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/bulk_docs?",
+    "headers": {},
+    "body": "{\"Commands\":[{\"Id\":\"users/1\",\"Name\":\"photo.png\",\"DestinationId\":\"users/2\",\"DestinationName\":\"copy.png\",\"ChangeVector\":\"A:1-x\",\"Type\":\"AttachmentCOPY\"}]}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "batch_move_attachment": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/bulk_docs?",
+    "headers": {},
+    "body": "{\"Commands\":[{\"Id\":\"users/1\",\"Name\":\"photo.png\",\"DestinationId\":\"users/2\",\"DestinationName\":\"moved.png\",\"ChangeVector\":null,\"Type\":\"AttachmentMOVE\"}]}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "batch_delete_attachment": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/bulk_docs?",
+    "headers": {},
+    "body": "{\"Commands\":[{\"Id\":\"users/1\",\"Name\":\"photo.png\",\"ChangeVector\":null,\"Type\":\"AttachmentDELETE\"}]}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "batch_put_attachment": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/bulk_docs?",
+    "headers": {
+      "Content-Type": "multipart/mixed; boundary=\"BOUNDARY\""
+    },
+    "body": "--BOUNDARY\r\n\r\n{\"Commands\":[{\"Id\":\"users/1\",\"Name\":\"photo.png\",\"ContentType\":\"image/png\",\"ChangeVector\":null,\"Type\":\"AttachmentPUT\",\"FromEtl\":false,\"RemoteParameters\":null,\"Hash\":null}]}\r\n--BOUNDARY\r\nCommand-Type: AttachmentStream\r\n\r\n\u0001\u0002\u0003\u0004\r\n--BOUNDARY--\r\n",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "batch_put_attachments": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/bulk_docs?",
+    "headers": {
+      "Content-Type": "multipart/mixed; boundary=\"BOUNDARY\""
+    },
+    "body": "--BOUNDARY\r\n\r\n{\"Commands\":[{\"Id\":\"users/1\",\"ChangeVector\":null,\"Document\":{\"Name\":\"John\"},\"Type\":\"PUT\"},{\"Id\":\"users/1\",\"Name\":\"photo.png\",\"ContentType\":\"image/png\",\"ChangeVector\":null,\"Type\":\"AttachmentPUT\",\"FromEtl\":false,\"RemoteParameters\":null,\"Hash\":null},{\"Id\":\"users/1\",\"Name\":\"notes.txt\",\"ContentType\":null,\"ChangeVector\":\"A:5-q\",\"Type\":\"AttachmentPUT\",\"FromEtl\":false,\"RemoteParameters\":null,\"Hash\":null}]}\r\n--BOUNDARY\r\nCommand-Type: AttachmentStream\r\n\r\n\u0001\u0002\u0003\u0004\r\n--BOUNDARY\r\nCommand-Type: AttachmentStream\r\n\r\nhello\r\n--BOUNDARY--\r\n",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false,
+    "note": "First command: PutCommandData(\"users/1\", null, {Name: \"John\"})"
+  },
+  "batch_counters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/bulk_docs?",
+    "headers": {},
+    "body": "{\"Commands\":[{\"Id\":\"users/1\",\"Counters\":{\"DocumentId\":\"users/1\",\"Operations\":[{\"Type\":\"Increment\",\"CounterName\":\"likes\",\"Delta\":5},{\"Type\":\"Delete\",\"CounterName\":\"dislikes\",\"Delta\":1}]},\"Type\":\"Counters\"}]}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "batch_time_series": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/bulk_docs?",
+    "headers": {},
+    "body": "{\"Commands\":[{\"Id\":\"users/1\",\"TimeSeries\":{\"Name\":\"Heartrate\",\"Appends\":[{\"Timestamp\":\"2024-01-01T00:00:00.1230000Z\",\"Values\":[59.0,60.5],\"Tag\":\"watches/fitbit\"},{\"Timestamp\":\"2024-01-01T00:00:01.0000000Z\",\"Values\":[61.0]}],\"Deletes\":[{\"From\":\"2024-01-01T00:00:00.0000000Z\",\"To\":null}],\"Increments\":null},\"Type\":\"TimeSeries\"}]}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "batch_incremental_time_series": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/bulk_docs?",
+    "headers": {},
+    "body": "{\"Commands\":[{\"Id\":\"users/1\",\"TimeSeries\":{\"Name\":\"INC:Downloads\",\"Appends\":null,\"Deletes\":null,\"Increments\":[{\"Timestamp\":\"2024-01-01T00:00:00.0000000Z\",\"Values\":[3.0]}]},\"Type\":\"TimeSeriesWithIncrements\"}]}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "batch_copy_time_series": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/bulk_docs?",
+    "headers": {},
+    "body": "{\"Commands\":[{\"Id\":\"users/1\",\"Name\":\"Heartrate\",\"DestinationId\":\"users/2\",\"DestinationName\":\"Heartrate2\",\"Type\":\"TimeSeriesCopy\",\"From\":\"2024-01-01T00:00:00.0000000Z\",\"To\":null}]}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "batch_put_compare_exchange": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/bulk_docs?",
+    "headers": {},
+    "body": "{\"Commands\":[{\"Id\":\"emails/a@b.c\",\"Document\":{\"Object\":\"users/1\"},\"Index\":0,\"Type\":\"CompareExchangePUT\"}]}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "batch_delete_compare_exchange": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/bulk_docs?",
+    "headers": {},
+    "body": "{\"Commands\":[{\"Id\":\"emails/a@b.c\",\"Index\":5,\"Type\":\"CompareExchangeDELETE\"}]}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "batch_force_revision": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/bulk_docs?",
+    "headers": {},
+    "body": "{\"Commands\":[{\"Id\":\"users/1\",\"Type\":\"ForceRevisionCreation\"}]}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "batch_json_patch": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/bulk_docs?",
+    "headers": {},
+    "body": "{\"Commands\":[{\"Id\":\"users/1\",\"ChangeVector\":null,\"JsonPatch\":{\"Operations\":[{\"value\":\"x\",\"path\":\"/Name\",\"op\":\"add\"},{\"path\":\"/Age\",\"op\":\"remove\"}]},\"ReturnDocument\":false,\"Type\":\"JsonPatch\"}]}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "batch_put_attachment_remote": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/bulk_docs?",
+    "headers": {
+      "Content-Type": "multipart/mixed; boundary=\"BOUNDARY\""
+    },
+    "body": "--BOUNDARY\r\n\r\n{\"Commands\":[{\"Id\":\"users/1\",\"Name\":\"photo.png\",\"ContentType\":\"image/png\",\"ChangeVector\":null,\"Type\":\"AttachmentPUT\",\"FromEtl\":false,\"RemoteParameters\":{\"At\":\"2025-01-02T03:04:05.1234567Z\",\"Identifier\":\"my-s3\",\"Flags\":\"None\"},\"Hash\":null}]}\r\n--BOUNDARY\r\nCommand-Type: AttachmentStream\r\n\r\n\u0001\u0002\u0003\u0004\r\n--BOUNDARY--\r\n",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "batch_put_skip_overwrite_if_unchanged": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/bulk_docs?",
+    "headers": {},
+    "body": "{\"Commands\":[{\"Id\":\"users/1\",\"ChangeVector\":null,\"Document\":{\"Name\":\"John\"},\"Type\":\"PUT\",\"SkipOverwriteIfUnchanged\":true}]}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "batch_track_changes": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/bulk_docs?",
+    "headers": {},
+    "body": "{\"Commands\":[{\"Id\":\"users/1\",\"ChangeVector\":null,\"Document\":{\"Name\":\"John\"},\"Type\":\"PUT\"},{\"Type\":\"BatchTrackChanges\",\"TrackedEntities\":{\"users/1\":\"A:1-x\",\"users/3\":\"A:3-z\"}}]}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "batch_options": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/bulk_docs?&waitForReplicasTimeout=00:00:30&throwOnTimeoutInWaitForReplicas=True&numberOfReplicasToWaitFor=2&waitForIndexesTimeout=00:00:15&waitForIndexThrow=False&waitForSpecificIndex=Users%2FByName&waitForSpecificIndex=Orders%20Totals&shardedBatchBehavior=NonTransactionalMultiBucket",
+    "headers": {},
+    "body": "{\"Commands\":[{\"Id\":\"users/1\",\"Type\":\"ForceRevisionCreation\"}]}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": "00:00:30",
+    "raft": false
+  },
+  "batch_options_majority": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/bulk_docs?&waitForReplicasTimeout=00:01:00.5000000&throwOnTimeoutInWaitForReplicas=False&numberOfReplicasToWaitFor=majority",
+    "headers": {},
+    "body": "{\"Commands\":[{\"Id\":\"users/1\",\"Type\":\"ForceRevisionCreation\"}]}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "batch_options_indexes_days": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/bulk_docs?&waitForIndexesTimeout=1.02:00:00&waitForIndexThrow=True",
+    "headers": {},
+    "body": "{\"Commands\":[{\"Id\":\"users/1\",\"Type\":\"ForceRevisionCreation\"}]}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "batch_transaction_mode": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/bulk_docs?",
+    "headers": {},
+    "body": "{\"Commands\":[{\"Id\":\"users/1\",\"ChangeVector\":null,\"Document\":{\"Name\":\"John\"},\"Type\":\"PUT\"}],\"TransactionMode\":\"ClusterWide\"}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "batch_cluster_wide": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/bulk_docs?&disableAtomicDocumentWrites=true",
+    "headers": {},
+    "body": "{\"Commands\":[{\"Id\":\"users/1\",\"ChangeVector\":null,\"Document\":{\"Name\":\"John\"},\"Type\":\"PUT\"},{\"Id\":\"emails/a@b.c\",\"Document\":{\"Object\":\"users/1\"},\"Index\":0,\"Type\":\"CompareExchangePUT\"}],\"TransactionMode\":\"ClusterWide\"}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "batch_cluster_wide_default": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/bulk_docs?",
+    "headers": {},
+    "body": "{\"Commands\":[{\"Id\":\"users/1\",\"ChangeVector\":null,\"Document\":{\"Name\":\"John\"},\"Type\":\"PUT\"},{\"Id\":\"emails/a@b.c\",\"Document\":{\"Object\":\"users/1\"},\"Index\":0,\"Type\":\"CompareExchangePUT\"}],\"TransactionMode\":\"ClusterWide\"}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "create_database": {
+    "method": "PUT",
+    "url": "http://127.0.0.1:8080/admin/databases?name=db&replicationFactor=1",
+    "headers": {},
+    "body": "{\"DatabaseName\":\"db\",\"Disabled\":false,\"Encrypted\":false,\"EtagForBackup\":0,\"DeletionInProgress\":null,\"RollingIndexes\":null,\"DatabaseState\":\"Normal\",\"LockMode\":\"Unlock\",\"Topology\":null,\"Sharding\":null,\"ConflictSolverConfig\":null,\"SchemaValidation\":null,\"DocumentsCompression\":null,\"Sorters\":{},\"Analyzers\":{},\"Indexes\":null,\"IndexesHistory\":null,\"AutoIndexes\":null,\"Settings\":{},\"Revisions\":null,\"RevisionsBin\":null,\"TimeSeries\":null,\"RevisionsForConflicts\":null,\"Expiration\":null,\"Refresh\":null,\"DataArchival\":null,\"RemoteAttachments\":null,\"Integrations\":null,\"PeriodicBackups\":[],\"ExternalReplications\":[],\"SinkPullReplications\":[],\"HubPullReplications\":[],\"RavenConnectionStrings\":{},\"SqlConnectionStrings\":{},\"OlapConnectionStrings\":{},\"ElasticSearchConnectionStrings\":{},\"QueueConnectionStrings\":{},\"SnowflakeConnectionStrings\":{},\"AiConnectionStrings\":{},\"AiAgents\":[],\"RavenEtls\":[],\"SqlEtls\":[],\"ElasticSearchEtls\":[],\"OlapEtls\":[],\"QueueEtls\":[],\"QueueSinks\":[],\"CdcSinks\":[],\"SnowflakeEtls\":[],\"EmbeddingsGenerations\":[],\"GenAis\":[],\"Client\":null,\"Studio\":null,\"TruncatedClusterTransactionCommandsCount\":0,\"UnusedDatabaseIds\":[],\"SupportedFeatures\":null}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "create_database_replication_factor": {
+    "method": "PUT",
+    "url": "http://127.0.0.1:8080/admin/databases?name=db&replicationFactor=3",
+    "headers": {},
+    "body": "{\"DatabaseName\":\"db\",\"Disabled\":false,\"Encrypted\":false,\"EtagForBackup\":0,\"DeletionInProgress\":null,\"RollingIndexes\":null,\"DatabaseState\":\"Normal\",\"LockMode\":\"Unlock\",\"Topology\":{\"Members\":[\"A\"],\"Promotables\":[],\"Rehabs\":[],\"PredefinedMentors\":{},\"DemotionReasons\":{},\"PromotablesStatus\":{},\"Stamp\":null,\"DynamicNodesDistribution\":false,\"ReplicationFactor\":1,\"PriorityOrder\":null,\"NodesModifiedAt\":null,\"DatabaseTopologyIdBase64\":null,\"ClusterTransactionIdBase64\":null},\"Sharding\":null,\"ConflictSolverConfig\":null,\"SchemaValidation\":null,\"DocumentsCompression\":null,\"Sorters\":{},\"Analyzers\":{},\"Indexes\":null,\"IndexesHistory\":null,\"AutoIndexes\":null,\"Settings\":{\"Indexing.MapBatchSize\":\"1\"},\"Revisions\":null,\"RevisionsBin\":null,\"TimeSeries\":null,\"RevisionsForConflicts\":null,\"Expiration\":null,\"Refresh\":null,\"DataArchival\":null,\"RemoteAttachments\":null,\"Integrations\":null,\"PeriodicBackups\":[],\"ExternalReplications\":[],\"SinkPullReplications\":[],\"HubPullReplications\":[],\"RavenConnectionStrings\":{},\"SqlConnectionStrings\":{},\"OlapConnectionStrings\":{},\"ElasticSearchConnectionStrings\":{},\"QueueConnectionStrings\":{},\"SnowflakeConnectionStrings\":{},\"AiConnectionStrings\":{},\"AiAgents\":[],\"RavenEtls\":[],\"SqlEtls\":[],\"ElasticSearchEtls\":[],\"OlapEtls\":[],\"QueueEtls\":[],\"QueueSinks\":[],\"CdcSinks\":[],\"SnowflakeEtls\":[],\"EmbeddingsGenerations\":[],\"GenAis\":[],\"Client\":null,\"Studio\":null,\"TruncatedClusterTransactionCommandsCount\":0,\"UnusedDatabaseIds\":[],\"SupportedFeatures\":null}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "create_database_builder": {
+    "method": "PUT",
+    "url": "http://127.0.0.1:8080/admin/databases?name=db&replicationFactor=1",
+    "headers": {},
+    "body": "{\"DatabaseName\":\"db\",\"Disabled\":true,\"Encrypted\":true,\"EtagForBackup\":0,\"DeletionInProgress\":null,\"RollingIndexes\":null,\"DatabaseState\":\"Normal\",\"LockMode\":\"PreventDeletesError\",\"Topology\":{\"Members\":[\"A\",\"B\"],\"Promotables\":[],\"Rehabs\":[],\"PredefinedMentors\":{},\"DemotionReasons\":{},\"PromotablesStatus\":{},\"Stamp\":null,\"DynamicNodesDistribution\":true,\"ReplicationFactor\":1,\"PriorityOrder\":null,\"NodesModifiedAt\":null,\"DatabaseTopologyIdBase64\":null,\"ClusterTransactionIdBase64\":null},\"Sharding\":null,\"ConflictSolverConfig\":null,\"SchemaValidation\":null,\"DocumentsCompression\":null,\"Sorters\":{},\"Analyzers\":{},\"Indexes\":null,\"IndexesHistory\":null,\"AutoIndexes\":null,\"Settings\":{\"a\":\"b\"},\"Revisions\":null,\"RevisionsBin\":null,\"TimeSeries\":null,\"RevisionsForConflicts\":null,\"Expiration\":null,\"Refresh\":null,\"DataArchival\":null,\"RemoteAttachments\":null,\"Integrations\":null,\"PeriodicBackups\":[],\"ExternalReplications\":[],\"SinkPullReplications\":[],\"HubPullReplications\":[],\"RavenConnectionStrings\":{},\"SqlConnectionStrings\":{},\"OlapConnectionStrings\":{},\"ElasticSearchConnectionStrings\":{},\"QueueConnectionStrings\":{},\"SnowflakeConnectionStrings\":{},\"AiConnectionStrings\":{},\"AiAgents\":[],\"RavenEtls\":[],\"SqlEtls\":[],\"ElasticSearchEtls\":[],\"OlapEtls\":[],\"QueueEtls\":[],\"QueueSinks\":[],\"CdcSinks\":[],\"SnowflakeEtls\":[],\"EmbeddingsGenerations\":[],\"GenAis\":[],\"Client\":null,\"Studio\":null,\"TruncatedClusterTransactionCommandsCount\":0,\"UnusedDatabaseIds\":[],\"SupportedFeatures\":null}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "create_database_builder_replication_factor": {
+    "method": "PUT",
+    "url": "http://127.0.0.1:8080/admin/databases?name=db&replicationFactor=2",
+    "headers": {},
+    "body": "{\"DatabaseName\":\"db\",\"Disabled\":false,\"Encrypted\":false,\"EtagForBackup\":0,\"DeletionInProgress\":null,\"RollingIndexes\":null,\"DatabaseState\":\"Normal\",\"LockMode\":\"Unlock\",\"Topology\":{\"Members\":[],\"Promotables\":[],\"Rehabs\":[],\"PredefinedMentors\":{},\"DemotionReasons\":{},\"PromotablesStatus\":{},\"Stamp\":null,\"DynamicNodesDistribution\":false,\"ReplicationFactor\":2,\"PriorityOrder\":null,\"NodesModifiedAt\":null,\"DatabaseTopologyIdBase64\":null,\"ClusterTransactionIdBase64\":null},\"Sharding\":null,\"ConflictSolverConfig\":null,\"SchemaValidation\":null,\"DocumentsCompression\":null,\"Sorters\":{},\"Analyzers\":{},\"Indexes\":null,\"IndexesHistory\":null,\"AutoIndexes\":null,\"Settings\":{},\"Revisions\":null,\"RevisionsBin\":null,\"TimeSeries\":null,\"RevisionsForConflicts\":null,\"Expiration\":null,\"Refresh\":null,\"DataArchival\":null,\"RemoteAttachments\":null,\"Integrations\":null,\"PeriodicBackups\":[],\"ExternalReplications\":[],\"SinkPullReplications\":[],\"HubPullReplications\":[],\"RavenConnectionStrings\":{},\"SqlConnectionStrings\":{},\"OlapConnectionStrings\":{},\"ElasticSearchConnectionStrings\":{},\"QueueConnectionStrings\":{},\"SnowflakeConnectionStrings\":{},\"AiConnectionStrings\":{},\"AiAgents\":[],\"RavenEtls\":[],\"SqlEtls\":[],\"ElasticSearchEtls\":[],\"OlapEtls\":[],\"QueueEtls\":[],\"QueueSinks\":[],\"CdcSinks\":[],\"SnowflakeEtls\":[],\"EmbeddingsGenerations\":[],\"GenAis\":[],\"Client\":null,\"Studio\":null,\"TruncatedClusterTransactionCommandsCount\":0,\"UnusedDatabaseIds\":[],\"SupportedFeatures\":null}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "delete_databases": {
+    "method": "DELETE",
+    "url": "http://127.0.0.1:8080/admin/databases",
+    "headers": {},
+    "body": "{\"DatabaseNames\":[\"db\"],\"HardDelete\":true,\"FromNodes\":[\"A\"],\"TimeToWaitForConfirmation\":\"00:00:30\"}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "delete_databases_parameters": {
+    "method": "DELETE",
+    "url": "http://127.0.0.1:8080/admin/databases",
+    "headers": {},
+    "body": "{\"DatabaseNames\":[\"a\",\"b\"],\"HardDelete\":false,\"FromNodes\":null,\"TimeToWaitForConfirmation\":null}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "get_database_record": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/admin/databases?name=db",
+    "headers": {},
+    "body": null,
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_build_number": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/build/version",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_database_names": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases?start=0&pageSize=25&namesOnly=true",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "compact_database": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/admin/compact",
+    "headers": {},
+    "body": "{\"DatabaseName\":\"db\",\"Documents\":true,\"Indexes\":[\"Users/ByName\"],\"SkipOptimizeIndexes\":false}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "delete_by_query": {
+    "method": "DELETE",
+    "url": "http://127.0.0.1:8080/databases/db/queries?allowStale=False&maxOpsPerSec=&details=False",
+    "headers": {},
+    "body": "{\"Query\":\"from Users\",\"QueryParameters\":null}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "delete_by_query_options": {
+    "method": "DELETE",
+    "url": "http://127.0.0.1:8080/databases/db/queries?allowStale=True&maxOpsPerSec=100&details=True&staleTimeout=00:00:10",
+    "headers": {},
+    "body": "{\"Query\":\"from Users where Name = $name\",\"QueryParameters\":{\"name\":\"John\"}}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "patch_by_query": {
+    "method": "PATCH",
+    "url": "http://127.0.0.1:8080/databases/db/queries?allowStale=False&maxOpsPerSec=&details=False",
+    "headers": {},
+    "body": "{\"Query\":{\"Query\":\"from Users update { this.X = 1 }\",\"QueryParameters\":null}}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  }
+}

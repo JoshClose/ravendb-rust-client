@@ -1,0 +1,14 @@
+//! Port of `Raven.Client.Documents`: the document store and what it is built from.
+
+pub mod attachments;
+pub mod commands;
+pub mod conventions;
+mod document_store;
+mod events;
+pub mod identity;
+pub mod operations;
+pub mod queries;
+pub mod session;
+
+pub use document_store::{DocumentStore, DocumentStoreBuilder, RequestTimeoutGuard};
+pub use events::EventRegistration;

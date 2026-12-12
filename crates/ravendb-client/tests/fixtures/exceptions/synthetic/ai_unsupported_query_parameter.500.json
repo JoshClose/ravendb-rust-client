@@ -1,0 +1,1 @@
+{"Url":"/databases/db/ai/agents","Type":"Raven.Client.Exceptions.UnsupportedAiQueryParameterException","Message":"Parameter 'x' is not supported","Error":"Raven.Client.Exceptions.UnsupportedAiQueryParameterException: Parameter 'x' is not supported"}

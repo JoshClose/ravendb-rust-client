@@ -1,0 +1,16 @@
+# HEAD /databases/fixtures/docs?id=users%2F1
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Date: Fri, 11 Dec 2026 22:28:36 GMT
+ETag: "A:6-pE9REhZYG0W4NjaJBLHQsg"
+Raven-Server-Version: 6.2.24.62114
+Database-Cluster-Tx-Id: 9k0YJadqyUOQAwMsydV0VQ
+
+# HEAD /databases/fixtures/docs?id=users%2F1 with If-None-Match: A:6-pE9REhZYG0W4NjaJBLHQsg (unquoted, as HeadDocumentCommand sends it)
+HTTP/1.1 304 Not Modified
+
+# Same with If-None-Match: "A:6-pE9REhZYG0W4NjaJBLHQsg" (quoted)
+HTTP/1.1 304 Not Modified
+
+# HEAD /databases/fixtures/docs?id=users%2F404
+HTTP/1.1 404 Not Found

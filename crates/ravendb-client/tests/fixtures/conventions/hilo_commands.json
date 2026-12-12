@@ -1,0 +1,131 @@
+{
+  "node_url": "http://127.0.0.1:8080",
+  "database": "db",
+  "next": [
+    {
+      "tag": "users",
+      "last_batch_size": 0,
+      "last_range_at": {
+        "ticks": 0,
+        "utc": false
+      },
+      "separator": "/",
+      "last_max": 0,
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/databases/db/hilo/next?tag=users&lastBatchSize=0&lastRangeAt=0001-01-01T00:00:00.0000000&identityPartsSeparator=%2F&lastMax=0"
+    },
+    {
+      "tag": "users",
+      "last_batch_size": 32,
+      "last_range_at": {
+        "ticks": 639326246173928178,
+        "utc": true
+      },
+      "separator": "/",
+      "last_max": 32,
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/databases/db/hilo/next?tag=users&lastBatchSize=32&lastRangeAt=2026-12-11T22:23:37.3928178Z&identityPartsSeparator=%2F&lastMax=32"
+    },
+    {
+      "tag": "Orders",
+      "last_batch_size": 64,
+      "last_range_at": {
+        "ticks": 639029198450000001,
+        "utc": false
+      },
+      "separator": "-",
+      "last_max": 96,
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/databases/db/hilo/next?tag=Orders&lastBatchSize=64&lastRangeAt=2026-01-02T03:04:05.0000001&identityPartsSeparator=-&lastMax=96"
+    },
+    {
+      "tag": "order lines",
+      "last_batch_size": 0,
+      "last_range_at": null,
+      "separator": "/",
+      "last_max": 0,
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/databases/db/hilo/next?tag=order%20lines&lastBatchSize=0&identityPartsSeparator=%2F&lastMax=0"
+    },
+    {
+      "tag": "ünïcödé/tag",
+      "last_batch_size": 0,
+      "last_range_at": null,
+      "separator": "/",
+      "last_max": 0,
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/databases/db/hilo/next?tag=%C3%BCn%C3%AFc%C3%B6d%C3%A9%2Ftag&lastBatchSize=0&identityPartsSeparator=%2F&lastMax=0"
+    },
+    {
+      "tag": "a&b=c+d%e?f#g",
+      "last_batch_size": 1,
+      "last_range_at": null,
+      "separator": "+",
+      "last_max": 1,
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/databases/db/hilo/next?tag=a%26b%3Dc%2Bd%25e%3Ff%23g&lastBatchSize=1&identityPartsSeparator=%2B&lastMax=1"
+    },
+    {
+      "tag": "users",
+      "last_batch_size": 0,
+      "last_range_at": null,
+      "separator": " ",
+      "last_max": 0,
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/databases/db/hilo/next?tag=users&lastBatchSize=0&identityPartsSeparator=%20&lastMax=0"
+    },
+    {
+      "tag": "users",
+      "last_batch_size": 0,
+      "last_range_at": null,
+      "separator": "|",
+      "last_max": 0,
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/databases/db/hilo/next?tag=users&lastBatchSize=0&identityPartsSeparator=%7C&lastMax=0"
+    },
+    {
+      "tag": "users",
+      "last_batch_size": 0,
+      "last_range_at": null,
+      "separator": "é",
+      "last_max": -1,
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/databases/db/hilo/next?tag=users&lastBatchSize=0&identityPartsSeparator=%C3%A9&lastMax=-1"
+    }
+  ],
+  "return": [
+    {
+      "tag": "users",
+      "last": 40,
+      "end": 96,
+      "method": "PUT",
+      "url": "http://127.0.0.1:8080/databases/db/hilo/return?tag=users&end=96&last=40"
+    },
+    {
+      "tag": "a&b c/d",
+      "last": 0,
+      "end": 32,
+      "method": "PUT",
+      "url": "http://127.0.0.1:8080/databases/db/hilo/return?tag=a&b c/d&end=32&last=0"
+    },
+    {
+      "tag": "ünï",
+      "last": 5,
+      "end": 5,
+      "method": "PUT",
+      "url": "http://127.0.0.1:8080/databases/db/hilo/return?tag=ünï&end=5&last=5"
+    },
+    {
+      "tag": "users",
+      "last": -1,
+      "end": 5,
+      "error": "System.ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'last')"
+    },
+    {
+      "tag": "users",
+      "last": 5,
+      "end": -1,
+      "error": "System.ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'end')"
+    }
+  ]
+}
