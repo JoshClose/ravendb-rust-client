@@ -384,6 +384,19 @@ impl<T: Send + Sync + 'static> WorkerControl for WorkerShared<T> {
     }
 }
 
+/// A worker dropped without [`SubscriptionWorker::close`] still leaves the store's registry
+/// and closes its node's request executor.
+impl<T: 'static> Drop for WorkerShared<T> {
+    fn drop(&mut self) {
+        if let Some(id) = lock(&self.registry_id).take() {
+            self.store.subscription_registry().remove(id);
+        }
+        if let Some(executor) = lock(&self.state).local_executor.take() {
+            executor.close();
+        }
+    }
+}
+
 impl<T: 'static> WorkerShared<T> {
     fn state(&self) -> MutexGuard<'_, WorkerState> {
         lock(&self.state)
@@ -1173,4 +1186,236 @@ fn panic_error(panic: &(dyn Any + Send)) -> BoxError {
 
 fn lock<T: ?Sized>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::{Value, json};
+
+    /// A worker (kept alive: dropping it cancels the worker) and its state.
+    fn shared(
+        strategy: SubscriptionOpeningStrategy,
+    ) -> (SubscriptionWorker<Value>, Arc<WorkerShared<Value>>) {
+        let store = DocumentStore::builder()
+            .urls(["http://127.0.0.1:1"])
+            .database("db")
+            .initialize()
+            .unwrap();
+        let worker = SubscriptionWorker::new(
+            store,
+            "db".into(),
+            SubscriptionWorkerOptions::new("sub").strategy(strategy),
+            ItemOps::documents(),
+        );
+        let shared = Arc::clone(&worker.handle.shared);
+        (worker, shared)
+    }
+
+    fn message(value: Value) -> ServerMessage {
+        serde_json::from_value(value).unwrap()
+    }
+
+    #[tokio::test]
+    async fn connection_statuses_become_the_csharp_errors() {
+        let (_handle, worker) = shared(SubscriptionOpeningStrategy::OpenIfFree);
+        let assert = |value: Value| worker.assert_connection_state(&message(value)).unwrap_err();
+
+        let error = assert(json!({"Type": "ConnectionStatus", "Status": "InUse"}));
+        assert!(matches!(error, Error::SubscriptionInUse { .. }));
+        assert_eq!(
+            error.to_string(),
+            "Subscription With Id 'sub' cannot be opened, because it's in use and the connection strategy is OpenIfFree"
+        );
+
+        let error = assert(json!({"Type": "ConnectionStatus", "Status": "Closed",
+            "Exception": "boom", "Data": {"CanReconnect": true, "NoDocsLeft": true}}));
+        let Error::SubscriptionClosed {
+            message,
+            can_reconnect,
+            no_docs_left,
+            ..
+        } = error
+        else {
+            panic!("expected SubscriptionClosed");
+        };
+        assert_eq!(message, "Subscription With Id 'sub' was closed.  boom");
+        assert!(can_reconnect && no_docs_left);
+
+        let error =
+            assert(json!({"Type": "ConnectionStatus", "Status": "NotFound", "Exception": "x"}));
+        assert_eq!(
+            error.to_string(),
+            "Subscription With Id 'sub' cannot be opened, because it does not exist. x"
+        );
+        let error = assert(json!({"Type": "ConnectionStatus", "Status": "Invalid"}));
+        assert!(matches!(error, Error::SubscriptionInvalidState { .. }));
+        let error = assert(
+            json!({"Type": "ConnectionStatus", "Status": "ConcurrencyReconnect", "Message": "cv"}),
+        );
+        assert!(matches!(
+            error,
+            Error::SubscriptionChangeVectorUpdateConcurrency { .. }
+        ));
+        assert_eq!(error.to_string(), "cv");
+        let error = assert(json!({"Type": "ConnectionStatus", "Status": "Strange"}));
+        assert_eq!(
+            error.to_string(),
+            "Subscription 'sub' could not be opened, reason: Strange"
+        );
+
+        let error = assert(
+            json!({"Type": "ConnectionStatus", "Status": "Redirect", "Data": {
+            "RedirectedTag": "B", "CurrentTag": "A",
+            "Reasons": [{"A": "not the mentor"}, {"C": "down"}]}}),
+        );
+        let Error::SubscriptionDoesNotBelongToNode {
+            message,
+            appropriate_node,
+            reasons,
+            ..
+        } = error
+        else {
+            panic!("expected SubscriptionDoesNotBelongToNode");
+        };
+        assert_eq!(appropriate_node.as_deref(), Some("B"));
+        assert_eq!(reasons.len(), 2);
+        assert_eq!(
+            message,
+            "Subscription With Id 'sub' cannot be processed by current node 'A', it will be redirected to B]\nReasons:A:not the mentor\nC:down"
+        );
+    }
+
+    #[tokio::test]
+    async fn server_errors_become_the_csharp_errors() {
+        let (_handle, worker) = shared(SubscriptionOpeningStrategy::OpenIfFree);
+        let assert = |value: Value| worker.assert_connection_state(&message(value)).unwrap_err();
+
+        let error = assert(json!({"Type": "Error",
+            "Exception": "Raven.Client.Exceptions.Database.DatabaseDoesNotExistException: …",
+            "Message": "gone"}));
+        assert!(matches!(error, Error::DatabaseDoesNotExist { .. }));
+        assert_eq!(error.to_string(), "Database 'db' does not exist. gone");
+        let error = assert(
+            json!({"Type": "Error", "Exception": "DatabaseDisabledException", "Message": "off"}),
+        );
+        assert!(matches!(error, Error::DatabaseDisabled { .. }));
+        let error = assert(json!({"Type": "Error", "Exception": "Other"}));
+        assert!(matches!(error, Error::SubscriptionMessageType { .. }));
+        assert_eq!(
+            error.to_string(),
+            "Server returned illegal type message when expecting connection status, was: Error. Exception: Other"
+        );
+        let error = assert(json!({"Type": "Data"}));
+        assert_eq!(
+            error.to_string(),
+            "Server returned illegal type message when expecting connection status, was: Data"
+        );
+    }
+
+    #[tokio::test]
+    async fn errors_decide_whether_to_reconnect_like_csharp() {
+        let (_handle, worker) = shared(SubscriptionOpeningStrategy::WaitForFree);
+        let in_use = || Error::SubscriptionInUse {
+            message: "in use".into(),
+        };
+        let transport = || Error::Timeout {
+            message: "slow".into(),
+        };
+
+        let unexpected = Arc::new(AtomicU64::new(0));
+        let counter = unexpected.clone();
+        let _registration = worker.on_unexpected_error.add(move |_| {
+            counter.fetch_add(1, Ordering::SeqCst);
+        });
+        assert!(matches!(
+            worker.check_if_should_reconnect(&transport()),
+            Ok(Decision::Reconnect(_))
+        ));
+        assert_eq!(unexpected.load(Ordering::SeqCst), 1);
+        assert!(matches!(
+            worker.check_if_should_reconnect(&Error::SubscriptionClosed {
+                message: String::new(),
+                can_reconnect: true,
+                no_docs_left: false,
+            }),
+            Ok(Decision::Reconnect(_))
+        ));
+        let aggregate = Error::Aggregate {
+            message: String::new(),
+            // C# stops at the first inner error that reconnects (checking `in_use` would cancel).
+            inner: vec![transport(), in_use()],
+        };
+        assert!(matches!(
+            worker.check_if_should_reconnect(&aggregate),
+            Ok(Decision::Reconnect(_))
+        ));
+        assert!(!worker.is_cancelled());
+
+        let error = worker
+            .check_if_should_reconnect(&Error::SubscriptionDoesNotBelongToNode {
+                message: "moved".into(),
+                appropriate_node: Some("Z".into()),
+                reasons: HashMap::new(),
+            })
+            .err()
+            .expect("no node Z in the topology");
+        assert_eq!(
+            error.to_string(),
+            "One or more errors occurred. (moved) (Could not redirect to Z, because it was not found in local topology, even after retrying)"
+        );
+
+        worker.state().last_connection_failure =
+            Some(Instant::now() - worker.options.max_erroneous_period - Duration::from_secs(1));
+        let error = worker
+            .check_if_should_reconnect(&transport())
+            .err()
+            .expect("failing for too long");
+        assert!(matches!(error, Error::SubscriptionInvalidState { .. }));
+        assert_eq!(
+            error.to_string(),
+            "Subscription connection was in invalid state for more than 00:05:00 and therefore will be terminated"
+        );
+
+        assert!(matches!(
+            worker.check_if_should_reconnect(&in_use()),
+            Ok(Decision::Stop)
+        ));
+        assert!(worker.is_cancelled());
+    }
+
+    #[tokio::test]
+    async fn a_worker_runs_once_and_closes_before_running() {
+        let store = DocumentStore::builder()
+            .urls(["http://127.0.0.1:1"])
+            .database("db")
+            .initialize()
+            .unwrap();
+        let worker = SubscriptionWorker::<Value>::new(
+            store.clone(),
+            "db".into(),
+            SubscriptionWorkerOptions::new("sub"),
+            ItemOps::documents(),
+        );
+        assert_eq!(store.subscription_registry().len(), 1);
+        worker.close().await;
+        assert!(store.subscription_registry().len() == 0);
+
+        let worker = SubscriptionWorker::<Value>::new(
+            store.clone(),
+            "db".into(),
+            SubscriptionWorkerOptions::new("sub"),
+            ItemOps::documents(),
+        );
+        let first = worker.run(|_| async { Ok::<(), Error>(()) });
+        let second = worker.run(|_| async { Ok::<(), Error>(()) }).await;
+        assert_eq!(
+            second.unwrap_err().to_string(),
+            "The subscription is already running"
+        );
+        worker.close().await;
+        first.await.unwrap();
+        drop(worker);
+        assert!(store.subscription_registry().len() == 0);
+    }
 }

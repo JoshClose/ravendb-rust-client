@@ -341,6 +341,12 @@ impl SubscriptionRegistry {
         self.lock().remove(&id);
     }
 
+    /// How many workers are registered.
+    #[cfg(test)]
+    pub(crate) fn len(&self) -> usize {
+        self.lock().len()
+    }
+
     /// Port of `DocumentSubscriptions.Dispose`: closes the workers, waiting up to 3 seconds
     /// for them.
     pub(crate) async fn close_all(&self) {
