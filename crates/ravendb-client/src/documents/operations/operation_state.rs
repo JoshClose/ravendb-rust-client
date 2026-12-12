@@ -5,8 +5,12 @@
 //!
 //! C# deserializes results and progress to their .NET types through the `$type` property;
 //! here they become [`OperationResult`] and [`OperationProgress`] variants, with `Other`
-//! holding the JSON of types this client doesn't model yet (compaction, smuggler, backup, …).
+//! holding the JSON of types this client doesn't model yet (compaction, backup, …).
 
+use crate::documents::smuggler::{
+    OfflineMigrationProgress, OfflineMigrationResult, ShardedSmugglerProgress,
+    ShardedSmugglerResult, SmugglerProgress, SmugglerResult,
+};
 use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 use std::fmt;
@@ -89,6 +93,12 @@ pub enum OperationResult {
     Exception(OperationExceptionResult),
     /// `OperationMultipleExceptionsResult`.
     MultipleExceptions(OperationMultipleExceptionsResult),
+    /// `SmugglerResult`: exports and imports.
+    Smuggler(Box<SmugglerResult>),
+    /// `ShardedSmugglerResult`: exports and imports of a sharded database.
+    ShardedSmuggler(Box<ShardedSmugglerResult>),
+    /// `OfflineMigrationResult`.
+    OfflineMigration(Box<OfflineMigrationResult>),
     /// Any other result, as the server sent it (with its `$type`).
     Other(Value),
 }
@@ -101,6 +111,10 @@ impl OperationResult {
             OperationResult::Exception(result) => result.message.as_deref(),
             OperationResult::MultipleExceptions(result) => result.message.as_deref(),
             OperationResult::Other(value) => value.get("Message").and_then(Value::as_str),
+            // The server leaves `SmugglerResult.Message` out of its JSON.
+            OperationResult::Smuggler(_)
+            | OperationResult::ShardedSmuggler(_)
+            | OperationResult::OfflineMigration(_) => None,
         }
     }
 
@@ -108,6 +122,15 @@ impl OperationResult {
     pub fn as_bulk(&self) -> Option<&BulkOperationResult> {
         match self {
             OperationResult::Bulk(result) => Some(result),
+            _ => None,
+        }
+    }
+
+    /// The export or import result, if this is one.
+    pub fn as_smuggler(&self) -> Option<&SmugglerResult> {
+        match self {
+            OperationResult::Smuggler(result) => Some(result),
+            OperationResult::OfflineMigration(result) => Some(&result.smuggler),
             _ => None,
         }
     }
@@ -123,6 +146,17 @@ impl OperationResult {
             Some("Raven.Client.Documents.Operations.OperationMultipleExceptionsResult") => {
                 typed::<OperationMultipleExceptionsResult>(value)
                     .map(OperationResult::MultipleExceptions)
+            }
+            Some("Raven.Client.Documents.Smuggler.SmugglerResult") => {
+                typed::<SmugglerResult>(value).map(|r| OperationResult::Smuggler(Box::new(r)))
+            }
+            Some("Raven.Client.Documents.Smuggler.ShardedSmugglerResult") => {
+                typed::<ShardedSmugglerResult>(value)
+                    .map(|r| OperationResult::ShardedSmuggler(Box::new(r)))
+            }
+            Some("Raven.Client.Documents.Smuggler.OfflineMigrationResult") => {
+                typed::<OfflineMigrationResult>(value)
+                    .map(|r| OperationResult::OfflineMigration(Box::new(r)))
             }
             _ => Err(value),
         };
@@ -218,6 +252,12 @@ pub enum OperationProgress {
     Indeterminate(IndeterminateProgress),
     /// `BulkInsertProgress`.
     BulkInsert(BulkInsertProgress),
+    /// `SmugglerResult.SmugglerProgress`: a running export or import.
+    Smuggler(Box<SmugglerProgress>),
+    /// `ShardedSmugglerProgress`.
+    ShardedSmuggler(Box<ShardedSmugglerProgress>),
+    /// `OfflineMigrationProgress`.
+    OfflineMigration(Box<OfflineMigrationProgress>),
     /// Any other progress, as the server sent it (with its `$type`).
     Other(Value),
 }
@@ -237,6 +277,17 @@ impl OperationProgress {
             }
             Some("Raven.Client.Documents.Operations.BulkInsertProgress") => {
                 typed::<BulkInsertProgress>(value).map(OperationProgress::BulkInsert)
+            }
+            Some("Raven.Client.Documents.Smuggler.SmugglerResult+SmugglerProgress") => {
+                typed::<SmugglerProgress>(value).map(|p| OperationProgress::Smuggler(Box::new(p)))
+            }
+            Some("Raven.Client.Documents.Smuggler.ShardedSmugglerProgress") => {
+                typed::<ShardedSmugglerProgress>(value)
+                    .map(|p| OperationProgress::ShardedSmuggler(Box::new(p)))
+            }
+            Some("Raven.Client.Documents.Smuggler.OfflineMigrationProgress") => {
+                typed::<OfflineMigrationProgress>(value)
+                    .map(|p| OperationProgress::OfflineMigration(Box::new(p)))
             }
             _ => Err(value),
         };

@@ -1691,7 +1691,7 @@ impl RequestExecutor {
     }
 
     /// The `Content-Encoding` for JSON request bodies (C#'s `BlittableJsonContent`).
-    fn compression_encoding(&self) -> Option<&'static str> {
+    pub(crate) fn compression_encoding(&self) -> Option<&'static str> {
         let conventions = self.conventions();
         if !conventions.use_http_compression() {
             return None;
@@ -2469,7 +2469,7 @@ fn append_to_query(url: &str, key: &str, value: &str) -> String {
     }
 }
 
-fn compress(encoding: &str, bytes: &[u8]) -> Result<bytes::Bytes> {
+pub(crate) fn compress(encoding: &str, bytes: &[u8]) -> Result<bytes::Bytes> {
     let compressed = if encoding == headers::encodings::ZSTD {
         zstd::bulk::compress(bytes, 1)
     } else {

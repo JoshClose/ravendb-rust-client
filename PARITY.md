@@ -7,16 +7,16 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Totals
 
-**664 of 1363 files done (48.7 %).**
+**696 of 1363 files done (51.1 %).**
 
 | Status | Files |
 |---|---:|
-| todo | 652 |
-| ported | 446 |
-| partial | 38 |
-| merged | 66 |
-| n/a | 152 |
-| deferred | 9 |
+| todo | 620 |
+| ported | 473 |
+| partial | 37 |
+| merged | 69 |
+| n/a | 154 |
+| deferred | 10 |
 | **total** | **1363** |
 
 ## By area
@@ -27,32 +27,32 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | Documents | 7 | 4 | 0 | 2 | 0 | 1 | 0 | 14.3 % |
 | Documents/AI | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Documents/Attachments | 6 | 0 | 5 | 1 | 0 | 0 | 0 | 83.3 % |
-| Documents/BulkInsert | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
+| Documents/BulkInsert | 5 | 2 | 1 | 0 | 2 | 0 | 0 | 60.0 % |
 | Documents/Changes | 20 | 0 | 20 | 0 | 0 | 0 | 0 | 100.0 % |
-| Documents/Commands | 65 | 14 | 47 | 3 | 1 | 0 | 0 | 73.8 % |
+| Documents/Commands | 65 | 4 | 57 | 3 | 1 | 0 | 0 | 89.2 % |
 | Documents/Conventions | 3 | 1 | 1 | 1 | 0 | 0 | 0 | 33.3 % |
 | Documents/DataArchival | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 100.0 % |
 | Documents/Identity | 7 | 0 | 6 | 0 | 0 | 1 | 0 | 100.0 % |
 | Documents/Indexes | 79 | 0 | 46 | 5 | 12 | 14 | 2 | 91.1 % |
 | Documents/Linq | 11 | 0 | 0 | 0 | 0 | 11 | 0 | 100.0 % |
-| Documents/Operations | 329 | 187 | 134 | 5 | 2 | 1 | 0 | 41.6 % |
+| Documents/Operations | 329 | 186 | 134 | 5 | 3 | 1 | 0 | 41.9 % |
 | Documents/Queries | 74 | 66 | 1 | 1 | 5 | 1 | 0 | 9.5 % |
 | Documents/Replication | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Documents/Session | 192 | 82 | 53 | 9 | 46 | 2 | 0 | 52.6 % |
-| Documents/Smuggler | 13 | 13 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
+| Documents/Session | 192 | 78 | 57 | 8 | 46 | 2 | 1 | 54.7 % |
+| Documents/Smuggler | 13 | 4 | 9 | 0 | 0 | 0 | 0 | 69.2 % |
 | Documents/Subscriptions | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Documents/TimeSeries | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 100.0 % |
 | Exceptions | 93 | 0 | 92 | 0 | 0 | 1 | 0 | 100.0 % |
-| Extensions | 20 | 17 | 0 | 1 | 0 | 2 | 0 | 10.0 % |
+| Extensions | 20 | 15 | 0 | 1 | 0 | 4 | 0 | 20.0 % |
 | Http | 23 | 1 | 19 | 3 | 0 | 0 | 0 | 82.6 % |
 | Json | 43 | 14 | 2 | 1 | 0 | 26 | 0 | 65.1 % |
 | Logging | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 100.0 % |
 | Properties | 3 | 0 | 0 | 0 | 0 | 3 | 0 | 100.0 % |
 | ServerWide | 6 | 3 | 0 | 3 | 0 | 0 | 0 | 0.0 % |
-| ServerWide/Commands | 14 | 9 | 5 | 0 | 0 | 0 | 0 | 35.7 % |
+| ServerWide/Commands | 14 | 8 | 6 | 0 | 0 | 0 | 0 | 42.9 % |
 | ServerWide/Operations | 88 | 78 | 8 | 2 | 0 | 0 | 0 | 9.1 % |
 | ServerWide/Sharding | 13 | 13 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| ServerWide/Tcp | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
+| ServerWide/Tcp | 4 | 2 | 2 | 0 | 0 | 0 | 0 | 50.0 % |
 | Util | 30 | 22 | 4 | 0 | 0 | 4 | 0 | 26.7 % |
 | Sparrow | 28 | 18 | 0 | 1 | 0 | 9 | 0 | 32.1 % |
 | Sparrow/Backups | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
@@ -95,12 +95,12 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 - `src/Raven.Client/Documents/Operations/OperationState.cs` (partial): results and progress of operations owned by later phases (indexes, smuggler, backups, sharding) arrive as the Other variant until those phases type them
 - `src/Raven.Client/Documents/Operations/PatchByQueryOperation.cs` (partial): the LINQ overloads are n/a; the sharded operation id comes with Phase 5 (server-wide, cluster, sharding)
 - `src/Raven.Client/Documents/Queries/IndexQuery.cs` (partial): query text, parameters, tag and the wait/skip flags; the rest comes with Phase 3 (queries)
-- `src/Raven.Client/Documents/Session/AsyncDocumentSession.Load.cs` (partial): LoadIntoStream and LoadStartingWithIntoStream come with streaming (Phase 6)
+- `src/Raven.Client/Documents/Session/AsyncDocumentSession.Stream.cs` (partial): the LINQ overloads are n/a; streams take an IndexQuery or RQL, and the query-builder overloads come with Phase 3
+- `src/Raven.Client/Documents/Session/AsyncDocumentSession.TimeSeriesStream.cs` (deferred): needs the time-series query results (Phase 3)
 - `src/Raven.Client/Documents/Session/Events.cs` (partial): the executor's and the session's events; the query events come with Phase 3
 - `src/Raven.Client/Documents/Session/IAdvancedDocumentSessionOperations.cs` (partial): the query event (OnBeforeQuery) comes with Phase 3
-- `src/Raven.Client/Documents/Session/IAsyncAdvancedSessionOperations.Load.cs` (partial): LoadIntoStream and LoadStartingWithIntoStream come with streaming (Phase 6)
+- `src/Raven.Client/Documents/Session/IAsyncAdvancedSessionOperations.Stream.cs` (partial): the LINQ overloads are n/a; streams take an IndexQuery or RQL, and the query-builder overloads come with Phase 3
 - `src/Raven.Client/Documents/Session/IAsyncAdvancedSessionOperations.cs` (partial): raw queries (AsyncRawQuery) come with Phase 3
-- `src/Raven.Client/Documents/Session/IAsyncDocumentSession.Load.cs` (partial): LoadIntoStream and LoadStartingWithIntoStream come with streaming (Phase 6)
 - `src/Raven.Client/Documents/Session/IMetadataDictionary.cs` (partial): a JSON map with typed getters; C#'s nested dictionaries and per-key dirty tracking are not ported
 - `src/Raven.Client/Documents/Session/InMemoryDocumentSessionOperations.cs` (partial): RegisterExternalLoadedIntoTheSession comes with subscriptions (Phase 6); the cluster-transaction index read from saved documents' change vectors (ActionsToRunOnSuccess.UpdateEntityDocumentInfo) is not ported
 - `src/Raven.Client/Documents/Session/Operations/Lazy/LazyGetCompareExchangeValuesOperation.cs` (partial): the keys form; the starts-with constructor has no public caller in 6.2

@@ -2,6 +2,7 @@
 
 mod aggressive_caching;
 pub mod attachments;
+pub mod bulk_insert;
 pub mod changes;
 pub mod commands;
 pub mod conventions;
@@ -13,6 +14,8 @@ pub mod indexes;
 pub mod operations;
 pub mod queries;
 pub mod session;
+pub mod smuggler;
+pub mod subscriptions;
 pub mod time_series;
 
 pub use aggressive_caching::{AggressiveCacheScope, AggressiveCachingGuard};

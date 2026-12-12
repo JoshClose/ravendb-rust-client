@@ -15,6 +15,7 @@ decisions to make early; §11 records the project-level decisions already taken.
 | [0008](0008-changes-transport.md) | Changes API transport | Accepted |
 | [0009](0009-aggressive-caching-scope.md) | Aggressive caching scope | Accepted |
 | [0010](0010-typed-time-series-values.md) | Typed time-series values | Accepted |
+| [0011](0011-subscriptions.md) | Subscriptions | Accepted |
 
 ## Process
 

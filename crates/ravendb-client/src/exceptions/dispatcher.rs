@@ -807,7 +807,10 @@ pub(crate) const RAVEN_TYPES: &[(&str, CreateError)] = &[
     ),
     (
         "Raven.Client.Exceptions.Documents.Subscriptions.SubscriberErrorException",
-        |message| Error::SubscriberError { message },
+        |message| Error::SubscriberError {
+            message,
+            source: None,
+        },
     ),
     (
         "Raven.Client.Exceptions.Documents.Subscriptions.SubscriptionChangeVectorUpdateConcurrencyException",
@@ -815,7 +818,11 @@ pub(crate) const RAVEN_TYPES: &[(&str, CreateError)] = &[
     ),
     (
         "Raven.Client.Exceptions.Documents.Subscriptions.SubscriptionClosedException",
-        |message| Error::SubscriptionClosed { message },
+        |message| Error::SubscriptionClosed {
+            message,
+            can_reconnect: false,
+            no_docs_left: false,
+        },
     ),
     (
         "Raven.Client.Exceptions.Documents.Subscriptions.SubscriptionConnectionDownException",
