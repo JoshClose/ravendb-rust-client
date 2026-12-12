@@ -12,8 +12,8 @@
 //! `test/ServerWide/PutSecretKeyCommandTests.ts`, `test/Ported/Issues/RavenDB_16328.ts`,
 //! `test/Ported/Issues/RavenDB_16328_Analyzers.ts`,
 //! `test/Ported/Server/Documents/Replication/ServerWideReplicationTest.ts` and
-//! `test/Documents/PeriodicBackup/ServerWideBackup.ts`; and from the Java client's
-//! `LogsConfigurationTest.java` and `TrafficWatchConfigurationTest.java` (MIT). The other
+//! `test/Documents/PeriodicBackup/ServerWideBackup.ts` and `test/Ported/Server/LogsConfigurationTest.ts`;
+//! and from the Java client's `TrafficWatchConfigurationTest.java` (MIT). The other
 //! tests follow the behavior of the C# operations.
 //!
 //! Server-wide settings (logs, traffic watch, client configuration, tasks) are shared by every
@@ -51,8 +51,8 @@ use ravendb_client::server_wide::operations::integrations::postgresql::{
     PostgreSqlConfiguration, PostgreSqlUser,
 };
 use ravendb_client::server_wide::operations::logs::{
-    GetLogsConfigurationOperation, LogMode, SetLogsConfigurationOperation,
-    SetLogsConfigurationParameters,
+    GetLogsConfigurationOperation, LogFilter, LogFilterAction, LogLevel,
+    SetLogsConfigurationOperation, SetLogsParameters,
 };
 use ravendb_client::server_wide::operations::ongoing_tasks::{
     DeleteServerWideTaskOperation, GetServerWideExternalReplicationOperation,
@@ -134,19 +134,6 @@ fn license_missing(error: &Error) -> bool {
         return true;
     }
     false
-}
-
-/// True when the shared server runs RavenDB 7 or later.
-async fn server_is_7_or_later() -> ravendb_test_driver::Result<bool> {
-    let server = ravendb_test_driver::TestServer::shared().await?;
-    let version = server.version().await?;
-    let major: u32 = version
-        .product_version
-        .split('.')
-        .next()
-        .and_then(|m| m.parse().ok())
-        .unwrap_or_default();
-    Ok(major >= 7)
 }
 
 // Node DatabasesTest "canDisableAndEnableDatabase".
@@ -491,41 +478,102 @@ async fn can_modify_the_conflict_solver() -> TestResult {
     Ok(())
 }
 
-// Java LogsConfigurationTest (the RavenDB 6 logging configuration; 7.0 replaced it).
+// Node.js LogsConfigurationTest: canGetAndSetLogging (the RavenDB 7 logging configuration).
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn can_get_and_set_logging() -> TestResult {
-    if server_is_7_or_later().await? {
-        eprintln!("skipping: RavenDB 7 has a different logs configuration");
-        return Ok(());
-    }
     let db = ravendb_test_driver::database().await?;
     let store = db.store()?;
     let server = store.maintenance().server();
 
-    let initial = server.send(GetLogsConfigurationOperation::new()).await?;
+    let initial = server
+        .send(GetLogsConfigurationOperation::new())
+        .await?
+        .logs
+        .expect("the server logs");
     assert!(initial.path.is_some());
-    let target = if initial.current_mode == LogMode::Information {
-        LogMode::Operations
+    let target = if initial.current_min_level == LogLevel::Debug {
+        LogLevel::Info
     } else {
-        LogMode::Information
+        LogLevel::Debug
     };
     let result = async {
         server
-            .send(SetLogsConfigurationOperation::new(
-                SetLogsConfigurationParameters::new(target.clone()),
+            .send(SetLogsConfigurationOperation::logs(
+                SetLogsParameters::new(target.clone()),
+                false,
             ))
             .await?;
-        let configuration = server.send(GetLogsConfigurationOperation::new()).await?;
-        assert_eq!(configuration.current_mode, target);
-        assert_eq!(configuration.mode, initial.mode);
+        let logs = server
+            .send(GetLogsConfigurationOperation::new())
+            .await?
+            .logs
+            .expect("the server logs");
+        assert_eq!(logs.current_min_level, target);
+        // Not persisted: the configured level is unchanged.
+        assert_eq!(logs.min_level, initial.min_level);
         Ok::<(), Error>(())
     }
     .await;
     server
-        .send(SetLogsConfigurationOperation::new(
-            SetLogsConfigurationParameters::from_current(&initial),
+        .send(SetLogsConfigurationOperation::logs(
+            SetLogsParameters::new(initial.current_min_level.clone()),
+            false,
         ))
+        .await?;
+    result?;
+
+    store.close().await;
+    db.delete().await?;
+    Ok(())
+}
+
+// Node.js LogsConfigurationTest: canSetLogFilters.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn can_set_log_filters() -> TestResult {
+    let db = ravendb_test_driver::database().await?;
+    let store = db.store()?;
+    let server = store.maintenance().server();
+
+    let initial = server
+        .send(GetLogsConfigurationOperation::new())
+        .await?
+        .logs
+        .expect("the server logs");
+    let filter = LogFilter::new(
+        LogLevel::Info,
+        LogLevel::Fatal,
+        "contains('${logger}', 'Raven.Server.Documents')",
+        LogFilterAction::Log,
+    );
+    let result = async {
+        server
+            .send(SetLogsConfigurationOperation::logs(
+                SetLogsParameters::new(initial.current_min_level.clone())
+                    .filter(filter.clone())
+                    .default_action(LogFilterAction::Ignore),
+                false,
+            ))
+            .await?;
+        let logs = server
+            .send(GetLogsConfigurationOperation::new())
+            .await?
+            .logs
+            .expect("the server logs");
+        assert_eq!(logs.current_filters, std::slice::from_ref(&filter));
+        assert_eq!(
+            logs.current_log_filter_default_action,
+            LogFilterAction::Ignore
+        );
+        Ok::<(), Error>(())
+    }
+    .await;
+    let mut restore = SetLogsParameters::new(initial.current_min_level.clone())
+        .default_action(initial.current_log_filter_default_action.clone());
+    restore.filters = initial.current_filters.clone();
+    server
+        .send(SetLogsConfigurationOperation::logs(restore, false))
         .await?;
     result?;
 

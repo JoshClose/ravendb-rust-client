@@ -156,6 +156,75 @@ pub async fn watch_slow_requests(store: &DocumentStore, database: &str) -> Resul
 }
 // ANCHOR_END: traffic_watch
 
+// ANCHOR: logs
+use ravendb_client::server_wide::operations::logs::{
+    GetLogsConfigurationOperation, LogFilter, LogFilterAction, LogLevel,
+    SetLogsConfigurationOperation, SetLogsParameters,
+};
+
+/// Logs everything from the indexing code at `Debug` for a while, then goes back to what
+/// the server had (RavenDB 7.x).
+pub async fn debug_indexing(store: &DocumentStore) -> Result<()> {
+    let server = store.maintenance().server();
+    let before = server
+        .send(GetLogsConfigurationOperation::new())
+        .await?
+        .logs
+        .unwrap_or_default();
+    let indexing = LogFilter::new(
+        LogLevel::Debug,
+        LogLevel::Fatal,
+        "contains('${logger}', 'Raven.Server.Documents.Indexes')",
+        LogFilterAction::Log,
+    );
+    // Not persisted: a restart brings back the configured level.
+    server
+        .send(SetLogsConfigurationOperation::logs(
+            SetLogsParameters::new(LogLevel::Debug)
+                .filter(indexing)
+                .default_action(before.current_log_filter_default_action.clone()),
+            false,
+        ))
+        .await?;
+    // … reproduce the problem, read the logs …
+    let mut restore = SetLogsParameters::new(before.current_min_level.clone())
+        .default_action(before.current_log_filter_default_action.clone());
+    restore.filters = before.current_filters.clone();
+    server
+        .send(SetLogsConfigurationOperation::logs(restore, false))
+        .await?;
+    Ok(())
+}
+// ANCHOR_END: logs
+
+// ANCHOR: server_wide_connection_string
+use ravendb_client::documents::operations::etl::sql::SqlConnectionString;
+use ravendb_client::server_wide::operations::connection_strings::{
+    GetServerWideConnectionStringsOperation, PutServerWideConnectionStringOperation,
+    RemoveServerWideConnectionStringOperation, ServerWideConnectionString,
+};
+
+/// Gives every database but `scratch` the reporting database's connection string, then
+/// takes it away again (RavenDB 7.2).
+pub async fn share_reporting_database(store: &DocumentStore, connection: &str) -> Result<usize> {
+    let server = store.maintenance().server();
+    let reporting = SqlConnectionString::new("reporting", connection, "Npgsql");
+    server
+        .send(PutServerWideConnectionStringOperation::new(
+            ServerWideConnectionString::new(reporting.clone()).excluding(["scratch"]),
+        )?)
+        .await?;
+    // Each database now has it as "Server Wide Connection String, reporting".
+    let all = server
+        .send(GetServerWideConnectionStringsOperation::new())
+        .await?;
+    server
+        .send(RemoveServerWideConnectionStringOperation::new(&reporting)?)
+        .await?;
+    Ok(all.results.len())
+}
+// ANCHOR_END: server_wide_connection_string
+
 // ANCHOR: server_wide_task
 use ravendb_client::server_wide::operations::ongoing_tasks::{
     DeleteServerWideTaskOperation, OngoingTaskType, PutServerWideExternalReplicationOperation,
@@ -203,6 +272,12 @@ mod tests {
         maintain(&store, db.name()).await?;
         set_map_batch_size(&store, db.name()).await?;
         watch_slow_requests(&store, db.name()).await?;
+        debug_indexing(&store).await?;
+        match share_reporting_database(&store, "Host=localhost;Database=reports").await {
+            Ok(count) => assert!(count >= 1),
+            Err(Error::LicenseLimit { .. }) => {}
+            Err(e) => return Err(e.into()),
+        }
         match replicate_everything(&store, "http://127.0.0.1:1").await {
             Err(Error::LicenseLimit { .. }) => {}
             result => result?,

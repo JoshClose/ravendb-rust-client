@@ -15,6 +15,11 @@ using Raven.Client.Documents.Conventions;
 using Raven.Client.Documents.Operations;
 using Raven.Client.Documents.Operations.Backups;
 using Raven.Client.Documents.Operations.Configuration;
+using Raven.Client.Documents.Operations.ConnectionStrings;
+using Raven.Client.Documents.Operations.AI;
+using Raven.Client.Documents.Operations.ETL;
+using Raven.Client.Documents.Operations.ETL.SQL;
+using Raven.Client.Documents.Operations.ETL.Snowflake;
 using Raven.Client.Documents.Operations.OngoingTasks;
 using Raven.Client.Documents.Operations.Revisions;
 using Raven.Client.Documents.Indexes.Analysis;
@@ -26,6 +31,7 @@ using Raven.Client.ServerWide.Operations;
 using Raven.Client.ServerWide.Operations.Analyzers;
 using Raven.Client.ServerWide.Operations.Certificates;
 using Raven.Client.ServerWide.Operations.Configuration;
+using Raven.Client.ServerWide.Operations.ConnectionStrings;
 using Raven.Client.ServerWide.Operations.DocumentsCompression;
 using Raven.Client.ServerWide.Operations.Integrations;
 using Raven.Client.ServerWide.Operations.Integrations.PostgreSQL;
@@ -220,15 +226,19 @@ await Case("delete_server_wide_sorter", () => ServerVoid(new DeleteServerWideSor
 
 // ---------------------------------------------------------------- logs and traffic watch
 await Case("get_logs_configuration", () => Server(new GetLogsConfigurationOperation()));
-await Case("set_logs_configuration", () => ServerVoid(new SetLogsConfigurationOperation(new SetLogsConfigurationOperation.Parameters
+await Case("set_logs_configuration", () => ServerVoid(new SetLogsConfigurationOperation(new SetLogsConfigurationOperation.LogsConfiguration(LogLevel.Info)
 {
-    Mode = LogMode.Information,
-    RetentionTime = TimeSpan.FromDays(3),
-    RetentionSize = new Size(512, SizeUnit.Megabytes),
-    Compress = true,
-    Persist = false,
+    Filters = { new LogFilter(LogLevel.Debug, LogLevel.Error, "logger == 'Raven.Server'", LogFilterAction.Ignore) },
+    LogFilterDefaultAction = LogFilterAction.Log,
 })));
-await Case("set_logs_configuration_defaults", () => ServerVoid(new SetLogsConfigurationOperation(new SetLogsConfigurationOperation.Parameters { Mode = LogMode.None })));
+await Case("set_logs_configuration_defaults", () => ServerVoid(new SetLogsConfigurationOperation(new SetLogsConfigurationOperation.LogsConfiguration())));
+await Case("set_logs_configuration_persist", () => ServerVoid(new SetLogsConfigurationOperation(new SetLogsConfigurationOperation.LogsConfiguration(LogLevel.Warn), persist: true)));
+await Case("set_microsoft_logs_configuration", () => ServerVoid(new SetLogsConfigurationOperation(new SetLogsConfigurationOperation.MicrosoftLogsConfiguration(LogLevel.Error), persist: true)));
+await Case("set_admin_logs_configuration", () => ServerVoid(new SetLogsConfigurationOperation(new SetLogsConfigurationOperation.AdminLogsConfiguration(LogLevel.Trace)
+{
+    Filters = { new LogFilter(LogLevel.Trace, LogLevel.Fatal, "message contains 'x'", LogFilterAction.LogFinal) },
+    LogFilterDefaultAction = LogFilterAction.IgnoreFinal,
+})));
 await Case("get_traffic_watch_configuration", () => Server(new GetTrafficWatchConfigurationOperation()));
 await Case("put_traffic_watch_configuration", () => ServerVoid(new PutTrafficWatchConfigurationOperation(new PutTrafficWatchConfigurationOperation.Parameters
 {
@@ -277,6 +287,38 @@ await Case("edit_client_certificate", () => ServerVoid(new EditClientCertificate
     Permissions = new Dictionary<string, DatabaseAccess> { ["db1"] = DatabaseAccess.Admin, ["db2"] = DatabaseAccess.Read },
     Clearance = SecurityClearance.ValidUser,
 })));
+await Case("edit_client_certificate_disabled", () => ServerVoid(new EditClientCertificateOperation(new EditClientCertificateOperation.Parameters
+{
+    Thumbprint = "0123456789ABCDEF",
+    Name = "renamed",
+    Permissions = new Dictionary<string, DatabaseAccess>(),
+    Clearance = SecurityClearance.Operator,
+    Disabled = true,
+})));
+await Case("edit_client_certificate_sso", () => ServerVoid(new EditClientCertificateOperation(new EditClientCertificateOperation.Parameters
+{
+    Thumbprint = "0123456789ABCDEF",
+    Name = "sso user",
+    Permissions = new Dictionary<string, DatabaseAccess> { ["db1"] = DatabaseAccess.ReadWrite },
+    Clearance = SecurityClearance.ValidUser,
+    SsoServerPublicKeyPinningHashes = new List<string> { "hash1", "hash2" },
+    AllowAnySsoServer = false,
+    SsoIdentifiers = new List<SsoIdentifier>
+    {
+        new SsoIdentifier { Provider = SsoProvider.Google, Identifier = "user@example.com" },
+        new SsoIdentifier { Provider = SsoProvider.Microsoft, Identifier = "user", Domain = "corp.example.com" },
+    },
+})));
+await Case("edit_client_certificate_sso_cleared", () => ServerVoid(new EditClientCertificateOperation(new EditClientCertificateOperation.Parameters
+{
+    Thumbprint = "0123456789ABCDEF",
+    Name = "sso user",
+    Permissions = new Dictionary<string, DatabaseAccess>(),
+    Clearance = SecurityClearance.ValidUser,
+    SsoServerPublicKeyPinningHashes = new List<string>(),
+    AllowAnySsoServer = true,
+    SsoIdentifiers = new List<SsoIdentifier>(),
+})));
 await Case("get_certificate", () => Server(new GetCertificateOperation("0123456789ABCDEF")));
 await Case("get_certificates", () => Server(new GetCertificatesOperation(5, 10)));
 await Case("get_certificate_metadata", () => Server(new GetCertificateMetadataOperation("0123456789ABCDEF")));
@@ -284,6 +326,59 @@ await Case("get_certificates_metadata", () => Server(new GetCertificatesMetadata
 await Case("get_certificates_metadata_name", () => Server(new GetCertificatesMetadataOperation("client 1")));
 await Case("replace_cluster_certificate", () => ServerVoid(new ReplaceClusterCertificateOperation(new byte[] { 1, 2, 3, 250 }, true)));
 await Case("replace_cluster_certificate_later", () => ServerVoid(new ReplaceClusterCertificateOperation(new byte[] { 9 }, false)));
+
+// ---------------------------------------------------------------- server-wide connection strings (7.2)
+ServerWideConnectionString RavenServerWide() => new()
+{
+    ConnectionString = new RavenConnectionString { Name = "swcs/raven", Database = "target", TopologyDiscoveryUrls = new[] { "http://a:8080", "http://b:8080" } },
+    ExcludedDatabases = new[] { "excluded1", "excluded2" },
+};
+ServerWideConnectionString SqlServerWide() => new()
+{
+    ConnectionString = new SqlConnectionString { Name = "swcs/sql", ConnectionString = "Server=localhost;Database=test;", FactoryName = "Npgsql" },
+};
+await Case("get_server_wide_connection_strings", () => Server(new GetServerWideConnectionStringsOperation()));
+await Case("get_server_wide_connection_strings_named", () => Server(new GetServerWideConnectionStringsOperation("swcs/a b&c", ConnectionStringType.Raven)));
+await Case("get_server_wide_connection_strings_name_only", () => Server(new GetServerWideConnectionStringsOperation("swcs/raven", ConnectionStringType.None)));
+await Case("get_server_wide_connection_strings_blank_name", () => Server(new GetServerWideConnectionStringsOperation(" ", ConnectionStringType.Raven)));
+await Case("put_server_wide_connection_string", () => Server(new PutServerWideConnectionStringOperation(RavenServerWide())));
+await Case("put_server_wide_connection_string_sql", () => Server(new PutServerWideConnectionStringOperation(SqlServerWide())));
+await Case("put_server_wide_connection_string_snowflake", () => Server(new PutServerWideConnectionStringOperation(new ServerWideConnectionString
+{
+    ConnectionString = new SnowflakeConnectionString { Name = "swcs/snowflake", ConnectionString = "account=acc;user=usr;" },
+    ExcludedDatabases = new[] { "db1" },
+})));
+await Case("put_server_wide_connection_string_ai", () => Server(new PutServerWideConnectionStringOperation(new ServerWideConnectionString
+{
+    ConnectionString = new AiConnectionString { Name = "swcs/ai", Identifier = "swcs-ai", ModelType = AiModelType.TextEmbeddings, OllamaSettings = new OllamaSettings("http://localhost:11434", "mxbai-embed-large") },
+})));
+await Case("put_server_wide_connection_string_empty", () => Server(new PutServerWideConnectionStringOperation(new ServerWideConnectionString())));
+await Case("remove_server_wide_connection_string", () => Server(new RemoveServerWideConnectionStringOperation<RavenConnectionString>(new RavenConnectionString { Name = "swcs/a b&c" })));
+await Case("remove_server_wide_connection_string_sql", () => Server(new RemoveServerWideConnectionStringOperation<SqlConnectionString>(new SqlConnectionString { Name = "swcs/sql" })));
+await Case("remove_server_wide_connection_string_unnamed", () => Server(new RemoveServerWideConnectionStringOperation<RavenConnectionString>(new RavenConnectionString())));
+
+// ---------------------------------------------------------------- database record builder (7.2 additions)
+await Case("create_database_with_ai_and_snowflake", () => Server(new CreateDatabaseOperation(b => b.Regular("db")
+    .WithConnectionStrings(c => c
+        .AddSnowflakeConnectionString(new SnowflakeConnectionString { Name = "snow", ConnectionString = "account=acc;user=usr;" })
+        .AddAiConnectionString(new AiConnectionString { Name = "ollama", Identifier = "ollama", ModelType = AiModelType.TextEmbeddings, OllamaSettings = new OllamaSettings("http://localhost:11434", "mxbai-embed-large") }))
+    .WithEtls(e => e
+        .AddSnowflakeEtl(new SnowflakeEtlConfiguration
+        {
+            Name = "to snowflake",
+            ConnectionStringName = "snow",
+            SnowflakeTables = new List<SnowflakeEtlTable> { new SnowflakeEtlTable { TableName = "Orders", DocumentIdColumn = "Id" } },
+            Transforms = new List<Transformation> { new Transformation { Name = "orders", Collections = new List<string> { "Orders" }, Script = "loadToOrders({ Total: this.Total });" } },
+        })
+        .AddEmbeddingsGeneration(new EmbeddingsGenerationConfiguration
+        {
+            Name = "embeddings",
+            Identifier = "embeddings",
+            ConnectionStringName = "ollama",
+            Collection = "Products",
+            EmbeddingsPathConfigurations = new List<EmbeddingPathConfiguration> { new EmbeddingPathConfiguration { Path = "Name", ChunkingOptions = new ChunkingOptions { ChunkingMethod = ChunkingMethod.PlainTextSplit, MaxTokensPerChunk = 256 } } },
+            ChunkingOptionsForQuerying = new ChunkingOptions { ChunkingMethod = ChunkingMethod.PlainTextSplit, MaxTokensPerChunk = 256 },
+        })))));
 
 // ---------------------------------------------------------------- migration
 await Case("offline_migration", () => Server(new OfflineMigrationOperation(new OfflineMigrationConfiguration("/data/old", "/tools/Raven.StorageExporter.exe", new DatabaseRecord("migrated"))
@@ -393,6 +488,11 @@ WriteDto("certificate_definition.json", new CertificateDefinition
     CollectionSecondaryKeys = { "B" },
     CollectionPrimaryKey = "A",
     PublicKeyPinningHash = "hash",
+    Disabled = true,
+    Usage = CertificateUsage.SsoClient,
+    SsoServerPublicKeyPinningHashes = { "sso-hash" },
+    AllowAnySsoServer = true,
+    SsoIdentifiers = { new SsoIdentifier { Provider = SsoProvider.Github, Identifier = "octocat" }, new SsoIdentifier { Provider = SsoProvider.Windows, Identifier = "user", Domain = "CORP" } },
 });
 WriteDto("server_wide_external_replication.json", new ServerWideExternalReplication
 {
@@ -418,5 +518,13 @@ WriteDto("offline_migration_configuration.json", new OfflineMigrationConfigurati
     EncryptionKeyBitsSize = 256,
     Timeout = TimeSpan.FromSeconds(5),
 });
+
+void WriteDynamic(string file, Sparrow.Json.Parsing.DynamicJsonValue value)
+{
+    using var json = ctx.ReadObject(value, file);
+    File.WriteAllText(Path.Combine(outDir, file), json.ToString(), noBom);
+}
+WriteDynamic("server_wide_connection_string.json", RavenServerWide().ToJson());
+WriteDynamic("server_wide_connection_string_sql.json", SqlServerWide().ToJson());
 
 Console.WriteLine($"wrote {results.Count} cases");

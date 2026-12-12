@@ -1,0 +1,1 @@
+{"Name":"swcs/sql","ConnectionString":"Server=localhost;Database=test;","FactoryName":"Npgsql","Type":"Sql","ExcludedDatabases":null}

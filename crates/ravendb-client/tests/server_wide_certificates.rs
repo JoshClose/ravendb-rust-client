@@ -209,6 +209,26 @@ async fn can_crud_certificates() -> TestResult {
         assert_eq!(metadata.name.as_deref(), Some(renamed.as_str()));
         assert_eq!(metadata.security_clearance, SecurityClearance::ValidUser);
         assert!(metadata.not_after.is_some() && metadata.not_before.is_some());
+        assert!(!metadata.disabled);
+
+        // Disable it (RavenDB 7.2).
+        operations
+            .send(EditClientCertificateOperation::new(
+                EditClientCertificateParameters::new(
+                    &thumbprint1,
+                    &renamed,
+                    Vec::<(String, DatabaseAccess)>::new(),
+                    SecurityClearance::ValidUser,
+                )
+                .disabled(true),
+            ))
+            .await?;
+        let metadata = operations
+            .send(GetCertificateMetadataOperation::new(&thumbprint1))
+            .await?
+            .expect("the metadata");
+        assert!(metadata.disabled);
+        assert_eq!(metadata.name.as_deref(), Some(renamed.as_str()));
 
         let by_name = operations
             .send(GetCertificatesMetadataOperation::with_name(&renamed))

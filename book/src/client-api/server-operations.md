@@ -88,7 +88,11 @@ and connect with it:
 - `GetCertificatesOperation`, `GetCertificateOperation`, `GetCertificatesMetadataOperation`
   and `GetCertificateMetadataOperation` read the registered certificates;
   `EditClientCertificateOperation` changes the name, permissions or clearance, and
-  `DeleteCertificateOperation` removes one.
+  `DeleteCertificateOperation` removes one. On RavenDB 7.2,
+  `EditClientCertificateParameters::disabled(true)` turns a certificate off without removing
+  it, and its single sign-on fields (`sso_identifiers`, `sso_server_public_key_pinning_hashes`,
+  `allow_any_sso_server`) change only when set: `None` keeps what the server has, and an
+  empty list clears it.
 - `ReplaceClusterCertificateOperation` replaces the server certificate of the whole cluster.
 - `PutSecretKeyCommand` stores the key of an encrypted database before you create it.
 
@@ -103,9 +107,25 @@ Logs and traffic watch:
 {{#include ../../examples/src/server_operations.rs:traffic_watch}}
 ```
 
-`GetLogsConfigurationOperation` and `SetLogsConfigurationOperation` read and change the
-logging of RavenDB 6 servers. `SetLogsConfigurationParameters::from_current` starts from
-what the server reported.
+The logs of a RavenDB 7 server have a minimum level and filters, for the server logs, the
+Microsoft logs and the admin logs the Studio streams. `GetLogsConfigurationOperation` reads
+all of them; `SetLogsConfigurationOperation::logs`, `::microsoft_logs` and `::admin_logs`
+change one, until the next restart unless `persist` is `true`:
+
+```rust
+{{#include ../../examples/src/server_operations.rs:logs}}
+```
+
+A server-wide connection string (RavenDB 7.2) is defined once and copied into the record
+of every database not in its excluded databases, where tasks can use it:
+
+```rust
+{{#include ../../examples/src/server_operations.rs:server_wide_connection_string}}
+```
+
+`ServerWideConnectionString` holds any connection string type (`AnyConnectionString`).
+`RemoveServerWideConnectionStringOperation` needs only the name and type of the connection
+string. Server-wide connection strings need a license that includes them.
 
 Server-wide tasks apply to every database, present and future, except the ones excluded:
 
@@ -136,6 +156,7 @@ Server-wide tasks need a license that includes them; without one the server answ
 | `new ReorderDatabaseMembersOperation("db", order, fixedTopology: true)` | `ReorderDatabaseMembersOperation::with_fixed("db", order, true)?` |
 | `new CreateClientCertificateOperation(name, permissions, clearance, password)` | `CreateClientCertificateOperation::new(name, permissions, clearance).password(password)` |
 | `new PutClientCertificateOperation(name, x509, permissions, clearance)` | `PutClientCertificateOperation::from_pem(name, pem, permissions, clearance)?` |
-| `new SetLogsConfigurationOperation(new Parameters(current))` | `SetLogsConfigurationOperation::new(SetLogsConfigurationParameters::from_current(&current))` |
+| `new SetLogsConfigurationOperation(new SetLogsConfigurationOperation.LogsConfiguration(LogLevel.Info))` | `SetLogsConfigurationOperation::logs(SetLogsParameters::new(LogLevel::Info), false)` |
+| `new PutServerWideConnectionStringOperation(new ServerWideConnectionString { ConnectionString = cs })` | `PutServerWideConnectionStringOperation::new(ServerWideConnectionString::new(cs))?` |
 | `PutTrafficWatchConfigurationOperation.Parameters` | `TrafficWatchConfiguration` |
 | internal `AddClusterNodeCommand` | public `AddClusterNodeCommand` |

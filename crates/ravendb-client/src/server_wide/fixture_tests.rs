@@ -1,7 +1,8 @@
 //! Checks every request in `tests/fixtures/server_wide/requests.json` against the Rust
 //! command built from the same inputs, and the DTO files next to it against the Rust types.
-//! The fixtures were captured from `RavenDB.Client` 6.2.24 by the generator in
-//! `tests/fixtures/server_wide/generator`; the inputs of each case are repeated here.
+//! The fixtures were captured from `RavenDB.Client` 7.2.11 by the generator in
+//! `tests/fixtures/server_wide/generator`; the inputs of each case are repeated here. The cases
+//! only RavenDB 7.2 has are checked in `fixture_tests_7_2.rs`.
 
 use crate::documents::conventions::DocumentConventions;
 use crate::documents::indexes::analysis::AnalyzerDefinition;
@@ -46,8 +47,8 @@ use crate::server_wide::operations::integrations::postgresql::{
     PostgreSqlConfiguration, PostgreSqlUser,
 };
 use crate::server_wide::operations::logs::{
-    GetLogsConfigurationOperation, LogMode, SetLogsConfigurationOperation,
-    SetLogsConfigurationParameters,
+    GetLogsConfigurationOperation, LogFilter, LogFilterAction, LogLevel, SetAdminLogsParameters,
+    SetLogsConfigurationOperation, SetLogsParameters, SetMicrosoftLogsParameters,
 };
 use crate::server_wide::operations::migration::{
     OfflineMigrationConfiguration, OfflineMigrationOperation,
@@ -496,18 +497,53 @@ fn logs_and_traffic_watch() {
         "get_logs_configuration",
         &server(GetLogsConfigurationOperation::new()),
     );
-    let mut parameters = SetLogsConfigurationParameters::new(LogMode::Information);
-    parameters.retention_time = Some(Duration::from_secs(3 * 86_400));
-    parameters.retention_size = Some(512 * 1024 * 1024);
-    parameters.compress = true;
     check(
         "set_logs_configuration",
-        &server(SetLogsConfigurationOperation::new(parameters)),
+        &server(SetLogsConfigurationOperation::logs(
+            SetLogsParameters::new(LogLevel::Info)
+                .filter(LogFilter::new(
+                    LogLevel::Debug,
+                    LogLevel::Error,
+                    "logger == 'Raven.Server'",
+                    LogFilterAction::Ignore,
+                ))
+                .default_action(LogFilterAction::Log),
+            false,
+        )),
     );
     check(
         "set_logs_configuration_defaults",
-        &server(SetLogsConfigurationOperation::new(
-            SetLogsConfigurationParameters::new(LogMode::None),
+        &server(SetLogsConfigurationOperation::logs(
+            SetLogsParameters::default(),
+            false,
+        )),
+    );
+    check(
+        "set_logs_configuration_persist",
+        &server(SetLogsConfigurationOperation::logs(
+            SetLogsParameters::new(LogLevel::Warn),
+            true,
+        )),
+    );
+    check(
+        "set_microsoft_logs_configuration",
+        &server(SetLogsConfigurationOperation::microsoft_logs(
+            SetMicrosoftLogsParameters::new(LogLevel::Error),
+            true,
+        )),
+    );
+    check(
+        "set_admin_logs_configuration",
+        &server(SetLogsConfigurationOperation::admin_logs(
+            SetAdminLogsParameters::new(LogLevel::Trace)
+                .filter(LogFilter::new(
+                    LogLevel::Trace,
+                    LogLevel::Fatal,
+                    "message contains 'x'",
+                    LogFilterAction::LogFinal,
+                ))
+                .default_action(LogFilterAction::IgnoreFinal),
+            false,
         )),
     );
 
@@ -801,6 +837,7 @@ fn every_fixture_has_a_check() {
     migration();
     commands();
     sharding();
+    line_7_2::check_all();
     let checked = CHECKED.lock().unwrap();
     let missing: Vec<_> = FIXTURES
         .keys()
@@ -808,6 +845,9 @@ fn every_fixture_has_a_check() {
         .collect();
     assert!(missing.is_empty(), "fixtures without a check: {missing:?}");
 }
+
+#[path = "fixture_tests_7_2.rs"]
+mod line_7_2;
 
 // ---------------------------------------------------------------- DTOs
 

@@ -22,13 +22,12 @@ pub use get_pull_replication_hub_tasks_info::{
     GetPullReplicationTasksInfoCommand, GetPullReplicationTasksInfoOperation,
 };
 pub use task_info::{
-    ModifyOngoingTaskResult, NextBackup, OngoingTask, OngoingTaskBackup,
-    OngoingTaskCdcSink, OngoingTaskCommon, OngoingTaskConnectionStatus,
-    OngoingTaskElasticSearchEtl, OngoingTaskEmbeddingsGeneration, OngoingTaskGenAi,
-    OngoingTaskOlapEtl, OngoingTaskPullReplicationAsHub, OngoingTaskPullReplicationAsSink,
-    OngoingTaskQueueEtl, OngoingTaskQueueSink, OngoingTaskRavenEtl, OngoingTaskReplication,
-    OngoingTaskSnowflakeEtl, OngoingTaskSqlEtl, OngoingTaskState, OngoingTaskSubscription,
-    OngoingTaskType, RunningBackup,
+    ModifyOngoingTaskResult, NextBackup, OngoingTask, OngoingTaskBackup, OngoingTaskCdcSink,
+    OngoingTaskCommon, OngoingTaskConnectionStatus, OngoingTaskElasticSearchEtl,
+    OngoingTaskEmbeddingsGeneration, OngoingTaskGenAi, OngoingTaskOlapEtl,
+    OngoingTaskPullReplicationAsHub, OngoingTaskPullReplicationAsSink, OngoingTaskQueueEtl,
+    OngoingTaskQueueSink, OngoingTaskRavenEtl, OngoingTaskReplication, OngoingTaskSnowflakeEtl,
+    OngoingTaskSqlEtl, OngoingTaskState, OngoingTaskSubscription, OngoingTaskType, RunningBackup,
 };
 pub use toggle_state::{ToggleOngoingTaskStateOperation, ToggleTaskStateCommand};
 

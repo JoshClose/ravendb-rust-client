@@ -2,7 +2,8 @@
 //! with [`ServerOperationExecutor`] (`store.maintenance().server()`).
 //!
 //! The database lifecycle (create, update, delete, topology, state, lock mode), certificates,
-//! logs, traffic watch, server-wide configuration and tasks, migration and integrations. The
+//! logs, traffic watch, server-wide configuration, tasks and connection strings, migration and
+//! integrations. The
 //! cluster commands are in [`commands::cluster`](super::commands::cluster) and sharding in
 //! [`sharding`](super::sharding).
 
@@ -13,6 +14,7 @@ mod compact_database;
 mod compaction;
 pub mod configuration;
 mod conflicts;
+pub mod connection_strings;
 mod create_database;
 mod database_nodes;
 mod database_record_builder;

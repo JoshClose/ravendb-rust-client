@@ -1,7 +1,7 @@
 //! Port of `Raven.Client/ServerWide/Operations/Certificates/DeleteCertificateOperation.cs`,
 //! `EditClientCertificateOperation.cs` and `ReplaceClusterCertificateOperation.cs`.
 
-use super::{CertificateDefinition, CertificateMetadata, DatabaseAccess, SecurityClearance};
+use super::{DatabaseAccess, SecurityClearance, SsoIdentifier, SsoProvider};
 use crate::documents::conventions::DocumentConventions;
 use crate::exceptions::Result;
 use crate::http::{RavenCommand, RavenRequest, RequestBody, ResponseType, ServerNode};
@@ -71,6 +71,9 @@ impl RavenCommand for DeleteCertificateCommand {
 }
 
 /// Port of `EditClientCertificateOperation.Parameters`.
+///
+/// The single sign-on fields are opt-in, as in C#: `None` leaves the stored value as it is,
+/// and `Some` (even an empty list) replaces it.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct EditClientCertificateParameters {
@@ -82,6 +85,15 @@ pub struct EditClientCertificateParameters {
     pub name: String,
     /// Port of `Clearance`.
     pub clearance: SecurityClearance,
+    /// Port of `Disabled` (RavenDB 7.2): a disabled certificate can't connect.
+    pub disabled: bool,
+    /// Port of `SsoServerPublicKeyPinningHashes` (RavenDB 7.2): the single sign-on servers
+    /// that may sign in as this user.
+    pub sso_server_public_key_pinning_hashes: Option<Vec<String>>,
+    /// Port of `AllowAnySsoServer` (RavenDB 7.2).
+    pub allow_any_sso_server: Option<bool>,
+    /// Port of `SsoIdentifiers` (RavenDB 7.2): the identities of the user at the providers.
+    pub sso_identifiers: Option<Vec<SsoIdentifier>>,
 }
 
 impl EditClientCertificateParameters {
@@ -104,8 +116,42 @@ impl EditClientCertificateParameters {
                 .collect(),
             name: name.into(),
             clearance,
+            ..Self::default()
         }
     }
+
+    /// Disables (or enables) the certificate.
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+}
+
+/// The body C# writes by hand: the SSO fields only when set, and an identifier's `Domain`
+/// only when it isn't empty.
+#[derive(Serialize)]
+#[serde(rename_all = "PascalCase")]
+struct EditClientCertificateBody<'a> {
+    thumbprint: &'a str,
+    name: &'a str,
+    security_clearance: &'a SecurityClearance,
+    disabled: bool,
+    permissions: &'a BTreeMap<String, DatabaseAccess>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    sso_server_public_key_pinning_hashes: Option<&'a Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    allow_any_sso_server: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    sso_identifiers: Option<Vec<EditSsoIdentifier<'a>>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "PascalCase")]
+struct EditSsoIdentifier<'a> {
+    provider: &'a SsoProvider,
+    identifier: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    domain: Option<&'a str>,
 }
 
 /// Changes the name, permissions and clearance of a registered certificate (C#'s
@@ -130,25 +176,36 @@ impl ServerOperation for EditClientCertificateOperation {
         _conventions: &DocumentConventions,
     ) -> Result<EditClientCertificateCommand> {
         let parameters = &self.parameters;
-        let definition = CertificateDefinition {
-            certificate: None,
-            password: None,
-            metadata: CertificateMetadata {
-                name: Some(parameters.name.clone()),
-                security_clearance: parameters.clearance.clone(),
-                thumbprint: Some(parameters.thumbprint.clone()),
-                permissions: parameters.permissions.clone(),
-                ..CertificateMetadata::default()
-            },
+        let body = EditClientCertificateBody {
+            thumbprint: &parameters.thumbprint,
+            name: &parameters.name,
+            security_clearance: &parameters.clearance,
+            disabled: parameters.disabled,
+            permissions: &parameters.permissions,
+            sso_server_public_key_pinning_hashes: parameters
+                .sso_server_public_key_pinning_hashes
+                .as_ref(),
+            allow_any_sso_server: parameters.allow_any_sso_server,
+            sso_identifiers: parameters.sso_identifiers.as_ref().map(|identifiers| {
+                identifiers
+                    .iter()
+                    .map(|id| EditSsoIdentifier {
+                        provider: &id.provider,
+                        identifier: id.identifier.as_deref(),
+                        domain: id.domain.as_deref().filter(|d| !d.is_empty()),
+                    })
+                    .collect()
+            }),
         };
         Ok(EditClientCertificateCommand {
-            body: RequestBody::json(&definition)?,
+            body: RequestBody::json(&body)?,
             raft_unique_request_id: RaftIdGenerator::new_id(),
         })
     }
 }
 
-/// `POST /admin/certificates/edit` with a [`CertificateDefinition`] (C#'s private
+/// `POST /admin/certificates/edit` with the new name, clearance, state and permissions of the
+/// certificate (C#'s private
 /// `EditClientCertificateCommand`).
 #[derive(Debug, Clone)]
 pub struct EditClientCertificateCommand {

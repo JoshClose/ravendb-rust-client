@@ -11,8 +11,9 @@ mod register;
 mod zip;
 
 pub use definition::{
-    CertificateDefinition, CertificateMetadata, CertificateRawData,
-    ClientCertificateGenerationResult, DatabaseAccess, SecurityClearance,
+    CertificateDefinition, CertificateMetadata, CertificateRawData, CertificateUsage,
+    ClientCertificateGenerationResult, DatabaseAccess, SecurityClearance, SsoIdentifier,
+    SsoProvider,
 };
 pub use get::{
     GetCertificateCommand, GetCertificateMetadataCommand, GetCertificateMetadataOperation,

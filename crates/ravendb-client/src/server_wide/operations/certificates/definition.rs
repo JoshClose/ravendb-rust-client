@@ -1,5 +1,6 @@
 //! Port of `Raven.Client/ServerWide/Operations/Certificates/CertificateDefinition.cs` (with
-//! `CertificateMetadata`, `DatabaseAccess`, `SecurityClearance` and `CertificateRawData`) and
+//! `CertificateMetadata`, `DatabaseAccess`, `SecurityClearance`, `CertificateRawData` and
+//! 7.2's `SsoProvider`, `SsoIdentifier` and `CertificateUsage`) and
 //! `ClientCertificateGenerationResult.cs`.
 
 use super::zip;
@@ -36,6 +37,71 @@ server_enum! {
         Operator,
         /// `ValidUser`: the databases in the certificate's permissions.
         ValidUser,
+    }
+}
+
+server_enum! {
+    /// Port of `SsoProvider`: the identity provider of a single sign-on identifier.
+    pub enum SsoProvider {
+        /// `Github`.
+        Github,
+        /// `Google`.
+        Google,
+        /// `Microsoft`.
+        Microsoft,
+        /// `Windows`.
+        Windows,
+    }
+}
+
+server_enum! {
+    /// Port of `CertificateUsage`: what a registered certificate is for.
+    pub enum CertificateUsage {
+        /// `RavenServer`: the server's own certificate.
+        RavenServer,
+        /// `RavenServerForCommunication`.
+        RavenServerForCommunication,
+        /// `Client`: a client certificate.
+        Client,
+        /// `SsoServer`: a single sign-on server.
+        SsoServer,
+        /// `SsoClient`: a user who signs in through single sign-on.
+        SsoClient,
+        /// `WellKnownIssuer`.
+        WellKnownIssuer,
+    }
+}
+
+/// Port of `SsoIdentifier`: a user of an identity provider, for single sign-on.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+#[non_exhaustive]
+pub struct SsoIdentifier {
+    /// Port of `Provider`.
+    #[serde(default)]
+    pub provider: SsoProvider,
+    /// Port of `Domain`: the domain of the user, for providers that have one.
+    #[serde(default)]
+    pub domain: Option<String>,
+    /// Port of `Identifier`: the user, such as an email address or a user name.
+    #[serde(default)]
+    pub identifier: Option<String>,
+}
+
+impl SsoIdentifier {
+    /// The user `identifier` of `provider`.
+    pub fn new(provider: SsoProvider, identifier: impl Into<String>) -> Self {
+        Self {
+            provider,
+            domain: None,
+            identifier: Some(identifier.into()),
+        }
+    }
+
+    /// Sets the domain of the user.
+    pub fn domain(mut self, domain: impl Into<String>) -> Self {
+        self.domain = Some(domain.into());
+        self
     }
 }
 
@@ -83,6 +149,29 @@ pub struct CertificateMetadata {
     /// Port of `PublicKeyPinningHash`.
     #[serde(default)]
     pub public_key_pinning_hash: Option<String>,
+    /// Port of `Disabled` (RavenDB 7.2): a disabled certificate can't connect.
+    #[serde(default)]
+    pub disabled: bool,
+    /// Port of `Usage` (RavenDB 7.2).
+    #[serde(default)]
+    pub usage: Option<CertificateUsage>,
+    /// Port of `SsoServerPublicKeyPinningHashes` (RavenDB 7.2): the single sign-on servers
+    /// that may sign in as this user.
+    #[serde(
+        default,
+        deserialize_with = "crate::http::server_node::null_as_default"
+    )]
+    pub sso_server_public_key_pinning_hashes: Vec<String>,
+    /// Port of `AllowAnySsoServer` (RavenDB 7.2).
+    #[serde(default)]
+    pub allow_any_sso_server: bool,
+    /// Port of `SsoIdentifiers` (RavenDB 7.2): the identities of the user at the identity
+    /// providers.
+    #[serde(
+        default,
+        deserialize_with = "crate::http::server_node::null_as_default"
+    )]
+    pub sso_identifiers: Vec<SsoIdentifier>,
 }
 
 impl Default for CertificateMetadata {
@@ -97,6 +186,11 @@ impl Default for CertificateMetadata {
             collection_secondary_keys: Vec::new(),
             collection_primary_key: String::new(),
             public_key_pinning_hash: None,
+            disabled: false,
+            usage: None,
+            sso_server_public_key_pinning_hashes: Vec::new(),
+            allow_any_sso_server: false,
+            sso_identifiers: Vec::new(),
         }
     }
 }

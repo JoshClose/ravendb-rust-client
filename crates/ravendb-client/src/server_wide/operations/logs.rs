@@ -1,9 +1,15 @@
 //! Port of `Raven.Client.ServerWide.Operations.Logs`: `GetLogsConfigurationOperation.cs`
-//! (with `GetLogsConfigurationResult`) and `SetLogsConfigurationOperation.cs`, plus
-//! `Sparrow.Logging.LogMode`.
+//! (with `GetLogsConfigurationResult`, `LogsConfiguration`, `AuditLogsConfiguration`,
+//! `MicrosoftLogsConfiguration` and `AdminLogsConfiguration`) and
+//! `SetLogsConfigurationOperation.cs`, plus `Sparrow.Logging`'s `LogLevel`, `LogFilterAction`
+//! and `LogFilter`.
 //!
-//! This is the RavenDB 6.2 logging configuration; servers of other versions report a
+//! This is the logging configuration of RavenDB 7.x (NLog based); RavenDB 6.2 servers report a
 //! different shape.
+//!
+//! C# nests the parameters of [`SetLogsConfigurationOperation`] in the operation class with the
+//! same names as the result types (`SetLogsConfigurationOperation.LogsConfiguration`, …); here
+//! they are [`SetLogsParameters`], [`SetMicrosoftLogsParameters`] and [`SetAdminLogsParameters`].
 
 use crate::documents::conventions::DocumentConventions;
 use crate::exceptions::Result;
@@ -13,17 +19,79 @@ use crate::server_wide::operations::ServerOperation;
 use crate::server_wide::support::parse;
 use crate::util::macros::server_enum;
 use serde::{Deserialize, Serialize};
-use std::time::Duration;
 
 server_enum! {
-    /// Port of `Sparrow.Logging.LogMode`: what the server logs.
-    pub enum LogMode {
-        /// `None`: nothing.
-        None,
-        /// `Operations`: high-level information for operators.
-        Operations,
-        /// `Information`: everything, including low-level debug information.
-        Information,
+    /// Port of `Sparrow.Logging.LogLevel`: the severity of a log entry, from `Trace` up to
+    /// `Fatal`, and `Off`.
+    pub enum LogLevel {
+        /// `Trace`: everything.
+        Trace,
+        /// `Debug`.
+        Debug,
+        /// `Info`.
+        Info,
+        /// `Warn`.
+        Warn,
+        /// `Error`.
+        Error,
+        /// `Fatal`.
+        Fatal,
+        /// `Off`: nothing.
+        Off,
+    }
+}
+
+server_enum! {
+    /// Port of `Sparrow.Logging.LogFilterAction`: what a log filter does with the entries it
+    /// matches.
+    pub enum LogFilterAction {
+        /// `Neutral`: leaves the decision to the next filter.
+        Neutral,
+        /// `Log`.
+        Log,
+        /// `Ignore`.
+        Ignore,
+        /// `LogFinal`: logs the entry and stops processing the filters.
+        LogFinal,
+        /// `IgnoreFinal`: drops the entry and stops processing the filters.
+        IgnoreFinal,
+    }
+}
+
+/// Port of `Sparrow.Logging.LogFilter`: a condition on log entries between two levels, and
+/// what to do with the entries that match it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+#[non_exhaustive]
+pub struct LogFilter {
+    /// Port of `MinLevel`.
+    #[serde(default)]
+    pub min_level: LogLevel,
+    /// Port of `MaxLevel`.
+    #[serde(default)]
+    pub max_level: LogLevel,
+    /// Port of `Condition`: an NLog condition, such as `logger == 'Raven.Server'`.
+    #[serde(default)]
+    pub condition: String,
+    /// Port of `Action`.
+    #[serde(default)]
+    pub action: LogFilterAction,
+}
+
+impl LogFilter {
+    /// Port of `LogFilter(minLevel, maxLevel, condition, action)`.
+    pub fn new(
+        min_level: LogLevel,
+        max_level: LogLevel,
+        condition: impl Into<String>,
+        action: LogFilterAction,
+    ) -> Self {
+        Self {
+            min_level,
+            max_level,
+            condition: condition.into(),
+            action,
+        }
     }
 }
 
@@ -32,27 +100,113 @@ server_enum! {
 #[serde(rename_all = "PascalCase")]
 #[non_exhaustive]
 pub struct GetLogsConfigurationResult {
-    /// Port of `CurrentMode`: the mode in effect.
+    /// Port of `Logs`: the server logs.
     #[serde(default)]
-    pub current_mode: LogMode,
-    /// Port of `Mode`: the configured mode.
+    pub logs: Option<LogsConfiguration>,
+    /// Port of `AuditLogs`: the audit log, when the server has one.
     #[serde(default)]
-    pub mode: LogMode,
+    pub audit_logs: Option<AuditLogsConfiguration>,
+    /// Port of `MicrosoftLogs`: the logs of the Microsoft libraries the server uses.
+    #[serde(default)]
+    pub microsoft_logs: Option<MicrosoftLogsConfiguration>,
+    /// Port of `AdminLogs`: the logs streamed to the Studio's admin logs view.
+    #[serde(default)]
+    pub admin_logs: Option<AdminLogsConfiguration>,
+}
+
+/// Port of `LogsConfiguration`: the server logs, as [`GetLogsConfigurationOperation`]
+/// reports them.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+#[non_exhaustive]
+pub struct LogsConfiguration {
     /// Port of `Path`: the logs directory.
     #[serde(default)]
     pub path: Option<String>,
-    /// Port of `UseUtcTime`.
+    /// Port of `CurrentMinLevel`: the level in effect.
     #[serde(default)]
-    pub use_utc_time: bool,
-    /// Port of `RetentionTime`: how long log files are kept.
-    #[serde(default, with = "crate::serde::time_span")]
-    pub retention_time: Duration,
-    /// Port of `RetentionSize`: the total size of the kept log files, in bytes.
+    pub current_min_level: LogLevel,
+    /// Port of `CurrentFilters`: the filters in effect.
+    #[serde(
+        default,
+        deserialize_with = "crate::http::server_node::null_as_default"
+    )]
+    pub current_filters: Vec<LogFilter>,
+    /// Port of `CurrentLogFilterDefaultAction`: what happens to entries no filter decides.
     #[serde(default)]
-    pub retention_size: Option<i64>,
-    /// Port of `Compress`: whether old log files are compressed.
+    pub current_log_filter_default_action: LogFilterAction,
+    /// Port of `MinLevel`: the configured level, used after a restart.
     #[serde(default)]
-    pub compress: bool,
+    pub min_level: LogLevel,
+    /// Port of `ArchiveAboveSizeInMb`: the size at which a log file is archived.
+    #[serde(default)]
+    pub archive_above_size_in_mb: i64,
+    /// Port of `MaxArchiveDays`.
+    #[serde(default)]
+    pub max_archive_days: Option<i32>,
+    /// Port of `MaxArchiveFiles`.
+    #[serde(default)]
+    pub max_archive_files: Option<i32>,
+    /// Port of `EnableArchiveFileCompression`.
+    #[serde(default)]
+    pub enable_archive_file_compression: bool,
+}
+
+/// Port of `AuditLogsConfiguration`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+#[non_exhaustive]
+pub struct AuditLogsConfiguration {
+    /// Port of `Path`.
+    #[serde(default)]
+    pub path: Option<String>,
+    /// Port of `Level`.
+    #[serde(default)]
+    pub level: LogLevel,
+    /// Port of `ArchiveAboveSizeInMb`.
+    #[serde(default)]
+    pub archive_above_size_in_mb: i64,
+    /// Port of `MaxArchiveDays`.
+    #[serde(default)]
+    pub max_archive_days: Option<i32>,
+    /// Port of `MaxArchiveFiles`.
+    #[serde(default)]
+    pub max_archive_files: Option<i32>,
+    /// Port of `EnableArchiveFileCompression`.
+    #[serde(default)]
+    pub enable_archive_file_compression: bool,
+}
+
+/// Port of `MicrosoftLogsConfiguration`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+#[non_exhaustive]
+pub struct MicrosoftLogsConfiguration {
+    /// Port of `CurrentMinLevel`.
+    #[serde(default)]
+    pub current_min_level: LogLevel,
+    /// Port of `MinLevel`.
+    #[serde(default)]
+    pub min_level: LogLevel,
+}
+
+/// Port of `AdminLogsConfiguration`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+#[non_exhaustive]
+pub struct AdminLogsConfiguration {
+    /// Port of `CurrentMinLevel`.
+    #[serde(default)]
+    pub current_min_level: LogLevel,
+    /// Port of `CurrentFilters`.
+    #[serde(
+        default,
+        deserialize_with = "crate::http::server_node::null_as_default"
+    )]
+    pub current_filters: Vec<LogFilter>,
+    /// Port of `CurrentLogFilterDefaultAction`.
+    #[serde(default)]
+    pub current_log_filter_default_action: LogFilterAction,
 }
 
 /// Gets the logging configuration of the server (C#'s `GetLogsConfigurationOperation`).
@@ -107,55 +261,143 @@ impl RavenCommand for GetLogsConfigurationCommand {
     }
 }
 
-/// Port of `SetLogsConfigurationOperation.Parameters`.
+/// Port of `SetLogsConfigurationOperation.LogsConfiguration`: the new configuration of the
+/// server logs.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "PascalCase")]
 #[non_exhaustive]
-pub struct SetLogsConfigurationParameters {
-    /// Port of `Mode`.
-    pub mode: LogMode,
-    /// Port of `RetentionTime`.
-    #[serde(with = "crate::serde::time_span::option")]
-    pub retention_time: Option<Duration>,
-    /// Port of `RetentionSize`, in bytes.
-    pub retention_size: Option<i64>,
-    /// Port of `Compress`.
-    pub compress: bool,
-    /// Port of `Persist`: also write the configuration to `settings.json`.
-    pub persist: bool,
+pub struct SetLogsParameters {
+    /// Port of `MinLevel`.
+    pub min_level: LogLevel,
+    /// Port of `Filters`.
+    pub filters: Vec<LogFilter>,
+    /// Port of `LogFilterDefaultAction`.
+    pub log_filter_default_action: LogFilterAction,
 }
 
-impl SetLogsConfigurationParameters {
-    /// Parameters setting `mode` (and nothing else).
-    pub fn new(mode: LogMode) -> Self {
+impl SetLogsParameters {
+    /// Port of `LogsConfiguration(minLevel)`.
+    pub fn new(min_level: LogLevel) -> Self {
         Self {
-            mode,
+            min_level,
             ..Self::default()
         }
     }
 
-    /// Port of `Parameters(GetLogsConfigurationResult)`: the current configuration.
-    pub fn from_current(current: &GetLogsConfigurationResult) -> Self {
-        Self {
-            mode: current.mode.clone(),
-            retention_time: Some(current.retention_time),
-            retention_size: current.retention_size,
-            compress: current.compress,
-            persist: false,
-        }
+    /// Adds a filter.
+    pub fn filter(mut self, filter: LogFilter) -> Self {
+        self.filters.push(filter);
+        self
+    }
+
+    /// Sets what happens to entries no filter decides.
+    pub fn default_action(mut self, action: LogFilterAction) -> Self {
+        self.log_filter_default_action = action;
+        self
     }
 }
 
+/// Port of `SetLogsConfigurationOperation.MicrosoftLogsConfiguration`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "PascalCase")]
+#[non_exhaustive]
+pub struct SetMicrosoftLogsParameters {
+    /// Port of `MinLevel`.
+    pub min_level: LogLevel,
+}
+
+impl SetMicrosoftLogsParameters {
+    /// Port of `MicrosoftLogsConfiguration(minLevel)`.
+    pub fn new(min_level: LogLevel) -> Self {
+        Self { min_level }
+    }
+}
+
+/// Port of `SetLogsConfigurationOperation.AdminLogsConfiguration`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "PascalCase")]
+#[non_exhaustive]
+pub struct SetAdminLogsParameters {
+    /// Port of `MinLevel`.
+    pub min_level: LogLevel,
+    /// Port of `Filters`.
+    pub filters: Vec<LogFilter>,
+    /// Port of `LogFilterDefaultAction`.
+    pub log_filter_default_action: LogFilterAction,
+}
+
+impl SetAdminLogsParameters {
+    /// Port of `AdminLogsConfiguration(minLevel)`.
+    pub fn new(min_level: LogLevel) -> Self {
+        Self {
+            min_level,
+            ..Self::default()
+        }
+    }
+
+    /// Adds a filter.
+    pub fn filter(mut self, filter: LogFilter) -> Self {
+        self.filters.push(filter);
+        self
+    }
+
+    /// Sets what happens to entries no filter decides.
+    pub fn default_action(mut self, action: LogFilterAction) -> Self {
+        self.log_filter_default_action = action;
+        self
+    }
+}
+
+/// C#'s internal `SetLogsConfigurationOperation.Parameters`: one of the three configurations.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "PascalCase")]
+struct SetLogsConfigurationBody {
+    logs: Option<SetLogsParameters>,
+    microsoft_logs: Option<SetMicrosoftLogsParameters>,
+    admin_logs: Option<SetAdminLogsParameters>,
+    persist: bool,
+}
+
 /// Changes the logging configuration of the server (C#'s `SetLogsConfigurationOperation`).
+/// Each operation changes one of the server logs, the Microsoft logs or the admin logs.
 #[derive(Debug, Clone)]
 pub struct SetLogsConfigurationOperation {
-    parameters: SetLogsConfigurationParameters,
+    body: SetLogsConfigurationBody,
 }
 
 impl SetLogsConfigurationOperation {
-    /// Port of `SetLogsConfigurationOperation(parameters)`.
-    pub fn new(parameters: SetLogsConfigurationParameters) -> Self {
-        Self { parameters }
+    /// Port of `SetLogsConfigurationOperation(LogsConfiguration, persist)`: changes the server
+    /// logs. With `persist`, the server also writes the change to `settings.json`.
+    pub fn logs(configuration: SetLogsParameters, persist: bool) -> Self {
+        Self {
+            body: SetLogsConfigurationBody {
+                logs: Some(configuration),
+                persist,
+                ..SetLogsConfigurationBody::default()
+            },
+        }
+    }
+
+    /// Port of `SetLogsConfigurationOperation(MicrosoftLogsConfiguration, persist)`.
+    pub fn microsoft_logs(configuration: SetMicrosoftLogsParameters, persist: bool) -> Self {
+        Self {
+            body: SetLogsConfigurationBody {
+                microsoft_logs: Some(configuration),
+                persist,
+                ..SetLogsConfigurationBody::default()
+            },
+        }
+    }
+
+    /// Port of `SetLogsConfigurationOperation(AdminLogsConfiguration, persist)`.
+    pub fn admin_logs(configuration: SetAdminLogsParameters, persist: bool) -> Self {
+        Self {
+            body: SetLogsConfigurationBody {
+                admin_logs: Some(configuration),
+                persist,
+                ..SetLogsConfigurationBody::default()
+            },
+        }
     }
 }
 
@@ -167,7 +409,7 @@ impl ServerOperation for SetLogsConfigurationOperation {
         _conventions: &DocumentConventions,
     ) -> Result<SetLogsConfigurationCommand> {
         Ok(SetLogsConfigurationCommand {
-            body: RequestBody::json(&self.parameters)?,
+            body: RequestBody::json(&self.body)?,
         })
     }
 }
@@ -208,17 +450,30 @@ mod tests {
         let mut command = GetLogsConfigurationOperation::new()
             .get_command(&DocumentConventions::default())
             .unwrap();
+        // The shape of C#'s ToJson of each part.
         command
             .set_response(
-                Some(br#"{"CurrentMode":"Operations","Mode":"Operations","Path":"/logs","UseUtcTime":false,"RetentionTime":"3.00:00:00","RetentionSize":null,"Compress":false}"#),
+                Some(br#"{"Logs":{"Path":"/var/lib/ravendb/logs","CurrentMinLevel":"Info","MinLevel":"Info","ArchiveAboveSizeInMb":128,"MaxArchiveDays":3,"MaxArchiveFiles":null,"EnableArchiveFileCompression":false,"CurrentFilters":[{"MinLevel":"Debug","MaxLevel":"Error","Condition":"logger == 'Raven.Server'","Action":"Ignore"}],"CurrentLogFilterDefaultAction":"Neutral"},"AuditLogs":null,"MicrosoftLogs":{"CurrentMinLevel":"Error","MinLevel":"Error"},"AdminLogs":{"CurrentMinLevel":"Off","CurrentFilters":[],"CurrentLogFilterDefaultAction":"Neutral"}}"#),
                 false,
             )
             .unwrap();
         let result = command.into_result();
-        assert_eq!(result.mode, LogMode::Operations);
-        assert_eq!(result.retention_time, Duration::from_secs(3 * 86_400));
-        let parameters = SetLogsConfigurationParameters::from_current(&result);
-        assert_eq!(parameters.retention_time, Some(result.retention_time));
-        assert!(!parameters.persist);
+        let logs = result.logs.unwrap();
+        assert_eq!(logs.path.as_deref(), Some("/var/lib/ravendb/logs"));
+        assert_eq!(logs.current_min_level, LogLevel::Info);
+        assert_eq!(logs.archive_above_size_in_mb, 128);
+        assert_eq!(logs.max_archive_days, Some(3));
+        assert_eq!(
+            logs.current_filters,
+            [LogFilter::new(
+                LogLevel::Debug,
+                LogLevel::Error,
+                "logger == 'Raven.Server'",
+                LogFilterAction::Ignore
+            )]
+        );
+        assert!(result.audit_logs.is_none());
+        assert_eq!(result.microsoft_logs.unwrap().min_level, LogLevel::Error);
+        assert_eq!(result.admin_logs.unwrap().current_min_level, LogLevel::Off);
     }
 }

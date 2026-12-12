@@ -46,8 +46,8 @@ use crate::documents::operations::time_series::TimeSeriesConfiguration;
 use crate::documents::queries::sorting::SorterDefinition;
 use crate::util::macros::server_enum;
 use chrono::{DateTime, Utc};
-use serde_json::Value;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 
 server_enum! {

@@ -85,9 +85,13 @@ pub struct DatabaseInfo {
     /// Port of `DatabaseState.IndexingErrors`.
     #[serde(default)]
     pub indexing_errors: Option<i64>,
-    /// Port of `DatabaseState.IndexingStatus`.
+    /// Port of `DatabaseState.IndexingStatus` (optional since RavenDB 7.2).
     #[serde(default)]
-    pub indexing_status: IndexRunningStatus,
+    pub indexing_status: Option<IndexRunningStatus>,
+    /// Port of `DatabaseState.TasksErrors` (RavenDB 7.2): the number of ongoing tasks in
+    /// error.
+    #[serde(default)]
+    pub tasks_errors: Option<i64>,
     /// Port of `Disabled`.
     #[serde(default)]
     pub disabled: bool,
@@ -275,7 +279,7 @@ mod tests {
     #[test]
     fn reads_the_studio_databases_response() {
         let info: DatabasesInfo = serde_json::from_str(
-            r#"{"Databases":[{"Name":"db","TotalSize":{"HumaneSize":"1 MBytes","SizeInBytes":1048576},"TempBuffersSize":null,"UpTime":"1.02:03:04","BackupInfo":{"LastBackup":"2024-01-02T03:04:05.0000000Z","IntervalUntilNextBackupInSec":1.5,"BackupTaskType":"Periodic","Destinations":["Local"]},"Alerts":1,"PerformanceHints":0,"IndexingErrors":0,"DocumentsCount":5,"IndexingStatus":"Running","Disabled":false,"LockMode":"Unlock","IsAdmin":true,"IsEncrypted":false,"RejectClients":false,"HasRevisionsConfiguration":false,"HasExpirationConfiguration":false,"HasRefreshConfiguration":false,"HasDataArchivalConfiguration":false,"IndexesCount":2,"NodesTopology":{"Members":[{"NodeTag":"A","NodeUrl":"http://a","ResponsibleNode":null}],"Promotables":[],"Rehabs":[],"Status":{"A":{"LastStatus":"Ok","LastError":null}},"PriorityOrder":[],"DynamicNodesDistribution":false},"ReplicationFactor":1,"DynamicNodesDistribution":false,"DeletionInProgress":{},"Environment":"None"}]}"#,
+            r#"{"Databases":[{"Name":"db","TotalSize":{"HumaneSize":"1 MBytes","SizeInBytes":1048576},"TempBuffersSize":null,"UpTime":"1.02:03:04","BackupInfo":{"LastBackup":"2024-01-02T03:04:05.0000000Z","IntervalUntilNextBackupInSec":1.5,"BackupTaskType":"Periodic","Destinations":["Local"]},"Alerts":1,"PerformanceHints":0,"IndexingErrors":0,"DocumentsCount":5,"IndexingStatus":"Running","TasksErrors":2,"Disabled":false,"LockMode":"Unlock","IsAdmin":true,"IsEncrypted":false,"RejectClients":false,"HasRevisionsConfiguration":false,"HasExpirationConfiguration":false,"HasRefreshConfiguration":false,"HasDataArchivalConfiguration":false,"IndexesCount":2,"NodesTopology":{"Members":[{"NodeTag":"A","NodeUrl":"http://a","ResponsibleNode":null}],"Promotables":[],"Rehabs":[],"Status":{"A":{"LastStatus":"Ok","LastError":null}},"PriorityOrder":[],"DynamicNodesDistribution":false},"ReplicationFactor":1,"DynamicNodesDistribution":false,"DeletionInProgress":{},"Environment":"None"}]}"#,
         )
         .unwrap();
         let db = &info.databases[0];
@@ -292,7 +296,8 @@ mod tests {
             db.backup_info.as_ref().unwrap().backup_task_type,
             BackupTaskType::Periodic
         );
-        assert_eq!(db.indexing_status, IndexRunningStatus::Running);
+        assert_eq!(db.indexing_status, Some(IndexRunningStatus::Running));
+        assert_eq!(db.tasks_errors, Some(2));
         let topology = db.nodes_topology.as_ref().unwrap();
         assert_eq!(topology.members[0].node_tag.as_deref(), Some("A"));
         assert_eq!(
