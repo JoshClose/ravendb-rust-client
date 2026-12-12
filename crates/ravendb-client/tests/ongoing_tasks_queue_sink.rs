@@ -2,119 +2,51 @@
 //! deleted. No broker runs; the sinks stay disabled.
 //!
 //! Ported from the Node.js client's tests (MIT): `test/Ported/Server/Etl/Sink/QueueSink.ts`
-//! (`canSetupKafkaSink`, `canSetupRabbitMqSink`). The connection string is added with a raw
-//! command (shaped like C#'s `QueueConnectionString.ToJson`) and the task is read from the
-//! database record, until the connection-string and task-info operations are ported.
+//! (`canSetupKafkaSink`, `canSetupRabbitMqSink`). The task is read back from the database
+//! record and with `GetOngoingTaskInfoOperation`.
 //!
 //! Queue sinks need a license; the tests skip (with a note) when the server answers with a
 //! `LicenseLimitException`.
 
-use ravendb_client::documents::operations::etl::queue::QueueBrokerType;
+use ravendb_client::documents::operations::connection_strings::PutConnectionStringOperation;
+use ravendb_client::documents::operations::etl::queue::{
+    KafkaConnectionSettings, QueueBrokerType, QueueConnectionString, RabbitMqConnectionSettings,
+};
 use ravendb_client::documents::operations::ongoing_tasks::{
-    DeleteOngoingTaskOperation, OngoingTaskType,
+    DeleteOngoingTaskOperation, GetOngoingTaskInfoOperation, OngoingTask, OngoingTaskState,
+    OngoingTaskType,
 };
 use ravendb_client::documents::operations::queue_sink::{
     AddQueueSinkOperation, QueueSinkConfiguration, QueueSinkScript, UpdateQueueSinkOperation,
 };
-use ravendb_client::http::{RavenRequest, RequestBody, ServerNode};
 use ravendb_client::prelude::*;
-use ravendb_client::util::{RaftIdGenerator, url_encode};
-use serde_json::{Value, json};
+use ravendb_client::server_wide::operations::GetDatabaseRecordOperation;
 
 type TestResult = std::result::Result<(), Box<dyn std::error::Error>>;
-
-/// `PUT /databases/{db}/admin/connection-strings` (a stand-in for
-/// `PutConnectionStringOperation`).
-struct PutConnectionString {
-    body: Value,
-    raft_id: String,
-}
-
-impl RavenCommand for PutConnectionString {
-    type Result = ();
-
-    fn is_read_request(&self) -> bool {
-        false
-    }
-
-    fn create_request(&self, node: &ServerNode) -> ravendb_client::Result<RavenRequest> {
-        Ok(RavenRequest::put(format!(
-            "{}/databases/{}/admin/connection-strings",
-            node.url, node.database
-        ))
-        .with_body(RequestBody::json(&self.body)?))
-    }
-
-    fn set_response(&mut self, _: Option<&[u8]>, _: bool) -> ravendb_client::Result<()> {
-        Ok(())
-    }
-
-    fn into_result(self) {}
-
-    fn raft_unique_request_id(&self) -> Option<&str> {
-        Some(&self.raft_id)
-    }
-}
-
-/// `GET /admin/databases?name={db}`: the database record as the server sends it.
-struct GetRecord {
-    name: String,
-    result: Option<Value>,
-}
-
-impl RavenCommand for GetRecord {
-    type Result = Value;
-
-    fn is_read_request(&self) -> bool {
-        false
-    }
-
-    fn create_request(&self, node: &ServerNode) -> ravendb_client::Result<RavenRequest> {
-        Ok(RavenRequest::get(format!(
-            "{}/admin/databases?name={}",
-            node.url,
-            url_encode(&self.name)
-        )))
-    }
-
-    fn set_response(&mut self, response: Option<&[u8]>, _: bool) -> ravendb_client::Result<()> {
-        self.result = response.and_then(|r| serde_json::from_slice(r).ok());
-        Ok(())
-    }
-
-    fn into_result(self) -> Value {
-        self.result.unwrap_or_default()
-    }
-}
 
 async fn stored_sinks(
     store: &DocumentStore,
     database: &str,
-) -> std::result::Result<Vec<QueueSinkConfiguration>, Box<dyn std::error::Error>> {
-    let mut command = GetRecord {
-        name: database.to_owned(),
-        result: None,
-    };
-    store
-        .request_executor(None)?
-        .execute(&mut command, None)
-        .await?;
-    Ok(serde_json::from_value(
-        command.into_result()["QueueSinks"].clone(),
-    )?)
+) -> ravendb_client::Result<Vec<QueueSinkConfiguration>> {
+    let record = store
+        .maintenance()
+        .server()
+        .send(GetDatabaseRecordOperation::new(database))
+        .await?
+        .expect("the test database exists");
+    Ok(record.queue_sinks.clone())
 }
 
 /// Port of `setupQueueSink`: add a disabled sink, read it back, enable it with an update.
-async fn setup_queue_sink(broker_type: QueueBrokerType, connection_string: Value) -> TestResult {
+async fn setup_queue_sink(
+    broker_type: QueueBrokerType,
+    connection_string: QueueConnectionString,
+) -> TestResult {
     let db = ravendb_test_driver::database().await?;
     let store = db.store()?;
-    let mut put = PutConnectionString {
-        body: connection_string,
-        raft_id: RaftIdGenerator::new_id(),
-    };
     store
-        .request_executor(None)?
-        .execute(&mut put, None)
+        .maintenance()
+        .send(PutConnectionStringOperation::new(connection_string))
         .await?;
 
     let mut configuration = QueueSinkConfiguration::new("QueueSink", "k1", broker_type.clone());
@@ -148,6 +80,36 @@ async fn setup_queue_sink(broker_type: QueueBrokerType, connection_string: Value
     assert_eq!(sink.scripts.len(), 1);
     assert_eq!(sink.scripts[0].queues, ["users"]);
     assert_eq!(sink.scripts[0].script.as_deref(), Some("this.a = 5"));
+
+    // The ongoing-task information of the sink, by id and by name.
+    let info = store
+        .maintenance()
+        .send(GetOngoingTaskInfoOperation::new(
+            added.task_id,
+            OngoingTaskType::QueueSink,
+        )?)
+        .await?;
+    let Some(OngoingTask::QueueSink(info)) = info else {
+        panic!("expected a queue sink, got {info:?}");
+    };
+    assert_eq!(info.task_id, added.task_id);
+    assert_eq!(info.task_name.as_deref(), Some("QueueSink"));
+    assert_eq!(info.task_state, OngoingTaskState::Disabled);
+    assert_eq!(info.broker_type, broker_type);
+    assert_eq!(info.connection_string_name.as_deref(), Some("k1"));
+    assert_eq!(
+        info.configuration.as_ref().map(|c| c.scripts.len()),
+        Some(1)
+    );
+    let by_name = store
+        .maintenance()
+        .send(GetOngoingTaskInfoOperation::by_name(
+            "QueueSink",
+            OngoingTaskType::QueueSink,
+        ))
+        .await?
+        .expect("the sink exists by name");
+    assert_eq!(by_name.task_id(), added.task_id);
 
     // Update: a second script; the task stays disabled (no broker runs here).
     sink.scripts.push(QueueSinkScript::new(
@@ -184,17 +146,7 @@ async fn setup_queue_sink(broker_type: QueueBrokerType, connection_string: Value
 async fn can_setup_kafka_sink() -> TestResult {
     setup_queue_sink(
         QueueBrokerType::Kafka,
-        json!({
-            "Name": "k1",
-            "Type": "Queue",
-            "BrokerType": "Kafka",
-            "KafkaConnectionSettings": {
-                "BootstrapServers": "localhost:9092",
-                "UseRavenCertificate": false,
-            },
-            "RabbitMqConnectionSettings": null,
-            "AzureQueueStorageConnectionSettings": null,
-        }),
+        QueueConnectionString::kafka("k1", KafkaConnectionSettings::new("localhost:9092")),
     )
     .await
 }
@@ -204,14 +156,7 @@ async fn can_setup_kafka_sink() -> TestResult {
 async fn can_setup_rabbit_mq_sink() -> TestResult {
     setup_queue_sink(
         QueueBrokerType::RabbitMq,
-        json!({
-            "Name": "k1",
-            "Type": "Queue",
-            "BrokerType": "RabbitMq",
-            "KafkaConnectionSettings": null,
-            "RabbitMqConnectionSettings": { "ConnectionString": "localhost:9050" },
-            "AzureQueueStorageConnectionSettings": null,
-        }),
+        QueueConnectionString::rabbit_mq("k1", RabbitMqConnectionSettings::new("localhost:9050")),
     )
     .await
 }

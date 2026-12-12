@@ -6,6 +6,14 @@
 //! each struct flattens and dereferences to. C#'s `ToJson` methods (used by the server) are
 //! the `Serialize` impls; their property order is kept.
 
+use crate::documents::operations::backups::{BackupType, BackupUploadMode, RetentionPolicy};
+use crate::documents::operations::etl::RavenEtlConfiguration;
+use crate::documents::operations::etl::elastic_search::ElasticSearchEtlConfiguration;
+use crate::documents::operations::etl::olap::OlapEtlConfiguration;
+use crate::documents::operations::etl::queue::{QueueBrokerType, QueueEtlConfiguration};
+use crate::documents::operations::etl::sql::SqlEtlConfiguration;
+use crate::documents::operations::queue_sink::QueueSinkConfiguration;
+use crate::documents::operations::replication::PullReplicationMode;
 use crate::util::macros::server_enum;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -251,11 +259,375 @@ pub struct OngoingTaskPullReplicationAsHub {
     pub last_database_etag: i64,
 }
 
+/// Port of `OngoingTaskPullReplicationAsSink`: this database pulls from (or pushes to) a hub.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+#[non_exhaustive]
+pub struct OngoingTaskPullReplicationAsSink {
+    /// The properties every task has.
+    #[serde(flatten)]
+    pub common: OngoingTaskCommon,
+    /// Port of `DestinationUrl`: the hub's URL.
+    #[serde(default)]
+    pub destination_url: Option<String>,
+    /// Port of `TopologyDiscoveryUrls`.
+    #[serde(default)]
+    pub topology_discovery_urls: Option<Vec<String>>,
+    /// Port of `DestinationDatabase`: the hub's database.
+    #[serde(default)]
+    pub destination_database: Option<String>,
+    /// Port of `HubName`.
+    #[serde(default)]
+    pub hub_name: Option<String>,
+    /// Port of `Mode`.
+    #[serde(default)]
+    pub mode: PullReplicationMode,
+    /// Port of `ConnectionStringName`.
+    #[serde(default)]
+    pub connection_string_name: Option<String>,
+    /// Port of `CertificatePublicKey`.
+    #[serde(default)]
+    pub certificate_public_key: Option<String>,
+    /// Port of `AccessName`.
+    #[serde(default)]
+    pub access_name: Option<String>,
+    /// Port of `AllowedHubToSinkPaths`.
+    #[serde(default)]
+    pub allowed_hub_to_sink_paths: Option<Vec<String>>,
+    /// Port of `AllowedSinkToHubPaths`.
+    #[serde(default)]
+    pub allowed_sink_to_hub_paths: Option<Vec<String>>,
+}
+
+/// Port of `OngoingTaskRavenEtl`.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+#[non_exhaustive]
+pub struct OngoingTaskRavenEtl {
+    /// The properties every task has.
+    #[serde(flatten)]
+    pub common: OngoingTaskCommon,
+    /// Port of `DestinationUrl`.
+    #[serde(default)]
+    pub destination_url: Option<String>,
+    /// Port of `DestinationDatabase`.
+    #[serde(default)]
+    pub destination_database: Option<String>,
+    /// Port of `ConnectionStringName`.
+    #[serde(default)]
+    pub connection_string_name: Option<String>,
+    /// Port of `TopologyDiscoveryUrls`.
+    #[serde(default)]
+    pub topology_discovery_urls: Option<Vec<String>>,
+    /// Port of `Configuration`.
+    #[serde(default)]
+    pub configuration: Option<RavenEtlConfiguration>,
+}
+
+/// Port of `OngoingTaskSqlEtl`.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+#[non_exhaustive]
+pub struct OngoingTaskSqlEtl {
+    /// The properties every task has.
+    #[serde(flatten)]
+    pub common: OngoingTaskCommon,
+    /// Port of `DestinationServer`.
+    #[serde(default)]
+    pub destination_server: Option<String>,
+    /// Port of `DestinationDatabase`.
+    #[serde(default)]
+    pub destination_database: Option<String>,
+    /// Port of `ConnectionStringName`.
+    #[serde(default)]
+    pub connection_string_name: Option<String>,
+    /// Port of `ConnectionStringDefined`.
+    #[serde(default)]
+    pub connection_string_defined: bool,
+    /// Port of `Configuration`.
+    #[serde(default)]
+    pub configuration: Option<SqlEtlConfiguration>,
+}
+
+/// Port of `OngoingTaskOlapEtl`.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+#[non_exhaustive]
+pub struct OngoingTaskOlapEtl {
+    /// The properties every task has.
+    #[serde(flatten)]
+    pub common: OngoingTaskCommon,
+    /// Port of `ConnectionStringName`.
+    #[serde(default)]
+    pub connection_string_name: Option<String>,
+    /// Port of `Destination`.
+    #[serde(default)]
+    pub destination: Option<String>,
+    /// Port of `Configuration`.
+    #[serde(default)]
+    pub configuration: Option<OlapEtlConfiguration>,
+}
+
+/// Port of `OngoingTaskElasticSearchEtl`.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+#[non_exhaustive]
+pub struct OngoingTaskElasticSearchEtl {
+    /// The properties every task has.
+    #[serde(flatten)]
+    pub common: OngoingTaskCommon,
+    /// Port of `ConnectionStringName`.
+    #[serde(default)]
+    pub connection_string_name: Option<String>,
+    /// Port of `NodesUrls`.
+    #[serde(default)]
+    pub nodes_urls: Option<Vec<String>>,
+    /// Port of `Configuration`.
+    #[serde(default)]
+    pub configuration: Option<ElasticSearchEtlConfiguration>,
+}
+
+/// Port of `OngoingTaskQueueEtl`.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+#[non_exhaustive]
+pub struct OngoingTaskQueueEtl {
+    /// The properties every task has.
+    #[serde(flatten)]
+    pub common: OngoingTaskCommon,
+    /// Port of `BrokerType`.
+    #[serde(default)]
+    pub broker_type: QueueBrokerType,
+    /// Port of `ConnectionStringName`.
+    #[serde(default)]
+    pub connection_string_name: Option<String>,
+    /// Port of `Url`.
+    #[serde(default)]
+    pub url: Option<String>,
+    /// Port of `Configuration`.
+    #[serde(default)]
+    pub configuration: Option<QueueEtlConfiguration>,
+}
+
+/// Port of `OngoingTaskBackup`: a periodic backup.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+#[non_exhaustive]
+pub struct OngoingTaskBackup {
+    /// The properties every task has.
+    #[serde(flatten)]
+    pub common: OngoingTaskCommon,
+    /// Port of `BackupType`.
+    #[serde(default)]
+    pub backup_type: BackupType,
+    /// Port of `BackupDestinations`: the destinations, by name (`Local`, `S3`, …).
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub backup_destinations: Vec<String>,
+    /// Port of `LastFullBackup`.
+    #[serde(default, with = "crate::serde::date_time::option")]
+    pub last_full_backup: Option<DateTime<Utc>>,
+    /// Port of `LastIncrementalBackup`.
+    #[serde(default, with = "crate::serde::date_time::option")]
+    pub last_incremental_backup: Option<DateTime<Utc>>,
+    /// Port of `OnGoingBackup`: the backup running now, if any.
+    #[serde(default)]
+    pub on_going_backup: Option<RunningBackup>,
+    /// Port of `NextBackup`.
+    #[serde(default)]
+    pub next_backup: Option<NextBackup>,
+    /// Port of `RetentionPolicy`.
+    #[serde(default)]
+    pub retention_policy: Option<RetentionPolicy>,
+    /// Port of `IsEncrypted`.
+    #[serde(default)]
+    pub is_encrypted: bool,
+    /// Port of `LastExecutingNodeTag`.
+    #[serde(default)]
+    pub last_executing_node_tag: Option<String>,
+    /// Port of `FullBackupFrequency` (a cron expression).
+    #[serde(default)]
+    pub full_backup_frequency: Option<String>,
+    /// Port of `IncrementalBackupFrequency` (a cron expression).
+    #[serde(default)]
+    pub incremental_backup_frequency: Option<String>,
+    /// Port of `BackupUploadMode`.
+    #[serde(default)]
+    pub backup_upload_mode: BackupUploadMode,
+    /// Port of `HasCloudBackup`.
+    #[serde(default)]
+    pub has_cloud_backup: bool,
+}
+
+/// Port of `OngoingTaskQueueSink`.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+#[non_exhaustive]
+pub struct OngoingTaskQueueSink {
+    /// The properties every task has.
+    #[serde(flatten)]
+    pub common: OngoingTaskCommon,
+    /// Port of `BrokerType`.
+    #[serde(default)]
+    pub broker_type: QueueBrokerType,
+    /// Port of `ConnectionStringName`.
+    #[serde(default)]
+    pub connection_string_name: Option<String>,
+    /// Port of `Url`.
+    #[serde(default)]
+    pub url: Option<String>,
+    /// Port of `Configuration`.
+    #[serde(default)]
+    pub configuration: Option<QueueSinkConfiguration>,
+}
+
 deref_common!(
     OngoingTaskSubscription,
     OngoingTaskReplication,
-    OngoingTaskPullReplicationAsHub
+    OngoingTaskPullReplicationAsHub,
+    OngoingTaskPullReplicationAsSink,
+    OngoingTaskRavenEtl,
+    OngoingTaskSqlEtl,
+    OngoingTaskOlapEtl,
+    OngoingTaskElasticSearchEtl,
+    OngoingTaskQueueEtl,
+    OngoingTaskBackup,
+    OngoingTaskQueueSink
 );
+
+/// Port of C#'s abstract `OngoingTask`: an ongoing task of any type, as
+/// [`GetOngoingTaskInfoOperation`](super::GetOngoingTaskInfoOperation) returns it.
+///
+/// Every variant dereferences to [`OngoingTaskCommon`]; [`OngoingTask::common`] gives it for
+/// any variant. Deserializing picks the variant from the `TaskType` property.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum OngoingTask {
+    /// `OngoingTaskReplication`.
+    Replication(OngoingTaskReplication),
+    /// `OngoingTaskRavenEtl`.
+    RavenEtl(OngoingTaskRavenEtl),
+    /// `OngoingTaskSqlEtl`.
+    SqlEtl(OngoingTaskSqlEtl),
+    /// `OngoingTaskOlapEtl`.
+    OlapEtl(OngoingTaskOlapEtl),
+    /// `OngoingTaskElasticSearchEtl`.
+    ElasticSearchEtl(OngoingTaskElasticSearchEtl),
+    /// `OngoingTaskQueueEtl`.
+    QueueEtl(OngoingTaskQueueEtl),
+    /// `OngoingTaskBackup`.
+    Backup(OngoingTaskBackup),
+    /// `OngoingTaskSubscription`.
+    Subscription(OngoingTaskSubscription),
+    /// `OngoingTaskPullReplicationAsHub`.
+    PullReplicationAsHub(OngoingTaskPullReplicationAsHub),
+    /// `OngoingTaskPullReplicationAsSink`.
+    PullReplicationAsSink(OngoingTaskPullReplicationAsSink),
+    /// `OngoingTaskQueueSink`.
+    QueueSink(OngoingTaskQueueSink),
+}
+
+impl OngoingTask {
+    /// The properties every task has.
+    pub fn common(&self) -> &OngoingTaskCommon {
+        match self {
+            OngoingTask::Replication(task) => &task.common,
+            OngoingTask::RavenEtl(task) => &task.common,
+            OngoingTask::SqlEtl(task) => &task.common,
+            OngoingTask::OlapEtl(task) => &task.common,
+            OngoingTask::ElasticSearchEtl(task) => &task.common,
+            OngoingTask::QueueEtl(task) => &task.common,
+            OngoingTask::Backup(task) => &task.common,
+            OngoingTask::Subscription(task) => &task.common,
+            OngoingTask::PullReplicationAsHub(task) => &task.common,
+            OngoingTask::PullReplicationAsSink(task) => &task.common,
+            OngoingTask::QueueSink(task) => &task.common,
+        }
+    }
+
+    /// Port of `TaskId`.
+    pub fn task_id(&self) -> i64 {
+        self.common().task_id
+    }
+
+    /// Port of `TaskName`.
+    pub fn task_name(&self) -> Option<&str> {
+        self.common().task_name.as_deref()
+    }
+
+    /// Port of `TaskType`: the variant's type.
+    pub fn task_type(&self) -> OngoingTaskType {
+        match self {
+            OngoingTask::Replication(_) => OngoingTaskType::Replication,
+            OngoingTask::RavenEtl(_) => OngoingTaskType::RavenEtl,
+            OngoingTask::SqlEtl(_) => OngoingTaskType::SqlEtl,
+            OngoingTask::OlapEtl(_) => OngoingTaskType::OlapEtl,
+            OngoingTask::ElasticSearchEtl(_) => OngoingTaskType::ElasticSearchEtl,
+            OngoingTask::QueueEtl(_) => OngoingTaskType::QueueEtl,
+            OngoingTask::Backup(_) => OngoingTaskType::Backup,
+            OngoingTask::Subscription(_) => OngoingTaskType::Subscription,
+            OngoingTask::PullReplicationAsHub(_) => OngoingTaskType::PullReplicationAsHub,
+            OngoingTask::PullReplicationAsSink(_) => OngoingTaskType::PullReplicationAsSink,
+            OngoingTask::QueueSink(_) => OngoingTaskType::QueueSink,
+        }
+    }
+
+    /// Port of `TaskState`.
+    pub fn task_state(&self) -> &OngoingTaskState {
+        &self.common().task_state
+    }
+
+    /// Reads a task of the given type from JSON, as C#'s `GetOngoingTaskInfoCommand` does: the
+    /// requested type picks the struct, whatever `TaskType` the JSON names.
+    pub fn from_json_as(
+        task_type: &OngoingTaskType,
+        json: &[u8],
+    ) -> crate::exceptions::Result<OngoingTask> {
+        // Through a `Value`, which keeps the last of repeated properties: the server writes
+        // `MentorNode` and `PinToMentorNode` twice for a sink (`OngoingTaskPullReplicationAsSink
+        // .ToJson` sets them again after the base class did).
+        fn read<T: serde::de::DeserializeOwned>(json: &[u8]) -> crate::exceptions::Result<T> {
+            serde_json::from_slice::<serde_json::Value>(json)
+                .and_then(serde_json::from_value)
+                .map_err(|e| {
+                    crate::exceptions::Error::deserialization("the ongoing task information", e)
+                })
+        }
+        Ok(match task_type {
+            OngoingTaskType::Replication => OngoingTask::Replication(read(json)?),
+            OngoingTaskType::RavenEtl => OngoingTask::RavenEtl(read(json)?),
+            OngoingTaskType::SqlEtl => OngoingTask::SqlEtl(read(json)?),
+            OngoingTaskType::OlapEtl => OngoingTask::OlapEtl(read(json)?),
+            OngoingTaskType::ElasticSearchEtl => OngoingTask::ElasticSearchEtl(read(json)?),
+            OngoingTaskType::QueueEtl => OngoingTask::QueueEtl(read(json)?),
+            OngoingTaskType::Backup => OngoingTask::Backup(read(json)?),
+            OngoingTaskType::Subscription => OngoingTask::Subscription(read(json)?),
+            OngoingTaskType::PullReplicationAsHub => OngoingTask::PullReplicationAsHub(read(json)?),
+            OngoingTaskType::PullReplicationAsSink => {
+                OngoingTask::PullReplicationAsSink(read(json)?)
+            }
+            OngoingTaskType::QueueSink => OngoingTask::QueueSink(read(json)?),
+            OngoingTaskType::Unknown(name) => {
+                return Err(crate::exceptions::Error::not_supported(format!(
+                    "Unknown task type: {name}"
+                )));
+            }
+        })
+    }
+}
+
+impl<'de> Deserialize<'de> for OngoingTask {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let task_type = value
+            .get("TaskType")
+            .and_then(serde_json::Value::as_str)
+            .map(|name| OngoingTaskType::from(name.to_owned()))
+            .ok_or_else(|| serde::de::Error::missing_field("TaskType"))?;
+        let json = serde_json::to_vec(&value).map_err(serde::de::Error::custom)?;
+        OngoingTask::from_json_as(&task_type, &json).map_err(serde::de::Error::custom)
+    }
+}
 
 /// Port of `ModifyOngoingTaskResult`: what the server returns when a task is added, changed,
 /// toggled or deleted.
@@ -312,6 +684,14 @@ pub struct NextBackup {
 
 /// A .NET `TimeSpan` that may be negative, as a `chrono::TimeDelta` (`-` followed by the
 /// constant format).
+fn null_as_default<'de, D, T>(deserializer: D) -> Result<T, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Default + Deserialize<'de>,
+{
+    crate::http::server_node::null_as_default(deserializer)
+}
+
 pub(crate) mod signed_time_span {
     use serde::{Deserialize, Deserializer, Serializer};
     use std::time::Duration;
@@ -348,6 +728,162 @@ pub(crate) mod signed_time_span {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A response captured from a 6.2.24 server (`tests/fixtures/ongoing_tasks/responses`).
+    fn captured(case: &str) -> String {
+        let cases: serde_json::Map<String, serde_json::Value> = serde_json::from_str(include_str!(
+            "../../../../tests/fixtures/ongoing_tasks/responses/ongoing_tasks.json"
+        ))
+        .unwrap();
+        cases[case].as_str().unwrap().to_owned()
+    }
+
+    /// Reads the captured response as the given type, and checks that what the client writes
+    /// reads back the same.
+    fn read_captured(case: &str, task_type: OngoingTaskType) -> OngoingTask {
+        let json = captured(case);
+        let task = OngoingTask::from_json_as(&task_type, json.as_bytes()).unwrap();
+        assert_eq!(task.task_type(), task_type, "{case}");
+        assert_eq!(serde_json::from_str::<OngoingTask>(&json).unwrap(), task);
+        let written = serde_json::to_string(&task).unwrap();
+        assert_eq!(serde_json::from_str::<OngoingTask>(&written).unwrap(), task);
+        task
+    }
+
+    #[test]
+    fn reads_every_task_type_from_the_server() {
+        let OngoingTask::Backup(backup) = read_captured("backup", OngoingTaskType::Backup) else {
+            panic!()
+        };
+        assert_eq!(backup.task_name.as_deref(), Some("backup"));
+        assert_eq!(backup.backup_destinations, ["Local"]);
+        assert_eq!(
+            backup.task_connection_status,
+            OngoingTaskConnectionStatus::NotOnThisNode
+        );
+        let next = backup.next_backup.as_ref().unwrap();
+        assert!(next.is_full);
+        assert!(next.time_span > chrono::TimeDelta::zero());
+        assert_eq!(
+            backup
+                .retention_policy
+                .as_ref()
+                .unwrap()
+                .minimum_backup_age_to_keep,
+            Some(Duration::from_secs(90_000))
+        );
+
+        let OngoingTask::Replication(replication) =
+            read_captured("replication", OngoingTaskType::Replication)
+        else {
+            panic!()
+        };
+        assert_eq!(replication.destination_database.as_deref(), Some("dst"));
+        assert_eq!(replication.delay_replication_for, Duration::from_secs(300));
+
+        let OngoingTask::PullReplicationAsSink(sink) =
+            read_captured("sink", OngoingTaskType::PullReplicationAsSink)
+        else {
+            panic!()
+        };
+        assert_eq!(sink.hub_name.as_deref(), Some("hub"));
+        assert!(sink.error.as_deref().unwrap().contains("isn't defined"));
+
+        let OngoingTask::RavenEtl(raven) = read_captured("raven_etl", OngoingTaskType::RavenEtl)
+        else {
+            panic!()
+        };
+        assert_eq!(raven.connection_string_name.as_deref(), Some("raven"));
+        assert_eq!(raven.configuration.unwrap().transforms.len(), 1);
+
+        let OngoingTask::SqlEtl(sql) = read_captured("sql_etl", OngoingTaskType::SqlEtl) else {
+            panic!()
+        };
+        assert!(sql.connection_string_defined);
+        assert_eq!(sql.destination_server.as_deref(), Some("localhost"));
+        assert_eq!(sql.configuration.unwrap().sql_tables.len(), 1);
+
+        let OngoingTask::OlapEtl(olap) = read_captured("olap_etl", OngoingTaskType::OlapEtl) else {
+            panic!()
+        };
+        assert_eq!(
+            olap.destination.as_deref(),
+            Some("Local-destination@/tmp/olap")
+        );
+        assert_eq!(
+            olap.configuration.unwrap().run_frequency.as_deref(),
+            Some("0 * * * *")
+        );
+
+        let OngoingTask::ElasticSearchEtl(elastic) =
+            read_captured("elastic_search_etl", OngoingTaskType::ElasticSearchEtl)
+        else {
+            panic!()
+        };
+        assert_eq!(
+            elastic.nodes_urls.as_deref(),
+            Some(&["https://127.0.0.1:8080".to_owned()][..])
+        );
+        assert_eq!(elastic.configuration.unwrap().elastic_indexes.len(), 1);
+
+        let OngoingTask::QueueEtl(queue) = read_captured("queue_etl", OngoingTaskType::QueueEtl)
+        else {
+            panic!()
+        };
+        assert_eq!(queue.broker_type, QueueBrokerType::Kafka);
+        assert_eq!(queue.url.as_deref(), Some("localhost:9092"));
+        assert_eq!(queue.configuration.unwrap().queues.len(), 1);
+
+        let OngoingTask::QueueSink(sink) = read_captured("queue_sink", OngoingTaskType::QueueSink)
+        else {
+            panic!()
+        };
+        assert_eq!(sink.task_state, OngoingTaskState::Disabled);
+        assert_eq!(sink.configuration.unwrap().scripts.len(), 1);
+
+        let OngoingTask::Subscription(subscription) =
+            read_captured("subscription", OngoingTaskType::Subscription)
+        else {
+            panic!()
+        };
+        assert_eq!(
+            subscription.subscription_name.as_deref(),
+            Some("subscription")
+        );
+        assert_eq!(subscription.subscription_id, subscription.task_id);
+        assert_eq!(
+            subscription.archived_data_processing_behavior.as_deref(),
+            Some("ExcludeArchived")
+        );
+    }
+
+    #[test]
+    fn reads_a_hub_with_its_connections_from_the_server() {
+        let read: crate::documents::operations::replication::PullReplicationDefinitionAndCurrentConnections =
+            serde_json::from_str(&captured("hub")).unwrap();
+        let definition = read.definition.unwrap();
+        assert_eq!(definition.name.as_deref(), Some("hub"));
+        assert_eq!(definition.mode, PullReplicationMode::HUB_TO_SINK);
+        assert!(read.ongoing_tasks.is_empty());
+    }
+
+    /// The server repeats `MentorNode` and `PinToMentorNode` for a sink (seen from 6.2 and
+    /// 7.2 servers); the last value wins, as when C# reads the response.
+    #[test]
+    fn reads_a_sink_with_repeated_properties() {
+        let json = br#"{"TaskId":12,"TaskType":"PullReplicationAsSink","ResponsibleNode":{"NodeTag":"A","NodeUrl":"http://127.0.0.1:8080","ResponsibleNode":null},"TaskState":"Enabled","TaskConnectionStatus":"Active","TaskName":"sink","MentorNode":null,"PinToMentorNode":false,"Error":null,"DestinationUrl":"http://hub:8080","TopologyDiscoveryUrls":["http://hub:8080"],"DestinationDatabase":"hub","HubName":"hub","Mode":"HubToSink","ConnectionStringName":"cs","CertificatePublicKey":null,"AccessName":null,"AllowedHubToSinkPaths":null,"AllowedSinkToHubPaths":null,"MentorNode":"B","PinToMentorNode":true}"#;
+        let task =
+            OngoingTask::from_json_as(&OngoingTaskType::PullReplicationAsSink, json).unwrap();
+        let OngoingTask::PullReplicationAsSink(sink) = &task else {
+            panic!("{task:?}");
+        };
+        assert_eq!(sink.hub_name.as_deref(), Some("hub"));
+        assert_eq!(sink.mode, PullReplicationMode::HUB_TO_SINK);
+        assert_eq!(sink.mentor_node.as_deref(), Some("B"));
+        assert!(sink.pin_to_mentor_node);
+        let read: OngoingTask = serde_json::from_slice(json).unwrap();
+        assert_eq!(read, task);
+    }
 
     #[test]
     fn reads_a_replication_task() {

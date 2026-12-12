@@ -7,8 +7,8 @@
 //! `test/Ported/Server/Replication/PullReplicationTest.ts` (define a hub and a sink, pull
 //! replication works) and `test/Ported/FilteredReplicationTest.ts` (hub accesses), and from
 //! the Python client's `tests/jvm_migrated_tests/client_tests/replication_tests/`
-//! `test_pull_replication.py` and `test_pull_replication_secured.py` (MIT). Sessions and
-//! connection-string operations are replaced by raw commands until those areas are ported.
+//! `test_pull_replication.py` and `test_pull_replication_secured.py` (MIT). Sessions are
+//! replaced by raw document commands until that area is ported.
 //!
 //! Replication tasks need a license; those tests skip (with a note) when the server answers
 //! with a `LicenseLimitException`. The test servers are unsecured, so the hub stays
@@ -17,8 +17,11 @@
 //! `/admin/pull-replication/generate-certificate` endpoint.
 
 use ravendb_client::documents::commands::{GetDocumentsCommand, PutDocumentCommand};
+use ravendb_client::documents::operations::connection_strings::PutConnectionStringOperation;
+use ravendb_client::documents::operations::etl::RavenConnectionString;
 use ravendb_client::documents::operations::ongoing_tasks::{
-    DeleteOngoingTaskOperation, OngoingTaskType,
+    DeleteOngoingTaskOperation, GetOngoingTaskInfoOperation, GetPullReplicationTasksInfoOperation,
+    OngoingTask, OngoingTaskState, OngoingTaskType,
 };
 use ravendb_client::documents::operations::replication::{
     ExternalReplication, GetReplicationHubAccessOperation,
@@ -28,77 +31,13 @@ use ravendb_client::documents::operations::replication::{
     UpdateExternalReplicationOperation, UpdatePullReplicationAsSinkOperation,
 };
 use ravendb_client::documents::replication::ReplicationNode;
-use ravendb_client::http::{RavenRequest, RequestBody, ServerNode};
 use ravendb_client::prelude::*;
-use ravendb_client::util::{RaftIdGenerator, url_encode};
+use ravendb_client::server_wide::DatabaseRecord;
+use ravendb_client::server_wide::operations::GetDatabaseRecordOperation;
 use serde_json::{Value, json};
 use std::time::{Duration, Instant};
 
 type TestResult = std::result::Result<(), Box<dyn std::error::Error>>;
-
-/// `PUT /databases/{db}/admin/connection-strings` with a body shaped like C#'s
-/// `ConnectionString.ToJson` (a stand-in for `PutConnectionStringOperation`).
-struct PutConnectionString {
-    body: Value,
-    raft_id: String,
-}
-
-impl RavenCommand for PutConnectionString {
-    type Result = ();
-
-    fn is_read_request(&self) -> bool {
-        false
-    }
-
-    fn create_request(&self, node: &ServerNode) -> ravendb_client::Result<RavenRequest> {
-        Ok(RavenRequest::put(format!(
-            "{}/databases/{}/admin/connection-strings",
-            node.url, node.database
-        ))
-        .with_body(RequestBody::json(&self.body)?))
-    }
-
-    fn set_response(&mut self, _: Option<&[u8]>, _: bool) -> ravendb_client::Result<()> {
-        Ok(())
-    }
-
-    fn into_result(self) {}
-
-    fn raft_unique_request_id(&self) -> Option<&str> {
-        Some(&self.raft_id)
-    }
-}
-
-/// `GET /admin/databases?name={db}`: the database record as the server sends it.
-struct GetRecord {
-    name: String,
-    result: Option<Value>,
-}
-
-impl RavenCommand for GetRecord {
-    type Result = Value;
-
-    fn is_read_request(&self) -> bool {
-        false
-    }
-
-    fn create_request(&self, node: &ServerNode) -> ravendb_client::Result<RavenRequest> {
-        Ok(RavenRequest::get(format!(
-            "{}/admin/databases?name={}",
-            node.url,
-            url_encode(&self.name)
-        )))
-    }
-
-    fn set_response(&mut self, response: Option<&[u8]>, _: bool) -> ravendb_client::Result<()> {
-        self.result = response.and_then(|r| serde_json::from_slice(r).ok());
-        Ok(())
-    }
-
-    fn into_result(self) -> Value {
-        self.result.unwrap_or_default()
-    }
-}
 
 /// A throwaway self-signed certificate (CN `ravendb-rust-test-client`; the same one
 /// `tests/security.rs` uses), as the base64 DER a hub access takes. The Node.js tests generate
@@ -125,31 +64,37 @@ async fn put_raven_connection_string(
     database: &str,
     url: &str,
 ) -> ravendb_client::Result<()> {
-    let mut command = PutConnectionString {
-        body: json!({
-            "Name": name,
-            "Type": "Raven",
-            "Database": database,
-            "TopologyDiscoveryUrls": [url],
-        }),
-        raft_id: RaftIdGenerator::new_id(),
-    };
-    store
-        .request_executor(None)?
-        .execute(&mut command, None)
-        .await
+    let result = store
+        .maintenance()
+        .send(PutConnectionStringOperation::new(
+            RavenConnectionString::new(name, database, [url]),
+        ))
+        .await?;
+    assert!(result.raft_command_index > 0);
+    Ok(())
 }
 
-async fn record(store: &DocumentStore, database: &str) -> ravendb_client::Result<Value> {
-    let mut command = GetRecord {
-        name: database.to_owned(),
-        result: None,
-    };
-    store
-        .request_executor(None)?
-        .execute(&mut command, None)
-        .await?;
-    Ok(command.into_result())
+async fn record(store: &DocumentStore, database: &str) -> ravendb_client::Result<DatabaseRecord> {
+    let record = store
+        .maintenance()
+        .server()
+        .send(GetDatabaseRecordOperation::new(database))
+        .await?
+        .expect("the test database exists");
+    Ok(record.record)
+}
+
+/// The task's information as `GetOngoingTaskInfoOperation` reads it.
+async fn task_info(
+    store: &DocumentStore,
+    task_id: i64,
+    task_type: OngoingTaskType,
+) -> ravendb_client::Result<OngoingTask> {
+    Ok(store
+        .maintenance()
+        .send(GetOngoingTaskInfoOperation::new(task_id, task_type)?)
+        .await?
+        .expect("the task exists"))
 }
 
 async fn put_document(
@@ -277,10 +222,10 @@ async fn external_replication_replicates_documents_and_reports_statistics() -> T
             .is_some()
     );
 
-    // The task as the database record stores it reads back into an ExternalReplication.
-    let record = record(&source, source_db.name()).await?;
-    let stored: Vec<ExternalReplication> =
-        serde_json::from_value(record["ExternalReplications"].clone())?;
+    // The task as the database record stores it.
+    let stored = record(&source, source_db.name())
+        .await?
+        .external_replications;
     assert_eq!(stored.len(), 1);
     assert_eq!(stored[0].task_id, task_id);
     assert_eq!(stored[0].database(), Some(destination_db.name()));
@@ -288,6 +233,25 @@ async fn external_replication_replicates_documents_and_reports_statistics() -> T
         stored[0].connection_string_name.as_deref(),
         Some(format!("ConnectionString-{}", destination_db.name()).as_str())
     );
+
+    // The task as the ongoing-task information reports it.
+    let OngoingTask::Replication(info) =
+        task_info(&source, task_id, OngoingTaskType::Replication).await?
+    else {
+        panic!("not a replication task");
+    };
+    assert_eq!(info.task_id, task_id);
+    assert_eq!(info.task_type, OngoingTaskType::Replication);
+    assert_eq!(info.task_state, OngoingTaskState::Enabled);
+    assert_eq!(
+        info.task_name.as_deref(),
+        Some(format!("to {}", destination_db.name()).as_str())
+    );
+    assert_eq!(
+        info.destination_database.as_deref(),
+        Some(destination_db.name())
+    );
+    assert!(info.responsible_node.is_some());
 
     // Port of ReplicationPerformanceStatisticsTest.can_get_performance_stats.
     let stats1 = source
@@ -326,9 +290,9 @@ async fn external_replication_replicates_documents_and_reports_statistics() -> T
         .send(UpdateExternalReplicationOperation::new(watcher))
         .await?;
     assert_eq!(updated.task_id, task_id);
-    let record = self::record(&source, source_db.name()).await?;
-    let stored: Vec<ExternalReplication> =
-        serde_json::from_value(record["ExternalReplications"].clone())?;
+    let stored = record(&source, source_db.name())
+        .await?
+        .external_replications;
     assert_eq!(stored.len(), 1);
     assert!(stored[0].disabled);
     assert_eq!(stored[0].delay_replication_for, Duration::from_secs(60));
@@ -379,9 +343,7 @@ async fn pull_replication_hub_and_sink_replicate_documents() -> TestResult {
         )?)
         .await?;
     assert_eq!(updated.task_id, defined.task_id);
-    let record = record(&hub, hub_db.name()).await?;
-    let hubs: Vec<PullReplicationDefinition> =
-        serde_json::from_value(record["HubPullReplications"].clone())?;
+    let hubs = record(&hub, hub_db.name()).await?.hub_pull_replications;
     assert_eq!(hubs.len(), 1);
     assert_eq!(hubs[0].name.as_deref(), Some("hub"));
     assert_eq!(hubs[0].task_id, defined.task_id);
@@ -406,9 +368,7 @@ async fn pull_replication_hub_and_sink_replicate_documents() -> TestResult {
         .await?;
     assert!(sink_task.task_id > 0);
 
-    let record = self::record(&sink, sink_db.name()).await?;
-    let sinks: Vec<PullReplicationAsSink> =
-        serde_json::from_value(record["SinkPullReplications"].clone())?;
+    let sinks = record(&sink, sink_db.name()).await?.sink_pull_replications;
     assert_eq!(sinks.len(), 1);
     assert_eq!(sinks[0].task_id, sink_task.task_id);
     assert_eq!(sinks[0].hub_name.as_deref(), Some("hub"));
@@ -420,6 +380,36 @@ async fn pull_replication_hub_and_sink_replicate_documents() -> TestResult {
         .await?
         .expect("users/1 pulled by the sink");
     assert_eq!(user["name"], "Arava");
+
+    // The sink's ongoing-task information, and the hub's view of its connections.
+    let OngoingTask::PullReplicationAsSink(info) = task_info(
+        &sink,
+        sink_task.task_id,
+        OngoingTaskType::PullReplicationAsSink,
+    )
+    .await?
+    else {
+        panic!("not a sink task");
+    };
+    assert_eq!(info.hub_name.as_deref(), Some("hub"));
+    assert_eq!(info.mode, PullReplicationMode::HUB_TO_SINK);
+    assert_eq!(info.destination_database.as_deref(), Some(hub_db.name()));
+    assert_eq!(
+        info.connection_string_name.as_deref(),
+        Some(connection_string.as_str())
+    );
+    let hub_info = hub
+        .maintenance()
+        .send(GetPullReplicationTasksInfoOperation::new(defined.task_id))
+        .await?
+        .expect("the hub exists");
+    let definition = hub_info.definition.expect("a definition");
+    assert_eq!(definition.name.as_deref(), Some("hub"));
+    assert_eq!(definition.task_id, defined.task_id);
+    // The sink shows up among the hub's connections once it has connected.
+    for connection in &hub_info.ongoing_tasks {
+        assert_eq!(connection.task_type, OngoingTaskType::PullReplicationAsHub);
+    }
 
     sink.maintenance()
         .send(DeleteOngoingTaskOperation::new(

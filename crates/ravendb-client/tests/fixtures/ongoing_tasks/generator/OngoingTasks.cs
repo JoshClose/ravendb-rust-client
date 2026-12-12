@@ -13,5 +13,11 @@ public static class OngoingTasks
             typeof(ToggleOngoingTaskStateOperation).FullName, "my task/ü", OngoingTaskType.RavenEtl, true)).GetCommand(c, ctx));
         await fx.Case("toggle_ongoing_task_by_blank_name", () => ((ToggleOngoingTaskStateOperation)Fixtures.Construct(
             typeof(ToggleOngoingTaskStateOperation).FullName, "  ", OngoingTaskType.RavenEtl, true)).GetCommand(c, ctx));
+        await fx.Case("get_ongoing_task_info_by_id", () => new GetOngoingTaskInfoOperation(5, OngoingTaskType.Backup).GetCommand(c, ctx));
+        await fx.Case("get_ongoing_task_info_by_name", () => new GetOngoingTaskInfoOperation("my task/ü", OngoingTaskType.QueueEtl).GetCommand(c, ctx));
+        await fx.Case("get_ongoing_task_info_hub_by_name", () => new GetOngoingTaskInfoOperation("hub", OngoingTaskType.PullReplicationAsHub).GetCommand(c, ctx));
+        await fx.Case("get_ongoing_task_info_hub_by_id", () => new GetOngoingTaskInfoOperation(5, OngoingTaskType.PullReplicationAsHub).GetCommand(c, ctx));
+        await fx.Case("get_ongoing_task_info_blank_name", () => new GetOngoingTaskInfoOperation(" ", OngoingTaskType.Backup).GetCommand(c, ctx));
+        await fx.Case("get_pull_replication_tasks_info", () => new GetPullReplicationTasksInfoOperation(12).GetCommand(c, ctx));
     }
 }

@@ -14,3 +14,8 @@ GitHub Release notes.
   inflector, HiLo id generation, the raw document commands and batches, operation
   executors and handles, the database lifecycle operations, and the full error mapping.
   `ravendb-test-driver` can start a three-node cluster.
+- Ongoing tasks (Phase 7): periodic and one-time backups to every destination, restore,
+  external and hub/sink pull replication, ETL to every 6.2 target (RavenDB, SQL, OLAP,
+  Elasticsearch, Kafka, RabbitMQ, Azure Queue Storage), connection strings, queue sinks, and
+  the operations that read, toggle and delete ongoing tasks. `DatabaseRecord` types its
+  backup, replication, ETL, connection string and queue sink fields.

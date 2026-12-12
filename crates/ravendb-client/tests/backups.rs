@@ -97,7 +97,7 @@ async fn load(
         .filter(|d| !d.is_null()))
 }
 
-/// The periodic backup tasks in the database record, read back as the client's type.
+/// The periodic backup tasks in the database record.
 async fn backup_tasks(
     store: &DocumentStore,
     database: &str,
@@ -108,11 +108,7 @@ async fn backup_tasks(
         .send(GetDatabaseRecordOperation::new(database))
         .await?
         .ok_or("no database record")?;
-    Ok(record
-        .periodic_backups
-        .iter()
-        .map(|task| serde_json::from_value(task.clone()))
-        .collect::<serde_json::Result<_>>()?)
+    Ok(record.periodic_backups.clone())
 }
 
 /// Sends a backup or restore start until the server accepts it. While it is still assigning
