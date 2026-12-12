@@ -242,7 +242,6 @@ async fn can_send_topology_operations() -> TestResult {
             true,
         )?)
         .await
-        .map(|()| ())
         .or_else(|e| {
             // Dynamic distribution needs a license.
             if license_missing(&e) { Ok(()) } else { Err(e) }
