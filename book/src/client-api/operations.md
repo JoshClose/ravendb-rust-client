@@ -18,8 +18,8 @@ Each executor has two ways to run an operation:
 
 > **Phase 1 status.** The executors, operation handles, statistics, identities, delete and
 > patch by query, and database create, read, list and delete work. Index operations and the
-> rest of the maintenance operations arrive in Phase 4, the remaining server and cluster
-> operations in Phase 5.
+> rest of the maintenance operations arrive in Phase 4. Server and cluster operations are on
+> [their own page](server-operations.md).
 
 ## Database operations
 

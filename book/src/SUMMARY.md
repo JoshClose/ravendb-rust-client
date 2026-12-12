@@ -15,6 +15,7 @@
   - [Security and certificates](client-api/security.md)
 - [Session](client-api/session.md)
 - [Operations](client-api/operations.md)
+  - [Server and cluster operations](client-api/server-operations.md)
 - [Changes API](client-api/changes.md)
 - [Bulk insert](client-api/bulk-insert.md)
 - [Smuggler](client-api/smuggler.md)
