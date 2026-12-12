@@ -63,7 +63,6 @@ impl PatchCommandData {
 
     /// Port of `ReturnDocument`, which the session sets for documents it tracks
     /// (`OnBeforeSaveChanges`).
-    #[allow(dead_code)] // Used by the session (Phase 2).
     pub(crate) fn set_return_document(&mut self, return_document: bool) {
         self.return_document = return_document;
     }

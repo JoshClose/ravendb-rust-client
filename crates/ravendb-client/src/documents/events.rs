@@ -64,6 +64,13 @@ pub struct EventRegistration {
 }
 
 impl EventRegistration {
+    /// A registration that runs `unregister` when [`unregister`](Self::unregister) is called.
+    pub(crate) fn new(unregister: impl FnOnce() + Send + Sync + 'static) -> Self {
+        Self {
+            unregister: Some(Box::new(unregister)),
+        }
+    }
+
     /// Removes the handler.
     pub fn unregister(mut self) {
         if let Some(unregister) = self.unregister.take() {

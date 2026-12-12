@@ -122,7 +122,7 @@
 "src/Raven.Client/Documents/DocumentStore.cs" = { rust = ["crates/ravendb-client/src/documents/document_store.rs", "crates/ravendb-client/src/documents/events.rs"], status = "partial", blob = "a9d2a8a598853a6f2b5e58662edb843a64a9898a", note = "sessions come with Phase 2 (session); subscriptions, bulk insert, smuggler and aggressive caching with Phase 6 (streaming subsystems); the AI operations with Phase 7 (ongoing tasks and integrations)" }
 "src/Raven.Client/Documents/DocumentStoreBase.cs" = { rust = ["crates/ravendb-client/src/documents/document_store.rs", "crates/ravendb-client/src/documents/events.rs"], status = "partial", blob = "46ba6c1ee5d61038f882b89ebdb62c6c4b2f6683", note = "sessions come with Phase 2 (session); subscriptions, bulk insert, smuggler and aggressive caching with Phase 6 (streaming subsystems); the AI operations with Phase 7 (ongoing tasks and integrations)" }
 "src/Raven.Client/Documents/IDocumentStore.cs" = { rust = [], status = "todo", blob = "d93a3791d3dbfa885fe430987ca93f2158dcb2fa" }
-"src/Raven.Client/Documents/Identity/AsyncDocumentIdGeneration.cs" = { rust = [], status = "todo", blob = "de92e2ef8723ffe92f66fdf53e65f4fea218bd0a" }
+"src/Raven.Client/Documents/Identity/AsyncDocumentIdGeneration.cs" = { rust = [], status = "n/a", blob = "de92e2ef8723ffe92f66fdf53e65f4fea218bd0a", note = "the async store generates the id before it returns, so the delegate type isn't needed" }
 "src/Raven.Client/Documents/Identity/AsyncHiLoIdGenerator.cs" = { rust = ["crates/ravendb-client/src/documents/identity/hilo_id_generator.rs"], status = "ported", blob = "f7099893ccf37fb9fa6ed5112a8a37f089f727c1" }
 "src/Raven.Client/Documents/Identity/AsyncMultiDatabaseHiLoIdGenerator.cs" = { rust = ["crates/ravendb-client/src/documents/identity/multi_database_hilo_id_generator.rs"], status = "ported", blob = "a7baf72e5ae13aaf4a5cc58382b5f5c22f1883dd" }
 "src/Raven.Client/Documents/Identity/AsyncMultiTypeHiLoIdGenerator.cs" = { rust = ["crates/ravendb-client/src/documents/identity/multi_type_hilo_id_generator.rs"], status = "ported", blob = "c53ceddfcaf0a904b4cc53e0d68000363fe9b31a" }
@@ -654,11 +654,11 @@
 "src/Raven.Client/Documents/Session/AsyncDocumentQuery.Spatial.cs" = { rust = [], status = "todo", blob = "0be8f87ba3fd0887e76aa63def31e1f90887cc17" }
 "src/Raven.Client/Documents/Session/AsyncDocumentQuery.Suggestions.cs" = { rust = [], status = "todo", blob = "180f8611498d97905f7e5cc6f2af2098be8455f7" }
 "src/Raven.Client/Documents/Session/AsyncDocumentQuery.cs" = { rust = [], status = "todo", blob = "43202470ba1764b975548f92d026396fae4b0f95" }
-"src/Raven.Client/Documents/Session/AsyncDocumentSession.ConditionalLoad.cs" = { rust = [], status = "todo", blob = "8705cfdc97fdb0523cc31bfcf4bb273b5c5d5f53" }
+"src/Raven.Client/Documents/Session/AsyncDocumentSession.ConditionalLoad.cs" = { rust = ["crates/ravendb-client/src/documents/session/advanced.rs"], status = "ported", blob = "8705cfdc97fdb0523cc31bfcf4bb273b5c5d5f53" }
 "src/Raven.Client/Documents/Session/AsyncDocumentSession.CountersFor.cs" = { rust = [], status = "todo", blob = "c8b4606606930747a3fb6cbd5ebd048d68f1e1d4" }
-"src/Raven.Client/Documents/Session/AsyncDocumentSession.Includes.cs" = { rust = [], status = "todo", blob = "eebc3e79ee2a0b98bcae2a9447714a570d4123eb" }
+"src/Raven.Client/Documents/Session/AsyncDocumentSession.Includes.cs" = { rust = ["crates/ravendb-client/src/documents/session/loaders.rs"], status = "partial", blob = "eebc3e79ee2a0b98bcae2a9447714a570d4123eb", note = "document includes; counter, time-series, compare-exchange and revision includes come with the rest of Phase 2" }
 "src/Raven.Client/Documents/Session/AsyncDocumentSession.Lazy.cs" = { rust = [], status = "todo", blob = "2a6bde8e3ca2244735f93d21f029301e58711497" }
-"src/Raven.Client/Documents/Session/AsyncDocumentSession.Load.cs" = { rust = [], status = "todo", blob = "fde1a16faed89dc7dd65a95f345f9e30448a7e5b" }
+"src/Raven.Client/Documents/Session/AsyncDocumentSession.Load.cs" = { rust = ["crates/ravendb-client/src/documents/session/loaders.rs"], status = "partial", blob = "fde1a16faed89dc7dd65a95f345f9e30448a7e5b", note = "LoadIntoStream and LoadStartingWithIntoStream come with streaming (Phase 6)" }
 "src/Raven.Client/Documents/Session/AsyncDocumentSession.Query.cs" = { rust = [], status = "todo", blob = "39deb90f2397b3a8e82b7a61d16ce51b05a72655" }
 "src/Raven.Client/Documents/Session/AsyncDocumentSession.RawQuery.cs" = { rust = [], status = "todo", blob = "bed517b825831b89f66607025ddac844551d00bf" }
 "src/Raven.Client/Documents/Session/AsyncDocumentSession.Stream.cs" = { rust = [], status = "todo", blob = "9978e0429d72c96211129f08a03c6f86a48612fa" }
@@ -696,9 +696,9 @@
 "src/Raven.Client/Documents/Session/DocumentSessionAttachmentsBase.cs" = { rust = [], status = "todo", blob = "2920d00974e6752feb023c414f100ed1882b4868" }
 "src/Raven.Client/Documents/Session/DocumentSessionRevisions.cs" = { rust = [], status = "merged", blob = "8c5a56c11cc2d4334dd56cee03402cda62f9bc1d", note = "sync counterpart of `DocumentSessionRevisionsAsync.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
 "src/Raven.Client/Documents/Session/DocumentSessionRevisionsAsync.cs" = { rust = [], status = "todo", blob = "c523dea7123f055b276a4a55f1163005f14aa2ea" }
-"src/Raven.Client/Documents/Session/DocumentsById.cs" = { rust = [], status = "todo", blob = "0f553ce7cee02b7362dc3bab83ed7d2b982c6fa1" }
-"src/Raven.Client/Documents/Session/DocumentsChanges.cs" = { rust = [], status = "todo", blob = "2d99db8f1a345d27ba6b04fee3d0d0672971e54a" }
-"src/Raven.Client/Documents/Session/Events.cs" = { rust = ["crates/ravendb-client/src/http/events.rs"], status = "partial", blob = "15a72f2baf26dfc3381c97d93ea4bb8aabe0e7fa", note = "the request executor's events; the session events come with Phase 2 (session)" }
+"src/Raven.Client/Documents/Session/DocumentsById.cs" = { rust = ["crates/ravendb-client/src/documents/session/in_memory_document_session_operations.rs"], status = "ported", blob = "0f553ce7cee02b7362dc3bab83ed7d2b982c6fa1" }
+"src/Raven.Client/Documents/Session/DocumentsChanges.cs" = { rust = ["crates/ravendb-client/src/documents/session/documents_changes.rs"], status = "ported", blob = "2d99db8f1a345d27ba6b04fee3d0d0672971e54a" }
+"src/Raven.Client/Documents/Session/Events.cs" = { rust = ["crates/ravendb-client/src/http/events.rs", "crates/ravendb-client/src/documents/session/events.rs"], status = "partial", blob = "15a72f2baf26dfc3381c97d93ea4bb8aabe0e7fa", note = "the executor's and the session's events; the query events come with Phase 3" }
 "src/Raven.Client/Documents/Session/GroupByDocumentQuery.cs" = { rust = [], status = "todo", blob = "41013ea6b2723a31b0d36e06c23284d0777649b4" }
 "src/Raven.Client/Documents/Session/IAbstractDocumentQuery.cs" = { rust = [], status = "todo", blob = "7bcabca42b51b207b0a43fb69fc47b57271f08bf" }
 "src/Raven.Client/Documents/Session/IAbstractDocumentQueryAccessor.cs" = { rust = [], status = "todo", blob = "cc6325808c222d680c7b8ce0fc87cdc60bc82424" }
@@ -710,19 +710,19 @@
 "src/Raven.Client/Documents/Session/IAdvancedSessionOperations.Query.cs" = { rust = [], status = "merged", blob = "891567bebe8b6e439101928e24879640e56196d2", note = "sync counterpart of `IAsyncAdvancedSessionOperations.Query.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
 "src/Raven.Client/Documents/Session/IAdvancedSessionOperations.Stream.cs" = { rust = [], status = "merged", blob = "ea7e209d6e3afb047757a68b2d8f40143d3d5452", note = "sync counterpart of `IAsyncAdvancedSessionOperations.Stream.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
 "src/Raven.Client/Documents/Session/IAdvancedSessionOperations.cs" = { rust = [], status = "merged", blob = "b4acb137493aae105f24b5d6ffb6971dde4490f9", note = "sync counterpart of `IAsyncAdvancedSessionOperations.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
-"src/Raven.Client/Documents/Session/IAsyncAdvancedSessionOperations.ConditionalLoad.cs" = { rust = [], status = "todo", blob = "e9d8e19347855baaf76d9aacf610697958dd3a36" }
-"src/Raven.Client/Documents/Session/IAsyncAdvancedSessionOperations.Load.cs" = { rust = [], status = "todo", blob = "eaa9aec308d08e206654de794b35948417097856" }
+"src/Raven.Client/Documents/Session/IAsyncAdvancedSessionOperations.ConditionalLoad.cs" = { rust = ["crates/ravendb-client/src/documents/session/advanced.rs"], status = "ported", blob = "e9d8e19347855baaf76d9aacf610697958dd3a36" }
+"src/Raven.Client/Documents/Session/IAsyncAdvancedSessionOperations.Load.cs" = { rust = ["crates/ravendb-client/src/documents/session/loaders.rs"], status = "partial", blob = "eaa9aec308d08e206654de794b35948417097856", note = "LoadIntoStream and LoadStartingWithIntoStream come with streaming (Phase 6)" }
 "src/Raven.Client/Documents/Session/IAsyncAdvancedSessionOperations.Patch.cs" = { rust = [], status = "todo", blob = "698dc73ef69a4ff3525ff80ae1fe66b08fffef94" }
 "src/Raven.Client/Documents/Session/IAsyncAdvancedSessionOperations.Query.cs" = { rust = [], status = "todo", blob = "1ceacd7ecf140d24a2b8e0120d1003d7a9db5e85" }
 "src/Raven.Client/Documents/Session/IAsyncAdvancedSessionOperations.Stream.cs" = { rust = [], status = "todo", blob = "37039831002f2aef92a1913f225c66c2e0dd36d4" }
-"src/Raven.Client/Documents/Session/IAsyncAdvancedSessionOperations.cs" = { rust = [], status = "todo", blob = "c9dbf7dea1e2ba8cd553e81406a931e1bc25f17a" }
+"src/Raven.Client/Documents/Session/IAsyncAdvancedSessionOperations.cs" = { rust = ["crates/ravendb-client/src/documents/session/advanced.rs"], status = "partial", blob = "c9dbf7dea1e2ba8cd553e81406a931e1bc25f17a", note = "lazy operations, patch helpers, attachments, counters, time series, revisions and cluster transactions in the session come with the rest of Phase 2; streams with Phase 6" }
 "src/Raven.Client/Documents/Session/IAsyncDocumentQuery.cs" = { rust = [], status = "todo", blob = "ab1abf1de4ac752c90e0529f68e749d0ccbc4c23" }
 "src/Raven.Client/Documents/Session/IAsyncDocumentSession.CountersFor.cs" = { rust = [], status = "todo", blob = "6090848796e55548eb566ebd6fdc62b714a1b061" }
-"src/Raven.Client/Documents/Session/IAsyncDocumentSession.Include.cs" = { rust = [], status = "todo", blob = "ed69105ad543dcc73bb858b19922894304e1f27e" }
-"src/Raven.Client/Documents/Session/IAsyncDocumentSession.Load.cs" = { rust = [], status = "todo", blob = "09857613e59a467d0a18a2a90afb5caa140c72ad" }
+"src/Raven.Client/Documents/Session/IAsyncDocumentSession.Include.cs" = { rust = ["crates/ravendb-client/src/documents/session/loaders.rs"], status = "partial", blob = "ed69105ad543dcc73bb858b19922894304e1f27e", note = "document includes; counter, time-series, compare-exchange and revision includes come with the rest of Phase 2" }
+"src/Raven.Client/Documents/Session/IAsyncDocumentSession.Load.cs" = { rust = ["crates/ravendb-client/src/documents/session/loaders.rs"], status = "partial", blob = "09857613e59a467d0a18a2a90afb5caa140c72ad", note = "LoadIntoStream and LoadStartingWithIntoStream come with streaming (Phase 6)" }
 "src/Raven.Client/Documents/Session/IAsyncDocumentSession.Query.cs" = { rust = [], status = "todo", blob = "143f77c1a903b0257f258749dcc1fa9e04c577fc" }
 "src/Raven.Client/Documents/Session/IAsyncDocumentSession.TimeSeriesFor.cs" = { rust = [], status = "todo", blob = "80bbfc0f8cf1036bf7a089b1f3ce513deceea9c0" }
-"src/Raven.Client/Documents/Session/IAsyncDocumentSession.cs" = { rust = [], status = "todo", blob = "233faacc8f9563637c1428611385d3c1562ae2c1" }
+"src/Raven.Client/Documents/Session/IAsyncDocumentSession.cs" = { rust = ["crates/ravendb-client/src/documents/session/document_session.rs"], status = "partial", blob = "233faacc8f9563637c1428611385d3c1562ae2c1", note = "lazy operations, patch helpers, attachments, counters, time series, revisions and cluster transactions in the session come with the rest of Phase 2; streams with Phase 6" }
 "src/Raven.Client/Documents/Session/IAsyncDocumentSessionImpl.cs" = { rust = [], status = "todo", blob = "2c33db2c3283202a1e50582aa43f27a318c0099a" }
 "src/Raven.Client/Documents/Session/IAsyncSessionDocumentCounters.cs" = { rust = [], status = "todo", blob = "346308313660b00d75415aca277e1ac88f2006a5" }
 "src/Raven.Client/Documents/Session/IAsyncSessionDocumentTimeSeries.cs" = { rust = [], status = "todo", blob = "a9fab0075947fb241916fad4dfd26effb6587c77" }
@@ -740,7 +740,7 @@
 "src/Raven.Client/Documents/Session/IDocumentSession.cs" = { rust = [], status = "merged", blob = "90bb5bdbc462017fcb24c3f0af1f27b71f4e5883", note = "sync counterpart of `IAsyncDocumentSession.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
 "src/Raven.Client/Documents/Session/IDocumentSessionImpl.cs" = { rust = [], status = "merged", blob = "5098e89442bc41eedaf06e8f96431bc3de26207f", note = "sync counterpart of `IAsyncDocumentSessionImpl.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
 "src/Raven.Client/Documents/Session/IGroupByDocumentQuery.cs" = { rust = [], status = "todo", blob = "9c05ad340f6e01fac04eda5c46a7c2bd564f4965" }
-"src/Raven.Client/Documents/Session/IMetadataDictionary.cs" = { rust = [], status = "todo", blob = "9c68e7ba2fd0da3a1c19a65b3b9448c222fb6e43" }
+"src/Raven.Client/Documents/Session/IMetadataDictionary.cs" = { rust = ["crates/ravendb-client/src/documents/session/metadata.rs"], status = "partial", blob = "9c68e7ba2fd0da3a1c19a65b3b9448c222fb6e43", note = "a JSON map with typed getters; C#'s nested dictionaries and per-key dirty tracking are not ported" }
 "src/Raven.Client/Documents/Session/IPagingDocumentQueryBase.cs" = { rust = [], status = "todo", blob = "0a39dc3c851c986c7b692569465ba64fa647ff8e" }
 "src/Raven.Client/Documents/Session/IQueryBase.cs" = { rust = [], status = "todo", blob = "23b07524feb0cb983a8f5335ca02d87014161477" }
 "src/Raven.Client/Documents/Session/IRavenQueryInspector.cs" = { rust = [], status = "todo", blob = "0dea18d92751c626c2c75c505288f7a4584f8706" }
@@ -752,13 +752,13 @@
 "src/Raven.Client/Documents/Session/ISessionDocumentTimeSeriesBase.cs" = { rust = [], status = "todo", blob = "e4151966ffb3b058d21905de8301e24b75533024" }
 "src/Raven.Client/Documents/Session/InMemoryDocumentSessionOperations.Patch.cs" = { rust = [], status = "todo", blob = "d9de30f548a44dde57e99b10b2d5127f7dcc0fac" }
 "src/Raven.Client/Documents/Session/InMemoryDocumentSessionOperations.cs" = { rust = [], status = "todo", blob = "2a327176a5a2e29208c1573dfd6ca34ee14fcb97" }
-"src/Raven.Client/Documents/Session/IncludesUtil.cs" = { rust = [], status = "todo", blob = "09dfd8348902b353e5dcad402e7f543e40678365" }
+"src/Raven.Client/Documents/Session/IncludesUtil.cs" = { rust = ["crates/ravendb-client/src/documents/session/includes_util.rs"], status = "ported", blob = "09dfd8348902b353e5dcad402e7f543e40678365" }
 "src/Raven.Client/Documents/Session/IndexMetadataCache.cs" = { rust = [], status = "todo", blob = "b6753d26b3e0a441863a8ba21034a38b832012bc" }
-"src/Raven.Client/Documents/Session/Loaders/AsyncMultiLoaderWithInclude.cs" = { rust = [], status = "todo", blob = "b9070a8b46a0e7b46b54c70a80f06731143f183f" }
-"src/Raven.Client/Documents/Session/Loaders/IAsyncLoaderWithInclude.cs" = { rust = [], status = "todo", blob = "b549061eea9b8223d9c294a685ebc40e8134dae5" }
+"src/Raven.Client/Documents/Session/Loaders/AsyncMultiLoaderWithInclude.cs" = { rust = ["crates/ravendb-client/src/documents/session/loaders.rs"], status = "ported", blob = "b9070a8b46a0e7b46b54c70a80f06731143f183f" }
+"src/Raven.Client/Documents/Session/Loaders/IAsyncLoaderWithInclude.cs" = { rust = ["crates/ravendb-client/src/documents/session/loaders.rs"], status = "merged", blob = "b549061eea9b8223d9c294a685ebc40e8134dae5", note = "its members are on the AsyncMultiLoaderWithInclude port" }
 "src/Raven.Client/Documents/Session/Loaders/ILazyLoaderWithInclude.cs" = { rust = [], status = "todo", blob = "3b36d052481932fd860590a3448128418fc35179" }
 "src/Raven.Client/Documents/Session/Loaders/ILoaderWithInclude.cs" = { rust = [], status = "merged", blob = "4d507e3733a5143a5117ac9fd40ae5280eab04b0", note = "sync counterpart of `IAsyncLoaderWithInclude.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
-"src/Raven.Client/Documents/Session/Loaders/IncludeBuilder.cs" = { rust = [], status = "todo", blob = "ac2fb7d8d446a94cf2651ee8d425b45495ffe096" }
+"src/Raven.Client/Documents/Session/Loaders/IncludeBuilder.cs" = { rust = ["crates/ravendb-client/src/documents/session/loaders.rs"], status = "partial", blob = "ac2fb7d8d446a94cf2651ee8d425b45495ffe096", note = "document includes; counter, time-series, compare-exchange and revision includes come with the rest of Phase 2" }
 "src/Raven.Client/Documents/Session/Loaders/LazyMultiLoaderWithInclude.cs" = { rust = [], status = "todo", blob = "65b1a35c9d1690eb387873f8fa172df5c72134a9" }
 "src/Raven.Client/Documents/Session/Loaders/MultiLoaderWithInclude.cs" = { rust = [], status = "merged", blob = "85780e32de1c4d378bf013f9a15390abc79be002", note = "sync counterpart of `AsyncMultiLoaderWithInclude.cs`; Rust has one async API, so this maps to the same module (PLAN §4.4)" }
 "src/Raven.Client/Documents/Session/MethodCall.cs" = { rust = [], status = "todo", blob = "12bfb6c86fab7d5ee84be7cd3e63cf7fb87b888f" }
@@ -996,10 +996,10 @@
 "src/Raven.Client/Json/BlittableArrayResult.cs" = { rust = ["crates/ravendb-client/src/documents/commands/get_revisions.rs", "crates/ravendb-client/src/documents/commands/batches/batch_command.rs"], status = "ported", blob = "9d00349d7830170721ae1be9734f3051c1e76d8b" }
 "src/Raven.Client/Json/BlittableExtensions.cs" = { rust = [], status = "todo", blob = "68f4bc0928d17df6cf5f0d6aa1de284fdfbee89f" }
 "src/Raven.Client/Json/BlittableJsonContent.cs" = { rust = [], status = "todo", blob = "fe9b4bb8b8f0457ae17797235d7a8d2daba53fa2" }
-"src/Raven.Client/Json/BlittableOperation.cs" = { rust = [], status = "todo", blob = "d1881a855790b4946314d3ede84333ea2558c929" }
+"src/Raven.Client/Json/BlittableOperation.cs" = { rust = ["crates/ravendb-client/src/documents/session/blittable_operation.rs"], status = "ported", blob = "d1881a855790b4946314d3ede84333ea2558c929" }
 "src/Raven.Client/Json/BlittablePath.cs" = { rust = [], status = "todo", blob = "a5b4add3e04607f4724c6711402d8d7488194ad8" }
 "src/Raven.Client/Json/ExpressionHelper.cs" = { rust = [], status = "todo", blob = "aa3ddd1ae779db5e05e7a482650482f7f9f60a6c" }
-"src/Raven.Client/Json/MetadataAsDictionary.cs" = { rust = [], status = "todo", blob = "81f037c78b3caf6a91d3b334962f2983b71bd501" }
+"src/Raven.Client/Json/MetadataAsDictionary.cs" = { rust = ["crates/ravendb-client/src/documents/session/metadata.rs"], status = "partial", blob = "81f037c78b3caf6a91d3b334962f2983b71bd501", note = "a JSON map with typed getters; C#'s nested dictionaries and per-key dirty tracking are not ported" }
 "src/Raven.Client/Json/Serialization/CreateDeserializerOptions.cs" = { rust = [], status = "todo", blob = "fb59c2d9af80b9b6c42b4b4ec5be39d5e0fb26e4" }
 "src/Raven.Client/Json/Serialization/CreateSerializerOptions.cs" = { rust = [], status = "todo", blob = "91dfdc748715082d3ca1b3ea1986cdbb0c42c2b9" }
 "src/Raven.Client/Json/Serialization/IBlittableJsonConverter.cs" = { rust = [], status = "todo", blob = "d22ca246fc6153610d255eeb25b4230a073572c8" }

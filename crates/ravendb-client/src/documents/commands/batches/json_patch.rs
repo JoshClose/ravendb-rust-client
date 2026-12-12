@@ -250,7 +250,6 @@ impl JsonPatchCommandData {
 
     /// Port of `OnBeforeSaveChanges`, which asks for the patched document when the session
     /// tracks it.
-    #[allow(dead_code)] // Used by the session (Phase 2).
     pub(crate) fn set_return_document(&mut self, return_document: bool) {
         self.return_document = return_document;
     }

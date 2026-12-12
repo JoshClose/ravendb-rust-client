@@ -7,15 +7,15 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Totals
 
-**594 of 1363 files done (43.6 %).**
+**603 of 1363 files done (44.2 %).**
 
 | Status | Files |
 |---|---:|
-| todo | 723 |
-| ported | 382 |
-| partial | 37 |
-| merged | 63 |
-| n/a | 149 |
+| todo | 704 |
+| ported | 389 |
+| partial | 47 |
+| merged | 64 |
+| n/a | 150 |
 | deferred | 9 |
 | **total** | **1363** |
 
@@ -32,20 +32,20 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | Documents/Commands | 65 | 17 | 43 | 4 | 1 | 0 | 0 | 67.7 % |
 | Documents/Conventions | 3 | 1 | 1 | 1 | 0 | 0 | 0 | 33.3 % |
 | Documents/DataArchival | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 100.0 % |
-| Documents/Identity | 7 | 2 | 5 | 0 | 0 | 0 | 0 | 71.4 % |
+| Documents/Identity | 7 | 1 | 5 | 0 | 0 | 1 | 0 | 85.7 % |
 | Documents/Indexes | 79 | 0 | 46 | 5 | 12 | 14 | 2 | 91.1 % |
 | Documents/Linq | 11 | 0 | 0 | 0 | 0 | 11 | 0 | 100.0 % |
 | Documents/Operations | 329 | 187 | 132 | 7 | 2 | 1 | 0 | 41.0 % |
 | Documents/Queries | 74 | 66 | 1 | 1 | 5 | 1 | 0 | 9.5 % |
 | Documents/Replication | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Documents/Session | 192 | 145 | 1 | 3 | 43 | 0 | 0 | 22.9 % |
+| Documents/Session | 192 | 129 | 7 | 12 | 44 | 0 | 0 | 26.6 % |
 | Documents/Smuggler | 13 | 13 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Documents/Subscriptions | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Documents/TimeSeries | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0.0 % |
 | Exceptions | 93 | 0 | 92 | 0 | 0 | 1 | 0 | 100.0 % |
 | Extensions | 20 | 17 | 0 | 1 | 0 | 2 | 0 | 10.0 % |
 | Http | 23 | 1 | 18 | 4 | 0 | 0 | 0 | 78.3 % |
-| Json | 43 | 16 | 1 | 0 | 0 | 26 | 0 | 62.8 % |
+| Json | 43 | 14 | 2 | 1 | 0 | 26 | 0 | 65.1 % |
 | Logging | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 100.0 % |
 | Properties | 3 | 0 | 0 | 0 | 0 | 3 | 0 | 100.0 % |
 | ServerWide | 6 | 3 | 0 | 3 | 0 | 0 | 0 | 0.0 % |
@@ -99,7 +99,16 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 - `src/Raven.Client/Documents/Operations/TimeSeries/GetTimeSeriesOperation.cs` (partial): the typed GetTimeSeriesOperation<TValues> comes with the session's typed time series (Phase 2)
 - `src/Raven.Client/Documents/Operations/TimeSeries/TimeSeriesRangeResult.cs` (partial): the typed TimeSeriesRangeResult<TValues> and MissingIncludes come with the session's time series (Phase 2)
 - `src/Raven.Client/Documents/Queries/IndexQuery.cs` (partial): query text, parameters, tag and the wait/skip flags; the rest comes with Phase 3 (queries)
-- `src/Raven.Client/Documents/Session/Events.cs` (partial): the request executor's events; the session events come with Phase 2 (session)
+- `src/Raven.Client/Documents/Session/AsyncDocumentSession.Includes.cs` (partial): document includes; counter, time-series, compare-exchange and revision includes come with the rest of Phase 2
+- `src/Raven.Client/Documents/Session/AsyncDocumentSession.Load.cs` (partial): LoadIntoStream and LoadStartingWithIntoStream come with streaming (Phase 6)
+- `src/Raven.Client/Documents/Session/Events.cs` (partial): the executor's and the session's events; the query events come with Phase 3
+- `src/Raven.Client/Documents/Session/IAsyncAdvancedSessionOperations.Load.cs` (partial): LoadIntoStream and LoadStartingWithIntoStream come with streaming (Phase 6)
+- `src/Raven.Client/Documents/Session/IAsyncAdvancedSessionOperations.cs` (partial): lazy operations, patch helpers, attachments, counters, time series, revisions and cluster transactions in the session come with the rest of Phase 2; streams with Phase 6
+- `src/Raven.Client/Documents/Session/IAsyncDocumentSession.Include.cs` (partial): document includes; counter, time-series, compare-exchange and revision includes come with the rest of Phase 2
+- `src/Raven.Client/Documents/Session/IAsyncDocumentSession.Load.cs` (partial): LoadIntoStream and LoadStartingWithIntoStream come with streaming (Phase 6)
+- `src/Raven.Client/Documents/Session/IAsyncDocumentSession.cs` (partial): lazy operations, patch helpers, attachments, counters, time series, revisions and cluster transactions in the session come with the rest of Phase 2; streams with Phase 6
+- `src/Raven.Client/Documents/Session/IMetadataDictionary.cs` (partial): a JSON map with typed getters; C#'s nested dictionaries and per-key dirty tracking are not ported
+- `src/Raven.Client/Documents/Session/Loaders/IncludeBuilder.cs` (partial): document includes; counter, time-series, compare-exchange and revision includes come with the rest of Phase 2
 - `src/Raven.Client/Documents/Session/SessionOptions.cs` (partial): TransactionMode, OptimisticConcurrencyMode and the batch behaviors; SessionOptions itself comes with Phase 2 (session)
 - `src/Raven.Client/Documents/Session/TimeSeries/TimeSeriesEntry.cs` (partial): the plain entry; the typed entry comes with the session's time series (Phase 2)
 - `src/Raven.Client/Documents/TimeSeries/TimeSeriesOperations.cs` (partial): the typed-entry registration (RegisterAsync<TCollection, TTimeSeriesEntry>) comes with the session's typed time series (Phase 2)
@@ -108,6 +117,7 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 - `src/Raven.Client/Http/Behaviors/DefaultCommandResponseBehavior.cs` (partial): the default response behavior is inlined; replaceable behaviors (used by sharding) come with Phase 5 (server-wide, cluster, sharding)
 - `src/Raven.Client/Http/IRavenHttpClientFactory.cs` (partial): the factory is built in; a user-supplied factory (C#'s HttpClientFactory convention) can follow in Phase 8
 - `src/Raven.Client/Http/RequestExecutor.cs` (partial): aggressive caching per async flow comes with Phase 6 (streaming subsystems); ForTestingPurposes, ForgetAbout, UpdateConnectionLimit and ConfigureHttpMessageHandler are .NET-specific
+- `src/Raven.Client/Json/MetadataAsDictionary.cs` (partial): a JSON map with typed getters; C#'s nested dictionaries and per-key dirty tracking are not ported
 - `src/Raven.Client/ServerWide/CompactSettings.cs` (partial): the compaction result is untyped until Phase 5 (server-wide, cluster, sharding)
 - `src/Raven.Client/ServerWide/DatabaseRecord.cs` (partial): configuration types owned by later phases are serde_json::Value until those phases type them; the server-side helpers are not part of the client
 - `src/Raven.Client/ServerWide/DatabaseTopology.cs` (partial): the topology DTO is complete; the server-side helpers (WhoseTaskIsIt and others) are not part of the client
