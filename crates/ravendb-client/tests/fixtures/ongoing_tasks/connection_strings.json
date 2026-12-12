@@ -1,4 +1,211 @@
 {
-  "requests": {},
-  "json": {}
+  "requests": {
+    "put_raven": {
+      "method": "PUT",
+      "url": "http://127.0.0.1:8080/databases/db/admin/connection-strings",
+      "headers": {},
+      "body": "{\"TopologyDiscoveryUrls\":[\"http://127.0.0.1:8080\",\"http://127.0.0.1:8081\"],\"Database\":\"Northwind\",\"Type\":\"Raven\",\"Name\":\"raven-cs\"}",
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": true
+    },
+    "put_sql": {
+      "method": "PUT",
+      "url": "http://127.0.0.1:8080/databases/db/admin/connection-strings",
+      "headers": {},
+      "body": "{\"ConnectionString\":\"Server=localhost;Database=Orders;User Id=sa;Password=secret\",\"FactoryName\":\"Microsoft.Data.SqlClient\",\"Type\":\"Sql\",\"Name\":\"sql-cs\"}",
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": true
+    },
+    "put_olap": {
+      "method": "PUT",
+      "url": "http://127.0.0.1:8080/databases/db/admin/connection-strings",
+      "headers": {},
+      "body": "{\"Type\":\"Olap\",\"LocalSettings\":null,\"S3Settings\":{\"BucketName\":\"bucket\",\"CustomServerUrl\":null,\"ForcePathStyle\":false,\"StorageClass\":null,\"AwsAccessKey\":\"access\",\"AwsSecretKey\":\"secret\",\"AwsSessionToken\":null,\"AwsRegionName\":\"eu-west-1\",\"RemoteFolderName\":\"etl\",\"Disabled\":false,\"GetBackupConfigurationScript\":null},\"AzureSettings\":null,\"GlacierSettings\":null,\"GoogleCloudSettings\":null,\"FtpSettings\":{\"Url\":\"ftp://host/olap\",\"UserName\":\"user\",\"Password\":\"password\",\"CertificateAsBase64\":null,\"Disabled\":false,\"GetBackupConfigurationScript\":null},\"Name\":\"olap-s3\"}",
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": true
+    },
+    "put_elastic": {
+      "method": "PUT",
+      "url": "http://127.0.0.1:8080/databases/db/admin/connection-strings",
+      "headers": {},
+      "body": "{\"Nodes\":[\"https://localhost:9200\",\"https://localhost:9201\"],\"Authentication\":{\"ApiKey\":{\"ApiKeyId\":\"id\",\"ApiKey\":\"key\",\"EncodedApiKey\":\"encoded\"},\"Basic\":{\"Username\":\"elastic\",\"Password\":\"password\"},\"Certificate\":{\"CertificatesBase64\":[\"MIIB\"]}},\"Type\":\"ElasticSearch\",\"EnableCompatibilityMode\":false,\"Name\":\"elastic-auth\"}",
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": true
+    },
+    "put_queue": {
+      "method": "PUT",
+      "url": "http://127.0.0.1:8080/databases/db/admin/connection-strings",
+      "headers": {},
+      "body": "{\"BrokerType\":\"Kafka\",\"KafkaConnectionSettings\":{\"BootstrapServers\":\"localhost:9093\",\"ConnectionOptions\":{\"security.protocol\":\"SSL\"},\"UseRavenCertificate\":false},\"RabbitMqConnectionSettings\":null,\"AzureQueueStorageConnectionSettings\":null,\"Type\":\"Queue\",\"Name\":\"kafka-ssl\"}",
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": true
+    },
+    "get_all": {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/databases/db/admin/connection-strings",
+      "headers": {},
+      "body": null,
+      "is_read_request": true,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": false
+    },
+    "get_raven": {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/databases/db/admin/connection-strings?connectionStringName=raven%20cs%2F%C3%BC&type=Raven",
+      "headers": {},
+      "body": null,
+      "is_read_request": true,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": false
+    },
+    "get_sql": {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/databases/db/admin/connection-strings?connectionStringName=sql-cs&type=Sql",
+      "headers": {},
+      "body": null,
+      "is_read_request": true,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": false
+    },
+    "get_olap": {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/databases/db/admin/connection-strings?connectionStringName=olap-cs&type=Olap",
+      "headers": {},
+      "body": null,
+      "is_read_request": true,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": false
+    },
+    "get_elastic": {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/databases/db/admin/connection-strings?connectionStringName=elastic-cs&type=ElasticSearch",
+      "headers": {},
+      "body": null,
+      "is_read_request": true,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": false
+    },
+    "get_queue": {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/databases/db/admin/connection-strings?connectionStringName=kafka-cs&type=Queue",
+      "headers": {},
+      "body": null,
+      "is_read_request": true,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": false
+    },
+    "remove_raven": {
+      "method": "DELETE",
+      "url": "http://127.0.0.1:8080/databases/db/admin/connection-strings?connectionString=raven%20cs%2F%C3%BC&type=Raven",
+      "headers": {},
+      "body": null,
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": true
+    },
+    "remove_sql": {
+      "method": "DELETE",
+      "url": "http://127.0.0.1:8080/databases/db/admin/connection-strings?connectionString=sql-cs&type=Sql",
+      "headers": {},
+      "body": null,
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": true
+    },
+    "remove_olap": {
+      "method": "DELETE",
+      "url": "http://127.0.0.1:8080/databases/db/admin/connection-strings?connectionString=olap-cs&type=Olap",
+      "headers": {},
+      "body": null,
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": true
+    },
+    "remove_elastic": {
+      "method": "DELETE",
+      "url": "http://127.0.0.1:8080/databases/db/admin/connection-strings?connectionString=elastic-cs&type=ElasticSearch",
+      "headers": {},
+      "body": null,
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": true
+    },
+    "remove_without_name": {
+      "error": "ArgumentNullException: Value cannot be null. (Parameter 'stringToEscape')"
+    },
+    "remove_queue": {
+      "method": "DELETE",
+      "url": "http://127.0.0.1:8080/databases/db/admin/connection-strings?connectionString=rabbit-cs&type=Queue",
+      "headers": {},
+      "body": null,
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": true
+    }
+  },
+  "json": {
+    "raven_serialized": "{\"TopologyDiscoveryUrls\":[\"http://127.0.0.1:8080\",\"http://127.0.0.1:8081\"],\"Database\":\"Northwind\",\"Type\":\"Raven\",\"Name\":\"raven-cs\"}",
+    "raven_to_json": "{\"Name\":\"raven-cs\",\"Database\":\"Northwind\",\"TopologyDiscoveryUrls\":[\"http://127.0.0.1:8080\",\"http://127.0.0.1:8081\"]}",
+    "sql_serialized": "{\"ConnectionString\":\"Server=localhost;Database=Orders;User Id=sa;Password=secret\",\"FactoryName\":\"Microsoft.Data.SqlClient\",\"Type\":\"Sql\",\"Name\":\"sql-cs\"}",
+    "sql_to_json": "{\"Name\":\"sql-cs\",\"ConnectionString\":\"Server=localhost;Database=Orders;User Id=sa;Password=secret\",\"FactoryName\":\"Microsoft.Data.SqlClient\"}",
+    "olap_local_serialized": "{\"Type\":\"Olap\",\"LocalSettings\":{\"FolderPath\":\"/tmp/olap\",\"ShardNumber\":null,\"Disabled\":false,\"GetBackupConfigurationScript\":null},\"S3Settings\":null,\"AzureSettings\":null,\"GlacierSettings\":null,\"GoogleCloudSettings\":null,\"FtpSettings\":null,\"Name\":\"olap-cs\"}",
+    "olap_local_to_json": "{\"Name\":\"olap-cs\",\"LocalSettings\":{\"Disabled\":false,\"GetBackupConfigurationScript\":null,\"FolderPath\":\"/tmp/olap\",\"ShardNumber\":null},\"S3Settings\":null,\"AzureSettings\":null,\"GlacierSettings\":null,\"GoogleCloudSettings\":null,\"FtpSettings\":null}",
+    "olap_s3_serialized": "{\"Type\":\"Olap\",\"LocalSettings\":null,\"S3Settings\":{\"BucketName\":\"bucket\",\"CustomServerUrl\":null,\"ForcePathStyle\":false,\"StorageClass\":null,\"AwsAccessKey\":\"access\",\"AwsSecretKey\":\"secret\",\"AwsSessionToken\":null,\"AwsRegionName\":\"eu-west-1\",\"RemoteFolderName\":\"etl\",\"Disabled\":false,\"GetBackupConfigurationScript\":null},\"AzureSettings\":null,\"GlacierSettings\":null,\"GoogleCloudSettings\":null,\"FtpSettings\":{\"Url\":\"ftp://host/olap\",\"UserName\":\"user\",\"Password\":\"password\",\"CertificateAsBase64\":null,\"Disabled\":false,\"GetBackupConfigurationScript\":null},\"Name\":\"olap-s3\"}",
+    "olap_s3_to_json": "{\"Name\":\"olap-s3\",\"LocalSettings\":null,\"S3Settings\":{\"Disabled\":false,\"GetBackupConfigurationScript\":null,\"AwsAccessKey\":\"access\",\"AwsSecretKey\":\"secret\",\"AwsRegionName\":\"eu-west-1\",\"AwsSessionToken\":null,\"RemoteFolderName\":\"etl\",\"BucketName\":\"bucket\",\"CustomServerUrl\":null,\"ForcePathStyle\":false},\"AzureSettings\":null,\"GlacierSettings\":null,\"GoogleCloudSettings\":null,\"FtpSettings\":{\"Disabled\":false,\"GetBackupConfigurationScript\":null,\"Url\":\"ftp://host/olap\",\"UserName\":\"user\",\"Password\":\"password\",\"CertificateAsBase64\":null}}",
+    "olap_all_serialized": "{\"Type\":\"Olap\",\"LocalSettings\":{\"FolderPath\":\"/tmp/olap\",\"ShardNumber\":null,\"Disabled\":true,\"GetBackupConfigurationScript\":{\"Exec\":\"bash\",\"Arguments\":\"get-path.sh\",\"TimeoutInMs\":5000}},\"S3Settings\":{\"BucketName\":\"bucket\",\"CustomServerUrl\":\"http://minio:9000\",\"ForcePathStyle\":true,\"StorageClass\":\"StandardInfrequentAccess\",\"AwsAccessKey\":\"access\",\"AwsSecretKey\":\"secret\",\"AwsSessionToken\":\"token\",\"AwsRegionName\":\"eu-west-1\",\"RemoteFolderName\":\"etl\",\"Disabled\":false,\"GetBackupConfigurationScript\":null},\"AzureSettings\":{\"StorageContainer\":\"container\",\"RemoteFolderName\":\"etl\",\"AccountName\":\"account\",\"AccountKey\":\"key\",\"SasToken\":\"sas\",\"Disabled\":false,\"GetBackupConfigurationScript\":null},\"GlacierSettings\":{\"VaultName\":\"vault\",\"AwsAccessKey\":\"access\",\"AwsSecretKey\":\"secret\",\"AwsSessionToken\":\"token\",\"AwsRegionName\":\"us-east-1\",\"RemoteFolderName\":\"etl\",\"Disabled\":false,\"GetBackupConfigurationScript\":null},\"GoogleCloudSettings\":{\"BucketName\":\"bucket\",\"RemoteFolderName\":\"etl\",\"GoogleCredentialsJson\":\"{\\\"type\\\":\\\"service_account\\\"}\",\"Disabled\":false,\"GetBackupConfigurationScript\":null},\"FtpSettings\":{\"Url\":\"ftps://host/olap\",\"UserName\":\"user\",\"Password\":\"password\",\"CertificateAsBase64\":\"MIIB\",\"Disabled\":false,\"GetBackupConfigurationScript\":null},\"Name\":\"olap-all\"}",
+    "olap_all_to_json": "{\"Name\":\"olap-all\",\"LocalSettings\":{\"Disabled\":true,\"GetBackupConfigurationScript\":{\"Exec\":\"bash\",\"Arguments\":\"get-path.sh\",\"TimeoutInMs\":5000},\"FolderPath\":\"/tmp/olap\",\"ShardNumber\":null},\"S3Settings\":{\"Disabled\":false,\"GetBackupConfigurationScript\":null,\"AwsAccessKey\":\"access\",\"AwsSecretKey\":\"secret\",\"AwsRegionName\":\"eu-west-1\",\"AwsSessionToken\":\"token\",\"RemoteFolderName\":\"etl\",\"BucketName\":\"bucket\",\"CustomServerUrl\":\"http://minio:9000\",\"ForcePathStyle\":true,\"StorageClass\":\"StandardInfrequentAccess\"},\"AzureSettings\":{\"Disabled\":false,\"GetBackupConfigurationScript\":null,\"StorageContainer\":\"container\",\"RemoteFolderName\":\"etl\",\"AccountName\":\"account\",\"AccountKey\":\"key\",\"SasToken\":\"sas\"},\"GlacierSettings\":{\"Disabled\":false,\"GetBackupConfigurationScript\":null,\"AwsAccessKey\":\"access\",\"AwsSecretKey\":\"secret\",\"AwsRegionName\":\"us-east-1\",\"AwsSessionToken\":\"token\",\"RemoteFolderName\":\"etl\",\"VaultName\":\"vault\"},\"GoogleCloudSettings\":{\"Disabled\":false,\"GetBackupConfigurationScript\":null,\"BucketName\":\"bucket\",\"RemoteFolderName\":\"etl\",\"GoogleCredentialsJson\":\"{\\\"type\\\":\\\"service_account\\\"}\"},\"FtpSettings\":{\"Disabled\":false,\"GetBackupConfigurationScript\":null,\"Url\":\"ftps://host/olap\",\"UserName\":\"user\",\"Password\":\"password\",\"CertificateAsBase64\":\"MIIB\"}}",
+    "elastic_serialized": "{\"Nodes\":[\"http://localhost:9200\"],\"Authentication\":null,\"Type\":\"ElasticSearch\",\"EnableCompatibilityMode\":false,\"Name\":\"elastic-cs\"}",
+    "elastic_to_json": "{\"Name\":\"elastic-cs\",\"Nodes\":[\"http://localhost:9200\"],\"EnableCompatibilityMode\":false,\"Authentication\":null}",
+    "elastic_authentication_serialized": "{\"Nodes\":[\"https://localhost:9200\",\"https://localhost:9201\"],\"Authentication\":{\"ApiKey\":{\"ApiKeyId\":\"id\",\"ApiKey\":\"key\",\"EncodedApiKey\":\"encoded\"},\"Basic\":{\"Username\":\"elastic\",\"Password\":\"password\"},\"Certificate\":{\"CertificatesBase64\":[\"MIIB\"]}},\"Type\":\"ElasticSearch\",\"EnableCompatibilityMode\":false,\"Name\":\"elastic-auth\"}",
+    "elastic_authentication_to_json": "{\"Name\":\"elastic-auth\",\"Nodes\":[\"https://localhost:9200\",\"https://localhost:9201\"],\"EnableCompatibilityMode\":false,\"Authentication\":{\"Basic\":{\"Username\":\"elastic\",\"Password\":\"password\"},\"ApiKey\":{\"ApiKeyId\":\"id\",\"ApiKey\":\"key\",\"EncodedApiKey\":\"encoded\"},\"Certificate\":{\"CertificatesBase64\":[\"MIIB\"]}}}",
+    "kafka_serialized": "{\"BrokerType\":\"Kafka\",\"KafkaConnectionSettings\":{\"BootstrapServers\":\"localhost:9092\",\"ConnectionOptions\":{\"security.protocol\":\"SASL_SSL\",\"sasl.password\":\"secret\"},\"UseRavenCertificate\":false},\"RabbitMqConnectionSettings\":null,\"AzureQueueStorageConnectionSettings\":null,\"Type\":\"Queue\",\"Name\":\"kafka-cs\"}",
+    "kafka_to_json": "{\"Name\":\"kafka-cs\",\"BrokerType\":\"Kafka\",\"KafkaConnectionSettings\":{\"BootstrapServers\":\"localhost:9092\",\"UseRavenCertificate\":false,\"ConnectionOptions\":{\"security.protocol\":\"SASL_SSL\",\"sasl.password\":\"secret\"}},\"RabbitMqConnectionSettings\":null,\"AzureQueueStorageConnectionSettings\":null}",
+    "kafka_no_options_serialized": "{\"BrokerType\":\"Kafka\",\"KafkaConnectionSettings\":{\"BootstrapServers\":\"localhost:9092\",\"ConnectionOptions\":null,\"UseRavenCertificate\":true},\"RabbitMqConnectionSettings\":null,\"AzureQueueStorageConnectionSettings\":null,\"Type\":\"Queue\",\"Name\":\"kafka-plain\"}",
+    "kafka_no_options_to_json": "{\"Name\":\"kafka-plain\",\"BrokerType\":\"Kafka\",\"KafkaConnectionSettings\":{\"BootstrapServers\":\"localhost:9092\",\"UseRavenCertificate\":true},\"RabbitMqConnectionSettings\":null,\"AzureQueueStorageConnectionSettings\":null}",
+    "rabbitmq_serialized": "{\"BrokerType\":\"RabbitMq\",\"KafkaConnectionSettings\":null,\"RabbitMqConnectionSettings\":{\"ConnectionString\":\"amqp://guest:guest@localhost:5672/\"},\"AzureQueueStorageConnectionSettings\":null,\"Type\":\"Queue\",\"Name\":\"rabbit-cs\"}",
+    "rabbitmq_to_json": "{\"Name\":\"rabbit-cs\",\"BrokerType\":\"RabbitMq\",\"KafkaConnectionSettings\":null,\"RabbitMqConnectionSettings\":{\"ConnectionString\":\"amqp://guest:guest@localhost:5672/\"},\"AzureQueueStorageConnectionSettings\":null}",
+    "azure_queue_storage_serialized": "{\"BrokerType\":\"AzureQueueStorage\",\"KafkaConnectionSettings\":null,\"RabbitMqConnectionSettings\":null,\"AzureQueueStorageConnectionSettings\":{\"EntraId\":null,\"ConnectionString\":\"DefaultEndpointsProtocol=https;AccountName=acc;AccountKey=key;EndpointSuffix=core.windows.net\",\"Passwordless\":null},\"Type\":\"Queue\",\"Name\":\"azure-cs\"}",
+    "azure_queue_storage_to_json": "{\"Name\":\"azure-cs\",\"BrokerType\":\"AzureQueueStorage\",\"KafkaConnectionSettings\":null,\"RabbitMqConnectionSettings\":null,\"AzureQueueStorageConnectionSettings\":{\"ConnectionString\":\"DefaultEndpointsProtocol=https;AccountName=acc;AccountKey=key;EndpointSuffix=core.windows.net\",\"EntraId\":null,\"Passwordless\":null}}",
+    "azure_queue_storage_entra_id_serialized": "{\"BrokerType\":\"AzureQueueStorage\",\"KafkaConnectionSettings\":null,\"RabbitMqConnectionSettings\":null,\"AzureQueueStorageConnectionSettings\":{\"EntraId\":{\"StorageAccountName\":\"acc\",\"TenantId\":\"tenant\",\"ClientId\":\"client\",\"ClientSecret\":\"secret\"},\"ConnectionString\":null,\"Passwordless\":null},\"Type\":\"Queue\",\"Name\":\"azure-entra\"}",
+    "azure_queue_storage_entra_id_to_json": "{\"Name\":\"azure-entra\",\"BrokerType\":\"AzureQueueStorage\",\"KafkaConnectionSettings\":null,\"RabbitMqConnectionSettings\":null,\"AzureQueueStorageConnectionSettings\":{\"ConnectionString\":null,\"EntraId\":{\"StorageAccountName\":\"acc\",\"TenantId\":\"tenant\",\"ClientId\":\"client\",\"ClientSecret\":\"secret\"},\"Passwordless\":null}}",
+    "azure_queue_storage_passwordless_serialized": "{\"BrokerType\":\"AzureQueueStorage\",\"KafkaConnectionSettings\":null,\"RabbitMqConnectionSettings\":null,\"AzureQueueStorageConnectionSettings\":{\"EntraId\":null,\"ConnectionString\":null,\"Passwordless\":{\"StorageAccountName\":\"acc\"}},\"Type\":\"Queue\",\"Name\":\"azure-passwordless\"}",
+    "azure_queue_storage_passwordless_to_json": "{\"Name\":\"azure-passwordless\",\"BrokerType\":\"AzureQueueStorage\",\"KafkaConnectionSettings\":null,\"RabbitMqConnectionSettings\":null,\"AzureQueueStorageConnectionSettings\":{\"ConnectionString\":null,\"EntraId\":null,\"Passwordless\":{\"StorageAccountName\":\"acc\"}}}"
+  }
 }

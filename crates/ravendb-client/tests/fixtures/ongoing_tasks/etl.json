@@ -1,4 +1,156 @@
 {
-  "requests": {},
-  "json": {}
+  "requests": {
+    "add_raven": {
+      "method": "PUT",
+      "url": "http://127.0.0.1:8080/databases/db/admin/etl",
+      "headers": {},
+      "body": "{\"LoadRequestTimeoutInSec\":30,\"EtlType\":\"Raven\",\"TaskId\":0,\"Name\":\"raven-etl\",\"MentorNode\":null,\"PinToMentorNode\":false,\"ConnectionStringName\":\"raven-cs\",\"TestMode\":false,\"Transforms\":[{\"Name\":\"users\",\"Disabled\":false,\"Collections\":[\"Users\"],\"ApplyToAllDocuments\":false,\"Script\":\"loadToUsers(this);\",\"IsEmptyScript\":false,\"CollectionToDeleteDocumentsBehaviorFunction\":null,\"IsAddingAttachments\":false,\"IsLoadingAttachments\":false,\"DocumentIdPostfix\":null}],\"Disabled\":false,\"AllowEtlOnNonEncryptedChannel\":false}",
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": true
+    },
+    "add_raven_all_documents": {
+      "method": "PUT",
+      "url": "http://127.0.0.1:8080/databases/db/admin/etl",
+      "headers": {},
+      "body": "{\"LoadRequestTimeoutInSec\":null,\"EtlType\":\"Raven\",\"TaskId\":0,\"Name\":\"raven-all\",\"MentorNode\":\"A\",\"PinToMentorNode\":true,\"ConnectionStringName\":\"raven-cs\",\"TestMode\":false,\"Transforms\":[{\"Name\":\"all\",\"Disabled\":true,\"Collections\":[],\"ApplyToAllDocuments\":true,\"Script\":null,\"IsEmptyScript\":false,\"CollectionToDeleteDocumentsBehaviorFunction\":null,\"IsAddingAttachments\":false,\"IsLoadingAttachments\":false,\"DocumentIdPostfix\":\"-etl\"}],\"Disabled\":true,\"AllowEtlOnNonEncryptedChannel\":true}",
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": true
+    },
+    "add_sql": {
+      "method": "PUT",
+      "url": "http://127.0.0.1:8080/databases/db/admin/etl",
+      "headers": {},
+      "body": "{\"ParameterizeDeletes\":false,\"ForceQueryRecompile\":true,\"QuoteTables\":false,\"CommandTimeout\":10,\"SqlTables\":[{\"TableName\":\"Orders\",\"DocumentIdColumn\":\"Id\",\"InsertOnlyMode\":false},{\"TableName\":\"OrderLines\",\"DocumentIdColumn\":\"OrderId\",\"InsertOnlyMode\":true}],\"EtlType\":\"Sql\",\"TaskId\":0,\"Name\":\"sql-etl\",\"MentorNode\":null,\"PinToMentorNode\":false,\"ConnectionStringName\":\"sql-cs\",\"TestMode\":false,\"Transforms\":[{\"Name\":\"orders\",\"Disabled\":false,\"Collections\":[\"Orders\"],\"ApplyToAllDocuments\":false,\"Script\":\"loadToOrders({ Id: id(this) });\",\"IsEmptyScript\":false,\"CollectionToDeleteDocumentsBehaviorFunction\":null,\"IsAddingAttachments\":false,\"IsLoadingAttachments\":false,\"DocumentIdPostfix\":null}],\"Disabled\":false,\"AllowEtlOnNonEncryptedChannel\":false}",
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": true
+    },
+    "add_olap": {
+      "method": "PUT",
+      "url": "http://127.0.0.1:8080/databases/db/admin/etl",
+      "headers": {},
+      "body": "{\"RunFrequency\":\"* * * * *\",\"Format\":\"Parquet\",\"CustomPartitionValue\":\"2024\",\"OlapTables\":[{\"TableName\":\"Orders\",\"DocumentIdColumn\":\"Id\"}],\"EtlType\":\"Olap\",\"TaskId\":0,\"Name\":\"olap-etl\",\"MentorNode\":null,\"PinToMentorNode\":false,\"ConnectionStringName\":\"olap-cs\",\"TestMode\":false,\"Transforms\":[{\"Name\":\"orders\",\"Disabled\":false,\"Collections\":[\"Orders\"],\"ApplyToAllDocuments\":false,\"Script\":\"loadToOrders(partitionBy(['year', 2024]), { Company: this.Company });\",\"IsEmptyScript\":false,\"CollectionToDeleteDocumentsBehaviorFunction\":null,\"IsAddingAttachments\":false,\"IsLoadingAttachments\":false,\"DocumentIdPostfix\":null}],\"Disabled\":false,\"AllowEtlOnNonEncryptedChannel\":false}",
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": true
+    },
+    "add_elastic": {
+      "method": "PUT",
+      "url": "http://127.0.0.1:8080/databases/db/admin/etl",
+      "headers": {},
+      "body": "{\"ElasticIndexes\":[{\"IndexName\":\"orders\",\"DocumentIdProperty\":\"Id\",\"InsertOnlyMode\":true}],\"EtlType\":\"ElasticSearch\",\"TaskId\":0,\"Name\":\"elastic-etl\",\"MentorNode\":null,\"PinToMentorNode\":false,\"ConnectionStringName\":\"elastic-cs\",\"TestMode\":false,\"Transforms\":[{\"Name\":\"orders\",\"Disabled\":false,\"Collections\":[\"Orders\"],\"ApplyToAllDocuments\":false,\"Script\":\"loadToOrders({ Id: id(this) });\",\"IsEmptyScript\":false,\"CollectionToDeleteDocumentsBehaviorFunction\":null,\"IsAddingAttachments\":false,\"IsLoadingAttachments\":false,\"DocumentIdPostfix\":null}],\"Disabled\":false,\"AllowEtlOnNonEncryptedChannel\":false}",
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": true
+    },
+    "add_queue": {
+      "method": "PUT",
+      "url": "http://127.0.0.1:8080/databases/db/admin/etl",
+      "headers": {},
+      "body": "{\"Queues\":[{\"Name\":\"orders\",\"DeleteProcessedDocuments\":true}],\"BrokerType\":\"Kafka\",\"SkipAutomaticQueueDeclaration\":true,\"EtlType\":\"Queue\",\"TaskId\":0,\"Name\":\"kafka-etl\",\"MentorNode\":null,\"PinToMentorNode\":false,\"ConnectionStringName\":\"kafka-cs\",\"TestMode\":false,\"Transforms\":[{\"Name\":\"orders\",\"Disabled\":false,\"Collections\":[\"Orders\"],\"ApplyToAllDocuments\":false,\"Script\":\"loadToOrders(this);\",\"IsEmptyScript\":false,\"CollectionToDeleteDocumentsBehaviorFunction\":null,\"IsAddingAttachments\":false,\"IsLoadingAttachments\":false,\"DocumentIdPostfix\":null}],\"Disabled\":false,\"AllowEtlOnNonEncryptedChannel\":false}",
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": true
+    },
+    "update_raven": {
+      "method": "PUT",
+      "url": "http://127.0.0.1:8080/databases/db/admin/etl?id=7",
+      "headers": {},
+      "body": "{\"LoadRequestTimeoutInSec\":30,\"EtlType\":\"Raven\",\"TaskId\":0,\"Name\":\"raven-etl\",\"MentorNode\":null,\"PinToMentorNode\":false,\"ConnectionStringName\":\"raven-cs\",\"TestMode\":false,\"Transforms\":[{\"Name\":\"users\",\"Disabled\":false,\"Collections\":[\"Users\"],\"ApplyToAllDocuments\":false,\"Script\":\"loadToUsers(this);\",\"IsEmptyScript\":false,\"CollectionToDeleteDocumentsBehaviorFunction\":null,\"IsAddingAttachments\":false,\"IsLoadingAttachments\":false,\"DocumentIdPostfix\":null}],\"Disabled\":false,\"AllowEtlOnNonEncryptedChannel\":false}",
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": true
+    },
+    "update_sql": {
+      "method": "PUT",
+      "url": "http://127.0.0.1:8080/databases/db/admin/etl?id=7",
+      "headers": {},
+      "body": "{\"ParameterizeDeletes\":false,\"ForceQueryRecompile\":true,\"QuoteTables\":false,\"CommandTimeout\":10,\"SqlTables\":[{\"TableName\":\"Orders\",\"DocumentIdColumn\":\"Id\",\"InsertOnlyMode\":false},{\"TableName\":\"OrderLines\",\"DocumentIdColumn\":\"OrderId\",\"InsertOnlyMode\":true}],\"EtlType\":\"Sql\",\"TaskId\":0,\"Name\":\"sql-etl\",\"MentorNode\":null,\"PinToMentorNode\":false,\"ConnectionStringName\":\"sql-cs\",\"TestMode\":false,\"Transforms\":[{\"Name\":\"orders\",\"Disabled\":false,\"Collections\":[\"Orders\"],\"ApplyToAllDocuments\":false,\"Script\":\"loadToOrders({ Id: id(this) });\",\"IsEmptyScript\":false,\"CollectionToDeleteDocumentsBehaviorFunction\":null,\"IsAddingAttachments\":false,\"IsLoadingAttachments\":false,\"DocumentIdPostfix\":null}],\"Disabled\":false,\"AllowEtlOnNonEncryptedChannel\":false}",
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": true
+    },
+    "update_olap": {
+      "method": "PUT",
+      "url": "http://127.0.0.1:8080/databases/db/admin/etl?id=7",
+      "headers": {},
+      "body": "{\"RunFrequency\":\"* * * * *\",\"Format\":\"Parquet\",\"CustomPartitionValue\":\"2024\",\"OlapTables\":[{\"TableName\":\"Orders\",\"DocumentIdColumn\":\"Id\"}],\"EtlType\":\"Olap\",\"TaskId\":0,\"Name\":\"olap-etl\",\"MentorNode\":null,\"PinToMentorNode\":false,\"ConnectionStringName\":\"olap-cs\",\"TestMode\":false,\"Transforms\":[{\"Name\":\"orders\",\"Disabled\":false,\"Collections\":[\"Orders\"],\"ApplyToAllDocuments\":false,\"Script\":\"loadToOrders(partitionBy(['year', 2024]), { Company: this.Company });\",\"IsEmptyScript\":false,\"CollectionToDeleteDocumentsBehaviorFunction\":null,\"IsAddingAttachments\":false,\"IsLoadingAttachments\":false,\"DocumentIdPostfix\":null}],\"Disabled\":false,\"AllowEtlOnNonEncryptedChannel\":false}",
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": true
+    },
+    "update_elastic": {
+      "method": "PUT",
+      "url": "http://127.0.0.1:8080/databases/db/admin/etl?id=7",
+      "headers": {},
+      "body": "{\"ElasticIndexes\":[{\"IndexName\":\"orders\",\"DocumentIdProperty\":\"Id\",\"InsertOnlyMode\":true}],\"EtlType\":\"ElasticSearch\",\"TaskId\":0,\"Name\":\"elastic-etl\",\"MentorNode\":null,\"PinToMentorNode\":false,\"ConnectionStringName\":\"elastic-cs\",\"TestMode\":false,\"Transforms\":[{\"Name\":\"orders\",\"Disabled\":false,\"Collections\":[\"Orders\"],\"ApplyToAllDocuments\":false,\"Script\":\"loadToOrders({ Id: id(this) });\",\"IsEmptyScript\":false,\"CollectionToDeleteDocumentsBehaviorFunction\":null,\"IsAddingAttachments\":false,\"IsLoadingAttachments\":false,\"DocumentIdPostfix\":null}],\"Disabled\":false,\"AllowEtlOnNonEncryptedChannel\":false}",
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": true
+    },
+    "update_queue": {
+      "method": "PUT",
+      "url": "http://127.0.0.1:8080/databases/db/admin/etl?id=7",
+      "headers": {},
+      "body": "{\"Queues\":[{\"Name\":\"orders\",\"DeleteProcessedDocuments\":true}],\"BrokerType\":\"Kafka\",\"SkipAutomaticQueueDeclaration\":true,\"EtlType\":\"Queue\",\"TaskId\":0,\"Name\":\"kafka-etl\",\"MentorNode\":null,\"PinToMentorNode\":false,\"ConnectionStringName\":\"kafka-cs\",\"TestMode\":false,\"Transforms\":[{\"Name\":\"orders\",\"Disabled\":false,\"Collections\":[\"Orders\"],\"ApplyToAllDocuments\":false,\"Script\":\"loadToOrders(this);\",\"IsEmptyScript\":false,\"CollectionToDeleteDocumentsBehaviorFunction\":null,\"IsAddingAttachments\":false,\"IsLoadingAttachments\":false,\"DocumentIdPostfix\":null}],\"Disabled\":false,\"AllowEtlOnNonEncryptedChannel\":false}",
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": true
+    },
+    "reset": {
+      "method": "RESET",
+      "url": "http://127.0.0.1:8080/databases/db/admin/etl?configurationName=raven%20etl%2F%C3%BC&transformationName=users%20%26%20orders",
+      "headers": {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Length": "2"
+      },
+      "body": "{}",
+      "is_read_request": false,
+      "response_type": "Empty",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": true
+    }
+  },
+  "json": {
+    "raven_serialized": "{\"LoadRequestTimeoutInSec\":30,\"EtlType\":\"Raven\",\"TaskId\":0,\"Name\":\"raven-etl\",\"MentorNode\":null,\"PinToMentorNode\":false,\"ConnectionStringName\":\"raven-cs\",\"TestMode\":false,\"Transforms\":[{\"Name\":\"users\",\"Disabled\":false,\"Collections\":[\"Users\"],\"ApplyToAllDocuments\":false,\"Script\":\"loadToUsers(this);\",\"IsEmptyScript\":false,\"CollectionToDeleteDocumentsBehaviorFunction\":null,\"IsAddingAttachments\":false,\"IsLoadingAttachments\":false,\"DocumentIdPostfix\":null}],\"Disabled\":false,\"AllowEtlOnNonEncryptedChannel\":false}",
+    "raven_to_json": "{\"Name\":\"raven-etl\",\"TaskId\":0,\"ConnectionStringName\":\"raven-cs\",\"MentorNode\":null,\"PinToMentorNode\":false,\"AllowEtlOnNonEncryptedChannel\":false,\"Transforms\":[{\"Name\":\"users\",\"Script\":\"loadToUsers(this);\",\"Collections\":[\"Users\"],\"ApplyToAllDocuments\":false,\"DocumentIdPostfix\":null,\"Disabled\":false}],\"Disabled\":false,\"LoadRequestTimeoutInSec\":30}",
+    "raven_all_documents_serialized": "{\"LoadRequestTimeoutInSec\":null,\"EtlType\":\"Raven\",\"TaskId\":0,\"Name\":\"raven-all\",\"MentorNode\":\"A\",\"PinToMentorNode\":true,\"ConnectionStringName\":\"raven-cs\",\"TestMode\":false,\"Transforms\":[{\"Name\":\"all\",\"Disabled\":true,\"Collections\":[],\"ApplyToAllDocuments\":true,\"Script\":null,\"IsEmptyScript\":false,\"CollectionToDeleteDocumentsBehaviorFunction\":null,\"IsAddingAttachments\":false,\"IsLoadingAttachments\":false,\"DocumentIdPostfix\":\"-etl\"}],\"Disabled\":true,\"AllowEtlOnNonEncryptedChannel\":true}",
+    "raven_all_documents_to_json": "{\"Name\":\"raven-all\",\"TaskId\":0,\"ConnectionStringName\":\"raven-cs\",\"MentorNode\":\"A\",\"PinToMentorNode\":true,\"AllowEtlOnNonEncryptedChannel\":true,\"Transforms\":[{\"Name\":\"all\",\"Script\":null,\"Collections\":[],\"ApplyToAllDocuments\":true,\"DocumentIdPostfix\":\"-etl\",\"Disabled\":true}],\"Disabled\":true,\"LoadRequestTimeoutInSec\":null}",
+    "sql_serialized": "{\"ParameterizeDeletes\":false,\"ForceQueryRecompile\":true,\"QuoteTables\":false,\"CommandTimeout\":10,\"SqlTables\":[{\"TableName\":\"Orders\",\"DocumentIdColumn\":\"Id\",\"InsertOnlyMode\":false},{\"TableName\":\"OrderLines\",\"DocumentIdColumn\":\"OrderId\",\"InsertOnlyMode\":true}],\"EtlType\":\"Sql\",\"TaskId\":0,\"Name\":\"sql-etl\",\"MentorNode\":null,\"PinToMentorNode\":false,\"ConnectionStringName\":\"sql-cs\",\"TestMode\":false,\"Transforms\":[{\"Name\":\"orders\",\"Disabled\":false,\"Collections\":[\"Orders\"],\"ApplyToAllDocuments\":false,\"Script\":\"loadToOrders({ Id: id(this) });\",\"IsEmptyScript\":false,\"CollectionToDeleteDocumentsBehaviorFunction\":null,\"IsAddingAttachments\":false,\"IsLoadingAttachments\":false,\"DocumentIdPostfix\":null}],\"Disabled\":false,\"AllowEtlOnNonEncryptedChannel\":false}",
+    "sql_to_json": "{\"Name\":\"sql-etl\",\"TaskId\":0,\"ConnectionStringName\":\"sql-cs\",\"MentorNode\":null,\"PinToMentorNode\":false,\"AllowEtlOnNonEncryptedChannel\":false,\"Transforms\":[{\"Name\":\"orders\",\"Script\":\"loadToOrders({ Id: id(this) });\",\"Collections\":[\"Orders\"],\"ApplyToAllDocuments\":false,\"DocumentIdPostfix\":null,\"Disabled\":false}],\"Disabled\":false,\"ParameterizeDeletes\":false,\"ForceQueryRecompile\":true,\"QuoteTables\":false,\"CommandTimeout\":10,\"SqlTables\":[{\"TableName\":\"Orders\",\"DocumentIdColumn\":\"Id\",\"InsertOnlyMode\":false},{\"TableName\":\"OrderLines\",\"DocumentIdColumn\":\"OrderId\",\"InsertOnlyMode\":true}]}",
+    "olap_serialized": "{\"RunFrequency\":\"* * * * *\",\"Format\":\"Parquet\",\"CustomPartitionValue\":\"2024\",\"OlapTables\":[{\"TableName\":\"Orders\",\"DocumentIdColumn\":\"Id\"}],\"EtlType\":\"Olap\",\"TaskId\":0,\"Name\":\"olap-etl\",\"MentorNode\":null,\"PinToMentorNode\":false,\"ConnectionStringName\":\"olap-cs\",\"TestMode\":false,\"Transforms\":[{\"Name\":\"orders\",\"Disabled\":false,\"Collections\":[\"Orders\"],\"ApplyToAllDocuments\":false,\"Script\":\"loadToOrders(partitionBy(['year', 2024]), { Company: this.Company });\",\"IsEmptyScript\":false,\"CollectionToDeleteDocumentsBehaviorFunction\":null,\"IsAddingAttachments\":false,\"IsLoadingAttachments\":false,\"DocumentIdPostfix\":null}],\"Disabled\":false,\"AllowEtlOnNonEncryptedChannel\":false}",
+    "olap_to_json": "{\"Name\":\"olap-etl\",\"TaskId\":0,\"ConnectionStringName\":\"olap-cs\",\"MentorNode\":null,\"PinToMentorNode\":false,\"AllowEtlOnNonEncryptedChannel\":false,\"Transforms\":[{\"Name\":\"orders\",\"Script\":\"loadToOrders(partitionBy(['year', 2024]), { Company: this.Company });\",\"Collections\":[\"Orders\"],\"ApplyToAllDocuments\":false,\"DocumentIdPostfix\":null,\"Disabled\":false}],\"Disabled\":false,\"CustomPartitionValue\":\"2024\",\"RunFrequency\":\"* * * * *\",\"OlapTables\":[{\"TableName\":\"Orders\",\"DocumentIdColumn\":\"Id\"}]}",
+    "elastic_serialized": "{\"ElasticIndexes\":[{\"IndexName\":\"orders\",\"DocumentIdProperty\":\"Id\",\"InsertOnlyMode\":true}],\"EtlType\":\"ElasticSearch\",\"TaskId\":0,\"Name\":\"elastic-etl\",\"MentorNode\":null,\"PinToMentorNode\":false,\"ConnectionStringName\":\"elastic-cs\",\"TestMode\":false,\"Transforms\":[{\"Name\":\"orders\",\"Disabled\":false,\"Collections\":[\"Orders\"],\"ApplyToAllDocuments\":false,\"Script\":\"loadToOrders({ Id: id(this) });\",\"IsEmptyScript\":false,\"CollectionToDeleteDocumentsBehaviorFunction\":null,\"IsAddingAttachments\":false,\"IsLoadingAttachments\":false,\"DocumentIdPostfix\":null}],\"Disabled\":false,\"AllowEtlOnNonEncryptedChannel\":false}",
+    "elastic_to_json": "{\"Name\":\"elastic-etl\",\"TaskId\":0,\"ConnectionStringName\":\"elastic-cs\",\"MentorNode\":null,\"PinToMentorNode\":false,\"AllowEtlOnNonEncryptedChannel\":false,\"Transforms\":[{\"Name\":\"orders\",\"Script\":\"loadToOrders({ Id: id(this) });\",\"Collections\":[\"Orders\"],\"ApplyToAllDocuments\":false,\"DocumentIdPostfix\":null,\"Disabled\":false}],\"Disabled\":false,\"ElasticIndexes\":[{\"IndexName\":\"orders\",\"DocumentIdProperty\":\"Id\",\"InsertOnlyMode\":true}]}",
+    "queue_serialized": "{\"Queues\":[{\"Name\":\"orders\",\"DeleteProcessedDocuments\":true}],\"BrokerType\":\"Kafka\",\"SkipAutomaticQueueDeclaration\":true,\"EtlType\":\"Queue\",\"TaskId\":0,\"Name\":\"kafka-etl\",\"MentorNode\":null,\"PinToMentorNode\":false,\"ConnectionStringName\":\"kafka-cs\",\"TestMode\":false,\"Transforms\":[{\"Name\":\"orders\",\"Disabled\":false,\"Collections\":[\"Orders\"],\"ApplyToAllDocuments\":false,\"Script\":\"loadToOrders(this);\",\"IsEmptyScript\":false,\"CollectionToDeleteDocumentsBehaviorFunction\":null,\"IsAddingAttachments\":false,\"IsLoadingAttachments\":false,\"DocumentIdPostfix\":null}],\"Disabled\":false,\"AllowEtlOnNonEncryptedChannel\":false}",
+    "queue_to_json": "{\"Name\":\"kafka-etl\",\"TaskId\":0,\"ConnectionStringName\":\"kafka-cs\",\"MentorNode\":null,\"PinToMentorNode\":false,\"AllowEtlOnNonEncryptedChannel\":false,\"Transforms\":[{\"Name\":\"orders\",\"Script\":\"loadToOrders(this);\",\"Collections\":[\"Orders\"],\"ApplyToAllDocuments\":false,\"DocumentIdPostfix\":null,\"Disabled\":false}],\"Disabled\":false,\"BrokerType\":\"Kafka\",\"SkipAutomaticQueueDeclaration\":true,\"Queues\":[{\"Name\":\"orders\",\"DeleteProcessedDocuments\":true}]}",
+    "transformation_to_json": "{\"Name\":\"users\",\"Script\":\"loadToUsers(this);\",\"Collections\":[\"Users\"],\"ApplyToAllDocuments\":false,\"DocumentIdPostfix\":null,\"Disabled\":false}",
+    "process_state_to_json": "{\"ConfigurationName\":\"raven-etl\",\"TransformationName\":\"users\",\"LastProcessedEtagPerDbId\":{\"db-id\":12},\"ChangeVector\":\"A:12-db-id\",\"NodeTag\":\"A\",\"SkippedTimeSeriesDocs\":[\"users/1\"],\"LastBatchTime\":\"2024-01-02T03:04:05.0000000Z\"}",
+    "process_state_default_to_json": "{\"ConfigurationName\":null,\"TransformationName\":null,\"LastProcessedEtagPerDbId\":{},\"ChangeVector\":null,\"NodeTag\":null,\"SkippedTimeSeriesDocs\":null,\"LastBatchTime\":null}"
+  }
 }
