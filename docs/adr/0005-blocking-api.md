@@ -52,3 +52,5 @@ integration suite through the blocking API.
 
 - How subscriptions and the Changes API look in the facade: iterators, callbacks on a
   background thread, or both.
+  Resolved in [ADR-0013](0013-blocking-facade.md): the Changes API offers both; a
+  subscription worker runs a synchronous processor on a thread of its own.

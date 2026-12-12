@@ -18,11 +18,10 @@ namespaces:
 | `documents::operations::connection_strings` | the connection strings tasks use | `…Operations.ConnectionStrings` |
 | `documents::operations::ongoing_tasks` | read, enable, disable and delete any task | `…Operations.OngoingTasks` |
 
-> **Phase 7 status.** Every task type of the 7.2 client is ported. Snowflake ETL, the Amazon
-> SQS and Azure Service Bus brokers, CDC sinks and the AI tasks are new in RavenDB 7.2 and
-> exist only in the `7.2.x` series. Server-wide backup and replication tasks
-> (`ServerWide.Operations.OngoingTasks`) are on the
-> [Server and cluster operations](client-api/server-operations.md) page.
+Snowflake ETL, the Amazon SQS and Azure Service Bus brokers, CDC sinks and the AI tasks
+are new in RavenDB 7.2 and exist only in the `7.2.x` series. Server-wide backup and
+replication tasks (`ServerWide.Operations.OngoingTasks`) are on the
+[Server and cluster operations](client-api/server-operations.md) page.
 
 > **Licenses.** Most tasks need a license. Without one, the server answers with
 > `Error::LicenseLimit`, which names the limit in `limit_type`. A server without a license
@@ -53,6 +52,11 @@ folder, and is a server operation:
 ```rust
 {{#include ../examples/src/ongoing_tasks.rs:backup_and_restore}}
 ```
+
+A backup's result is `OperationResult::Backup` with a `BackupResult`: where each
+destination's files went (`local_backup`, `s3_backup`, …) and, in `smuggler`, the counts of
+what it wrote, as an export reports them. A restore's is `OperationResult::Restore` with a
+`RestoreResult`.
 
 To restore from the cloud, pass a `RestoreFromS3Configuration`,
 `RestoreFromAzureConfiguration` or `RestoreFromGoogleCloudConfiguration` instead.

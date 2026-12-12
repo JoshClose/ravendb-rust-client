@@ -1,5 +1,5 @@
 //! Port of `Raven.Client.ServerWide.Commands`: the topology commands the request executor
-//! uses (owned by the request-executor work, agent a).
+//! uses.
 
 pub mod cluster;
 mod get_cluster_topology;

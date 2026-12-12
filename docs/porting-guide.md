@@ -133,7 +133,7 @@ Further rules:
 | Index definitions written as LINQ expressions | Same | String maps (C# LINQ syntax) and JavaScript indexes (ADR-0003) |
 | `Json/Serialization` (Newtonsoft glue), Sparrow's blittable format | .NET serialization stack | serde |
 | Patch expressions translated by `Lambda2Js` | Needs expression trees | JavaScript patch scripts and path-based helpers |
-| Sync API duplicates | One async API is enough | The async API, plus the `blocking` facade after parity (ADR-0005) |
+| Sync API duplicates | One async API is enough | The async API, plus the `blocking` facade (ADR-0005, ADR-0013) |
 | `Raven.Embedded` | Ships a .NET server | A later `ravendb-embedded` crate that downloads and runs the server |
 
 These files still have port-map entries, with status `n/a` and a note, so upstream changes to
@@ -254,4 +254,6 @@ The `port-test` skill (`.claude/skills/port-test/SKILL.md`) walks through one te
 - [ ] Unit tests, and integration tests marked `#[ignore = "requires a RavenDB server"]`
 - [ ] Port-map entries updated, `upstream mark`, `parity`, `upstream verify`
 - [ ] Guide page and sample updated if users will notice
+- [ ] New public async methods and builder options forwarded in `ravendb_client::blocking`
+  (ADR-0013): an `async fn` gets a blocking `fn`, a builder option a forward
 - [ ] `cargo fmt`, `cargo clippy -- -D warnings`, `cargo xtask docs check`

@@ -200,8 +200,7 @@ impl SessionInfo {
         self.async_command_running.store(running, Ordering::Release);
     }
 
-    /// Port of `ClusterTransactionId`, from the `Database-Cluster-Transaction-Id` header.
-    #[allow(dead_code)]
+    /// Port of `ClusterTransactionId`, from the `Database-Cluster-Tx-Id` header.
     pub(crate) fn cluster_transaction_id(&self) -> Option<String> {
         lock(&self.cluster_transaction_id).clone()
     }

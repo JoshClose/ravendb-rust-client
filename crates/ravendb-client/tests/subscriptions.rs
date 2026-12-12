@@ -16,6 +16,9 @@
 //! Node's worker events become the future `run` returns (`error`, `end`) and the worker's
 //! hooks; its `AsyncQueue`s become channels.
 
+// Without `licensed-tests`, the imports and helpers only the licensed tests use are unused.
+#![cfg_attr(not(feature = "licensed-tests"), allow(unused_imports, dead_code))]
+
 use ravendb_client::documents::operations::counters::{
     CounterBatch, CounterBatchOperation, CounterOperation, DocumentCountersOperation,
 };
@@ -48,22 +51,8 @@ type TestResult = std::result::Result<(), Box<dyn std::error::Error>>;
 /// How long a test waits for a batch (the reference clients' `_reasonableWaitTime`).
 const WAIT: Duration = Duration::from_secs(15);
 
-/// At most this many test databases are created at once: a freshly started server times out
-/// (`408`) on many simultaneous database creations.
-static CREATING: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(4);
-
-async fn database() -> ravendb_test_driver::Result<ravendb_test_driver::TestDatabase> {
-    let _permit = CREATING.acquire().await;
-    let mut attempts = 0;
-    loop {
-        match ravendb_test_driver::database().await {
-            Err(ravendb_test_driver::Error::Server { status: 408, .. }) if attempts < 3 => {
-                attempts += 1;
-            }
-            result => return result,
-        }
-    }
-}
+// The driver throttles database creation and retries it when a fresh server answers 408.
+use ravendb_test_driver::database;
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, Document)]
 #[serde(rename_all = "PascalCase")]
@@ -1331,13 +1320,14 @@ async fn batches_carry_the_included_counters() -> TestResult {
     let dog = session.load::<Dog>("dogs/1").await?.expect("the dog");
     let owner = dog.read().owner.clone();
     assert!(session.load::<Person>(owner).await?.is_some());
+    // The session holds the included counters too.
+    assert_eq!(session.counters_for("dogs/1").get("Pros").await?, Some(3));
+    assert_eq!(session.counters_for("dogs/1").get("Cons").await?, Some(1));
     assert_eq!(session.advanced().number_of_requests(), 0);
     Ok(())
 }
 
 // Node/Java SubscriptionsBasicTest: canCreateSubscriptionWithIncludeTimeSeries_LastRangeByTime.
-// The session's time-series cache comes with the rest of the session, so the entries are read
-// from the batch.
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn batches_carry_the_included_time_series() -> TestResult {
@@ -1394,6 +1384,21 @@ async fn batches_carry_the_included_time_series() -> TestResult {
             .flatten()
             .count();
         if entries == 1 {
+            // A session opened from the batch reads the included entries without a request.
+            // The server keeps timestamps to the millisecond.
+            let at =
+                chrono::DurationRound::duration_trunc(now, chrono::TimeDelta::milliseconds(1))?;
+            let mut session = batch.open_session()?;
+            let read = session
+                .time_series_for("companies/1", "StockPrice")?
+                .get()
+                .from(at)
+                .to(at)
+                .await?
+                .expect("the time series");
+            assert_eq!(read.len(), 1);
+            assert_eq!(read[0].values, [10.0]);
+            assert_eq!(session.advanced().number_of_requests(), 0);
             break;
         }
     }
@@ -2033,6 +2038,8 @@ async fn enable_revisions(store: &DocumentStore) -> Result<bool> {
 }
 
 // Node RevisionsSubscriptionsTest: plain revisions subscriptions
+// Needs a license: an unlicensed server refuses revisions subscriptions.
+#[cfg(feature = "licensed-tests")]
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn plain_revisions_subscriptions() -> TestResult {
@@ -2089,6 +2096,8 @@ async fn plain_revisions_subscriptions() -> TestResult {
 }
 
 // Node RevisionsSubscriptionsTest: revisions subscriptions with custom script
+// Needs a license: an unlicensed server refuses revisions subscriptions.
+#[cfg(feature = "licensed-tests")]
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn revisions_subscriptions_with_a_custom_script() -> TestResult {

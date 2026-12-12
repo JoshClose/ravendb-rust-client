@@ -8,24 +8,9 @@ use serde_json::{Value, json};
 
 pub type TestResult = std::result::Result<(), Box<dyn std::error::Error>>;
 
-/// At most this many test databases are created at once: a freshly started server times out
-/// (`408`) on dozens of simultaneous database creations.
-static CREATING: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(4);
-
-/// A fresh database from `ravendb_test_driver::database()`, created a few at a time and
-/// retried when the server times out.
-pub async fn database() -> ravendb_test_driver::Result<ravendb_test_driver::TestDatabase> {
-    let _permit = CREATING.acquire().await;
-    let mut attempts = 0;
-    loop {
-        match ravendb_test_driver::database().await {
-            Err(ravendb_test_driver::Error::Server { status: 408, .. }) if attempts < 3 => {
-                attempts += 1;
-            }
-            result => return result,
-        }
-    }
-}
+/// A fresh database (the driver throttles creation and retries it when a fresh server
+/// answers 408).
+pub use ravendb_test_driver::database;
 
 /// The model of the session-model spike's scenarios (`spikes/session-model/src/model.rs`).
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, Document)]

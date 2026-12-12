@@ -2,22 +2,23 @@
 //!
 //! This is an unofficial crate, not affiliated with RavenDB Ltd. It plays the role of the
 //! official `RavenDB.TestDriver` package: it gives each test process one RavenDB server and
-//! each test its own database.
+//! each test its own database. Where C#'s driver runs the server through `Raven.Embedded`,
+//! this crate starts it in Docker or attaches to a running one.
 //!
-//! # Example
+//! # Two ways in
+//!
+//! [`database`] is the quickest: a fresh, empty database on the shared server, deleted when
+//! the handle is dropped.
 //!
 //! ```no_run
-//! use ravendb_test_driver::TestServer;
-//!
 //! #[tokio::test]
 //! #[ignore = "requires a RavenDB server"]
 //! async fn stores_a_document() -> Result<(), Box<dyn std::error::Error>> {
-//!     // Starts (or attaches to) the server shared by every test in this process.
-//!     let server = TestServer::shared().await?;
-//!     // A fresh database with a unique name.
-//!     let db = server.create_database().await?;
-//!
+//!     // Starts (or attaches to) the server shared by every test in this process, and
+//!     // creates a database with a unique name.
+//!     let db = ravendb_test_driver::database().await?;
 //!     println!("testing against {} at {}", db.name(), db.server_url());
+//!
 //!     // A ravendb_client::DocumentStore with this database as its default.
 //!     let store = db.store()?;
 //!     // ... use the store ...
@@ -30,11 +31,45 @@
 //! # fn main() {}
 //! ```
 //!
-//! [`database`] is a shortcut for `TestServer::shared().await?.create_database().await`.
+//! [`TestDriver`] is the port of C#'s `RavenTestDriver`: a database prefix, conventions and
+//! hooks that run for every store (`PreInitialize`, `PreConfigureDatabase`, `SetupDatabase`),
+//! a dump to import, and [`wait_for_indexing`].
+//!
+//! ```no_run
+//! use ravendb_test_driver::TestDriver;
+//!
+//! fn driver() -> TestDriver {
+//!     TestDriver::new()
+//!         .database_prefix("users")
+//!         .conventions(|c| c.max_number_of_requests_per_session(100))
+//!         .setup_database(|store| async move {
+//!             // Deploy indexes, seed documents ...
+//!             let _ = store;
+//!             Ok(())
+//!         })
+//! }
+//!
+//! #[tokio::test]
+//! #[ignore = "requires a RavenDB server"]
+//! async fn queries_users() -> Result<(), Box<dyn std::error::Error>> {
+//!     let store = driver().document_store().await?; // derefs to DocumentStore
+//!     // ... store documents ...
+//!     store.wait_for_indexing(None).await?;
+//!     // ... query ...
+//!     Ok(()) // dropping `store` deletes its database
+//! }
+//! # fn main() {}
+//! ```
+//!
+//! Database creation is throttled per process (four at a time) and retried when the server
+//! answers `408`, which a freshly started server does when dozens of tests create databases
+//! at once.
 //!
 //! # Where the server comes from
 //!
-//! [`TestServer::shared`] decides once per process:
+//! [`TestServer::shared`] decides once per process, from the options given to
+//! [`configure_server`] (C#'s `ConfigureServer`), else from [`TestServerOptions::default`],
+//! which reads the environment:
 //!
 //! - If `RAVENDB_TEST_URL` is set, it uses that server, such as one started with
 //!   `cargo xtask test-server up` or a CI service container.
@@ -55,10 +90,11 @@
 //! | `RAVEN_PublicServerUrl` | `http://127.0.0.1:<port>` |
 //! | `RAVEN_ServerUrl_Tcp` | `tcp://0.0.0.0:<tcp port>` |
 //! | `RAVEN_PublicServerUrl_Tcp` | `tcp://127.0.0.1:<tcp port>` |
-//! | `RAVEN_License` | passed through from the test process when set |
+//! | `RAVEN_License` | the license from [`TestServerOptions`], when there is one |
+//! | `RAVEN_<setting>` | each [`TestServerOptions::setting`], with `.` in the key written as `_` |
 //!
 //! [`TestServer::start`] starts a dedicated server the same way, for tests that need one to
-//! themselves.
+//! themselves, and [`TestServer::start_with`] takes the options.
 //!
 //! # Clusters
 //!
@@ -126,6 +162,7 @@ mod cluster;
 mod database;
 mod default_image;
 mod docker;
+mod driver;
 mod error;
 mod server;
 mod tls;
@@ -133,13 +170,22 @@ mod tls;
 pub use cluster::{CLUSTER_TAGS, TestCluster};
 pub use database::TestDatabase;
 pub use default_image::DEFAULT_IMAGE;
-pub use error::{Error, Result};
-pub use server::{IMAGE_ENV, LICENSE_ENV, ServerOptions, ServerVersion, TestServer, URL_ENV};
+pub use driver::{
+    DEFAULT_WAIT_FOR_INDEXING_TIMEOUT, DocumentStoreOptions, TestDocumentStore, TestDriver,
+    wait_for_indexing,
+};
+pub use error::{Error, HookError, Result};
+pub use server::{
+    IMAGE_ENV, LICENSE_ENV, LICENSE_FILE_ENV, ServerOptions, ServerVersion, TestServer,
+    TestServerOptions, URL_ENV, configure_server,
+};
 pub use tls::{CA_CERT_ENV, CLIENT_CERT_ENV, TlsOptions};
 
 /// Creates a database with a unique name on the shared server.
 ///
-/// Shorthand for `TestServer::shared().await?.create_database().await`.
+/// Shorthand for `TestServer::shared().await?.create_database().await`. A test process
+/// creates at most four databases at a time, and a creation the server answers with `408`
+/// is retried (see [`TestServer::create_database_named`]).
 pub async fn database() -> Result<TestDatabase> {
     TestServer::shared().await?.create_database().await
 }

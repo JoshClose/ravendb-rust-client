@@ -1,7 +1,7 @@
 //! Port of `Raven.Client.Documents.Replication`: replication destinations
 //! ([`ReplicationNode`]) and the replication performance statistics the server reports.
 //!
-//! Only what the replication operations need is ported here (Phase 7):
+//! Only what the replication operations need is ported here:
 //! `ReplicationNode.cs`, `ReplicationPerformance.cs`, `IncomingReplicationPerformanceStats.cs`,
 //! `OutgoingReplicationPerformanceStats.cs`, `ReplicationPerformanceOperation.cs` and
 //! `ReplicationError.cs`.

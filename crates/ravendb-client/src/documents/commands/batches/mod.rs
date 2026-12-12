@@ -55,6 +55,6 @@ pub use json_patch::{
 pub use patch::{BatchPatchCommandData, PatchCommandData};
 pub use put::PutCommandData;
 pub use put_result::PutResult;
-#[allow(unused_imports)] // Used by the session's time-series API (Phase 4).
+#[allow(unused_imports)] // Internal and unused in C# too; checked against its fixture.
 pub(crate) use time_series::CopyTimeSeriesCommandData;
 pub use time_series::{IncrementalTimeSeriesBatchCommandData, TimeSeriesBatchCommandData};

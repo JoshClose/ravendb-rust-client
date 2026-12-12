@@ -19,6 +19,9 @@
 //! Server-wide settings (logs, traffic watch, client configuration, tasks) are shared by every
 //! database on the server; each test restores what it changes.
 
+// Without `licensed-tests`, the imports and helpers only the licensed tests use are unused.
+#![cfg_attr(not(feature = "licensed-tests"), allow(unused_imports, dead_code))]
+
 use ravendb_client::documents::commands::PutDocumentCommand;
 use ravendb_client::documents::indexes::analysis::AnalyzerDefinition;
 use ravendb_client::documents::indexes::{FieldIndexing, IndexDefinition, SearchEngineType};
@@ -189,6 +192,10 @@ async fn cannot_add_a_database_node_on_a_single_node_cluster() -> TestResult {
 
 // Node ReorderDatabaseMembersTest and PromoteDatabaseTest (a single node can't show much),
 // plus the topology operations.
+// Needs a license: dynamic database distribution is licensed. An unlicensed 6.2.24 server
+// answers with a NullReferenceException: `ToggleDynamicDatabaseDistribution` throws the
+// `licenseLimit` that `CanDynamicallyDistributeNodes(withNotification: false)` leaves null.
+#[cfg(feature = "licensed-tests")]
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn can_send_topology_operations() -> TestResult {
@@ -642,6 +649,8 @@ async fn can_get_and_set_the_traffic_watch_configuration() -> TestResult {
     Ok(())
 }
 
+// Needs a license: an unlicensed server refuses the server-wide client configuration.
+#[cfg(feature = "licensed-tests")]
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn can_put_and_get_the_server_wide_client_configuration() -> TestResult {
@@ -777,6 +786,8 @@ struct Customer {
 
 // Node RavenDB_16328_Analyzers "canUseCustomAnalyzer" (up to the count; the re-indexing
 // errors after the delete are covered by the database-level test in tests/queries).
+// Needs a license: an unlicensed server refuses server-wide analyzers.
+#[cfg(feature = "licensed-tests")]
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn can_use_a_server_wide_analyzer() -> TestResult {
@@ -847,6 +858,8 @@ async fn can_use_a_server_wide_analyzer() -> TestResult {
 }
 
 // Node RavenDB_16328 "canUseCustomSorter".
+// Needs a license: an unlicensed server refuses server-wide sorters.
+#[cfg(feature = "licensed-tests")]
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn can_put_and_delete_server_wide_sorters() -> TestResult {

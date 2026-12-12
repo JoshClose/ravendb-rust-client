@@ -3,6 +3,7 @@ resolver = "3"
 members = [
     "crates/ravendb-client",
     "crates/ravendb-client-derive",
+    "crates/ravendb-embedded",
     "crates/ravendb-test-driver",
     "book/examples",
     "xtask",
@@ -17,6 +18,26 @@ rust-version = "1.92"
 license = "MIT"
 repository = "https://github.com/JoshClose/ravendb-rust-client"
 homepage = "https://joshclose.github.io/ravendb-rust-client/"
+
+# Internal crates. `cargo publish` needs a version on every path dependency, and it must equal
+# `[workspace.package] version` above: the crates are released together. These versions belong
+# to the line (`upstream bump --crate-version` rewrites them; `merge-forward` keeps the target
+# branch's). The test driver has no version here: it is only a dev-dependency of published
+# crates, and cargo drops unversioned dev-dependencies when it packages a crate.
+[workspace.dependencies.ravendb-client]
+path = "crates/ravendb-client"
+version = "7.2.0-alpha.0"
+
+[workspace.dependencies.ravendb-client-derive]
+path = "crates/ravendb-client-derive"
+version = "7.2.0-alpha.0"
+
+[workspace.dependencies.ravendb-embedded]
+path = "crates/ravendb-embedded"
+version = "7.2.0-alpha.0"
+
+[workspace.dependencies.ravendb-test-driver]
+path = "crates/ravendb-test-driver"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

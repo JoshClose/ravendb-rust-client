@@ -144,7 +144,9 @@ impl DocumentStore {
             options.no_caching,
             self.last_transaction_index(&database),
         );
-        let sharded_behavior = options.sharded_batch_behavior.unwrap_or_default();
+        let sharded_behavior = options
+            .sharded_batch_behavior
+            .unwrap_or_else(|| conventions.sharding_batch_behavior());
         let save_changes_options = (sharded_behavior != ShardedBatchBehavior::Default)
             .then(|| BatchOptions::new().with_sharding(ShardedBatchOptions::new(sharded_behavior)));
         let mut session = DocumentSession {
@@ -590,6 +592,48 @@ mod tests {
         assert_eq!(disabled(&session), Some(false));
         let plain = offline_store();
         assert_eq!(disabled(&plain.open_session().expect("session")), None);
+    }
+
+    #[test]
+    fn sessions_take_the_sharding_batch_behavior_convention() {
+        let behavior = |session: &DocumentSession| {
+            session
+                .advanced
+                .save_changes_options
+                .as_ref()
+                .and_then(|o| o.sharded_options.as_ref())
+                .map(|o| o.batch_behavior)
+        };
+        assert_eq!(
+            behavior(&offline_store().open_session().expect("session")),
+            None
+        );
+        let store = DocumentStore::builder()
+            .urls(["http://127.0.0.1:1"])
+            .database("db")
+            .conventions(
+                crate::DocumentConventions::builder()
+                    .sharding_batch_behavior(ShardedBatchBehavior::TransactionalSingleBucketOnly)
+                    .build()
+                    .expect("conventions"),
+            )
+            .initialize()
+            .expect("store");
+        assert_eq!(
+            behavior(&store.open_session().expect("session")),
+            Some(ShardedBatchBehavior::TransactionalSingleBucketOnly)
+        );
+        let session = store
+            .open_session_with(
+                SessionOptions::new()
+                    .sharded_batch_behavior(ShardedBatchBehavior::NonTransactionalMultiBucket),
+            )
+            .expect("session");
+        assert_eq!(
+            behavior(&session),
+            Some(ShardedBatchBehavior::NonTransactionalMultiBucket),
+            "the session's own value wins"
+        );
     }
 
     // The tests below exercise the session's client-side rules: each fails before a request

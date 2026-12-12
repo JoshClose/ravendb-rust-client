@@ -24,7 +24,8 @@ use crate::documents::operations::attachments::RemoteAttachmentParameters;
 use crate::documents::operations::counters::CounterOperation;
 use crate::documents::operations::identities::GetIdentitiesOperation;
 use crate::documents::operations::time_series::{
-    AppendOperation, DeleteOperation, IncrementOperation,
+    AppendOperation, DeleteOperation, IncrementOperation, TimeSeriesCountRange, TimeSeriesRange,
+    TimeSeriesRangeType, TimeSeriesTimeRange,
 };
 use crate::documents::operations::{
     DeleteByQueryOperation, GetOperationStateOperation, GetStatisticsOperation,
@@ -41,6 +42,7 @@ use crate::server_wide::operations::{
     ServerOperation,
 };
 use crate::server_wide::{CompactSettings, DatabaseLockMode, DatabaseRecord, DatabaseTopology};
+use crate::util::TimeValue;
 use chrono::{DateTime, Duration as ChronoDuration, TimeZone, Utc};
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -276,11 +278,24 @@ fn document_commands() {
             .include_all_counters(true),
         &legacy,
     );
-    // get_documents_by_ids_time_series: time-series includes are not ported yet (Phase 2).
-    CHECKED
-        .lock()
-        .unwrap()
-        .insert("get_documents_by_ids_time_series".to_owned());
+    check(
+        "get_documents_by_ids_time_series",
+        &GetDocumentsCommand::with_ids(["users/1"])
+            .unwrap()
+            .time_series_includes([
+                TimeSeriesRange::new("Heart Rate")
+                    .from(utc(2024, 1, 1, 0, 0, 0))
+                    .into(),
+                TimeSeriesTimeRange::new(
+                    "BloodPressure",
+                    TimeValue::from_minutes(5),
+                    TimeSeriesRangeType::Last,
+                )
+                .into(),
+                TimeSeriesCountRange::new("Temperature", 3, TimeSeriesRangeType::Last).into(),
+            ]),
+        &legacy,
+    );
     check(
         "get_documents_starts_with",
         &GetDocumentsCommand::starts_with("users/", 10, 25)

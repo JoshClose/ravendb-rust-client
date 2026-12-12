@@ -983,6 +983,8 @@ async fn reads_with_includes_and_ranges_of_several_documents() -> TestResult {
 
 /// TimeSeriesConfiguration.ts "canConfigureTimeSeries"; test_time_series_configuration.py
 /// `test_can_configure_time_series`.
+// Needs a license: an unlicensed server refuses time-series rollups and retention.
+#[cfg(feature = "licensed-tests")]
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn can_configure_time_series() -> TestResult {

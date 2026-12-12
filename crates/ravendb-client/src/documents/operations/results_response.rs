@@ -10,7 +10,7 @@ use serde::Deserialize;
 /// Port of `ResultsResponse<T>`.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "PascalCase")]
-#[allow(dead_code)] // For the index, certificate and server-wide operations.
+#[allow(dead_code)] // The areas read their responses with their own types; this is the port.
 pub(crate) struct ResultsResponse<T> {
     /// Port of `Results`.
     #[serde(default = "Vec::new")]

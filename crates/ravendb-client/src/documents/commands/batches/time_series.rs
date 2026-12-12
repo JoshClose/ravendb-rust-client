@@ -152,10 +152,10 @@ impl CommandData for IncrementalTimeSeriesBatchCommandData {
     }
 }
 
-/// `TimeSeriesCopy` (internal in C#, used by the session): copies a time series, or a range
+/// `TimeSeriesCopy` (internal in C#, where nothing sends it): copies a time series, or a range
 /// of it, to another document or name.
 #[derive(Debug, Clone)]
-#[allow(dead_code)] // Used by the session's time-series API (Phase 4).
+#[allow(dead_code)] // Internal and unused in C# too; checked against its fixture.
 pub(crate) struct CopyTimeSeriesCommandData {
     id: String,
     name: String,
@@ -165,7 +165,7 @@ pub(crate) struct CopyTimeSeriesCommandData {
     to: Option<DateTime<Utc>>,
 }
 
-#[allow(dead_code)] // Used by the session's time-series API (Phase 4).
+#[allow(dead_code)] // Internal and unused in C# too; checked against its fixture.
 impl CopyTimeSeriesCommandData {
     pub(crate) fn new(
         source_document_id: impl Into<String>,

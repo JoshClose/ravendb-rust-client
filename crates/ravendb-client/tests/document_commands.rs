@@ -4,7 +4,7 @@
 //! `test/Documents/Commands/PutDocumentCommandTests.ts`,
 //! `test/Documents/Commands/GetDocumentCommandTests.ts` and
 //! `test/Documents/Commands/DeleteDocumentCommandTest.ts`. The session parts of those tests
-//! are replaced by raw commands until the session exists (Phase 2).
+//! are replaced by raw commands, to test the command layer itself.
 
 use ravendb_client::documents::commands::{
     DeleteDocumentCommand, GetDocumentsCommand, PutDocumentCommand,

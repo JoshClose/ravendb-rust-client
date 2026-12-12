@@ -276,6 +276,9 @@ pub(crate) fn parse_port_output(out: &str) -> Option<u16> {
 pub(crate) struct ServerSpec<'a> {
     pub(crate) image: &'a str,
     pub(crate) license: Option<&'a str>,
+    /// Extra server settings as environment variables (`RAVEN_…`), set after the defaults so
+    /// they can override them.
+    pub(crate) settings: &'a [(String, String)],
 }
 
 /// The environment of an unsecured test server listening on `http_port` (HTTP) and `tcp_port`
@@ -364,7 +367,10 @@ pub(crate) async fn run_server(spec: &ServerSpec<'_>) -> Result<(Container, Stri
         ]
         .map(str::to_owned)
         .into();
-        for (k, v) in server_env(http_port, tcp_port) {
+        for (k, v) in server_env(http_port, tcp_port)
+            .into_iter()
+            .chain(spec.settings.iter().cloned())
+        {
             args.push("--env".to_owned());
             args.push(format!("{k}={v}"));
         }

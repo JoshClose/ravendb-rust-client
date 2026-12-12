@@ -8,7 +8,13 @@
 #   - On crates.io, add a trusted publisher to each crate: this repository, workflow
 #     `release.yml`, environment `crates-io`. crates.io only offers this for a crate that
 #     already exists, so the very first version of each crate may need a token-based publish.
-#   - Add new publishable crates to CRATES below, in dependency order.
+#   - Add new publishable crates to CRATES below, in dependency order. A crate that another
+#     published crate depends on needs a versioned entry in the root [workspace.dependencies]
+#     (and in xtask's bump table, so `upstream bump` and `merge-forward` keep it per line).
+#
+# The semver job compares the public API with the newest published stable release of the same
+# major version, from the first stable release on (PLAN.md §3 and §5.6): within a major line
+# nothing may break, and a new major line (8.0.0) may. Pre-releases have no baseline.
 name: Release
 
 on:
@@ -39,7 +45,9 @@ env:
   TAG: ${{ inputs.tag || github.ref_name }}
   DRY_RUN: ${{ vars.CRATES_IO_PUBLISH != 'true' || (github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
   # Publishable crates, in dependency order.
-  CRATES: ravendb-client-derive ravendb-client ravendb-test-driver
+  CRATES: ravendb-client-derive ravendb-client ravendb-test-driver ravendb-embedded
+  # Crates whose public API cargo-semver-checks compares (it can't analyze a proc-macro crate).
+  SEMVER_CRATES: ravendb-client ravendb-test-driver ravendb-embedded
 
 jobs:
   verify:
@@ -87,6 +95,14 @@ jobs:
                   errors.append(f"{name} is at version {v}, but the tag is {tag}")
           if set(publishable) != set(crates):
               errors.append(f"publishable crates {sorted(publishable)} differ from CRATES {sorted(crates)}")
+
+          # Versioned internal dependencies carry the same version (`upstream bump --crate-version`
+          # writes them; the test driver, only a dev-dependency, has none).
+          with open("Cargo.toml", "rb") as f:
+              workspace_deps = tomllib.load(f)["workspace"].get("dependencies", {})
+          for name, spec in sorted(workspace_deps.items()):
+              if isinstance(spec, dict) and "path" in spec and "version" in spec and spec["version"] != version:
+                  errors.append(f"[workspace.dependencies] {name} has version {spec['version']}, but the tag is {tag}")
 
           # The branch's pin is for the tag's line, and the tagged commit is on that line's branch.
           with open("upstream/upstream.toml", "rb") as f:
@@ -154,9 +170,84 @@ jobs:
           name: release-notes
           path: release-notes.md
 
+  semver:
+    name: semver check against the last stable release
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ env.TAG }}
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Find the baseline on crates.io
+        id: baseline
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          # The newest published stable version of the same major version below this one, per
+          # crate. None (a pre-release, the first stable release, a new major line): skip.
+          python3 - <<'EOF'
+          import json, os, urllib.error, urllib.request
+
+          def index_path(name):
+              n = name.lower()
+              if len(n) <= 2:
+                  return f"{len(n)}/{n}"
+              if len(n) == 3:
+                  return f"3/{n[0]}/{n}"
+              return f"{n[:2]}/{n[2:4]}/{n}"
+
+          def key(v):
+              return tuple(int(p) for p in v.split("."))
+
+          version = os.environ["VERSION"]
+          checks = []
+          if "-" in version:
+              print(f"{version} is a pre-release; no semver baseline")
+          else:
+              for name in os.environ["SEMVER_CRATES"].split():
+                  try:
+                      with urllib.request.urlopen(f"https://index.crates.io/{index_path(name)}") as r:
+                          rows = [json.loads(l) for l in r.read().decode().splitlines() if l]
+                  except urllib.error.HTTPError as e:
+                      if e.code != 404:
+                          raise
+                      rows = []
+                  stable = [r["vers"] for r in rows if "-" not in r["vers"] and not r.get("yanked")]
+                  older = [v for v in stable if key(v)[0] == key(version)[0] and key(v) < key(version)]
+                  if older:
+                      base = max(older, key=key)
+                      checks.append(f"{name}@{base}")
+                      print(f"{name}: baseline {base}")
+                  else:
+                      print(f"{name}: no stable {key(version)[0]}.x release before {version}; skipping")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"checks={' '.join(checks)}\n")
+          EOF
+
+      - uses: taiki-e/install-action@v2
+        if: steps.baseline.outputs.checks != ''
+        with:
+          tool: cargo-semver-checks
+
+      - name: cargo semver-checks
+        if: steps.baseline.outputs.checks != ''
+        env:
+          CHECKS: ${{ steps.baseline.outputs.checks }}
+        run: |
+          # --release-type minor: PATCH is our own counter and a routine sync may add API, so
+          # every release within a major line may add to the API but never break it.
+          for check in $CHECKS; do
+            cargo semver-checks --package "${check%@*}" --baseline-version "${check#*@}" \
+              --release-type minor --all-features
+          done
+
   publish:
     name: publish crates
-    needs: verify
+    needs: [verify, semver]
     runs-on: ubuntu-latest
     environment: crates-io
     permissions:
@@ -221,7 +312,7 @@ jobs:
 
   github-release:
     name: GitHub Release
-    needs: [verify, publish]
+    needs: [verify, semver, publish]
     runs-on: ubuntu-latest
     permissions:
       contents: write # create the release
