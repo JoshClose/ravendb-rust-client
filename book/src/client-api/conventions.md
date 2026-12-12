@@ -5,10 +5,6 @@ and how it names and identifies documents: timeouts, load balancing, collection 
 document ids and the type names written into metadata. The defaults are the C# client's,
 so a Rust application and a .NET application can share a database.
 
-> **Phase 1 status.** Transport settings, collection names, HiLo ids and type-name
-> metadata work. The conventions that the session uses (the identity property, entity
-> change tracking) arrive with sessions in Phase 2.
-
 ## Build conventions
 
 Conventions are built once and don't change afterwards. Start from

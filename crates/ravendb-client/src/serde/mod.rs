@@ -52,3 +52,26 @@ pub use format::{
     format_date_time, format_date_time_offset, format_naive_date_time, format_time_span,
     parse_date_time, parse_date_time_offset, parse_naive_date_time, parse_time_span,
 };
+
+/// The current UTC time at the precision of C#'s `DateTime.UtcNow`: 100 ns ticks.
+///
+/// For the times the client stamps itself (a definition's `LastModifiedTime`). The platform
+/// clock can be finer (nanoseconds on Linux), and the seven-digit wire format would drop the
+/// rest, so a value read back would no longer equal the one sent.
+pub(crate) fn utc_now() -> chrono::DateTime<chrono::Utc> {
+    use chrono::SubsecRound;
+    chrono::Utc::now().trunc_subsecs(7)
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn utc_now_survives_the_wire_format() {
+        let now = super::utc_now();
+        assert_eq!(now.timestamp_subsec_nanos() % 100, 0);
+        assert_eq!(
+            super::parse_date_time(&super::format_date_time(&now)).unwrap(),
+            now
+        );
+    }
+}

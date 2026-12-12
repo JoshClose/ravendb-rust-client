@@ -16,12 +16,12 @@ Each executor has two ways to run an operation:
   operation id, and you get an `OperationHandle` to wait on. C# overloads `Send` for
   this; Rust has a separate method.
 
-> **Status.** The executors, operation handles, statistics, identities, delete and patch by
-> query, and database create, read, list and delete work. Index operations are on the
-> [Indexes](../querying/indexes.md) page, the other maintenance operations on
-> [Document operations](document-operations.md), the ongoing tasks on
-> [Ongoing tasks](../ongoing-tasks.md), and server and cluster operations on
-> [their own page](server-operations.md).
+This page covers the executors, operation handles, statistics, identities, delete and patch
+by query, and creating, reading, listing and deleting databases. Index operations are on the
+[Indexes](../querying/indexes.md) page, the other maintenance operations on
+[Document operations](document-operations.md), the ongoing tasks on
+[Ongoing tasks](../ongoing-tasks.md), and server and cluster operations on
+[their own page](server-operations.md).
 
 ## Database operations
 
@@ -87,7 +87,7 @@ with parameters. `QueryOperationOptions` controls how the server runs them:
 | `allow_stale` | Run on a stale index instead of failing |
 | `stale_timeout` | How long to wait for the index to catch up first |
 | `max_ops_per_second` | Throttle the operation (must be greater than 0) |
-| `retrieve_details` | Return the id of each affected document in the result |
+| `retrieve_details` | List each affected document in the result's `details` (`BulkOperationDetails::Patch` or `::Delete`) |
 | `index_patch_options` | Wait for indexes to catch up after the changes |
 
 To write the query with the [query builder](../querying/querying.md), pass its

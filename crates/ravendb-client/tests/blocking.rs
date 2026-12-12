@@ -1,0 +1,961 @@
+//! The blocking facade (`ravendb_client::blocking`) against a live server: a representative
+//! subset of the async integration tests, run through the synchronous API from plain
+//! `#[test]` functions (no Tokio runtime on the test thread).
+//!
+//! The scenarios are ported from the MIT reference clients, as their async counterparts are
+//! (each test names its source): Node.js `test/Ported/CrudTest.ts`, `LoadTest.ts`,
+//! `ExistsTest.ts`, `Includes.ts`, `QueryTest.ts`, `Faceted/AggregationTest.ts`,
+//! `Suggestions/SuggestionsTest.ts`, `Lazy/LazyTest.ts`,
+//! `Attachments/AttachmentsSessionTest.ts`, `Counters/SessionCountersTest.ts`,
+//! `TimeSeries/TimeSeriesSessionTest.ts`, `RevisionsTest.ts`,
+//! `Cluster/ClusterTransactionTest.ts`, `Core/Streaming/DocumentStreaming.ts`,
+//! `Core/Streaming/QueryStreaming.ts`, `LoadIntoStreamTest.ts`,
+//! `BulkInsert/BulkInsertsTest.ts`, `Server/Documents/Notifications/ChangesTest.ts` and
+//! `Subscriptions/SubscriptionsBasicTest.ts`.
+//!
+//! The test database comes from the async test driver, created on a short-lived runtime.
+
+#![cfg_attr(not(feature = "licensed-tests"), allow(unused_imports, dead_code))]
+
+use ravendb_client::blocking::DocumentStoreBuilder;
+use ravendb_client::blocking::documents::indexes::IndexCreation;
+use ravendb_client::blocking::prelude::*;
+use ravendb_client::documents::changes::DocumentChangeTypes;
+use ravendb_client::documents::indexes::{IndexDefinition, IndexState, SearchEngineType};
+use ravendb_client::documents::operations::attachments::AttachmentRequest;
+use ravendb_client::documents::operations::indexes::PutIndexesOperation;
+use ravendb_client::documents::operations::revisions::{
+    ConfigureRevisionsOperation, RevisionsCollectionConfiguration, RevisionsConfiguration,
+};
+use ravendb_client::documents::operations::{
+    GetStatisticsOperation, OperationResult, PatchByQueryOperation,
+};
+use ravendb_client::documents::queries::{IndexQuery, QueryOperationOptions};
+use ravendb_client::documents::session::TransactionMode;
+use ravendb_client::documents::subscriptions::{
+    SubscriptionCreationOptions, SubscriptionWorkerOptions,
+};
+use ravendb_client::server_wide::operations::GetDatabaseNamesOperation;
+use serde::{Deserialize, Serialize};
+use std::io::Read;
+use std::sync::mpsc;
+use std::time::{Duration, Instant};
+
+type TestResult = std::result::Result<(), Box<dyn std::error::Error>>;
+
+/// How long a test waits for a change or a batch.
+const WAIT: Duration = Duration::from_secs(15);
+
+/// At most this many test databases are created at once: a freshly started server times out
+/// (`408`) on many simultaneous database creations.
+static CREATING: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(4);
+
+/// A test database and a blocking store for it. Dropped in field order: the store closes,
+/// then the database is deleted.
+struct Fixture {
+    store: DocumentStore,
+    _db: ravendb_test_driver::TestDatabase,
+}
+
+/// A fresh database (created a few at a time, retried when the server times out) and a
+/// blocking store with the driver's settings.
+fn fixture() -> std::result::Result<Fixture, Box<dyn std::error::Error>> {
+    let setup = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()?;
+    let db = setup.block_on(async {
+        let _permit = CREATING.acquire().await;
+        let mut attempts = 0;
+        loop {
+            match ravendb_test_driver::database().await {
+                Err(ravendb_test_driver::Error::Server { status: 408, .. }) if attempts < 3 => {
+                    attempts += 1;
+                }
+                result => return result,
+            }
+        }
+    })?;
+    let store = DocumentStoreBuilder::from(db.store_builder()?).initialize()?;
+    Ok(Fixture { store, _db: db })
+}
+
+/// Port of the Node.js test driver's `waitForIndexing`.
+fn wait_for_indexing(store: &DocumentStore) -> Result<()> {
+    let deadline = Instant::now() + Duration::from_secs(60);
+    loop {
+        let statistics = store.maintenance().send(GetStatisticsOperation::new())?;
+        let indexes: Vec<_> = statistics
+            .indexes
+            .iter()
+            .filter(|i| i.state != IndexState::Disabled)
+            .collect();
+        assert!(
+            indexes.iter().all(|i| i.state != IndexState::Error),
+            "an index errored"
+        );
+        if indexes.iter().all(|i| !i.is_stale) {
+            return Ok(());
+        }
+        assert!(Instant::now() < deadline, "indexes still stale after 60s");
+        std::thread::sleep(Duration::from_millis(100));
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, Document)]
+#[serde(rename_all = "PascalCase")]
+struct User {
+    #[serde(default)]
+    id: Option<String>,
+    #[serde(default)]
+    name: String,
+    #[serde(default)]
+    age: i32,
+    #[serde(default)]
+    company_id: Option<String>,
+}
+
+impl User {
+    fn new(name: &str, age: i32) -> Self {
+        User {
+            name: name.to_owned(),
+            age,
+            ..User::default()
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, Document)]
+#[serde(rename_all = "PascalCase")]
+struct Company {
+    #[serde(default)]
+    id: Option<String>,
+    #[serde(default)]
+    name: String,
+}
+
+fn store_users(store: &DocumentStore, users: &[(&str, &str, i32)]) -> Result<()> {
+    let mut session = store.open_session()?;
+    for (id, name, age) in users {
+        session.store_with_id(User::new(name, *age), *id)?;
+    }
+    session.save_changes()
+}
+
+// Node CrudTest.ts "crud operations", LoadTest.ts "load document by id" and "load documents
+// by ids", ExistsTest.ts "check if document exists"
+#[test]
+#[ignore = "requires a RavenDB server"]
+fn crud_round_trip() -> TestResult {
+    let fixture = fixture()?;
+    let store = &fixture.store;
+
+    let mut session = store.open_session()?;
+    let john = session.store(User::new("John", 30))?;
+    session.store_with_id(User::new("Mary", 25), "users/mary")?;
+    session.save_changes()?;
+    let id = john.id().expect("a generated id");
+
+    let mut session = store.open_session()?;
+    let loaded = session.load::<User>(&id).wait()?.expect("stored");
+    assert_eq!(loaded.read().name, "John");
+    let many = session
+        .load_many::<User, _, _>([id.as_str(), "users/mary", "users/missing"])
+        .wait()?;
+    assert_eq!(many.len(), 3);
+    assert!(many["users/missing"].is_none());
+    assert!(many["users/mary"].is_some());
+    assert_eq!(session.advanced().number_of_requests(), 2);
+
+    loaded.write().age = 31;
+    session.delete_by_id("users/mary")?;
+    session.save_changes()?;
+
+    let mut session = store.open_session()?;
+    assert_eq!(
+        session
+            .load::<User>(&id)
+            .wait()?
+            .expect("stored")
+            .read()
+            .age,
+        31
+    );
+    assert!(!session.advanced().exists("users/mary")?);
+    assert!(session.advanced().exists(&id)?);
+    let prefixed = session
+        .advanced()
+        .load_starting_with::<User>("users/")
+        .wait()?;
+    assert_eq!(prefixed.len(), 1);
+    Ok(())
+}
+
+// Node Includes.ts "include" (a load with include needs no request for the included document)
+#[test]
+#[ignore = "requires a RavenDB server"]
+fn includes_load_related_documents() -> TestResult {
+    let fixture = fixture()?;
+    let store = &fixture.store;
+    let mut session = store.open_session()?;
+    session.store_with_id(
+        Company {
+            id: None,
+            name: "Acme".to_owned(),
+        },
+        "companies/1",
+    )?;
+    session.store_with_id(
+        User {
+            company_id: Some("companies/1".to_owned()),
+            ..User::new("John", 30)
+        },
+        "users/1",
+    )?;
+    session.save_changes()?;
+
+    let mut session = store.open_session()?;
+    let user = session
+        .load::<User>("users/1")
+        .include("CompanyId")
+        .wait()?
+        .expect("stored");
+    assert_eq!(user.read().company_id.as_deref(), Some("companies/1"));
+    let company = session
+        .load::<Company>("companies/1")
+        .wait()?
+        .expect("included");
+    assert_eq!(company.read().name, "Acme");
+    assert_eq!(session.advanced().number_of_requests(), 1);
+
+    let mut session = store.open_session()?;
+    let loaded = session
+        .include("CompanyId")
+        .load::<User>("users/1")
+        .wait()?;
+    assert!(loaded.is_some());
+    session.load::<Company>("companies/1").wait()?;
+    assert_eq!(session.advanced().number_of_requests(), 1);
+    Ok(())
+}
+
+// Node QueryTest.ts "query simple", "query with where clause", "query with projection",
+// "query count" and "raw query"
+#[test]
+#[ignore = "requires a RavenDB server"]
+fn queries_run_with_their_terminal_methods() -> TestResult {
+    let fixture = fixture()?;
+    let store = &fixture.store;
+    store_users(
+        store,
+        &[
+            ("users/1", "John", 3),
+            ("users/2", "John", 5),
+            ("users/3", "Tarzan", 2),
+        ],
+    )?;
+
+    let mut session = store.open_session()?;
+    let johns = session
+        .query::<User>()
+        .wait_for_non_stale_results(None)
+        .where_equals("Name", "John")
+        .order_by("Age")
+        .to_list()?;
+    assert_eq!(
+        johns.iter().map(|u| u.read().age).collect::<Vec<_>>(),
+        [3, 5]
+    );
+
+    let mut session = store.open_session()?;
+    assert_eq!(session.query::<User>().count()?, 3);
+    let oldest = session.query::<User>().order_by_descending("Age").first()?;
+    assert_eq!(oldest.read().age, 5);
+    let tarzan = session
+        .query::<User>()
+        .where_equals("Name", "Tarzan")
+        .single()?;
+    assert_eq!(tarzan.id().as_deref(), Some("users/3"));
+    assert!(!session.query::<User>().where_equals("Name", "Jane").any()?);
+
+    #[derive(Debug, Deserialize)]
+    #[serde(rename_all = "PascalCase")]
+    struct NameOnly {
+        name: String,
+    }
+    let names = session
+        .query::<User>()
+        .where_greater_than("Age", 2)
+        .select_fields::<NameOnly>(["Name"])
+        .to_list()?;
+    assert_eq!(names.len(), 2);
+    assert!(names.iter().all(|n| n.name == "John"));
+
+    let raw = session
+        .raw_query::<User>("from Users where Age > $min")
+        .add_parameter("min", 4)
+        .to_list()?;
+    assert_eq!(raw.len(), 1);
+    Ok(())
+}
+
+// Node QueryTest.ts "query with group by" (count and sum by name)
+#[test]
+#[ignore = "requires a RavenDB server"]
+fn group_by_queries() -> TestResult {
+    let fixture = fixture()?;
+    let store = &fixture.store;
+    store_users(
+        store,
+        &[
+            ("users/1", "John", 3),
+            ("users/2", "John", 5),
+            ("users/3", "Tarzan", 2),
+        ],
+    )?;
+
+    #[derive(Debug, Deserialize)]
+    #[serde(rename_all = "PascalCase")]
+    struct ReduceResult {
+        #[serde(default)]
+        count: i32,
+        name: String,
+        #[serde(default)]
+        age: i32,
+    }
+
+    let mut session = store.open_session()?;
+    let counts = session
+        .query::<User>()
+        .group_by(["Name"])
+        .select_whole_key()
+        .select_count()
+        .order_by_descending("Count")
+        .as_projection::<ReduceResult>()
+        .wait_for_non_stale_results(None)
+        .to_list()?;
+    assert_eq!((counts[0].count, counts[0].name.as_str()), (2, "John"));
+    assert_eq!((counts[1].count, counts[1].name.as_str()), (1, "Tarzan"));
+
+    let sums = session
+        .query::<User>()
+        .group_by(["Name"])
+        .select_whole_key()
+        .select_sum(["Age"])
+        .order_by_descending("Age")
+        .as_projection::<ReduceResult>()
+        .wait_for_non_stale_results(None)
+        .to_list()?;
+    assert_eq!((sums[0].age, sums[0].name.as_str()), (8, "John"));
+    Ok(())
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, Document)]
+#[serde(rename_all = "PascalCase")]
+struct Order {
+    #[serde(default)]
+    id: Option<String>,
+    currency: String,
+    product: String,
+    total: f64,
+}
+
+/// The Node.js test's `Orders/All` index.
+struct OrdersAll;
+
+impl IndexCreationTask for OrdersAll {
+    fn index_name(&self) -> String {
+        "Orders/All".into()
+    }
+
+    fn create_index_definition(&self, _: &DocumentConventions) -> Result<IndexDefinition> {
+        IndexDefinition::builder(self.index_name())
+            .map("from o in docs.Orders select new { o.Currency, o.Product, o.Total }")
+            .build()
+    }
+}
+
+// Node AggregationTest.ts "can correctly aggregate - multiple items"; the index is deployed
+// with IndexCreation
+#[test]
+#[ignore = "requires a RavenDB server"]
+fn aggregation_queries() -> TestResult {
+    let fixture = fixture()?;
+    let store = &fixture.store;
+    IndexCreation::create_indexes(store, &[&OrdersAll]).wait()?;
+
+    let mut session = store.open_session()?;
+    for (currency, product, total) in [
+        ("EUR", "Milk", 3.0),
+        ("NIS", "Milk", 9.0),
+        ("EUR", "iPhone", 3333.0),
+    ] {
+        session.store(Order {
+            id: None,
+            currency: currency.to_owned(),
+            product: product.to_owned(),
+            total,
+        })?;
+    }
+    session.save_changes()?;
+    wait_for_indexing(store)?;
+
+    let mut session = store.open_session()?;
+    let result = session
+        .query_index::<Order>("Orders/All")
+        .aggregate_by(|f| f.by_field("Product").sum_on("Total"))
+        .and_aggregate_by(|f| f.by_field("Currency").sum_on("Total"))
+        .execute()?;
+    let sum = |facet: &str, range: &str| {
+        result[facet]
+            .values
+            .iter()
+            .find(|v| v.range.as_deref() == Some(range))
+            .and_then(|v| v.sum)
+    };
+    assert_eq!(sum("Product", "milk"), Some(12.0));
+    assert_eq!(sum("Product", "iphone"), Some(3333.0));
+    assert_eq!(sum("Currency", "eur"), Some(3336.0));
+    assert_eq!(sum("Currency", "nis"), Some(9.0));
+    Ok(())
+}
+
+// Node SuggestionsTest.ts "can suggest using linq"
+#[test]
+#[ignore = "requires a RavenDB server"]
+fn suggestion_queries() -> TestResult {
+    let fixture = fixture()?;
+    let store = &fixture.store;
+    store
+        .maintenance()
+        .send(PutIndexesOperation::new([IndexDefinition::builder("test")
+            .map("from doc in docs.Users select new { doc.Name }")
+            .suggestion("Name")
+            .search_engine_type(SearchEngineType::Lucene)
+            .build()?]))?;
+    store_users(
+        store,
+        &[
+            ("users/1", "Ayende", 1),
+            ("users/2", "Oren", 2),
+            ("users/3", "John Steinbeck", 3),
+        ],
+    )?;
+    wait_for_indexing(store)?;
+
+    let mut session = store.open_session()?;
+    let result = session
+        .query_index::<User>("test")
+        .suggest_using(|b| b.by_field("Name", "Owen"))
+        .execute()?;
+    assert_eq!(result["Name"].suggestions, ["oren"]);
+    Ok(())
+}
+
+// Node LazyTest.ts "can execute all pending lazy operations" and "can lazily load entity",
+// with a lazy count
+#[test]
+#[ignore = "requires a RavenDB server"]
+fn lazy_operations_run_in_one_request() -> TestResult {
+    let fixture = fixture()?;
+    let store = &fixture.store;
+    store_users(store, &[("users/1", "John", 3), ("users/2", "Mary", 5)])?;
+
+    let mut session = store.open_session()?;
+    let john = session.advanced().lazily().load::<User>("users/1");
+    let mary = session.advanced().lazily().load::<User>("users/2");
+    let count = session
+        .query::<User>()
+        .wait_for_non_stale_results(None)
+        .count_lazily();
+    assert!(!john.is_value_created());
+    let john = john.value(&mut session)?.expect("stored");
+    assert_eq!(john.read().name, "John");
+    assert_eq!(session.advanced().number_of_requests(), 1);
+    assert_eq!(
+        mary.value(&mut session)?.expect("stored").read().name,
+        "Mary"
+    );
+    assert_eq!(count.value(&mut session)?, 2);
+    assert_eq!(session.advanced().number_of_requests(), 1);
+
+    let mut session = store.open_session()?;
+    let _ = session.advanced().lazily().load::<User>("users/1");
+    session
+        .advanced()
+        .eagerly()
+        .execute_all_pending_lazy_operations()?;
+    assert!(session.advanced().is_loaded("users/1"));
+    Ok(())
+}
+
+// Node AttachmentsSessionTest.ts "put attachments" and "get attachments" (content read with
+// std::io::Read), and AttachmentsStreamTest.ts "can get list of different attachments"
+#[test]
+#[ignore = "requires a RavenDB server"]
+fn attachments_in_the_session() -> TestResult {
+    let fixture = fixture()?;
+    let store = &fixture.store;
+    let mut session = store.open_session()?;
+    session.store_with_id(User::new("John", 3), "users/1")?;
+    let mut attachments = session.advanced().attachments();
+    attachments.store("users/1", "profile.png", vec![1u8, 2, 3], Some("image/png"))?;
+    attachments.store_stream("users/1", "notes.txt", &b"hello"[..], Some("text/plain"))?;
+    session.save_changes()?;
+
+    let mut session = store.open_session()?;
+    assert!(
+        session
+            .advanced()
+            .attachments()
+            .exists("users/1", "profile.png")?
+    );
+    let mut notes = session
+        .advanced()
+        .attachments()
+        .get("users/1", "notes.txt")?
+        .expect("stored");
+    assert_eq!(notes.details.content_type.as_deref(), Some("text/plain"));
+    let mut text = String::new();
+    notes.stream.read_to_string(&mut text)?;
+    assert_eq!(text, "hello");
+    let profile = session
+        .advanced()
+        .attachments()
+        .get("users/1", "profile.png")?
+        .expect("stored");
+    assert_eq!(profile.stream.bytes()?.as_ref(), [1, 2, 3]);
+
+    let many: Vec<_> = session
+        .advanced()
+        .attachments()
+        .get_many([
+            AttachmentRequest::new("users/1", "profile.png")?,
+            AttachmentRequest::new("users/1", "notes.txt")?,
+        ])?
+        .collect::<Result<_>>()?;
+    assert_eq!(many.len(), 2);
+    let notes = many
+        .iter()
+        .find(|a| a.details.name == "notes.txt")
+        .expect("read");
+    assert_eq!(notes.content.as_ref(), b"hello");
+    Ok(())
+}
+
+// Node SessionCountersTest.ts "session increment counter" and "session get counters"
+#[test]
+#[ignore = "requires a RavenDB server"]
+fn counters_in_the_session() -> TestResult {
+    let fixture = fixture()?;
+    let store = &fixture.store;
+    let mut session = store.open_session()?;
+    session.store_with_id(User::new("John", 3), "users/1")?;
+    session.counters_for("users/1").increment("likes", 100)?;
+    session.counters_for("users/1").increment("dislikes", 200)?;
+    session.save_changes()?;
+
+    let mut session = store.open_session()?;
+    session.counters_for("users/1").increment("likes", 1)?;
+    session.save_changes()?;
+
+    let mut session = store.open_session()?;
+    let mut counters = session.counters_for("users/1");
+    assert_eq!(counters.get("likes")?, Some(101));
+    let all = counters.get_all()?;
+    assert_eq!(all.len(), 2);
+    assert_eq!(all["dislikes"], Some(200));
+    Ok(())
+}
+
+// Node TimeSeriesSessionTest.ts "canCreateSimpleTimeSeries" and
+// "canGetTimeSeriesUsingRange"
+#[test]
+#[ignore = "requires a RavenDB server"]
+fn time_series_in_the_session() -> TestResult {
+    let fixture = fixture()?;
+    let store = &fixture.store;
+    let base = chrono::Utc::now() - chrono::Duration::days(1);
+    let mut session = store.open_session()?;
+    session.store_with_id(User::new("John", 3), "users/1")?;
+    let mut heart_rate = session.time_series_for("users/1", "HeartRate")?;
+    heart_rate.append_with_tag(base, [59.0], "watches/fitbit")?;
+    heart_rate.append(base + chrono::Duration::minutes(1), [61.0])?;
+    session.save_changes()?;
+
+    let mut session = store.open_session()?;
+    let entries = session
+        .time_series_for("users/1", "HeartRate")?
+        .get()
+        .wait()?
+        .expect("the time series");
+    assert_eq!(entries.len(), 2);
+    assert_eq!(entries[0].values, [59.0]);
+    assert_eq!(entries[0].tag.as_deref(), Some("watches/fitbit"));
+
+    let first = session
+        .time_series_for("users/1", "HeartRate")?
+        .get()
+        .to(base + chrono::Duration::seconds(30))
+        .wait()?
+        .expect("the time series");
+    assert_eq!(first.len(), 1);
+    Ok(())
+}
+
+// Node RevisionsTest.ts "revisions"
+// Needs a license: an unlicensed server allows at most 2 minimum revisions to keep per collection.
+#[cfg(feature = "licensed-tests")]
+#[test]
+#[ignore = "requires a RavenDB server"]
+fn revisions_in_the_session() -> TestResult {
+    let fixture = fixture()?;
+    let store = &fixture.store;
+    store.maintenance().send(ConfigureRevisionsOperation::new(
+        RevisionsConfiguration::new().collection(
+            "Users",
+            RevisionsCollectionConfiguration::new().minimum_revisions_to_keep(5),
+        ),
+    ))?;
+    for i in 0..4 {
+        let mut session = store.open_session()?;
+        session.store_with_id(User::new(&format!("user{i}"), i), "users/1")?;
+        session.save_changes()?;
+    }
+
+    let mut session = store.open_session()?;
+    let revisions = session
+        .advanced()
+        .revisions()
+        .get_for::<User>("users/1")
+        .wait()?;
+    assert_eq!(revisions.len(), 4);
+    assert_eq!(revisions[0].read().name, "user3");
+    let metadata = session
+        .advanced()
+        .revisions()
+        .get_metadata_for("users/1")
+        .page_size(2)
+        .wait()?;
+    assert_eq!(metadata.len(), 2);
+    assert_eq!(session.advanced().revisions().get_count_for("users/1")?, 4);
+    Ok(())
+}
+
+// Node ClusterTransactionTest.ts "can create cluster transaction request"
+#[test]
+#[ignore = "requires a RavenDB server"]
+fn compare_exchange_values_in_cluster_transactions() -> TestResult {
+    let fixture = fixture()?;
+    let store = &fixture.store;
+    let options = SessionOptions::new().transaction_mode(TransactionMode::ClusterWide);
+    let mut session = store.open_session_with(options.clone())?;
+    session
+        .advanced()
+        .cluster_transaction()
+        .create_compare_exchange_value("usernames/ayende", User::new("Ayende", 40))?;
+    session.save_changes()?;
+
+    let mut session = store.open_session_with(options)?;
+    let value = session
+        .advanced()
+        .cluster_transaction()
+        .get_compare_exchange_value::<User>("usernames/ayende")?
+        .expect("stored");
+    assert_eq!(
+        value.with(|user| user.as_ref().map(|u| u.name.clone())),
+        Some("Ayende".to_owned())
+    );
+    let values = session
+        .advanced()
+        .cluster_transaction()
+        .get_compare_exchange_values_starting_with::<User>("usernames/")
+        .wait()?;
+    assert_eq!(values.len(), 1);
+    Ok(())
+}
+
+// Node DocumentStreaming.ts "can stream documents starting with", QueryStreaming.ts "can
+// stream query results" and LoadIntoStreamTest.ts "can load by ids into stream"
+#[test]
+#[ignore = "requires a RavenDB server"]
+fn streams_are_iterators() -> TestResult {
+    let fixture = fixture()?;
+    let store = &fixture.store;
+    let users: Vec<_> = (0..20)
+        .map(|i| (format!("users/{i}"), format!("user{i}"), i))
+        .collect();
+    let mut session = store.open_session()?;
+    for (id, name, age) in &users {
+        session.store_with_id(User::new(name, *age), id.as_str())?;
+    }
+    session.save_changes()?;
+
+    let mut session = store.open_session()?;
+    let stream = session
+        .advanced()
+        .stream_starts_with::<User>("users/")
+        .wait()?;
+    let streamed = stream.collect::<Result<Vec<_>>>()?;
+    assert_eq!(streamed.len(), 20);
+    assert!(streamed.iter().all(|r| r.id.is_some()));
+
+    // Streams don't wait for indexing: let the auto index catch up first.
+    let count = session
+        .query::<User>()
+        .wait_for_non_stale_results(None)
+        .where_greater_than_or_equal("Age", 10)
+        .count()?;
+    assert_eq!(count, 10);
+    let query = session
+        .query::<User>()
+        .where_greater_than_or_equal("Age", 10)
+        .stream()?;
+    let ages: Vec<i32> = query
+        .map(|r| r.map(|r| r.document.age))
+        .collect::<Result<_>>()?;
+    assert_eq!(ages.len(), 10);
+    assert!(ages.iter().all(|age| *age >= 10));
+
+    let mut json = Vec::new();
+    session
+        .advanced()
+        .load_into_stream(["users/1", "users/2"], &mut json)?;
+    let parsed: serde_json::Value = serde_json::from_slice(&json)?;
+    assert_eq!(parsed["Results"].as_array().map(Vec::len), Some(2));
+
+    let mut json = Vec::new();
+    session
+        .advanced()
+        .stream_into(IndexQuery::new("from Users where Age < 5"), &mut json)
+        .wait()?;
+    let parsed: serde_json::Value = serde_json::from_slice(&json)?;
+    assert_eq!(parsed["Results"].as_array().map(Vec::len), Some(5));
+    Ok(())
+}
+
+// Node BulkInsertsTest.ts "simple bulk insert should work", with counters and an attachment
+#[test]
+#[ignore = "requires a RavenDB server"]
+fn bulk_insert_writes_documents() -> TestResult {
+    let fixture = fixture()?;
+    let store = &fixture.store;
+    let mut bulk_insert = store.bulk_insert()?;
+    for i in 0..100 {
+        bulk_insert.store_with_id(&User::new(&format!("user{i}"), i), &format!("users/{i}"))?;
+    }
+    bulk_insert.counters_for("users/1")?.increment("likes", 5)?;
+    bulk_insert
+        .attachments_for("users/2")?
+        .store_stream("notes.txt", &b"from a reader"[..], 13)
+        .content_type("text/plain")
+        .wait()?;
+    bulk_insert.finish()?;
+
+    let mut session = store.open_session()?;
+    let user = session.load::<User>("users/99").wait()?.expect("inserted");
+    assert_eq!(user.read().name, "user99");
+    assert_eq!(session.counters_for("users/1").get("likes")?, Some(5));
+    let notes = session
+        .advanced()
+        .attachments()
+        .get("users/2", "notes.txt")?
+        .expect("inserted");
+    assert_eq!(notes.stream.bytes()?.as_ref(), b"from a reader");
+
+    // Dropping an unfinished operation finishes it.
+    let mut bulk_insert = store.bulk_insert()?;
+    bulk_insert.store_with_id(&User::new("dropped", 1), "users/dropped")?;
+    drop(bulk_insert);
+    let mut session = store.open_session()?;
+    assert!(session.load::<User>("users/dropped").wait()?.is_some());
+    Ok(())
+}
+
+// Node ChangesTest.ts "can obtain single document changes", read as an iterator and with a
+// callback
+#[test]
+#[ignore = "requires a RavenDB server"]
+fn changes_as_iterators_and_callbacks() -> TestResult {
+    let fixture = fixture()?;
+    let store = &fixture.store;
+    let changes = store.changes(None)?;
+    let mut user = changes.for_document("users/1")?;
+    user.ensure_subscribed_now()?;
+
+    store_users(store, &[("users/2", "Mary", 5), ("users/1", "John", 3)])?;
+    let change = user.next_timeout(WAIT).expect("a change")?;
+    assert_eq!(change.id.as_deref(), Some("users/1"));
+    assert_eq!(change.change_type, DocumentChangeTypes::Put);
+    assert!(
+        matches!(
+            user.next_timeout(Duration::from_millis(500)),
+            Err(mpsc::RecvTimeoutError::Timeout)
+        ),
+        "users/2 is filtered out"
+    );
+
+    let all = changes.for_all_documents()?;
+    all.ensure_subscribed_now()?;
+    let (sender, received) = mpsc::channel();
+    let observer = all.subscribe(move |change| {
+        let _ = sender.send(change.map(|c| c.id));
+    });
+    store_users(store, &[("users/3", "Tarzan", 2)])?;
+    let id = received.recv_timeout(WAIT)??;
+    assert_eq!(id.as_deref(), Some("users/3"));
+    observer.close();
+    Ok(())
+}
+
+// Node SubscriptionsBasicTest.ts "should stream all documents after subscription creation",
+// with a processor that uses the blocking API (a session opened from the batch)
+#[test]
+#[ignore = "requires a RavenDB server"]
+fn subscription_workers_run_synchronous_processors() -> TestResult {
+    let fixture = fixture()?;
+    let store = &fixture.store;
+    store_users(
+        store,
+        &[
+            ("users/1", "John", 31),
+            ("users/12", "Mary", 27),
+            ("users/3", "Tarzan", 25),
+        ],
+    )?;
+    let name = store
+        .subscriptions()
+        .create_for::<User>(SubscriptionCreationOptions::new())?;
+    let worker = store.subscriptions().subscription_worker::<User>(
+        SubscriptionWorkerOptions::new(&name)
+            .time_to_wait_before_connection_retry(Duration::from_millis(500)),
+    )?;
+
+    let (sender, received) = mpsc::channel();
+    let mut run = worker.run(move |batch| {
+        // The blocking API works here: record each user in another collection.
+        let mut session = batch.open_session()?;
+        for item in batch.items() {
+            let user = item.result()?;
+            let company = Company {
+                id: None,
+                name: user.read().name.clone(),
+            };
+            session.store_with_id(company, format!("processed/{}", item.id()))?;
+            let _ = sender.send((item.id().to_owned(), user.read().age));
+        }
+        session.save_changes()
+    });
+    let mut seen = Vec::new();
+    for _ in 0..3 {
+        seen.push(received.recv_timeout(WAIT)?);
+    }
+    seen.sort();
+    assert_eq!(
+        seen,
+        [
+            ("users/1".to_owned(), 31),
+            ("users/12".to_owned(), 27),
+            ("users/3".to_owned(), 25),
+        ]
+    );
+    assert!(run.wait_timeout(Duration::from_millis(100)).is_none());
+    worker.close();
+    run.wait_timeout(WAIT).expect("stopped")?;
+
+    let mut session = store.open_session()?;
+    let processed = session
+        .load::<Company>("processed/users/1")
+        .wait()?
+        .expect("the processor's session saved");
+    assert_eq!(processed.read().name, "John");
+    Ok(())
+}
+
+// Node SubscriptionsBasicTest.ts "should stop pulling docs and close subscription on
+// subscriber error by default"
+#[test]
+#[ignore = "requires a RavenDB server"]
+fn subscriber_errors_stop_the_worker() -> TestResult {
+    let fixture = fixture()?;
+    let store = &fixture.store;
+    let name = store
+        .subscriptions()
+        .create_for::<User>(SubscriptionCreationOptions::new())?;
+    let worker = store
+        .subscriptions()
+        .subscription_worker::<serde_json::Value>(SubscriptionWorkerOptions::new(&name))?;
+    store_users(store, &[("users/1", "John", 3)])?;
+    let run = worker.run(|_| Err::<(), _>(std::io::Error::other("Fake exception")));
+    let error = run.wait().expect_err("the processor failed");
+    let Error::SubscriberError { source, .. } = &error else {
+        panic!("expected a subscriber error, got {error:?}");
+    };
+    assert_eq!(
+        source.as_ref().map(ToString::to_string).as_deref(),
+        Some("Fake exception")
+    );
+    Ok(())
+}
+
+// Node patch-by-query operation tests (PatchByQueryOperation started and waited for), with
+// maintenance and server operations
+#[test]
+#[ignore = "requires a RavenDB server"]
+fn operations_are_sent_synchronously() -> TestResult {
+    let fixture = fixture()?;
+    let store = &fixture.store;
+    store_users(store, &[("users/1", "John", 3), ("users/2", "Mary", 8)])?;
+
+    let names = store
+        .maintenance()
+        .server()
+        .send(GetDatabaseNamesOperation::new(0, 1024))?;
+    let database = store.database().expect("the driver sets a database");
+    assert!(names.iter().any(|n| n == database));
+
+    let operation = store.operations().start(
+        PatchByQueryOperation::new("from Users where Age > 5 update { this.Adult = true; }")
+            .options(QueryOperationOptions::new().stale_timeout(Duration::from_secs(10))),
+    )?;
+    let result = operation.wait_for_completion_with_timeout(Duration::from_secs(30))?;
+    let bulk = result
+        .as_ref()
+        .and_then(OperationResult::as_bulk)
+        .expect("a bulk result");
+    assert_eq!(bulk.total, 1);
+
+    let statistics = store.maintenance().send(GetStatisticsOperation::new())?;
+    assert_eq!(statistics.count_of_documents, 2);
+    Ok(())
+}
+
+// The store's runtime is shared: a session keeps working after the store handle is dropped
+#[test]
+#[ignore = "requires a RavenDB server"]
+fn sessions_keep_the_runtime_alive() -> TestResult {
+    let Fixture { store, _db } = fixture()?;
+    let async_store = store.as_async().clone();
+    let mut session = store.open_session()?;
+    drop(store);
+    session.store_with_id(User::new("John", 3), "users/1")?;
+    session.save_changes()?;
+    assert!(session.load::<User>("users/1").wait()?.is_some());
+    assert!(!async_store.is_closed());
+    drop(session);
+    assert!(async_store.is_closed(), "the last handle closed the store");
+    Ok(())
+}
+
+// Calls from async code panic instead of blocking a runtime thread (no server needed: the
+// check runs before any request)
+#[tokio::test]
+#[should_panic(expected = "ravendb_client::blocking was called from inside a Tokio runtime")]
+async fn blocking_calls_panic_inside_a_runtime() {
+    let store = DocumentStore::builder()
+        .urls(["http://127.0.0.1:1"])
+        .database("db")
+        .initialize()
+        .expect("store");
+    let mut session = store.open_session().expect("session");
+    let _ = session.save_changes();
+}

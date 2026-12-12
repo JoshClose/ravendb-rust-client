@@ -4,8 +4,8 @@
 //! Ported from the Node.js client's tests (MIT): `test/Ported/Core/Commands/Documents.ts`
 //! ("can put get update and delete document"), `test/Documents/Commands/
 //! GetNextOperationIdCommandTests.ts` and `test/Ported/NextAndSeedIdentitiesTest.ts`, and from
-//! the Java client's `ConditionalLoadTest.java` (MIT). Sessions are replaced by raw commands
-//! until Phase 2.
+//! the Java client's `ConditionalLoadTest.java` (MIT). Sessions are replaced by raw commands,
+//! to test the command layer itself.
 
 use ravendb_client::documents::commands::{
     ConditionalGetDocumentsCommand, DeleteDocumentCommand, GetDocumentsCommand,

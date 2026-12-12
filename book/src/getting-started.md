@@ -1,12 +1,11 @@
 # Getting started
 
-> **The crate is pre-alpha.** Nothing has been published to crates.io yet. This page
-> describes what works today and what the setup will look like once the first alpha is out.
+> **Not on crates.io yet.** The first release will be `6.2.0`, published together with
+> `7.2.0` for RavenDB 7.2.
 
 ## Install
 
-The first alpha releases will be published in Phase 1, as `6.2.0-alpha.N` and
-`7.2.0-alpha.N`. Until then you can depend on this line's branch on GitHub:
+Until the first release, depend on this line's branch on GitHub:
 
 ```toml
 [dependencies]
@@ -20,9 +19,6 @@ requirement, as explained in [Choosing a version](choosing-a-version.md):
 [dependencies]
 {{#include ../generated/cargo-release.toml}}
 ```
-
-Cargo never picks a pre-release unless asked to, so during the alpha phase the requirement
-has to name one, for example `"~6.2.0-alpha.1"`.
 
 ## Pick a line
 

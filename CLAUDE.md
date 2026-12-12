@@ -12,6 +12,8 @@ cargo fmt --all
 cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo test --workspace                                  # unit tests, no server
 cargo test --workspace -- --include-ignored             # + integration tests (Docker, see Tests)
+cargo test --workspace --features licensed-tests -- --include-ignored    # + licensed-server tests
+cargo test -p ravendb-embedded -- --include-ignored     # downloads and runs the server binary
 cargo xtask test-server up [--cluster] [--secure]       # long-lived server; prints RAVENDB_TEST_URL=…
 cargo xtask test-server status | down
 
@@ -37,7 +39,8 @@ cargo test -p ravendb-book-examples       # docs samples
 | `crates/ravendb-client/src/` | The client. Modules mirror C# namespaces (`documents::operations::counters`). |
 | `crates/ravendb-client/tests/` | Integration tests (need a server) |
 | `crates/ravendb-client-derive/` | `#[derive(Document)]` |
-| `crates/ravendb-test-driver/` | Test servers and a fresh database per test |
+| `crates/ravendb-test-driver/` | Test servers and a fresh database per test (public `TestDriver` API) |
+| `crates/ravendb-embedded/` | Downloads and runs the official server binary (`EmbeddedServer`) |
 | `xtask/` | All `cargo xtask` commands |
 | `tools/api-extractor/` | .NET app behind `api-dump` |
 | `upstream/` | `lines.toml` (read from the default branch), `upstream.toml` (this branch's pin), `port-map.toml`, `api/`, `sync/` |
@@ -65,7 +68,7 @@ cargo test -p ravendb-book-examples       # docs samples
 - Server enums: `#[non_exhaustive]` plus `Unknown(String)`. DTOs: `rename_all = "PascalCase"`,
   unknown fields ignored.
 - Not ported 1:1: LINQ, Newtonsoft glue, `Lambda2Js`, sync duplicates (port-map status `n/a`
-  with a reason). `Raven.Embedded` is `deferred` until Phase 8's `ravendb-embedded` crate.
+  with a reason). `Raven.Embedded` is ported into the `ravendb-embedded` crate (ADR-0012).
 
 ## Hard rules
 
@@ -86,6 +89,10 @@ cargo test -p ravendb-book-examples       # docs samples
   fresh database from `ravendb_test_driver::database()`. The driver uses `RAVENDB_TEST_URL`
   if set, otherwise starts a Docker container from this branch's pinned image. CI runs them
   with `-- --include-ignored` against a service container.
+- Tests that fail on an unlicensed server (`LicenseLimit`) are also marked
+  `#[cfg(feature = "licensed-tests")]` (test-only features of `ravendb-client` and
+  `ravendb-book-examples`). CI passes `--features licensed-tests` only when the
+  `RAVEN_License` secret exists; fork PRs compile them out.
 - A RavenDB license is in the gitignored `ravendb-license.json` (read through
   `RAVENDB_TEST_LICENSE_FILE`, set in `.cargo/config.toml`). It enables `test-server up
   --cluster` and licensed features. Never print, copy or commit its contents.

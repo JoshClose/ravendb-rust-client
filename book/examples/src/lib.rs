@@ -11,6 +11,7 @@
 //!   `#[ignore = "requires a RavenDB server"]`; samples that don't run normally.
 
 pub mod attachments;
+pub mod blocking;
 pub mod bulk_insert;
 pub mod changes;
 pub mod compare_exchange;
@@ -18,6 +19,7 @@ pub mod conventions;
 pub mod counters;
 pub mod document_operations;
 pub mod document_store;
+pub mod embedded;
 pub mod getting_started;
 pub mod indexes;
 pub mod ongoing_tasks;

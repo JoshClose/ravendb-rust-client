@@ -26,7 +26,7 @@
 //! | `CreateSubscriptionCommand`, `UpdateSubscriptionCommand`, `DeleteSubscriptionCommand`, `DropSubscriptionConnectionCommand`, `GetSubscriptionsCommand`, `GetSubscriptionStateCommand` | [`CreateSubscriptionCommand`], [`UpdateSubscriptionCommand`], [`DeleteSubscriptionCommand`], [`DropSubscriptionConnectionCommand`], [`GetSubscriptionsCommand`], [`GetSubscriptionStateCommand`] |
 //! | `GetTcpInfoForRemoteTaskCommand`, `GetRemoteTaskTopologyCommand` (internal in C#) | [`GetTcpInfoForRemoteTaskCommand`], [`GetRemoteTaskTopologyCommand`] |
 //!
-//! `next_hilo.rs` and `hilo_return.rs` belong to the identity work (agent b).
+//! `next_hilo.rs` and `hilo_return.rs` are the HiLo generator's commands.
 
 pub mod batches;
 mod conditional_get_documents;

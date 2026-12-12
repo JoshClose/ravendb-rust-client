@@ -42,9 +42,9 @@ batch's session can use them without asking the server. With `create_for`, set t
 {{#include ../examples/src/subscriptions.rs:includes}}
 ```
 
-A session opened from the batch holds the included documents. The included counters and time
-series are in the batch's `counter_includes()` and `time_series_includes()` (the session's
-counter and time-series caches come with a later version of the session).
+A session opened from the batch holds the included documents, counters and time series, so
+reading them makes no request. The batch also exposes them as `includes()`,
+`counter_includes()` and `time_series_includes()`.
 
 ## Processing batches with a worker
 

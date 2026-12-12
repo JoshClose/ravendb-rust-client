@@ -1,8 +1,7 @@
 //! Port of `Raven.Client.Http`: commands, the request executor, nodes and topology, the
 //! HTTP cache and their settings (ADR-0007).
 //!
-//! Owned by the request-executor work (agent a), except `raven_command.rs`, `request.rs` and
-//! `response.rs`, whose shapes are fixed by ADR-0007.
+//! The shapes of `raven_command.rs`, `request.rs` and `response.rs` are fixed by ADR-0007.
 //!
 //! | C# | Rust |
 //! |---|---|

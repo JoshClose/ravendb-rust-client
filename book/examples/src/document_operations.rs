@@ -222,7 +222,9 @@ mod tests {
             Ok(()) | Err(Error::LicenseLimit { .. }) => {}
             Err(e) => return Err(e.into()),
         }
-        record(&store, "/tmp/sample-recording", async { Ok(()) }).await?;
+        // A file of its own: the server refuses to overwrite one, and test servers are reused.
+        let recording = format!("/tmp/sample-recording-{}", db.name());
+        record(&store, &recording, async { Ok(()) }).await?;
 
         store.close().await;
         db.delete().await?;

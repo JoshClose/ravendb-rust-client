@@ -31,6 +31,7 @@ pub mod migration;
 pub mod ongoing_tasks;
 mod os_info;
 mod restore_backup;
+mod restore_result;
 mod server_operation_executor;
 pub mod sorters;
 pub mod traffic_watch;
@@ -78,6 +79,7 @@ pub use get_server_wide_operation_state::{
 };
 pub use os_info::{OsInfo, OsType};
 pub use restore_backup::{RestoreBackupCommand, RestoreBackupOperation};
+pub use restore_result::{RestoreProgress, RestoreResult};
 pub use server_operation_executor::ServerOperationExecutor;
 pub use update_database::{
     UpdateDatabaseOperation, UpdateUnusedDatabasesCommand, UpdateUnusedDatabasesOperation,

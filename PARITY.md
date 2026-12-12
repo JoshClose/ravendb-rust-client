@@ -7,93 +7,86 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Totals
 
-**1010 of 1200 files done (84.2 %).**
+**1170 of 1200 files done (97.5 %).**
 
 | Status | Files |
 |---|---:|
-| todo | 145 |
-| ported | 787 |
-| partial | 38 |
-| merged | 71 |
-| n/a | 152 |
-| deferred | 7 |
+| todo | 0 |
+| ported | 822 |
+| partial | 30 |
+| merged | 82 |
+| n/a | 266 |
+| deferred | 0 |
 | **total** | **1200** |
 
 ## By area
 
 | Area | Files | todo | ported | partial | merged | n/a | deferred | Done |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| (root) | 5 | 3 | 1 | 0 | 0 | 1 | 0 | 40.0 % |
-| Documents | 5 | 2 | 0 | 2 | 0 | 1 | 0 | 20.0 % |
+| (root) | 5 | 0 | 1 | 0 | 1 | 3 | 0 | 100.0 % |
+| Documents | 5 | 0 | 0 | 2 | 1 | 2 | 0 | 60.0 % |
 | Documents/Attachments | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 100.0 % |
 | Documents/BulkInsert | 5 | 0 | 2 | 1 | 2 | 0 | 0 | 80.0 % |
 | Documents/Changes | 20 | 0 | 20 | 0 | 0 | 0 | 0 | 100.0 % |
-| Documents/Commands | 64 | 2 | 59 | 2 | 1 | 0 | 0 | 93.8 % |
-| Documents/Conventions | 2 | 1 | 0 | 1 | 0 | 0 | 0 | 0.0 % |
+| Documents/Commands | 64 | 0 | 59 | 3 | 1 | 1 | 0 | 95.3 % |
+| Documents/Conventions | 2 | 0 | 2 | 0 | 0 | 0 | 0 | 100.0 % |
 | Documents/DataArchival | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 100.0 % |
 | Documents/Identity | 7 | 0 | 6 | 0 | 0 | 1 | 0 | 100.0 % |
 | Documents/Indexes | 73 | 0 | 43 | 5 | 12 | 13 | 0 | 93.2 % |
 | Documents/Linq | 11 | 0 | 0 | 0 | 0 | 11 | 0 | 100.0 % |
-| Documents/Operations | 221 | 0 | 209 | 7 | 2 | 3 | 0 | 96.8 % |
-| Documents/Queries | 71 | 2 | 55 | 0 | 5 | 9 | 0 | 97.2 % |
+| Documents/Operations | 221 | 0 | 215 | 1 | 2 | 3 | 0 | 99.5 % |
+| Documents/Queries | 71 | 0 | 57 | 0 | 5 | 9 | 0 | 100.0 % |
 | Documents/Replication | 10 | 0 | 6 | 0 | 0 | 4 | 0 | 100.0 % |
-| Documents/Session | 191 | 2 | 131 | 7 | 48 | 3 | 0 | 95.3 % |
+| Documents/Session | 191 | 0 | 133 | 6 | 49 | 3 | 0 | 96.9 % |
 | Documents/Smuggler | 13 | 0 | 13 | 0 | 0 | 0 | 0 | 100.0 % |
 | Documents/Subscriptions | 13 | 0 | 7 | 6 | 0 | 0 | 0 | 53.8 % |
 | Documents/TimeSeries | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 100.0 % |
 | Exceptions | 91 | 0 | 90 | 0 | 0 | 1 | 0 | 100.0 % |
-| Extensions | 19 | 15 | 0 | 0 | 0 | 4 | 0 | 21.1 % |
-| Http | 23 | 1 | 19 | 3 | 0 | 0 | 0 | 82.6 % |
-| Json | 42 | 14 | 2 | 1 | 0 | 25 | 0 | 64.3 % |
+| Extensions | 19 | 0 | 4 | 0 | 2 | 13 | 0 | 100.0 % |
+| Http | 23 | 0 | 22 | 0 | 1 | 0 | 0 | 100.0 % |
+| Json | 42 | 0 | 2 | 1 | 3 | 36 | 0 | 97.6 % |
 | Properties | 3 | 0 | 0 | 0 | 0 | 3 | 0 | 100.0 % |
 | ServerWide | 6 | 0 | 5 | 0 | 0 | 1 | 0 | 100.0 % |
 | ServerWide/Commands | 14 | 0 | 14 | 0 | 0 | 0 | 0 | 100.0 % |
-| ServerWide/Operations | 84 | 2 | 81 | 0 | 0 | 1 | 0 | 97.6 % |
+| ServerWide/Operations | 84 | 0 | 83 | 0 | 0 | 1 | 0 | 100.0 % |
 | ServerWide/Sharding | 13 | 0 | 13 | 0 | 0 | 0 | 0 | 100.0 % |
 | ServerWide/Tcp | 4 | 0 | 3 | 1 | 0 | 0 | 0 | 75.0 % |
-| Util | 27 | 19 | 5 | 1 | 1 | 1 | 0 | 25.9 % |
-| Sparrow | 24 | 18 | 0 | 1 | 0 | 5 | 0 | 20.8 % |
-| Sparrow/Backups | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Sparrow/Binary | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Sparrow/Collections | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Sparrow/Compression | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Sparrow/Debugging | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Sparrow/Exceptions | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Sparrow/Extensions | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
+| Util | 27 | 0 | 6 | 3 | 1 | 17 | 0 | 88.9 % |
+| Sparrow | 24 | 0 | 0 | 1 | 1 | 22 | 0 | 95.8 % |
+| Sparrow/Backups | 2 | 0 | 1 | 0 | 0 | 1 | 0 | 100.0 % |
+| Sparrow/Binary | 4 | 0 | 0 | 0 | 0 | 4 | 0 | 100.0 % |
+| Sparrow/Collections | 4 | 0 | 0 | 0 | 0 | 4 | 0 | 100.0 % |
+| Sparrow/Compression | 4 | 0 | 0 | 0 | 0 | 4 | 0 | 100.0 % |
+| Sparrow/Debugging | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 100.0 % |
+| Sparrow/Exceptions | 2 | 0 | 0 | 0 | 0 | 2 | 0 | 100.0 % |
+| Sparrow/Extensions | 7 | 0 | 2 | 0 | 0 | 5 | 0 | 100.0 % |
 | Sparrow/Json | 40 | 0 | 0 | 0 | 0 | 40 | 0 | 100.0 % |
 | Sparrow/Logging | 6 | 0 | 0 | 0 | 0 | 6 | 0 | 100.0 % |
 | Sparrow/LowMemory | 8 | 0 | 0 | 0 | 0 | 8 | 0 | 100.0 % |
-| Sparrow/Platform | 3 | 1 | 0 | 0 | 0 | 2 | 0 | 66.7 % |
+| Sparrow/Platform | 3 | 0 | 0 | 0 | 0 | 3 | 0 | 100.0 % |
 | Sparrow/Properties | 2 | 0 | 0 | 0 | 0 | 2 | 0 | 100.0 % |
-| Sparrow/Threading | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Sparrow/Utils | 34 | 31 | 0 | 0 | 0 | 3 | 0 | 8.8 % |
-| Raven.TestDriver | 4 | 3 | 0 | 0 | 0 | 1 | 0 | 25.0 % |
-| Raven.Embedded | 10 | 0 | 0 | 0 | 0 | 3 | 7 | 30.0 % |
+| Sparrow/Threading | 5 | 0 | 0 | 0 | 0 | 5 | 0 | 100.0 % |
+| Sparrow/Utils | 34 | 0 | 1 | 0 | 1 | 32 | 0 | 100.0 % |
+| Raven.TestDriver | 4 | 0 | 3 | 0 | 0 | 1 | 0 | 100.0 % |
+| Raven.Embedded | 10 | 0 | 6 | 0 | 0 | 4 | 0 | 100.0 % |
 
 ## Partial and deferred
 
-- `src/Raven.Client/Documents/BulkInsert/BulkInsertOperation.cs` (partial): the typed TimeSeriesFor<TValues> writer is not ported yet; the untyped one is
+- `src/Raven.Client/Documents/BulkInsert/BulkInsertOperation.cs` (partial): the typed `TimeSeriesFor<TValues>` writer is not ported; the untyped one is
 - `src/Raven.Client/Documents/Commands/Batches/BatchCommand.cs` (partial): attachments are sent from memory (a session reads a stored stream first) and the multipart JSON part is not compressed
-- `src/Raven.Client/Documents/Commands/Batches/ICommandData.cs` (partial): the OnBeforeSaveChanges hook comes with Phase 2 (session)
-- `src/Raven.Client/Documents/Conventions/DocumentConventions.cs` (partial): FindIdentityProperty is #[derive(Document)]; TrySerializeEntityToJsonStream comes with bulk insert (Phase 6) and Sharding.BatchBehavior with its enum; the LINQ, Newtonsoft and HttpClient hooks are n/a
-- `src/Raven.Client/Documents/DocumentStore.cs` (partial): subscriptions, bulk insert and smuggler come with Phase 6 (streaming subsystems)
-- `src/Raven.Client/Documents/DocumentStoreBase.cs` (partial): subscriptions, bulk insert and smuggler come with Phase 6 (streaming subsystems)
+- `src/Raven.Client/Documents/Commands/Batches/ICommandData.cs` (partial): OnBeforeSaveChanges is not part of the CommandData trait: the session runs it for the built-in command types it keeps typed (patches, deletes), so a custom command has no hook
+- `src/Raven.Client/Documents/Commands/Batches/PutAttachmentCommandHelper.cs` (partial): the stream checks apply where content can be a stream: PutAttachmentCommand refuses a stream that was already sent (ThrowStreamWasAlreadyUsed, test a_stream_is_sent_once); batches and bulk insert take attachment content as bytes, so they need none. The readable, seekable and position checks have no counterpart: a stream is one-shot, so a put from a stream can't fail over (put bytes for that)
+- `src/Raven.Client/Documents/DocumentStore.cs` (partial): the store's methods live with the modules that own them (bulk_insert, smuggler, subscriptions, time_series, execute_index in documents::indexes); the request events (OnBeforeRequest, …) are registered on each RequestExecutor, on all of them through on_request_executor_created; the OnBeforeQuery event is not ported
+- `src/Raven.Client/Documents/DocumentStoreBase.cs` (partial): the store's methods live with the modules that own them (bulk_insert, smuggler, subscriptions, time_series, execute_index in documents::indexes); the request events (OnBeforeRequest, …) are registered on each RequestExecutor, on all of them through on_request_executor_created; the OnBeforeQuery event is not ported
 - `src/Raven.Client/Documents/Indexes/Counters/CountersIndexDefinitionBuilder.cs` (partial): fields are named by string; the expression-keyed overloads are n/a (ADR-0003)
 - `src/Raven.Client/Documents/Indexes/IndexCreation.cs` (partial): no assembly scanning: callers list the tasks
 - `src/Raven.Client/Documents/Indexes/IndexDefinitionBuilder.cs` (partial): fields are named by string; the expression-keyed overloads are n/a (ADR-0003)
 - `src/Raven.Client/Documents/Indexes/IndexDefinitionHelper.cs` (partial): index type detection and query sources; the LINQ translation is n/a
 - `src/Raven.Client/Documents/Indexes/TimeSeries/TimeSeriesIndexDefinitionBuilder.cs` (partial): fields are named by string; the expression-keyed overloads are n/a (ADR-0003)
-- `src/Raven.Client/Documents/Operations/Backups/BackupProgress.cs` (partial): the SmugglerResult/SmugglerProgress base-class properties and SnapshotBackup are kept as JSON in the smuggler and snapshot_backup fields (Phase 7 ran beside Phase 6); typing them with the smuggler's ported result types is a follow-up
-- `src/Raven.Client/Documents/Operations/Backups/BackupResult.cs` (partial): the SmugglerResult/SmugglerProgress base-class properties and SnapshotBackup are kept as JSON in the smuggler and snapshot_backup fields (Phase 7 ran beside Phase 6); typing them with the smuggler's ported result types is a follow-up
-- `src/Raven.Client/Documents/Operations/DeleteByQueryOperation.cs` (partial): the LINQ overloads are n/a; the sharded operation id comes with Phase 5 (server-wide, cluster, sharding)
-- `src/Raven.Client/Documents/Operations/IOperationProgress.cs` (partial): results and progress of operations owned by later phases (indexes, smuggler, backups, sharding) arrive as the Other variant until those phases type them
-- `src/Raven.Client/Documents/Operations/OperationState.cs` (partial): results and progress of operations owned by later phases (indexes, smuggler, backups, sharding) arrive as the Other variant until those phases type them
-- `src/Raven.Client/Documents/Operations/PatchByQueryOperation.cs` (partial): the LINQ overloads are n/a; the sharded operation id comes with Phase 5 (server-wide, cluster, sharding)
 - `src/Raven.Client/Documents/Operations/Replication/UpdatePullReplicationAsSinkOperation.cs` (partial): C# loads CertificateWithPrivateKey and fails when it has no private key; without a PKCS#12 parser only the base64 check is done and the server rejects a certificate it can't use (not scheduled)
-- `src/Raven.Client/Documents/Session/AsyncDocumentSession.TimeSeriesStream.cs` (partial): a time-series query streams through DocumentQuery::stream as StreamResult<TimeSeriesRawResult> or StreamResult<TimeSeriesAggregationResult>; the entries of each result are read with it, not one by one
-- `src/Raven.Client/Documents/Session/Events.cs` (partial): the executor's and the session's events; the query events come with Phase 3
-- `src/Raven.Client/Documents/Session/IAdvancedDocumentSessionOperations.cs` (partial): the query event (OnBeforeQuery) comes with Phase 3
-- `src/Raven.Client/Documents/Session/IAsyncAdvancedSessionOperations.cs` (partial): raw queries (AsyncRawQuery) come with Phase 3
+- `src/Raven.Client/Documents/Session/AsyncDocumentSession.TimeSeriesStream.cs` (partial): a time-series query streams through DocumentQuery::stream as `StreamResult<TimeSeriesRawResult>` or `StreamResult<TimeSeriesAggregationResult>`; the entries of each result are read with it, not one by one
+- `src/Raven.Client/Documents/Session/Events.cs` (partial): BeforeQueryEventArgs (the OnBeforeQuery event) is not ported; a query's own BeforeQueryExecuted customization is
+- `src/Raven.Client/Documents/Session/IAdvancedDocumentSessionOperations.cs` (partial): the OnBeforeQuery event and StoreIdentifier are not ported
 - `src/Raven.Client/Documents/Session/IMetadataDictionary.cs` (partial): a JSON map with typed getters; C#'s nested dictionaries and per-key dirty tracking are not ported
 - `src/Raven.Client/Documents/Session/Operations/Lazy/LazyGetCompareExchangeValuesOperation.cs` (partial): the keys form; the starts-with constructor has no public caller in 6.2
 - `src/Raven.Client/Documents/Session/Operations/StreamOperation.cs` (partial): the entries of a time-series query result are read with the result (C#'s TimeSeriesStreamEnumerator streams them one by one); TimeSeriesStreamOperation, which streams one document's time series, isn't ported
@@ -103,17 +96,9 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 - `src/Raven.Client/Documents/Subscriptions/SubscriptionBatchBase.cs` (partial): open_session() doesn't register counter or time-series includes in the session; the batch exposes them as returned
 - `src/Raven.Client/Documents/Subscriptions/SubscriptionCriteria.cs` (partial): the Filter/Projection LINQ forms are n/a (RQL strings instead); SubscriptionTryout is not ported
 - `src/Raven.Client/Documents/Subscriptions/SubscriptionWorker.cs` (partial): the sharded worker's overrides and the ForTestingPurposes hooks are not ported
-- `src/Raven.Client/Http/Behaviors/AbstractCommandResponseBehavior.cs` (partial): the default response behavior is inlined; replaceable behaviors (used by sharding) come with Phase 5 (server-wide, cluster, sharding)
-- `src/Raven.Client/Http/Behaviors/DefaultCommandResponseBehavior.cs` (partial): the default response behavior is inlined; replaceable behaviors (used by sharding) come with Phase 5 (server-wide, cluster, sharding)
-- `src/Raven.Client/Http/IRavenHttpClientFactory.cs` (partial): the factory is built in; a user-supplied factory (C#'s HttpClientFactory convention) can follow in Phase 8
 - `src/Raven.Client/Json/MetadataAsDictionary.cs` (partial): a JSON map with typed getters; C#'s nested dictionaries and per-key dirty tracking are not ported
 - `src/Raven.Client/ServerWide/Tcp/TcpConnectionHeader.cs` (partial): DetailedReplicationHubAccess (replication only) is not modelled
+- `src/Raven.Client/Util/HttpClientHandlerHelper.cs` (partial): the pooled-connection idle timeout; reqwest has no pooled-connection lifetime setting (not possible with reqwest)
+- `src/Raven.Client/Util/StreamWithTimeout.cs` (partial): the subscription TCP connection's read and write timeouts; HTTP response streams (query streams, attachments) rely on the request timeout and tokio::time::timeout instead, a deliberate difference (not scheduled)
 - `src/Raven.Client/Util/TcpUtils.cs` (partial): the subscription connection only; the replication helpers are server-side uses
-- `src/Raven.Embedded/DatabaseOptions.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)
-- `src/Raven.Embedded/EmbeddedServer.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)
-- `src/Raven.Embedded/ProcessHelper.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)
-- `src/Raven.Embedded/RavenServerRunner.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)
-- `src/Raven.Embedded/RuntimeFrameworkVersionMatcher.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)
-- `src/Raven.Embedded/ServerOptions.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)
-- `src/Raven.Embedded/ServerProcessExitedEventArgs.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)
 - `src/Sparrow/TimeValue.cs` (partial): what the client serializes; the server-side arithmetic helpers are not ported

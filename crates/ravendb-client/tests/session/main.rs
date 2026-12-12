@@ -1,4 +1,4 @@
-//! Session integration tests (Phase 2): one test binary, one module per area.
+//! Session integration tests: one test binary, one module per area.
 //!
 //! Tests that need a server are `#[ignore = "requires a RavenDB server"]` and get a fresh
 //! database from `ravendb_test_driver::database()`.

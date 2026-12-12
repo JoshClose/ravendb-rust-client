@@ -1,7 +1,7 @@
 //! Port of `Raven.Client.Documents.Indexes.Analysis`: `AnalyzerDefinition.cs`.
 //!
 //! The operations that put and delete analyzers are in
-//! `Documents/Operations/Analyzers` (Phase 4 maintenance operations).
+//! [`documents::operations::analyzers`](crate::documents::operations::analyzers).
 
 use crate::exceptions::{Error, Result};
 use serde::{Deserialize, Serialize};

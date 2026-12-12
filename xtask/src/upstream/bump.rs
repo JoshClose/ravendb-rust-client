@@ -1,5 +1,6 @@
 //! `upstream bump <version>`: move this branch's pin (PLAN §5.4). Rewrites exactly the files in
-//! [`PIN_FILES`].
+//! [`PIN_FILES`]: the pin, and the crate version with the internal dependency versions that
+//! must equal it (`--crate-version`; otherwise they are re-synced to the current one).
 
 use anyhow::{Context, Result, bail};
 
@@ -19,6 +20,11 @@ pub struct Args {
     /// Allow moving the pin to another line (normally a line's branch stays on its line).
     #[arg(long)]
     pub allow_line_change: bool,
+    /// Also set the crate version (`[workspace.package] version` and the internal dependency
+    /// versions), e.g. 6.2.1. Its MAJOR.MINOR must be the pinned line. Without it the current
+    /// crate version is kept, and written to the internal dependencies.
+    #[arg(long)]
+    pub crate_version: Option<String>,
     /// Pretend today is this date (YYYY-MM-DD) for `synced_on`.
     #[arg(long, hide = true)]
     pub today: Option<String>,
@@ -32,6 +38,8 @@ pub enum Field {
     Commit,
     SyncedOn,
     TestImage,
+    /// The crate version: `MAJOR.MINOR` is the line, `PATCH` our own counter (PLAN §3).
+    CrateVersion,
 }
 
 /// Where a value lives in a file.
@@ -111,6 +119,45 @@ pub const PIN_FILES: &[(&str, Slot, Field)] = &[
         },
         Field::TestImage,
     ),
+    (
+        "Cargo.toml",
+        Slot::Toml {
+            section: "workspace.package",
+            key: "version",
+        },
+        Field::CrateVersion,
+    ),
+    (
+        "Cargo.toml",
+        Slot::Toml {
+            section: "workspace.dependencies.ravendb-client",
+            key: "version",
+        },
+        Field::CrateVersion,
+    ),
+    (
+        "Cargo.toml",
+        Slot::Toml {
+            section: "workspace.dependencies.ravendb-client-derive",
+            key: "version",
+        },
+        Field::CrateVersion,
+    ),
+    (
+        "Cargo.toml",
+        Slot::Toml {
+            section: "workspace.dependencies.ravendb-embedded",
+            key: "version",
+        },
+        Field::CrateVersion,
+    ),
+    (
+        "crates/ravendb-embedded/src/server_version.rs",
+        Slot::RustConst {
+            name: "SERVER_VERSION",
+        },
+        Field::Version,
+    ),
 ];
 
 /// The new pin's values.
@@ -121,6 +168,7 @@ pub struct PinValues {
     pub commit: String,
     pub synced_on: String,
     pub test_image: String,
+    pub crate_version: String,
 }
 
 impl PinValues {
@@ -131,6 +179,7 @@ impl PinValues {
             Field::Commit => &self.commit,
             Field::SyncedOn => &self.synced_on,
             Field::TestImage => &self.test_image,
+            Field::CrateVersion => &self.crate_version,
         }
     }
 }
@@ -184,6 +233,36 @@ fn slot_name(slot: Slot) -> String {
     }
 }
 
+/// The crate version to write: `requested`, or else the `current` one, which must be on `line`
+/// (`MAJOR.MINOR`). A pre-release (`6.2.0-alpha.1`) is fine; build metadata is not, because
+/// crates.io ignores it (PLAN §3).
+pub fn crate_version_for(line: &str, requested: Option<&str>, current: &str) -> Result<String> {
+    let v = requested.unwrap_or(current);
+    let (core, pre) = v.split_once('-').unwrap_or((v, ""));
+    let parts: Vec<&str> = core.split('.').collect();
+    if parts.len() != 3
+        || parts
+            .iter()
+            .any(|p| p.is_empty() || !p.bytes().all(|b| b.is_ascii_digit()))
+        || v.contains('+')
+        || (v.contains('-') && pre.is_empty())
+    {
+        bail!("`{v}` is not a crate version (MAJOR.MINOR.PATCH[-pre])");
+    }
+    let crate_line = format!("{}.{}", parts[0], parts[1]);
+    if crate_line != line {
+        match requested {
+            Some(_) => {
+                bail!("crate version {v} is not on line {line} (MAJOR.MINOR must be {line})")
+            }
+            None => bail!(
+                "the crate version {v} is not on line {line}; pass --crate-version {line}.0-alpha.0 (or the version to release)"
+            ),
+        }
+    }
+    Ok(v.to_owned())
+}
+
 pub fn run(ctx: &Ctx, args: Args) -> Result<()> {
     let upstream = UpstreamToml::load(&ctx.upstream_toml())?;
     let v = Version::parse(&args.version);
@@ -220,12 +299,18 @@ pub fn run(ctx: &Ctx, args: Args) -> Result<()> {
             .to_string(),
         None => Date::today().to_string(),
     };
+    let manifest = std::fs::read_to_string(ctx.root.join("Cargo.toml"))
+        .context("reading the workspace Cargo.toml")?;
+    let current = get_toml_string(&manifest, "workspace.package", "version")
+        .context("no [workspace.package] version in Cargo.toml")?;
+    let crate_version = crate_version_for(&line, args.crate_version.as_deref(), &current)?;
     let values = PinValues {
         line,
         version: args.version.clone(),
         commit,
         synced_on,
         test_image,
+        crate_version,
     };
     for (what, old, new) in apply(ctx, &values)? {
         if old == new {
@@ -252,6 +337,12 @@ mod tests {
         std::fs::create_dir_all(dir.join("upstream")).unwrap();
         std::fs::create_dir_all(dir.join("crates/ravendb-client/src")).unwrap();
         std::fs::create_dir_all(dir.join("crates/ravendb-test-driver/src")).unwrap();
+        std::fs::create_dir_all(dir.join("crates/ravendb-embedded/src")).unwrap();
+        std::fs::write(
+            dir.join("crates/ravendb-embedded/src/server_version.rs"),
+            "/// doc\npub const SERVER_VERSION: &str = \"6.2.24\";\n",
+        )
+        .unwrap();
         std::fs::write(
             dir.join("crates/ravendb-test-driver/src/default_image.rs"),
             "/// doc\npub const DEFAULT_IMAGE: &str = \"ravendb/ravendb:6.2.24-ubuntu.22.04-x64\";\n",
@@ -272,6 +363,7 @@ mod tests {
             "pub const RAVENDB_CLIENT_VERSION: &str = \"6.2.24\";\n",
         )
         .unwrap();
+        std::fs::write(dir.join("Cargo.toml"), ROOT_MANIFEST).unwrap();
         let ctx = Ctx { root: dir.clone() };
         let values = PinValues {
             line: "6.2".into(),
@@ -279,6 +371,7 @@ mod tests {
             commit: "bbb".into(),
             synced_on: "2027-01-02".into(),
             test_image: "ravendb/ravendb:6.2.25-ubuntu.22.04-x64".into(),
+            crate_version: "6.2.1".into(),
         };
         let changes = apply(&ctx, &values).unwrap();
         assert_eq!(changes.len(), PIN_FILES.len());
@@ -303,6 +396,141 @@ mod tests {
             image,
             "/// doc\npub const DEFAULT_IMAGE: &str = \"ravendb/ravendb:6.2.25-ubuntu.22.04-x64\";\n"
         );
+        let server_version =
+            std::fs::read_to_string(dir.join("crates/ravendb-embedded/src/server_version.rs"))
+                .unwrap();
+        assert_eq!(
+            server_version,
+            "/// doc\npub const SERVER_VERSION: &str = \"6.2.25\";\n"
+        );
+        let root = std::fs::read_to_string(dir.join("Cargo.toml")).unwrap();
+        assert_eq!(root, ROOT_MANIFEST.replace("6.2.0-alpha.0", "6.2.1"));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    const ROOT_MANIFEST: &str = "[workspace]\nmembers = []\n\n[workspace.package]\nversion = \"6.2.0-alpha.0\"\nedition = \"2024\"\n\n[workspace.dependencies.ravendb-client]\npath = \"crates/ravendb-client\"\nversion = \"6.2.0-alpha.0\"\n\n[workspace.dependencies.ravendb-client-derive]\npath = \"crates/ravendb-client-derive\"\nversion = \"6.2.0-alpha.0\" # same\n\n[workspace.dependencies.ravendb-embedded]\npath = \"crates/ravendb-embedded\"\nversion = \"6.2.0-alpha.0\"\n\n[workspace.dependencies.ravendb-test-driver]\npath = \"crates/ravendb-test-driver\"\n";
+
+    #[test]
+    fn crate_version_stays_on_the_line() {
+        assert_eq!(
+            crate_version_for("6.2", None, "6.2.0-alpha.0").unwrap(),
+            "6.2.0-alpha.0"
+        );
+        assert_eq!(
+            crate_version_for("6.2", Some("6.2.1"), "6.2.0-alpha.0").unwrap(),
+            "6.2.1"
+        );
+        // A line change (cutting v8.0 from v7.2) needs an explicit crate version.
+        let e = crate_version_for("8.0", None, "7.2.3").unwrap_err();
+        assert!(e.to_string().contains("--crate-version"), "{e}");
+        assert_eq!(
+            crate_version_for("8.0", Some("8.0.0-alpha.0"), "7.2.3").unwrap(),
+            "8.0.0-alpha.0"
+        );
+        for bad in ["7.2.0", "6.2", "6.2.x", "6.2.1+meta", "6.2.1-"] {
+            assert!(
+                crate_version_for("6.2", Some(bad), "6.2.0").is_err(),
+                "{bad}"
+            );
+        }
+    }
+
+    /// Crates that ship their own LICENSE and NOTICE (cargo only packages files inside the
+    /// crate) keep them identical to the root files.
+    #[test]
+    fn crate_license_copies_match_the_root() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .unwrap();
+        let read = |p: &std::path::Path| std::fs::read_to_string(p).unwrap().replace("\r\n", "\n");
+        let mut copies = 0;
+        for entry in std::fs::read_dir(root.join("crates")).unwrap() {
+            let dir = entry.unwrap().path();
+            for file in ["LICENSE", "NOTICE"] {
+                if dir.join(file).exists() {
+                    assert_eq!(
+                        read(&dir.join(file)),
+                        read(&root.join(file)),
+                        "{}",
+                        dir.join(file).display()
+                    );
+                    copies += 1;
+                }
+            }
+        }
+        assert!(copies >= 2, "ravendb-client ships LICENSE and NOTICE");
+    }
+
+    /// The root manifest's internal dependencies that carry a version (`cargo publish` refuses
+    /// path dependencies without one). Each must equal `[workspace.package] version`.
+    const VERSIONED_INTERNAL_DEPENDENCIES: &[&str] = &[
+        "ravendb-client",
+        "ravendb-client-derive",
+        "ravendb-embedded",
+    ];
+
+    /// The real workspace: every internal path dependency of a published crate is versioned
+    /// through `[workspace.dependencies]`, at `[workspace.package] version`, and the per-line
+    /// table covers each of them.
+    #[test]
+    fn workspace_internal_dependencies_carry_the_crate_version() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .unwrap();
+        let text = std::fs::read_to_string(root.join("Cargo.toml")).unwrap();
+        let manifest: toml::Table = toml::from_str(&text).unwrap();
+        let version = get_toml_string(&text, "workspace.package", "version").unwrap();
+        for (file, slot, field) in PIN_FILES {
+            if *field == Field::CrateVersion {
+                assert_eq!(*file, "Cargo.toml");
+                assert_eq!(read_slot(&text, *slot).as_deref(), Some(version.as_str()));
+            }
+        }
+        let deps = manifest["workspace"]["dependencies"].as_table().unwrap();
+        for name in VERSIONED_INTERNAL_DEPENDENCIES {
+            assert!(
+                PIN_FILES.iter().any(|(_, s, _)| matches!(s, Slot::Toml { section, .. } if *section == format!("workspace.dependencies.{name}"))),
+                "{name} is not in PIN_FILES"
+            );
+            assert_eq!(
+                deps[*name]["version"].as_str(),
+                Some(version.as_str()),
+                "{name}"
+            );
+        }
+        // Published members use the workspace entries, never a bare path, for normal and
+        // build dependencies (dev-dependencies may stay unversioned: cargo drops them).
+        let members = manifest["workspace"]["members"].as_array().unwrap();
+        for member in members.iter().map(|m| m.as_str().unwrap()) {
+            let m: toml::Table = toml::from_str(
+                &std::fs::read_to_string(root.join(member).join("Cargo.toml")).unwrap(),
+            )
+            .unwrap();
+            let publish = m["package"].get("publish").and_then(toml::Value::as_bool) != Some(false);
+            if !publish {
+                continue;
+            }
+            for section in ["dependencies", "build-dependencies"] {
+                let Some(table) = m.get(section).and_then(toml::Value::as_table) else {
+                    continue;
+                };
+                for (dep, spec) in table {
+                    let path = spec.get("path").is_some();
+                    let version = spec.get("version").is_some();
+                    let workspace =
+                        spec.get("workspace").and_then(toml::Value::as_bool) == Some(true);
+                    assert!(
+                        !path || version,
+                        "{member}: [{section}] {dep} is a path dependency without a version"
+                    );
+                    if workspace && deps.get(dep).and_then(|d| d.get("path")).is_some() {
+                        assert!(
+                            deps[dep].get("version").is_some(),
+                            "{member}: [{section}] {dep}: the workspace entry has no version"
+                        );
+                    }
+                }
+            }
+        }
     }
 }

@@ -4,6 +4,8 @@
 //! test/Ported/Issues/RavenDB_14006.ts and test/Ported/Documents/CanQueryAndIncludeRevisions.ts
 //! (MIT).
 
+#![cfg_attr(not(feature = "licensed-tests"), allow(unused_imports, dead_code))]
+
 use super::common::*;
 use chrono::{DateTime, Duration, TimeZone, Utc};
 use ravendb_client::documents::operations::revisions::{
@@ -426,6 +428,8 @@ async fn can_use_compare_exchange_value_includes_in_dynamic_queries() -> TestRes
 
 // --- CanQueryAndIncludeRevisions.ts -----------------------------------------------------------
 
+// Needs a license: an unlicensed server allows at most 2 minimum revisions to keep per collection.
+#[cfg(feature = "licensed-tests")]
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn query_include_all_query_functionality() -> TestResult {

@@ -1,7 +1,7 @@
 # Contributing
 
-Thanks for helping. This is an unofficial, community port of the RavenDB C# client, and it is
-early: see the status in the [README](README.md) and the roadmap in [PLAN.md](PLAN.md).
+Thanks for helping. This is an unofficial, community port of the RavenDB C# client: see the
+status in the [README](README.md) and the roadmap in [PLAN.md](PLAN.md).
 
 Before writing code, read:
 
@@ -52,6 +52,29 @@ In the pull request, list the upstream C# files the change ports, if any.
   from. The upstream C# tests are AGPL-licensed: use them to understand behavior, but write
   your own test code.
 
+## Benchmarks
+
+`crates/ravendb-client/benches/client.rs` is a [criterion](https://docs.rs/criterion) suite
+for the client's CPU-bound work. It needs no server:
+
+| Group | What it measures |
+|---|---|
+| `rql/` | building a query with the query builder and writing its RQL |
+| `index_query/` | `IndexQuery::query_hash`, the HTTP cache key of a query |
+| `documents/` | writing 300 documents with `@metadata` into a batch request, and reading a load response of 300 documents back into entities |
+| `session/` | storing 300 entities in a session, `what_changed` over them, and `has_changes` after editing some |
+
+```sh
+cargo bench -p ravendb-client                                  # everything
+cargo bench -p ravendb-client -- session/                      # one group (a name filter)
+cargo bench -p ravendb-client -- --save-baseline before        # keep a run to compare with
+cargo bench -p ravendb-client -- --baseline before             # compare with it
+cargo bench -p ravendb-client --no-run                         # build only
+```
+
+Results go to `target/criterion/`. Compare runs on the same machine; the numbers are for
+spotting regressions in a change, not for publishing.
+
 ## Port map and parity
 
 Ported code updates its entries in `upstream/port-map.toml` (status and Rust paths), then runs
@@ -63,6 +86,32 @@ API snapshots by hand. Details are in the porting guide.
 User-visible changes update the guide in `book/src/` and its samples in `book/examples/`,
 which are compiled and tested. Write your own text; RavenDB's documentation has no license
 that allows copying.
+
+## API compatibility
+
+Within a major line (6.x, 7.x) a release may add API but never break it (PLAN.md §3). From
+the first stable release on (`6.2.0` on this branch), `release.yml` runs
+[cargo-semver-checks](https://github.com/obi1kenobi/cargo-semver-checks) against the newest
+stable release of the same major version on crates.io before it publishes. To run the same
+check locally, for example on a change you suspect breaks something:
+
+```sh
+cargo install cargo-semver-checks --locked
+cargo semver-checks --package ravendb-client --baseline-version 6.2.0 --release-type minor --all-features
+cargo semver-checks --package ravendb-test-driver --baseline-version 6.2.0 --release-type minor --all-features
+```
+
+`--release-type minor` is deliberate: `PATCH` is our own counter and a routine sync may add
+API, so every release is checked for breaking changes only. Until `6.2.0` is published there
+is no baseline on crates.io; compare with a git revision instead, such as the branch you
+started from:
+
+```sh
+cargo semver-checks --package ravendb-client --baseline-rev v6.2 --release-type minor --all-features
+```
+
+`ravendb-client-derive` is a proc-macro crate, which cargo-semver-checks can't analyze; its
+behavior is covered by the client's tests.
 
 ## Design changes
 

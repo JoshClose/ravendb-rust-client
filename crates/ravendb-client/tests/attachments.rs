@@ -10,6 +10,9 @@
 //! revisions are configured through the server endpoint until `ConfigureRevisionsOperation`
 //! is ported.
 
+// Without `licensed-tests`, the imports and helpers only the licensed tests use are unused.
+#![cfg_attr(not(feature = "licensed-tests"), allow(unused_imports, dead_code))]
+
 use ravendb_client::documents::attachments::AttachmentType;
 use ravendb_client::documents::commands::{
     DeleteDocumentCommand, GetDocumentsCommand, HeadAttachmentCommand, PutDocumentCommand,
@@ -641,6 +644,8 @@ async fn get_part_of_an_attachment() -> TestResult {
     Ok(())
 }
 
+// Needs a license: an unlicensed server refuses a default revisions configuration.
+#[cfg(feature = "licensed-tests")]
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn get_a_revision_attachment() -> TestResult {

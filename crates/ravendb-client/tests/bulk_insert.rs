@@ -81,22 +81,8 @@ impl User {
     }
 }
 
-/// At most this many test databases are created at once: a freshly started server times out
-/// (`408`) on many simultaneous database creations.
-static CREATING: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(4);
-
-async fn database() -> ravendb_test_driver::Result<ravendb_test_driver::TestDatabase> {
-    let _permit = CREATING.acquire().await;
-    let mut attempts = 0;
-    loop {
-        match ravendb_test_driver::database().await {
-            Err(ravendb_test_driver::Error::Server { status: 408, .. }) if attempts < 3 => {
-                attempts += 1;
-            }
-            result => return result,
-        }
-    }
-}
+// The driver throttles database creation and retries it when a fresh server answers 408.
+use ravendb_test_driver::database;
 
 /// The raw document `id` (body and `@metadata`), or `None`.
 async fn raw_document(store: &DocumentStore, id: &str) -> Result<Option<Value>> {
