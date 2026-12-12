@@ -1,1 +1,288 @@
-{}
+{
+  "configure_revisions": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/admin/revisions/config",
+    "headers": {},
+    "body": "{\"Default\":{\"MinimumRevisionsToKeep\":5,\"MinimumRevisionAgeToKeep\":\"1.02:03:04.0000005\",\"Disabled\":false,\"PurgeOnDelete\":false,\"MaximumRevisionsToDeleteUponDocumentUpdate\":null},\"Collections\":{\"Comments\":{\"MinimumRevisionsToKeep\":null,\"MinimumRevisionAgeToKeep\":null,\"Disabled\":true,\"PurgeOnDelete\":false,\"MaximumRevisionsToDeleteUponDocumentUpdate\":null},\"Users\":{\"MinimumRevisionsToKeep\":123,\"MinimumRevisionAgeToKeep\":null,\"Disabled\":false,\"PurgeOnDelete\":true,\"MaximumRevisionsToDeleteUponDocumentUpdate\":10}}}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "configure_revisions_empty": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/admin/revisions/config",
+    "headers": {},
+    "body": "{\"Default\":null,\"Collections\":null}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "configure_revisions_bin_cleaner": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/admin/revisions/bin-cleaner/config",
+    "headers": {},
+    "body": "{\"Disabled\":true,\"MinimumEntriesAgeToKeepInMin\":10,\"CleanerFrequencyInSec\":100}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "configure_revisions_bin_cleaner_default": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/admin/revisions/bin-cleaner/config",
+    "headers": {},
+    "body": "{\"Disabled\":false,\"MinimumEntriesAgeToKeepInMin\":43200,\"CleanerFrequencyInSec\":300}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "get_revisions_by_id": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/revisions?&id=users%2F1%20%C3%A9",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_revisions_by_id_paging": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/revisions?&id=users%2F1&start=5&pageSize=10&metadataOnly=true",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_revisions_before": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/revisions?&id=users%2F1&before=2024-01-02T03:04:05.1234567Z",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_revisions_by_change_vector": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/revisions?&changeVector=A%3A1-x%2Fy",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_revisions_by_change_vector_metadata": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/revisions?&changeVector=A%3A1-x&metadataOnly=true",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_revisions_by_change_vectors": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/revisions?&changeVector=A%3A1-x&changeVector=B%3A2-y&metadataOnly=true",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_revisions_bin_entry": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/revisions/bin?&start=0&pageSize=20",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_revisions_bin_entry_no_page_size": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/revisions/bin?&start=5",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_revisions_bin_entry_continuation": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/revisions/bin?&start=0&continuationToken=token+/=",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_revisions_operation": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/revisions?&id=users%2F1",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_revisions_operation_paging": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/revisions?&id=users%2F1&start=1&pageSize=2",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "delete_revisions_ids": {
+    "method": "DELETE",
+    "url": "http://127.0.0.1:8080/databases/db/admin/revisions",
+    "headers": {},
+    "body": "{\"DocumentIds\":[\"users/1\",\"users/2\"],\"RemoveForceCreatedRevisions\":true,\"RevisionsChangeVectors\":null,\"From\":null,\"To\":null}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "delete_revisions_range": {
+    "method": "DELETE",
+    "url": "http://127.0.0.1:8080/databases/db/admin/revisions",
+    "headers": {},
+    "body": "{\"DocumentIds\":[\"users/1\"],\"RemoveForceCreatedRevisions\":false,\"RevisionsChangeVectors\":null,\"From\":\"2024-01-01T00:00:00.0000000Z\",\"To\":\"2024-02-01T00:00:00.1234567Z\"}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "delete_revisions_from_only": {
+    "method": "DELETE",
+    "url": "http://127.0.0.1:8080/databases/db/admin/revisions",
+    "headers": {},
+    "body": "{\"DocumentIds\":[\"users/1\"],\"RemoveForceCreatedRevisions\":false,\"RevisionsChangeVectors\":null,\"From\":\"2024-01-01T00:00:00.0000000Z\",\"To\":null}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "delete_revisions_change_vectors": {
+    "method": "DELETE",
+    "url": "http://127.0.0.1:8080/databases/db/admin/revisions",
+    "headers": {},
+    "body": "{\"DocumentIds\":[\"users/1\"],\"RemoveForceCreatedRevisions\":false,\"RevisionsChangeVectors\":[\"A:1-x\",\"A:2-x\"],\"From\":null,\"To\":null}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "delete_revisions_no_ids": {
+    "error": "ArgumentNullException: request 'DocumentIds' cannot be null or empty. (Parameter 'DocumentIds')"
+  },
+  "delete_revisions_bad_range": {
+    "error": "ArgumentException: From, To (Parameter ''To' must be greater than 'From'.')"
+  },
+  "revert_revisions_by_id": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/revisions/revert/docs",
+    "headers": {},
+    "body": "{\"IdToChangeVector\":{\"users/1\":\"A:1-x\",\"users/2\":\"A:2-x\"}}",
+    "is_read_request": false,
+    "response_type": "Empty",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false,
+    "note": "recorded with DocumentConventions.Default compression off"
+  },
+  "revert_revisions_by_id_single": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/revisions/revert/docs",
+    "headers": {},
+    "body": "{\"IdToChangeVector\":{\"users/1 é\":\"A:1-x\"}}",
+    "is_read_request": false,
+    "response_type": "Empty",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false,
+    "note": "recorded with DocumentConventions.Default compression off"
+  },
+  "revert_revisions_by_id_empty": {
+    "error": "ArgumentException: idToChangeVector must contain at least one item. (Parameter 'idToChangeVector')"
+  },
+  "enforce_revisions_configuration": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/admin/revisions/config/enforce",
+    "headers": {},
+    "body": "{\"IncludeForceCreated\":false,\"Collections\":null,\"ContinuationParameters\":null}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "enforce_revisions_configuration_parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/admin/revisions/config/enforce",
+    "headers": {},
+    "body": "{\"IncludeForceCreated\":true,\"Collections\":[\"Users\",\"Orders\"],\"ContinuationParameters\":{\"StartFromEtags\":{\"db\":10},\"EtagBarriers\":{\"db\":100},\"NodeTags\":{\"db\":\"A\"}}}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": "A",
+    "timeout": null,
+    "raft": false
+  },
+  "adopt_orphaned_revisions": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/admin/revisions/orphaned/adopt",
+    "headers": {},
+    "body": "{\"Collections\":null,\"ContinuationParameters\":null}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "adopt_orphaned_revisions_parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/admin/revisions/orphaned/adopt",
+    "headers": {},
+    "body": "{\"Collections\":[\"Users\"],\"ContinuationParameters\":{\"StartFromEtags\":null,\"EtagBarriers\":null,\"NodeTags\":{\"db\":\"B\"}}}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": "B",
+    "timeout": null,
+    "raft": false
+  }
+}
