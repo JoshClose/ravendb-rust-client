@@ -19,14 +19,21 @@
 //! | `GetRevisionsBinEntryCommand` | [`GetRevisionsBinEntryCommand`] |
 //! | `DeleteRevisionsCommand` | [`DeleteRevisionsCommand`] |
 //! | `RevertRevisionsByIdCommand` | [`RevertRevisionsByIdCommand`] |
+//! | `StreamCommand`, `StreamResult`, `StreamResult<T>` | [`StreamCommand`], [`StreamResultResponse`], [`StreamResult`] |
+//! | `QueryStreamCommand` | [`QueryStreamCommand`] |
 //! | `Batches.*` | [`batches`] |
+//! | `CreateSubscriptionCommand`, `UpdateSubscriptionCommand`, `DeleteSubscriptionCommand`, `DropSubscriptionConnectionCommand`, `GetSubscriptionsCommand`, `GetSubscriptionStateCommand` | [`CreateSubscriptionCommand`], [`UpdateSubscriptionCommand`], [`DeleteSubscriptionCommand`], [`DropSubscriptionConnectionCommand`], [`GetSubscriptionsCommand`], [`GetSubscriptionStateCommand`] |
+//! | `GetTcpInfoForRemoteTaskCommand`, `GetRemoteTaskTopologyCommand` (internal in C#) | [`GetTcpInfoForRemoteTaskCommand`], [`GetRemoteTaskTopologyCommand`] |
 //!
 //! `next_hilo.rs` and `hilo_return.rs` belong to the identity work (agent b).
 
 pub mod batches;
 mod conditional_get_documents;
+mod create_subscription;
 mod delete_document;
 mod delete_revisions;
+mod delete_subscription;
+mod drop_subscription_connection;
 #[cfg(test)]
 mod fixture_tests;
 mod get_collection_fields;
@@ -35,8 +42,12 @@ mod get_document_size;
 mod get_documents;
 mod get_next_operation_id;
 mod get_next_server_operation_id;
+mod get_remote_task_topology;
 mod get_revisions;
 mod get_revisions_bin_entry;
+mod get_subscription_state;
+mod get_subscriptions;
+mod get_tcp_info_for_remote_task;
 mod head_attachment;
 mod head_document;
 mod hilo_return;
@@ -46,20 +57,30 @@ pub(crate) mod next_hilo;
 mod next_identity_for;
 mod preview_collection;
 mod put_document;
+mod query_stream;
 mod revert_revisions_by_id;
 mod seed_identity_for;
+mod stream;
+mod update_subscription;
 
 pub use conditional_get_documents::{ConditionalGetDocumentsCommand, ConditionalGetResult};
+pub use create_subscription::CreateSubscriptionCommand;
 pub use delete_document::DeleteDocumentCommand;
 pub use delete_revisions::DeleteRevisionsCommand;
+pub use delete_subscription::DeleteSubscriptionCommand;
+pub use drop_subscription_connection::DropSubscriptionConnectionCommand;
 pub use get_collection_fields::GetCollectionFieldsCommand;
 pub use get_conflicts::{Conflict, GetConflictsCommand, GetConflictsResult};
 pub use get_document_size::{DocumentSizeDetails, GetDocumentSizeCommand};
 pub use get_documents::{GetDocumentsCommand, GetDocumentsResult};
 pub use get_next_operation_id::GetNextOperationIdCommand;
 pub use get_next_server_operation_id::GetNextServerOperationIdCommand;
+pub use get_remote_task_topology::GetRemoteTaskTopologyCommand;
 pub use get_revisions::{BlittableArrayResult, GetRevisionsCommand};
 pub use get_revisions_bin_entry::GetRevisionsBinEntryCommand;
+pub use get_subscription_state::GetSubscriptionStateCommand;
+pub use get_subscriptions::GetSubscriptionsCommand;
+pub use get_tcp_info_for_remote_task::GetTcpInfoForRemoteTaskCommand;
 pub use head_attachment::HeadAttachmentCommand;
 pub use head_document::HeadDocumentCommand;
 pub use hilo_return::HiLoReturnCommand;
@@ -69,5 +90,8 @@ pub use next_hilo::NextHiLoCommand;
 pub use next_identity_for::NextIdentityForCommand;
 pub use preview_collection::PreviewCollectionCommand;
 pub use put_document::PutDocumentCommand;
+pub use query_stream::QueryStreamCommand;
 pub use revert_revisions_by_id::RevertRevisionsByIdCommand;
 pub use seed_identity_for::SeedIdentityForCommand;
+pub use stream::{StreamCommand, StreamResult, StreamResultResponse};
+pub use update_subscription::UpdateSubscriptionCommand;

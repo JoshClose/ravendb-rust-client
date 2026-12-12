@@ -17,6 +17,7 @@ use crate::documents::events::{Event, EventRegistration};
 use crate::documents::identity::MultiDatabaseHiLoIdGenerator;
 use crate::documents::operations::{MaintenanceOperationExecutor, OperationExecutor};
 use crate::documents::session::events::StoreSessionEvents;
+use crate::documents::subscriptions::SubscriptionRegistry;
 use crate::exceptions::{Error, Result};
 use crate::http::request_executor::validate_urls;
 use crate::http::{Certificate, ClusterRequestExecutor, RequestExecutor};
@@ -78,6 +79,8 @@ struct StoreInner {
     session_events: StoreSessionEvents,
     /// Port of `_lastRaftIndexPerDatabase`, by lower-cased database name.
     last_transaction_index: Mutex<HashMap<String, i64>>,
+    /// Port of `Subscriptions._subscriptions`: the open subscription workers.
+    subscriptions: SubscriptionRegistry,
 }
 
 /// A store reference that doesn't keep the store alive, for the store's own HiLo generator.
@@ -198,6 +201,7 @@ impl DocumentStoreBuilder {
                     aggressive_cache_changes: Mutex::new(HashMap::new()),
                     session_events: StoreSessionEvents::default(),
                     last_transaction_index: Mutex::new(HashMap::new()),
+                    subscriptions: SubscriptionRegistry::default(),
                 }
             }),
         })
@@ -552,6 +556,9 @@ impl DocumentStore {
             let _ = generator.return_unused_range().await;
         }
 
+        // Port of Subscriptions.Dispose: close the workers, waiting up to 3 seconds.
+        self.inner.subscriptions.close_all().await;
+
         self.inner.disposed.store(true, Ordering::Release);
         self.inner.events.after_close.invoke(self);
 
@@ -582,6 +589,11 @@ impl DocumentStore {
                 "Cannot determine database to operate on. Please either specify 'database' directly as an action parameter or set the default database to operate on using 'DocumentStore.Database' property. Did you forget to pass 'database' parameter?",
             )
         })
+    }
+
+    /// The store's open subscription workers.
+    pub(crate) fn subscription_registry(&self) -> &SubscriptionRegistry {
+        &self.inner.subscriptions
     }
 
     /// The session events registered on the store.

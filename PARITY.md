@@ -7,16 +7,16 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Totals
 
-**621 of 1200 files done (51.8 %).**
+**668 of 1200 files done (55.7 %).**
 
 | Status | Files |
 |---|---:|
-| todo | 536 |
-| ported | 424 |
-| partial | 34 |
-| merged | 65 |
-| n/a | 132 |
-| deferred | 9 |
+| todo | 479 |
+| ported | 465 |
+| partial | 43 |
+| merged | 69 |
+| n/a | 134 |
+| deferred | 10 |
 | **total** | **1200** |
 
 ## By area
@@ -26,32 +26,32 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | (root) | 5 | 3 | 1 | 0 | 0 | 1 | 0 | 40.0 % |
 | Documents | 5 | 2 | 0 | 2 | 0 | 1 | 0 | 20.0 % |
 | Documents/Attachments | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 100.0 % |
-| Documents/BulkInsert | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
+| Documents/BulkInsert | 5 | 0 | 2 | 1 | 2 | 0 | 0 | 80.0 % |
 | Documents/Changes | 20 | 0 | 20 | 0 | 0 | 0 | 0 | 100.0 % |
-| Documents/Commands | 64 | 15 | 46 | 2 | 1 | 0 | 0 | 73.4 % |
+| Documents/Commands | 64 | 4 | 57 | 2 | 1 | 0 | 0 | 90.6 % |
 | Documents/Conventions | 2 | 1 | 0 | 1 | 0 | 0 | 0 | 0.0 % |
 | Documents/DataArchival | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 100.0 % |
 | Documents/Identity | 7 | 0 | 6 | 0 | 0 | 1 | 0 | 100.0 % |
 | Documents/Indexes | 73 | 0 | 41 | 5 | 12 | 13 | 2 | 90.4 % |
 | Documents/Linq | 11 | 0 | 0 | 0 | 0 | 11 | 0 | 100.0 % |
-| Documents/Operations | 221 | 91 | 124 | 5 | 1 | 0 | 0 | 56.6 % |
+| Documents/Operations | 221 | 90 | 124 | 5 | 2 | 0 | 0 | 57.0 % |
 | Documents/Queries | 71 | 63 | 1 | 1 | 5 | 1 | 0 | 9.9 % |
 | Documents/Replication | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Documents/Session | 191 | 81 | 54 | 8 | 46 | 2 | 0 | 53.4 % |
-| Documents/Smuggler | 13 | 13 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Documents/Subscriptions | 13 | 13 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
+| Documents/Session | 191 | 76 | 58 | 8 | 46 | 2 | 1 | 55.5 % |
+| Documents/Smuggler | 13 | 0 | 13 | 0 | 0 | 0 | 0 | 100.0 % |
+| Documents/Subscriptions | 13 | 0 | 7 | 6 | 0 | 0 | 0 | 53.8 % |
 | Documents/TimeSeries | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 100.0 % |
 | Exceptions | 91 | 0 | 90 | 0 | 0 | 1 | 0 | 100.0 % |
-| Extensions | 19 | 17 | 0 | 0 | 0 | 2 | 0 | 10.5 % |
+| Extensions | 19 | 15 | 0 | 0 | 0 | 4 | 0 | 21.1 % |
 | Http | 23 | 1 | 19 | 3 | 0 | 0 | 0 | 82.6 % |
 | Json | 42 | 14 | 2 | 1 | 0 | 25 | 0 | 64.3 % |
 | Properties | 3 | 0 | 0 | 0 | 0 | 3 | 0 | 100.0 % |
 | ServerWide | 6 | 3 | 0 | 3 | 0 | 0 | 0 | 0.0 % |
-| ServerWide/Commands | 14 | 9 | 5 | 0 | 0 | 0 | 0 | 35.7 % |
+| ServerWide/Commands | 14 | 8 | 6 | 0 | 0 | 0 | 0 | 42.9 % |
 | ServerWide/Operations | 84 | 74 | 8 | 2 | 0 | 0 | 0 | 9.5 % |
 | ServerWide/Sharding | 13 | 13 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| ServerWide/Tcp | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Util | 27 | 22 | 4 | 0 | 0 | 1 | 0 | 18.5 % |
+| ServerWide/Tcp | 4 | 0 | 3 | 1 | 0 | 0 | 0 | 75.0 % |
+| Util | 27 | 20 | 4 | 1 | 1 | 1 | 0 | 22.2 % |
 | Sparrow | 24 | 18 | 0 | 1 | 0 | 5 | 0 | 20.8 % |
 | Sparrow/Backups | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Sparrow/Binary | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
@@ -72,6 +72,7 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Partial and deferred
 
+- `src/Raven.Client/Documents/BulkInsert/BulkInsertOperation.cs` (partial): the typed TimeSeriesFor<TValues> writer is not ported yet; the untyped one is
 - `src/Raven.Client/Documents/Commands/Batches/BatchCommand.cs` (partial): attachments are sent from memory (a session reads a stored stream first) and the multipart JSON part is not compressed
 - `src/Raven.Client/Documents/Commands/Batches/ICommandData.cs` (partial): the OnBeforeSaveChanges hook comes with Phase 2 (session)
 - `src/Raven.Client/Documents/Conventions/DocumentConventions.cs` (partial): FindIdentityProperty is #[derive(Document)]; TrySerializeEntityToJsonStream comes with bulk insert (Phase 6) and Sharding.BatchBehavior with its enum; the LINQ, Newtonsoft and HttpClient hooks are n/a
@@ -90,14 +91,21 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 - `src/Raven.Client/Documents/Operations/OperationState.cs` (partial): results and progress of operations owned by later phases (indexes, smuggler, backups, sharding) arrive as the Other variant until those phases type them
 - `src/Raven.Client/Documents/Operations/PatchByQueryOperation.cs` (partial): the LINQ overloads are n/a; the sharded operation id comes with Phase 5 (server-wide, cluster, sharding)
 - `src/Raven.Client/Documents/Queries/IndexQuery.cs` (partial): query text, parameters and the wait/skip flags; the rest comes with Phase 3 (queries)
-- `src/Raven.Client/Documents/Session/AsyncDocumentSession.Load.cs` (partial): LoadIntoStream and LoadStartingWithIntoStream come with streaming (Phase 6)
+- `src/Raven.Client/Documents/Session/AsyncDocumentSession.Stream.cs` (partial): the LINQ overloads are n/a; streams take an IndexQuery or RQL, and the query-builder overloads come with Phase 3
+- `src/Raven.Client/Documents/Session/AsyncDocumentSession.TimeSeriesStream.cs` (deferred): needs the time-series query results (Phase 3)
 - `src/Raven.Client/Documents/Session/Events.cs` (partial): the executor's and the session's events; the query events come with Phase 3
 - `src/Raven.Client/Documents/Session/IAdvancedDocumentSessionOperations.cs` (partial): the query event (OnBeforeQuery) comes with Phase 3
-- `src/Raven.Client/Documents/Session/IAsyncAdvancedSessionOperations.Load.cs` (partial): LoadIntoStream and LoadStartingWithIntoStream come with streaming (Phase 6)
+- `src/Raven.Client/Documents/Session/IAsyncAdvancedSessionOperations.Stream.cs` (partial): the LINQ overloads are n/a; streams take an IndexQuery or RQL, and the query-builder overloads come with Phase 3
 - `src/Raven.Client/Documents/Session/IAsyncAdvancedSessionOperations.cs` (partial): raw queries (AsyncRawQuery) come with Phase 3
-- `src/Raven.Client/Documents/Session/IAsyncDocumentSession.Load.cs` (partial): LoadIntoStream and LoadStartingWithIntoStream come with streaming (Phase 6)
 - `src/Raven.Client/Documents/Session/IMetadataDictionary.cs` (partial): a JSON map with typed getters; C#'s nested dictionaries and per-key dirty tracking are not ported
 - `src/Raven.Client/Documents/Session/Operations/Lazy/LazyGetCompareExchangeValuesOperation.cs` (partial): the keys form; the starts-with constructor has no public caller in 6.2
+- `src/Raven.Client/Documents/Session/Operations/StreamOperation.cs` (partial): time-series streams wait for the time-series query results (Phase 3)
+- `src/Raven.Client/Documents/Subscriptions/AbstractSubscriptionWorker.cs` (partial): the sharded worker's overrides and the ForTestingPurposes hooks are not ported
+- `src/Raven.Client/Documents/Subscriptions/DocumentSubscriptions.cs` (partial): the LINQ overloads are n/a (criteria take RQL strings); Enable/Disable use a private copy of ToggleOngoingTaskStateOperation's command
+- `src/Raven.Client/Documents/Subscriptions/SubscriptionBatch.cs` (partial): open_session() doesn't register counter or time-series includes in the session; the batch exposes them as returned
+- `src/Raven.Client/Documents/Subscriptions/SubscriptionBatchBase.cs` (partial): open_session() doesn't register counter or time-series includes in the session; the batch exposes them as returned
+- `src/Raven.Client/Documents/Subscriptions/SubscriptionCriteria.cs` (partial): the Filter/Projection LINQ forms are n/a (RQL strings instead); SubscriptionTryout is not ported
+- `src/Raven.Client/Documents/Subscriptions/SubscriptionWorker.cs` (partial): the sharded worker's overrides and the ForTestingPurposes hooks are not ported
 - `src/Raven.Client/Http/Behaviors/AbstractCommandResponseBehavior.cs` (partial): the default response behavior is inlined; replaceable behaviors (used by sharding) come with Phase 5 (server-wide, cluster, sharding)
 - `src/Raven.Client/Http/Behaviors/DefaultCommandResponseBehavior.cs` (partial): the default response behavior is inlined; replaceable behaviors (used by sharding) come with Phase 5 (server-wide, cluster, sharding)
 - `src/Raven.Client/Http/IRavenHttpClientFactory.cs` (partial): the factory is built in; a user-supplied factory (C#'s HttpClientFactory convention) can follow in Phase 8
@@ -107,6 +115,8 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 - `src/Raven.Client/ServerWide/DatabaseTopology.cs` (partial): the topology DTO is complete; the server-side helpers (WhoseTaskIsIt and others) are not part of the client
 - `src/Raven.Client/ServerWide/Operations/CompactDatabaseOperation.cs` (partial): the compaction result is untyped until Phase 5 (server-wide, cluster, sharding)
 - `src/Raven.Client/ServerWide/Operations/DatabaseRecordBuilder.cs` (partial): regular databases only; sharded databases and later-phase configuration come with Phase 5 (server-wide, cluster, sharding)
+- `src/Raven.Client/ServerWide/Tcp/TcpConnectionHeader.cs` (partial): DetailedReplicationHubAccess (replication only) is not modelled
+- `src/Raven.Client/Util/TcpUtils.cs` (partial): the subscription connection only; the replication helpers are server-side uses
 - `src/Raven.Embedded/DatabaseOptions.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)
 - `src/Raven.Embedded/EmbeddedServer.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)
 - `src/Raven.Embedded/ProcessHelper.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)
