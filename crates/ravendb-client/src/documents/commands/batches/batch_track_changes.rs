@@ -14,18 +14,18 @@ use std::collections::HashSet;
 /// server checks so the batch fails if one of them changed since the session read it.
 #[derive(Debug, Clone)]
 pub(crate) struct BatchTrackChangesCommandData {
-    /// Port of `TrackedEntities`: document id and change vector, in the order given.
-    tracked_entities: Vec<(String, String)>,
+    /// Port of `TrackedEntities`: document id and change vector (`None` is written as
+    /// `null`, as C# writes the null a new entity is tracked with), in the order given.
+    tracked_entities: Vec<(String, Option<String>)>,
     /// The ids left out of the JSON, upper-cased as .NET's `OrdinalIgnoreCase` compares them
     /// (the session's sets use that comparer).
     ids_to_skip: HashSet<String>,
 }
 
-#[allow(dead_code)] // Used by the session's SaveChanges (Phase 2).
 impl BatchTrackChangesCommandData {
     /// Port of `BatchTrackChangesCommandData(trackedEntities, idsToSkip)`.
     pub(crate) fn new(
-        tracked_entities: Vec<(String, String)>,
+        tracked_entities: Vec<(String, Option<String>)>,
         ids_to_skip: impl IntoIterator<Item = String>,
     ) -> Self {
         Self {
@@ -35,7 +35,8 @@ impl BatchTrackChangesCommandData {
     }
 
     /// Port of `TrackedEntities`.
-    pub(crate) fn tracked_entities(&self) -> &[(String, String)] {
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub(crate) fn tracked_entities(&self) -> &[(String, Option<String>)] {
         &self.tracked_entities
     }
 }
@@ -94,9 +95,10 @@ mod tests {
     fn writes_the_tracked_entities_that_are_not_skipped() {
         let command = BatchTrackChangesCommandData::new(
             vec![
-                ("users/1".to_owned(), "A:1-x".to_owned()),
-                ("Users/2".to_owned(), "A:2-y".to_owned()),
-                ("users/3".to_owned(), "A:3-z".to_owned()),
+                ("users/1".to_owned(), Some("A:1-x".to_owned())),
+                ("Users/2".to_owned(), Some("A:2-y".to_owned())),
+                ("users/3".to_owned(), Some("A:3-z".to_owned())),
+                ("users/4".to_owned(), None),
             ],
             ["USERS/2".to_owned()],
         );
@@ -105,12 +107,12 @@ mod tests {
                 .to_json(&DocumentConventions::default())
                 .unwrap()
                 .get(),
-            r#"{"Type":"BatchTrackChanges","TrackedEntities":{"users/1":"A:1-x","users/3":"A:3-z"}}"#
+            r#"{"Type":"BatchTrackChanges","TrackedEntities":{"users/1":"A:1-x","users/3":"A:3-z","users/4":null}}"#
         );
         assert_eq!(command.id(), None);
         assert_eq!(command.name(), None);
         assert_eq!(command.change_vector(), None);
         assert_eq!(command.command_type(), CommandType::BatchTrackChanges);
-        assert_eq!(command.tracked_entities().len(), 3);
+        assert_eq!(command.tracked_entities().len(), 4);
     }
 }

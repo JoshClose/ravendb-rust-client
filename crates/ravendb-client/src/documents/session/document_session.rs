@@ -11,7 +11,11 @@ use super::events::{
 };
 use super::loaders::{LoadBuilder, LoadManyBuilder, MultiLoaderWithInclude};
 use super::operations::batch_operation::BatchOperation;
-use super::{AdvancedSessionOperations, SessionInfo, SessionOptions, ShardedBatchBehavior};
+use super::tracked_entities::TrackedEntitiesHolder;
+use super::{
+    AdvancedSessionOperations, OptimisticConcurrencyMode, SessionInfo, SessionOptions,
+    ShardedBatchBehavior,
+};
 use crate::DocumentStore;
 use crate::documents::commands::batches::{BatchOptions, ShardedBatchOptions};
 use crate::documents::events::EventRegistration;
@@ -102,6 +106,7 @@ impl DocumentStore {
     /// # Ok(()) }
     /// ```
     pub fn open_session_with(&self, options: SessionOptions) -> Result<DocumentSession> {
+        options.validate()?;
         let database = match options
             .database
             .clone()
@@ -124,6 +129,15 @@ impl DocumentStore {
             None => self.request_executor(Some(&database))?,
         };
         let conventions = request_executor.conventions().clone();
+        // Port of the 7.2 constructor: the session's mode, else the conventions'.
+        let optimistic_concurrency_mode = options
+            .optimistic_concurrency_mode
+            .unwrap_or(conventions.optimistic_concurrency_mode());
+        if options.no_tracking && optimistic_concurrency_mode != OptimisticConcurrencyMode::None {
+            return Err(Error::invalid_operation(format!(
+                "optimistic_concurrency_mode cannot be set to {optimistic_concurrency_mode} when no_tracking is true."
+            )));
+        }
         let session_info = SessionInfo::for_session(
             &conventions,
             &database,
@@ -147,9 +161,12 @@ impl DocumentStore {
                 transaction_mode: options.transaction_mode,
                 disable_atomic_document_writes_in_cluster_wide_transaction: options
                     .disable_atomic_document_writes_in_cluster_wide_transaction,
-                // 7.2 deprecates the boolean for `optimistic_concurrency_mode`.
-                #[allow(deprecated)]
-                use_optimistic_concurrency: conventions.use_optimistic_concurrency(),
+                optimistic_concurrency_mode,
+                use_optimistic_concurrency_was_set: false,
+                optimistic_concurrency_mode_was_set: options.optimistic_concurrency_mode.is_some(),
+                tracked_entities: TrackedEntitiesHolder::new(
+                    optimistic_concurrency_mode == OptimisticConcurrencyMode::WritesAndReads,
+                ),
                 max_number_of_requests_per_session: conventions
                     .max_number_of_requests_per_session(),
                 number_of_requests: 0,
@@ -721,12 +738,36 @@ mod tests {
         );
         session.advanced().clear();
 
-        session.advanced().set_use_optimistic_concurrency(true);
+        session
+            .advanced()
+            .set_optimistic_concurrency_mode(OptimisticConcurrencyMode::Writes)
+            .expect("mode");
         session.store_with_id(item("a"), "items/2").expect("stored");
-        assert!(matches!(
-            session.save_changes().await,
-            Err(Error::NotSupported { .. })
-        ));
+        let error = session.save_changes().await.expect_err("mode");
+        assert!(matches!(error, Error::NotSupported { .. }), "{error}");
+        assert!(
+            error
+                .to_string()
+                .starts_with("optimistic_concurrency_mode is not supported"),
+            "{error}"
+        );
+        session.advanced().clear();
+
+        // 7.2: a registered concurrency check can't be sent in a cluster transaction (Node.js
+        // OptimisticConcurrencyModeTest "isNotSupportedInAClusterWideSession").
+        let mut session = store
+            .open_session_with(SessionOptions::new().transaction_mode(TransactionMode::ClusterWide))
+            .expect("session");
+        session
+            .advanced()
+            .register_for_concurrency_check("docs/watched", Some("A:1-aaaaaaaaaaaaaaaaaaaaaa"))
+            .expect("registered");
+        let error = session.save_changes().await.expect_err("registered");
+        assert!(matches!(error, Error::NotSupported { .. }), "{error}");
+        assert!(
+            error.to_string().contains("register_for_concurrency_check"),
+            "{error}"
+        );
         assert_eq!(session.advanced().number_of_requests(), 0);
     }
 
@@ -777,5 +818,357 @@ mod tests {
         drop(store.open_session().expect("session"));
         assert_eq!(created.load(Ordering::SeqCst), 1);
         assert_eq!(disposed.load(Ordering::SeqCst), 2);
+    }
+
+    /// Ports of the client-side cases of the Node.js client's
+    /// test/Documents/Session/OptimisticConcurrencyModeTest.ts and the `prepareForSaveChanges`
+    /// cases of test/Ported/Issues/RavenDB_25154.ts (MIT); the cases that need a server are in
+    /// tests/session/optimistic_concurrency_mode.rs.
+    mod optimistic_concurrency_mode {
+        use super::*;
+        use crate::documents::commands::batches::CommandType;
+        use crate::documents::conventions::DocumentConventions;
+        use crate::documents::session::OptimisticConcurrencyMode::{
+            self, None, Writes, WritesAndReads,
+        };
+        use serde_json::json;
+
+        fn open(mode: Option<OptimisticConcurrencyMode>) -> (DocumentStore, DocumentSession) {
+            let store = offline_store();
+            let mut options = SessionOptions::new();
+            options.optimistic_concurrency_mode = mode;
+            let session = store.open_session_with(options).expect("session");
+            (store, session)
+        }
+
+        #[allow(deprecated)]
+        fn use_optimistic_concurrency(session: &mut DocumentSession) -> bool {
+            session.advanced().use_optimistic_concurrency()
+        }
+
+        #[allow(deprecated)]
+        fn set_use_optimistic_concurrency(
+            session: &mut DocumentSession,
+            value: bool,
+        ) -> Result<()> {
+            session.advanced().set_use_optimistic_concurrency(value)
+        }
+
+        #[test]
+        fn the_mode_setter_updates_the_deprecated_flag() {
+            // modeSetter_updatesUseOptimisticConcurrencyField_whenCalledAfterSessionOptions
+            let (_store, mut session) = open(Some(WritesAndReads));
+            session
+                .advanced()
+                .set_optimistic_concurrency_mode(None)
+                .expect("mode");
+            assert!(!use_optimistic_concurrency(&mut session));
+            assert_eq!(session.advanced().optimistic_concurrency_mode(), None);
+
+            // modeSetter_updatesUseOptimisticConcurrencyField
+            let (_store, mut session) = open(Option::None);
+            assert!(!use_optimistic_concurrency(&mut session));
+            session
+                .advanced()
+                .set_optimistic_concurrency_mode(WritesAndReads)
+                .expect("mode");
+            assert_eq!(
+                session.advanced().optimistic_concurrency_mode(),
+                WritesAndReads
+            );
+            assert!(use_optimistic_concurrency(&mut session));
+            session
+                .advanced()
+                .set_optimistic_concurrency_mode(None)
+                .expect("mode");
+            assert!(!use_optimistic_concurrency(&mut session));
+        }
+
+        #[test]
+        fn the_deprecated_flag_maps_to_writes_or_none() {
+            // useOptimisticConcurrency_mapsCorrectly
+            let (_store, mut session) = open(Option::None);
+            assert_eq!(session.advanced().optimistic_concurrency_mode(), None);
+            set_use_optimistic_concurrency(&mut session, true).expect("flag");
+            assert_eq!(session.advanced().optimistic_concurrency_mode(), Writes);
+            set_use_optimistic_concurrency(&mut session, false).expect("flag");
+            assert_eq!(session.advanced().optimistic_concurrency_mode(), None);
+        }
+
+        #[test]
+        fn sessions_take_the_mode_from_their_options_or_the_conventions() {
+            // canConfigureOptimisticConcurrencyModeForSessions
+            for mode in [WritesAndReads, Writes, None] {
+                let (_store, mut session) = open(Some(mode));
+                assert_eq!(session.advanced().optimistic_concurrency_mode(), mode);
+            }
+
+            let conventions = DocumentConventions::builder()
+                .optimistic_concurrency_mode(WritesAndReads)
+                .build()
+                .expect("conventions");
+            let store = DocumentStore::builder()
+                .urls(["http://127.0.0.1:1"])
+                .database("db")
+                .conventions(conventions)
+                .initialize()
+                .expect("store");
+            let mut session = store.open_session().expect("session");
+            assert_eq!(
+                session.advanced().optimistic_concurrency_mode(),
+                WritesAndReads
+            );
+            let mut session = store
+                .open_session_with(SessionOptions::new().optimistic_concurrency_mode(None))
+                .expect("session");
+            assert_eq!(session.advanced().optimistic_concurrency_mode(), None);
+
+            // noTracking_withOptimisticConcurrencyMode_{mode}_fromConventions_shouldThrow
+            let error = store
+                .open_session_with(SessionOptions::new().no_tracking(true))
+                .expect_err("no tracking");
+            assert!(matches!(error, Error::InvalidOperation { .. }), "{error}");
+            assert_eq!(
+                error.to_string(),
+                "optimistic_concurrency_mode cannot be set to WritesAndReads when no_tracking is true."
+            );
+
+            // The checks of the options themselves (SessionOptions::validate has the cases).
+            let error = offline_store()
+                .open_session_with(
+                    SessionOptions::new()
+                        .transaction_mode(TransactionMode::ClusterWide)
+                        .optimistic_concurrency_mode(Writes),
+                )
+                .expect_err("cluster wide");
+            assert!(matches!(error, Error::InvalidOperation { .. }), "{error}");
+        }
+
+        #[test]
+        fn the_mode_and_the_deprecated_flag_exclude_each_other() {
+            // useOptimisticConcurrency_afterSessionOptionsOptimisticConcurrencyMode_shouldThrow
+            let (_store, mut session) = open(Some(WritesAndReads));
+            let error = set_use_optimistic_concurrency(&mut session, true).expect_err("set");
+            assert!(matches!(error, Error::InvalidOperation { .. }), "{error}");
+            assert!(
+                error
+                    .to_string()
+                    .starts_with("use_optimistic_concurrency cannot be set")
+            );
+
+            // useOptimisticConcurrency_afterOptimisticConcurrencyMode_shouldThrow
+            let (_store, mut session) = open(Option::None);
+            session
+                .advanced()
+                .set_optimistic_concurrency_mode(Writes)
+                .expect("mode");
+            assert!(set_use_optimistic_concurrency(&mut session, true).is_err());
+
+            // optimisticConcurrencyMode_afterUseOptimisticConcurrency_shouldThrow
+            let (_store, mut session) = open(Option::None);
+            set_use_optimistic_concurrency(&mut session, true).expect("flag");
+            let error = session
+                .advanced()
+                .set_optimistic_concurrency_mode(WritesAndReads)
+                .expect_err("mode");
+            assert!(matches!(error, Error::InvalidOperation { .. }), "{error}");
+            assert!(
+                error
+                    .to_string()
+                    .starts_with("optimistic_concurrency_mode cannot be set")
+            );
+            assert_eq!(session.advanced().optimistic_concurrency_mode(), Writes);
+        }
+
+        #[test]
+        fn registering_needs_an_id() {
+            // registerForConcurrencyCheck withEmptyId_shouldThrow
+            let (_store, mut session) = open(Option::None);
+            let error = session
+                .advanced()
+                .register_for_concurrency_check("", Some("cv"))
+                .expect_err("empty id");
+            assert!(matches!(error, Error::InvalidArgument { .. }), "{error}");
+        }
+
+        fn loaded(id: &str, change_vector: &str) -> serde_json::Value {
+            json!({ "Name": id, "@metadata": { "@id": id, "@change-vector": change_vector,
+                    "@collection": "Items" } })
+        }
+
+        /// The JSON of the batch's tracked-changes command, which goes first.
+        fn track_command(
+            data: &crate::documents::session::in_memory_document_session_operations::SaveChangesData,
+        ) -> Option<String> {
+            let command = data.session_commands.first()?;
+            (command.command_type() == CommandType::BatchTrackChanges).then(|| {
+                command
+                    .to_json(&DocumentConventions::default())
+                    .expect("json")
+                    .get()
+                    .to_owned()
+            })
+        }
+
+        // RavenDB_25154 writesAndReads_ModifiedEntityShouldBeExcludedFromBatchTrackChangesCommand.
+        #[test]
+        fn writes_and_reads_checks_what_was_read_but_not_written() {
+            let (_store, mut session) = open(Some(WritesAndReads));
+            let advanced = session.advanced();
+            advanced
+                .track_entity::<Item>(loaded("employees/1-A", "A:1-x"), false)
+                .expect("tracked");
+            let egor = advanced
+                .track_entity::<Item>(loaded("employees/2-A", "A:2-x"), false)
+                .expect("tracked");
+            advanced
+                .track_entity::<Item>(loaded("employees/3-A", "A:3-x"), false)
+                .expect("tracked");
+            egor.modify(|e| e.name = "Egor Modified".into());
+
+            let data = advanced.prepare_for_save_changes().expect("prepared");
+            assert_eq!(
+                track_command(&data).as_deref(),
+                Some(
+                    r#"{"Type":"BatchTrackChanges","TrackedEntities":{"employees/1-A":"A:1-x","employees/3-A":"A:3-x"}}"#
+                )
+            );
+            let puts: Vec<_> = data.session_commands[1..]
+                .iter()
+                .map(|c| (c.command_type(), c.id().map(str::to_owned)))
+                .collect();
+            assert_eq!(puts, [(CommandType::Put, Some("employees/2-A".to_owned()))]);
+            assert_eq!(data.slots.len(), data.session_commands.len());
+        }
+
+        // RavenDB_25154 writesAndReads_DeferredDeleteById_IsStillCheckedByBatchTrackChangesCommand,
+        // plus the other reads tracked: includes, missing documents and new documents.
+        #[test]
+        fn writes_and_reads_checks_deferred_deletes_includes_and_missing_ids() {
+            let (_store, mut session) = open(Some(WritesAndReads));
+            let advanced = session.advanced();
+            advanced
+                .track_entity::<Item>(loaded("employees/1-A", "A:1-x"), false)
+                .expect("tracked");
+            advanced
+                .track_entity::<Item>(loaded("employees/2-A", "A:2-x"), false)
+                .expect("tracked");
+            let includes = json!({ "addresses/1": loaded("addresses/1", "A:5-x") });
+            advanced.register_includes(includes.as_object().expect("object"));
+            advanced.register_missing("employees/9-A");
+            session.delete_by_id("employees/2-A").expect("deleted");
+
+            let data = session
+                .advanced()
+                .prepare_for_save_changes()
+                .expect("prepared");
+            assert_eq!(
+                track_command(&data).as_deref(),
+                Some(
+                    r#"{"Type":"BatchTrackChanges","TrackedEntities":{"employees/1-A":"A:1-x","employees/2-A":"A:2-x","addresses/1":"A:5-x","employees/9-A":""}}"#
+                )
+            );
+            assert_eq!(data.session_commands.len(), 1, "only the check");
+            assert!(data.deferred_commands.iter().any(
+                |c| c.command_type() == CommandType::Delete && c.id() == Some("employees/2-A")
+            ));
+
+            // A new document's put checks itself ("must not exist yet").
+            let mut session = open(Some(WritesAndReads)).1;
+            session
+                .store_with_id(item("new"), "items/1")
+                .expect("stored");
+            let data = session
+                .advanced()
+                .prepare_for_save_changes()
+                .expect("prepared");
+            assert_eq!(
+                track_command(&data).as_deref(),
+                Some(r#"{"Type":"BatchTrackChanges","TrackedEntities":{}}"#)
+            );
+        }
+
+        #[test]
+        fn evicted_and_cleared_reads_are_not_checked_and_writes_only_tracks_nothing() {
+            let (_store, mut session) = open(Some(WritesAndReads));
+            let jerry = session
+                .advanced()
+                .track_entity::<Item>(loaded("employees/1-A", "A:1-x"), false)
+                .expect("tracked");
+            session.advanced().evict(&jerry);
+            let data = session
+                .advanced()
+                .prepare_for_save_changes()
+                .expect("prepared");
+            assert!(data.session_commands.is_empty());
+
+            session
+                .advanced()
+                .track_entity::<Item>(loaded("employees/1-A", "A:1-x"), false)
+                .expect("tracked");
+            session.advanced().clear();
+            let data = session
+                .advanced()
+                .prepare_for_save_changes()
+                .expect("prepared");
+            assert!(data.session_commands.is_empty());
+
+            // Writes (and None) check only what they write; registrations count in every mode.
+            for mode in [Writes, None] {
+                let (_store, mut session) = open(Some(mode));
+                session
+                    .advanced()
+                    .track_entity::<Item>(loaded("employees/1-A", "A:1-x"), false)
+                    .expect("tracked");
+                session.advanced().register_missing("employees/9-A");
+                let data = session
+                    .advanced()
+                    .prepare_for_save_changes()
+                    .expect("prepared");
+                assert!(data.session_commands.is_empty(), "{mode}");
+
+                session
+                    .advanced()
+                    .register_for_concurrency_check("employees/1-A", Some("A:1-x"))
+                    .expect("registered");
+                let data = session
+                    .advanced()
+                    .prepare_for_save_changes()
+                    .expect("prepared");
+                assert_eq!(
+                    track_command(&data).as_deref(),
+                    Some(
+                        r#"{"Type":"BatchTrackChanges","TrackedEntities":{"employees/1-A":"A:1-x"}}"#
+                    )
+                );
+            }
+        }
+
+        #[tokio::test]
+        async fn registrations_need_tracking() {
+            // registerForConcurrencyCheck isNotSupportedInANoTrackingSession
+            let store = offline_store();
+            let mut session = store
+                .open_session_with(SessionOptions::new().no_tracking(true))
+                .expect("session");
+            session
+                .advanced()
+                .register_for_concurrency_check("docs/watched", Some("A:1-aaaaaaaaaaaaaaaaaaaaaa"))
+                .expect("registered");
+            let error = session.save_changes().await.expect_err("no tracking");
+            assert!(matches!(error, Error::InvalidOperation { .. }), "{error}");
+
+            // disabledOnly_sendsNoRequest
+            let mut session = store.open_session().expect("session");
+            let advanced = session.advanced();
+            advanced
+                .register_for_concurrency_check("docs/watched", Some("A:1-aaaaaaaaaaaaaaaaaaaaaa"))
+                .expect("registered");
+            advanced
+                .register_for_concurrency_check("docs/watched", Option::None)
+                .expect("registered");
+            session.save_changes().await.expect("nothing to send");
+            assert_eq!(session.advanced().number_of_requests(), 0);
+        }
     }
 }

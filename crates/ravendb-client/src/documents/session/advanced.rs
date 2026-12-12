@@ -20,7 +20,8 @@ use super::events::{
 use super::in_memory_document_session_operations::{DeferredCommand, DeferredKey, id_key};
 use super::loaders::LoadStartingWithBuilder;
 use super::metadata::MetadataDictionary;
-use super::{ForceRevisionStrategy, SessionInfo, TransactionMode};
+use super::tracked_entities::TrackedEntitiesHolder;
+use super::{ForceRevisionStrategy, OptimisticConcurrencyMode, SessionInfo, TransactionMode};
 use crate::DocumentStore;
 use crate::constants::documents::metadata;
 use crate::documents::commands::batches::{
@@ -71,7 +72,14 @@ pub struct AdvancedSessionOperations {
     pub(crate) no_tracking: bool,
     pub(crate) transaction_mode: TransactionMode,
     pub(crate) disable_atomic_document_writes_in_cluster_wide_transaction: Option<bool>,
-    pub(crate) use_optimistic_concurrency: bool,
+    /// Port of `_optimisticConcurrencyMode`.
+    pub(crate) optimistic_concurrency_mode: OptimisticConcurrencyMode,
+    /// Port of `_useOptimisticConcurrencyWasSet`.
+    pub(crate) use_optimistic_concurrency_was_set: bool,
+    /// Port of `_optimisticConcurrencyModeWasSet`.
+    pub(crate) optimistic_concurrency_mode_was_set: bool,
+    /// Port of `TrackedEntities` (7.2).
+    pub(crate) tracked_entities: TrackedEntitiesHolder,
     pub(crate) max_number_of_requests_per_session: i32,
     pub(crate) number_of_requests: i32,
     pub(crate) change_tracking: ChangeTracking,
@@ -166,16 +174,94 @@ impl AdvancedSessionOperations {
         self.max_number_of_requests_per_session = max;
     }
 
-    /// Port of `UseOptimisticConcurrency` (from the conventions): whether `save_changes`
-    /// writes only documents that didn't change on the server since they were loaded (new
-    /// ones only if they don't exist yet).
-    pub fn use_optimistic_concurrency(&self) -> bool {
-        self.use_optimistic_concurrency
+    /// Port of `OptimisticConcurrencyMode` (7.2; from the session options or the
+    /// conventions): which documents `save_changes` checks for concurrent changes.
+    ///
+    /// - [`Writes`](OptimisticConcurrencyMode::Writes): the documents it writes or deletes
+    ///   must not have changed on the server since the session read them (new ones must not
+    ///   exist yet).
+    /// - [`WritesAndReads`](OptimisticConcurrencyMode::WritesAndReads): also every document
+    ///   the session read (loaded, included or found missing), even if it doesn't write it.
+    ///   Reads are tracked only when the session was opened with this mode.
+    pub fn optimistic_concurrency_mode(&self) -> OptimisticConcurrencyMode {
+        self.optimistic_concurrency_mode
     }
 
-    /// Sets [`use_optimistic_concurrency`](Self::use_optimistic_concurrency).
-    pub fn set_use_optimistic_concurrency(&mut self, use_optimistic_concurrency: bool) {
-        self.use_optimistic_concurrency = use_optimistic_concurrency;
+    /// Sets [`optimistic_concurrency_mode`](Self::optimistic_concurrency_mode). Fails with
+    /// [`Error::InvalidOperation`] after the deprecated
+    /// [`set_use_optimistic_concurrency`](Self::set_use_optimistic_concurrency), as in C#.
+    pub fn set_optimistic_concurrency_mode(
+        &mut self,
+        mode: OptimisticConcurrencyMode,
+    ) -> Result<()> {
+        if self.use_optimistic_concurrency_was_set {
+            return Err(Error::invalid_operation(
+                "optimistic_concurrency_mode cannot be set when use_optimistic_concurrency was set. Please use optimistic_concurrency_mode instead of use_optimistic_concurrency.",
+            ));
+        }
+        self.optimistic_concurrency_mode_was_set = true;
+        self.optimistic_concurrency_mode = mode;
+        Ok(())
+    }
+
+    /// Port of the deprecated `UseOptimisticConcurrency`: whether
+    /// [`optimistic_concurrency_mode`](Self::optimistic_concurrency_mode) is anything but
+    /// [`OptimisticConcurrencyMode::None`].
+    #[deprecated(note = "use `optimistic_concurrency_mode` instead")]
+    pub fn use_optimistic_concurrency(&self) -> bool {
+        self.optimistic_concurrency_mode != OptimisticConcurrencyMode::None
+    }
+
+    /// Port of the deprecated `UseOptimisticConcurrency` setter: true sets
+    /// [`OptimisticConcurrencyMode::Writes`], false [`OptimisticConcurrencyMode::None`].
+    /// Fails with [`Error::InvalidOperation`] when the session options or
+    /// [`set_optimistic_concurrency_mode`](Self::set_optimistic_concurrency_mode) set the
+    /// mode, as in C#.
+    #[deprecated(note = "use `set_optimistic_concurrency_mode` instead")]
+    pub fn set_use_optimistic_concurrency(
+        &mut self,
+        use_optimistic_concurrency: bool,
+    ) -> Result<()> {
+        if self.optimistic_concurrency_mode_was_set {
+            return Err(Error::invalid_operation(
+                "use_optimistic_concurrency cannot be set when optimistic_concurrency_mode was set. Please use optimistic_concurrency_mode instead of use_optimistic_concurrency.",
+            ));
+        }
+        self.use_optimistic_concurrency_was_set = true;
+        self.optimistic_concurrency_mode = if use_optimistic_concurrency {
+            OptimisticConcurrencyMode::Writes
+        } else {
+            OptimisticConcurrencyMode::None
+        };
+        Ok(())
+    }
+
+    /// Port of `RegisterForConcurrencyCheck` (7.2): the next successful `save_changes` fails
+    /// with [`Error::Concurrency`] unless document `id` still has `change_vector` on the
+    /// server, whether or not the session writes it, in every
+    /// [`optimistic_concurrency_mode`](Self::optimistic_concurrency_mode).
+    ///
+    /// An empty change vector asserts that the document doesn't exist; `None` turns the check
+    /// off for the id, including the one
+    /// [`WritesAndReads`](OptimisticConcurrencyMode::WritesAndReads) makes for what the
+    /// session read. The last registration for an id wins, and [`clear`](Self::clear) drops
+    /// them. The check is sent in the save's batch, so a session with only registrations
+    /// still sends one request. Not supported by cluster-wide sessions (`save_changes` fails
+    /// with [`Error::NotSupported`]) or sessions without tracking. Fails with
+    /// [`Error::InvalidArgument`] for an empty id.
+    pub fn register_for_concurrency_check(
+        &mut self,
+        id: &str,
+        change_vector: Option<&str>,
+    ) -> Result<()> {
+        if id.is_empty() {
+            return Err(Error::invalid_argument(
+                "Value cannot be null. (Parameter 'id')",
+            ));
+        }
+        self.tracked_entities
+            .force_register(id, change_vector.map(str::to_owned));
+        Ok(())
     }
 
     /// Port of `TransactionMode`.

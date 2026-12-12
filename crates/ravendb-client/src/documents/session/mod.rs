@@ -27,6 +27,7 @@ mod metadata;
 pub(crate) mod operations;
 mod session_info;
 mod session_options;
+mod tracked_entities;
 
 pub use advanced::{AdvancedSessionOperations, ConditionalLoadResult};
 pub use doc::{Doc, DocMut, DocRef};

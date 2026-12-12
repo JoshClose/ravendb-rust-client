@@ -219,11 +219,14 @@ pub async fn delete_orders(store: &DocumentStore, loaded: &str, other: &str) -> 
 // ANCHOR_END: delete
 
 // ANCHOR: concurrency
+use ravendb_client::documents::session::OptimisticConcurrencyMode;
+
 /// Renames a company unless someone else changed it since it was loaded. Returns whether
 /// the rename was saved.
 pub async fn rename_company(store: &DocumentStore, id: &str, name: &str) -> Result<bool> {
-    let mut session = store.open_session()?;
-    session.advanced().set_use_optimistic_concurrency(true);
+    let options =
+        SessionOptions::new().optimistic_concurrency_mode(OptimisticConcurrencyMode::Writes);
+    let mut session = store.open_session_with(options)?;
 
     let company = session.load::<Company>(id).await?.expect("exists");
     company.modify(|c| c.name = name.to_owned());
@@ -234,6 +237,52 @@ pub async fn rename_company(store: &DocumentStore, id: &str, name: &str) -> Resu
     }
 }
 // ANCHOR_END: concurrency
+
+// ANCHOR: reads
+/// Adds freight to an order, priced from the company as the session read it: the save fails
+/// if someone changed the company in the meantime, although the session doesn't write it.
+pub async fn add_freight(store: &DocumentStore, order_id: &str, company_id: &str) -> Result<bool> {
+    let options = SessionOptions::new()
+        .optimistic_concurrency_mode(OptimisticConcurrencyMode::WritesAndReads);
+    let mut session = store.open_session_with(options)?;
+
+    let company = session.load::<Company>(company_id).await?.expect("exists");
+    let freight = if company.read().name.ends_with("Corp") {
+        25.0
+    } else {
+        10.0
+    };
+    let order = session.load::<Order>(order_id).await?.expect("exists");
+    order.modify(|o| o.freight += freight);
+    match session.save_changes().await {
+        Ok(()) => Ok(true),
+        Err(Error::Concurrency { .. }) => Ok(false),
+        Err(error) => Err(error),
+    }
+}
+
+/// Renames a company only if the order it was handed still has the change vector the caller
+/// saw, in any concurrency mode and without loading the order.
+pub async fn rename_if_order_unchanged(
+    store: &DocumentStore,
+    company_id: &str,
+    name: &str,
+    order_id: &str,
+    order_change_vector: &str,
+) -> Result<bool> {
+    let mut session = store.open_session()?;
+    session
+        .advanced()
+        .register_for_concurrency_check(order_id, Some(order_change_vector))?;
+    let company = session.load::<Company>(company_id).await?.expect("exists");
+    company.modify(|c| c.name = name.to_owned());
+    match session.save_changes().await {
+        Ok(()) => Ok(true),
+        Err(Error::Concurrency { .. }) => Ok(false),
+        Err(error) => Err(error),
+    }
+}
+// ANCHOR_END: reads
 
 // ANCHOR: events
 use ravendb_client::documents::EventRegistration;
@@ -325,6 +374,23 @@ mod tests {
         assert!(!session.advanced().has_changes());
 
         assert!(rename_company(&store, &company_id, "Acme Corp").await?);
+        assert!(add_freight(&store, order_id, &company_id).await?);
+        let order_cv = {
+            let mut session = store.open_session()?;
+            let order = session.load::<Order>(order_id).await?.expect("exists");
+            session
+                .advanced()
+                .change_vector_for(&order)?
+                .expect("loaded")
+        };
+        assert!(
+            rename_if_order_unchanged(&store, &company_id, "Acme Corp", order_id, &order_cv)
+                .await?
+        );
+        assert!(
+            !rename_if_order_unchanged(&store, &company_id, "Acme Holdings", order_id, "A:1-stale")
+                .await?
+        );
         let report = order_report(&store, &[order_id]).await?;
         assert_eq!(report[0].lines.len(), 2);
         assert_eq!(report[0].id.as_deref(), Some(order_id));

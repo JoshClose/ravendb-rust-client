@@ -697,9 +697,9 @@ fn batches() {
             Box::new(PutCommandData::new("users/1", None, &Named { name: "John" }).unwrap()),
             Box::new(BatchTrackChangesCommandData::new(
                 vec![
-                    ("users/1".to_owned(), "A:1-x".to_owned()),
-                    ("users/2".to_owned(), "A:2-y".to_owned()),
-                    ("users/3".to_owned(), "A:3-z".to_owned()),
+                    ("users/1".to_owned(), Some("A:1-x".to_owned())),
+                    ("users/2".to_owned(), Some("A:2-y".to_owned())),
+                    ("users/3".to_owned(), Some("A:3-z".to_owned())),
                 ],
                 ["users/2".to_owned()],
             )),

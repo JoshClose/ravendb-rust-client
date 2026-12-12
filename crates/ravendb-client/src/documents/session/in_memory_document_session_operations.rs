@@ -23,7 +23,7 @@ use super::events::{
     BeforeStoreEvent, SessionEvents,
 };
 use super::includes_util;
-use super::{AdvancedSessionOperations, ForceRevisionStrategy};
+use super::{AdvancedSessionOperations, ForceRevisionStrategy, OptimisticConcurrencyMode};
 use crate::constants::documents::metadata;
 use crate::documents::commands::batches::{
     BatchPatchCommandData, CommandData, CommandType, DeleteCommandData, ForceRevisionCommandData,
@@ -35,7 +35,7 @@ use bytes::Bytes;
 use serde_json::value::RawValue;
 use serde_json::{Map, Value};
 use std::any::Any;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::sync::Arc;
 
@@ -175,6 +175,9 @@ pub(crate) struct SaveChangesData {
     document_infos_to_update: Vec<(EntityKey, Value)>,
     /// Entities whose dirty flag was taken; restored if the batch fails.
     taken: Vec<EntityKey>,
+    /// Port of `IdsAlreadyCheckedForConcurrency` (7.2), by [`id_key`]: session puts and
+    /// deletes that carry a change vector, which the tracked-changes check leaves out.
+    ids_already_checked_for_concurrency: HashSet<String>,
 }
 
 impl SaveChangesData {
@@ -187,6 +190,7 @@ impl SaveChangesData {
             documents_by_entity_to_remove: Vec::new(),
             document_infos_to_update: Vec::new(),
             taken: Vec::new(),
+            ids_already_checked_for_concurrency: HashSet::new(),
         }
     }
 }
@@ -414,6 +418,26 @@ impl AdvancedSessionOperations {
         if self.no_tracking {
             return;
         }
+        self.add_known_missing(id);
+    }
+
+    /// Port of `KnownMissingIdsHolder.Add` (7.2): a missing id is tracked as "must not
+    /// exist" (an empty change vector).
+    fn add_known_missing(&mut self, id: &str) {
+        self.tracked_entities.try_add(id, Some(""));
+        self.known_missing_ids.insert(id_key(id));
+    }
+
+    /// Port of `KnownMissingIdsHolder.AddWithTracking`: a deleted document stays tracked
+    /// with its change vector.
+    fn add_known_missing_with_tracking(&mut self, id: &str, change_vector: Option<&str>) {
+        self.tracked_entities.try_update(id, change_vector);
+        self.known_missing_ids.insert(id_key(id));
+    }
+
+    /// Port of `KnownMissingIdsHolder.AddWithoutTracking`.
+    fn add_known_missing_without_tracking(&mut self, id: &str) {
+        self.tracked_entities.try_remove(id);
         self.known_missing_ids.insert(id_key(id));
     }
 
@@ -426,7 +450,7 @@ impl AdvancedSessionOperations {
             if document.is_null() || is_conflict(document) {
                 continue;
             }
-            let Ok((id, _)) = id_and_change_vector(document) else {
+            let Ok((id, change_vector)) = id_and_change_vector(document) else {
                 continue;
             };
             let key = id_key(&id);
@@ -434,6 +458,7 @@ impl AdvancedSessionOperations {
                 continue;
             }
             self.included_documents_by_id.insert(key, document.clone());
+            self.tracked_entities.try_add(&id, Some(&change_vector));
         }
     }
 
@@ -579,6 +604,11 @@ impl AdvancedSessionOperations {
         if let Some(&entity_key) = self.documents_by_id.get(&key) {
             if !no_tracking {
                 self.included_documents_by_id.remove(&key);
+                let change_vector = self
+                    .documents_by_entity
+                    .get(&entity_key)
+                    .and_then(|info| info.change_vector.clone());
+                self.tracked_entities.set(&id, change_vector.as_deref());
             }
             return self.handle(entity_key);
         }
@@ -591,6 +621,7 @@ impl AdvancedSessionOperations {
         let unknown_fields = self.unknown_fields_of(&document, &entity)?;
         let doc = Doc::new(entity, Some(id.clone()));
         let seq = self.next_seq();
+        self.tracked_entities.set(&id, Some(&change_vector));
         let info = DocumentInfo {
             id,
             change_vector: Some(change_vector),
@@ -697,9 +728,13 @@ impl AdvancedSessionOperations {
             pending_dirty: false,
             seq,
         };
+        let change_vector = info.change_vector.clone();
         self.documents_by_entity.insert(doc.key(), info);
         if !server_generated {
             self.documents_by_id.insert(id_key(&id), doc.key());
+            // C# tracks the id the server will complete too; there is nothing to check for
+            // it, so it isn't tracked here.
+            self.tracked_entities.try_add(&id, change_vector.as_deref());
         }
         Ok(doc)
     }
@@ -716,9 +751,10 @@ impl AdvancedSessionOperations {
             )));
         };
         info.deleted = true;
-        let key = id_key(&info.id);
-        self.included_documents_by_id.remove(&key);
-        self.known_missing_ids.insert(key);
+        let id = info.id.clone();
+        let change_vector = info.change_vector.clone();
+        self.included_documents_by_id.remove(&id_key(&id));
+        self.add_known_missing_with_tracking(&id, change_vector.as_deref());
         Ok(())
     }
 
@@ -746,9 +782,11 @@ impl AdvancedSessionOperations {
             }
             self.documents_by_entity.remove(&entity_key);
             self.documents_by_id.remove(&id_key(id));
+            self.add_known_missing_with_tracking(id, change_vector.as_deref());
+        } else {
+            self.add_known_missing_without_tracking(id);
         }
-        self.known_missing_ids.insert(id_key(id));
-        let change_vector = if self.use_optimistic_concurrency {
+        let change_vector = if self.optimistic_concurrency_mode != OptimisticConcurrencyMode::None {
             change_vector
         } else {
             None
@@ -896,6 +934,7 @@ impl AdvancedSessionOperations {
             if self.documents_by_id.get(&key) == Some(&doc.key()) {
                 self.documents_by_id.remove(&key);
             }
+            self.tracked_entities.try_remove(&info.id);
         }
     }
 
@@ -907,6 +946,7 @@ impl AdvancedSessionOperations {
         self.known_missing_ids.clear();
         self.deferred_commands.clear();
         self.deferred_commands_dictionary.clear();
+        self.tracked_entities.clear();
     }
 
     // --- save_changes -------------------------------------------------------------------------
@@ -938,6 +978,14 @@ impl AdvancedSessionOperations {
             .map(|index| self.deferred_for_batch(index))
             .collect();
         result.deferred_commands = deferred;
+        // Port of TrackedEntitiesHolder.PrepareForEntitiesTrack: the check goes first.
+        if let Some(command) = self
+            .tracked_entities
+            .command(&result.ids_already_checked_for_concurrency)
+        {
+            result.session_commands.insert(0, Box::new(command));
+            result.slots.insert(0, CommandSlot::Other);
+        }
         Ok(result)
     }
 
@@ -999,11 +1047,12 @@ impl AdvancedSessionOperations {
             }
             result.documents_by_entity_to_remove.push(*key);
             result.documents_by_id_to_remove.push(info.id.clone());
-            let change_vector = if self.use_optimistic_concurrency {
-                info.change_vector.as_deref()
-            } else {
-                None
-            };
+            let change_vector =
+                if self.optimistic_concurrency_mode != OptimisticConcurrencyMode::None {
+                    info.change_vector.as_deref()
+                } else {
+                    None
+                };
             let handlers = self.events.before_delete.snapshot();
             if !handlers.is_empty() {
                 let mut ran = false;
@@ -1028,6 +1077,11 @@ impl AdvancedSessionOperations {
                         handler(&event);
                     }
                 }
+            }
+            if change_vector.is_some() {
+                result
+                    .ids_already_checked_for_concurrency
+                    .insert(id_key(&info.id));
             }
             let command = DeleteCommandData::new(info.id.clone(), change_vector)
                 .original_change_vector(info.change_vector.as_deref());
@@ -1119,20 +1173,26 @@ impl AdvancedSessionOperations {
             result
                 .document_infos_to_update
                 .push((*key, document.clone()));
-            let change_vector = if self.use_optimistic_concurrency {
-                // If the user didn't provide a change vector, test for an empty one.
-                (info.concurrency_check_mode != ConcurrencyCheckMode::Disabled)
-                    .then(|| info.change_vector.clone().unwrap_or_default())
-            } else if info.concurrency_check_mode == ConcurrencyCheckMode::Forced {
-                info.change_vector.clone()
-            } else {
-                None
-            };
+            let change_vector =
+                if self.optimistic_concurrency_mode != OptimisticConcurrencyMode::None {
+                    // If the user didn't provide a change vector, test for an empty one.
+                    (info.concurrency_check_mode != ConcurrencyCheckMode::Disabled)
+                        .then(|| info.change_vector.clone().unwrap_or_default())
+                } else if info.concurrency_check_mode == ConcurrencyCheckMode::Forced {
+                    info.change_vector.clone()
+                } else {
+                    None
+                };
             let force_revision = self
                 .ids_for_creating_forced_revisions
                 .remove(&id_key(&info.id))
                 .map(|(_, strategy)| strategy)
                 .unwrap_or(ForceRevisionStrategy::None);
+            if change_vector.is_some() {
+                result
+                    .ids_already_checked_for_concurrency
+                    .insert(id_key(&info.id));
+            }
             let command =
                 PutCommandData::new(info.id.clone(), change_vector.as_deref(), &document)?
                     .original_change_vector(info.change_vector.as_deref())
@@ -1200,6 +1260,7 @@ impl AdvancedSessionOperations {
         }
         self.deferred_commands.clear();
         self.deferred_commands_dictionary.clear();
+        self.tracked_entities.clear_forced_registrations();
     }
 
     /// Raises `after_save_changes` for a tracked entity.
@@ -1269,6 +1330,7 @@ impl AdvancedSessionOperations {
         let write_identity = writes_identity(&info.entity.descriptor(), &conventions);
         info.entity.assign_id(id, write_identity);
         self.documents_by_id.entry(id_key(id)).or_insert(key);
+        self.tracked_entities.try_update(id, Some(change_vector));
     }
 
     /// Port of `BatchOperation.HandleDelete`.
@@ -1277,6 +1339,7 @@ impl AdvancedSessionOperations {
         if let Some(entity_key) = self.documents_by_id.remove(&key) {
             self.documents_by_entity.remove(&entity_key);
         }
+        self.tracked_entities.try_remove(id);
     }
 
     /// Port of `BatchOperation.HandlePatch` and `HandleJsonPatch` for a tracked document:
@@ -1316,6 +1379,9 @@ impl AdvancedSessionOperations {
         info.metadata = meta;
         info.metadata_changed = false;
         info.document = Some(document);
+        // As the Node.js client does (C# 7.2 leaves the tracked change vector of a patched
+        // document as it was, so the next save's read check would fail).
+        self.tracked_entities.try_update(id, Some(change_vector));
         self.invoke_after_save_changes(entity_key);
     }
 
@@ -1341,6 +1407,9 @@ impl AdvancedSessionOperations {
         info.unknown_fields = unknown_fields;
         info.document = Some(document);
         info.pending_dirty = false;
+        let change_vector = info.change_vector.clone();
+        self.tracked_entities
+            .try_update(&id, change_vector.as_deref());
         Ok(())
     }
 

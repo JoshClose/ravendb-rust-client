@@ -10,7 +10,7 @@ use std::sync::Arc;
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum ConcurrencyCheckMode {
-    /// `Auto`: check when the session's `use_optimistic_concurrency` is on.
+    /// `Auto`: check when the session's `optimistic_concurrency_mode` isn't `None`.
     #[default]
     Auto,
     /// `Forced`: always check, with the given change vector (or "must not exist" without

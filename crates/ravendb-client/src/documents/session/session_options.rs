@@ -24,6 +24,14 @@ pub struct SessionOptions {
     /// Port of `NoTracking`: loaded entities aren't tracked, every load goes to the server,
     /// and storing, deleting and `save_changes` fail.
     pub no_tracking: bool,
+    /// Port of `OptimisticConcurrencyMode` (7.2): which documents `save_changes` checks for
+    /// concurrent changes (the conventions'
+    /// [`optimistic_concurrency_mode`](crate::DocumentConventions::optimistic_concurrency_mode)
+    /// when `None`). A mode other than [`OptimisticConcurrencyMode::None`] can't be combined
+    /// with [`no_tracking`](Self::no_tracking) or a cluster-wide
+    /// [`transaction_mode`](Self::transaction_mode): opening the session fails with
+    /// [`Error::InvalidOperation`](crate::Error::InvalidOperation), where C#'s setters throw.
+    pub optimistic_concurrency_mode: Option<OptimisticConcurrencyMode>,
     /// Port of `NoCaching`: the session's requests skip the HTTP cache.
     pub no_caching: bool,
     /// Port of `RequestExecutor`: the executor to use instead of the store's for the
@@ -59,6 +67,34 @@ impl SessionOptions {
     pub fn no_tracking(mut self, no_tracking: bool) -> Self {
         self.no_tracking = no_tracking;
         self
+    }
+
+    /// Sets [`optimistic_concurrency_mode`](Self::optimistic_concurrency_mode).
+    pub fn optimistic_concurrency_mode(mut self, mode: OptimisticConcurrencyMode) -> Self {
+        self.optimistic_concurrency_mode = Some(mode);
+        self
+    }
+
+    /// Port of the checks of C#'s `NoTracking`, `OptimisticConcurrencyMode` and
+    /// `TransactionMode` setters, made when the session opens.
+    pub(crate) fn validate(&self) -> crate::Result<()> {
+        let Some(mode) = self
+            .optimistic_concurrency_mode
+            .filter(|mode| *mode != OptimisticConcurrencyMode::None)
+        else {
+            return Ok(());
+        };
+        if self.transaction_mode == TransactionMode::ClusterWide {
+            return Err(crate::Error::invalid_operation(format!(
+                "optimistic_concurrency_mode cannot be set to {mode} when transaction_mode is ClusterWide."
+            )));
+        }
+        if self.no_tracking {
+            return Err(crate::Error::invalid_operation(format!(
+                "optimistic_concurrency_mode cannot be set to {mode} when no_tracking is true."
+            )));
+        }
+        Ok(())
     }
 
     /// Sets [`no_caching`](Self::no_caching).
@@ -223,5 +259,56 @@ mod tests {
             "WritesAndReads"
         );
         assert_eq!(OptimisticConcurrencyMode::Writes.to_string(), "Writes");
+    }
+
+    // C# 7.2's SessionOptions setters (and the Node.js OptimisticConcurrencyModeTest cases
+    // "optimisticConcurrencyMode_*_withClusterWide/withNoTracking"), checked when the
+    // session opens.
+    #[test]
+    fn a_concurrency_mode_excludes_cluster_wide_transactions_and_no_tracking() {
+        for mode in [
+            OptimisticConcurrencyMode::Writes,
+            OptimisticConcurrencyMode::WritesAndReads,
+        ] {
+            let error = SessionOptions::new()
+                .transaction_mode(TransactionMode::ClusterWide)
+                .optimistic_concurrency_mode(mode)
+                .validate()
+                .unwrap_err();
+            assert!(matches!(error, crate::Error::InvalidOperation { .. }));
+            assert_eq!(
+                error.to_string(),
+                format!(
+                    "optimistic_concurrency_mode cannot be set to {mode} when transaction_mode is ClusterWide."
+                )
+            );
+            let error = SessionOptions::new()
+                .optimistic_concurrency_mode(mode)
+                .no_tracking(true)
+                .validate()
+                .unwrap_err();
+            assert_eq!(
+                error.to_string(),
+                format!(
+                    "optimistic_concurrency_mode cannot be set to {mode} when no_tracking is true."
+                )
+            );
+            assert!(
+                SessionOptions::new()
+                    .optimistic_concurrency_mode(mode)
+                    .transaction_mode(TransactionMode::SingleNode)
+                    .validate()
+                    .is_ok()
+            );
+        }
+        let none =
+            SessionOptions::new().optimistic_concurrency_mode(OptimisticConcurrencyMode::None);
+        assert!(
+            none.clone()
+                .transaction_mode(TransactionMode::ClusterWide)
+                .validate()
+                .is_ok()
+        );
+        assert!(none.no_tracking(true).validate().is_ok());
     }
 }

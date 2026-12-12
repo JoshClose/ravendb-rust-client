@@ -6,7 +6,7 @@ use ravendb_client::documents::commands::PutDocumentCommand;
 use ravendb_client::documents::commands::batches::PatchCommandData;
 use ravendb_client::documents::conventions::EntityType;
 use ravendb_client::documents::operations::{GetStatisticsOperation, PatchRequest};
-use ravendb_client::documents::session::TransactionMode;
+use ravendb_client::documents::session::{OptimisticConcurrencyMode, TransactionMode};
 use ravendb_client::prelude::*;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -61,7 +61,9 @@ async fn store_should_throw_exception_if_doc_exists_and_optimistic_concurrency_i
     store_foo_one(&store).await?;
 
     let mut session = store.open_session()?;
-    session.advanced().set_use_optimistic_concurrency(true);
+    session
+        .advanced()
+        .set_optimistic_concurrency_mode(OptimisticConcurrencyMode::Writes)?;
     session.store_with_id(Foo { name: "Two".into() }, FOO_ID)?;
     assert_concurrency_on_foo(session.save_changes().await);
     store.close().await;
@@ -74,7 +76,9 @@ async fn store_with_invalid_change_vector(change_vector: &str) -> TestResult {
     store_foo_one(&store).await?;
 
     let mut session = store.open_session()?;
-    session.advanced().set_use_optimistic_concurrency(true);
+    session
+        .advanced()
+        .set_optimistic_concurrency_mode(OptimisticConcurrencyMode::Writes)?;
     session.store_with_change_vector(Foo { name: "Two".into() }, FOO_ID, Some(change_vector))?;
     assert_concurrency_on_foo(session.save_changes().await);
     store.close().await;
@@ -104,7 +108,9 @@ async fn delete_should_throw_exception_if_doc_exists_and_optimistic_concurrency_
     store_foo_one(&store).await?;
 
     let mut session = store.open_session()?;
-    session.advanced().set_use_optimistic_concurrency(true);
+    session
+        .advanced()
+        .set_optimistic_concurrency_mode(OptimisticConcurrencyMode::Writes)?;
     session.delete_by_id_with_change_vector(FOO_ID, "A:1-dummy")?;
     assert_concurrency_on_foo(session.save_changes().await);
     store.close().await;
@@ -225,7 +231,9 @@ async fn trx_merger_when_merge_trx_of_success_put_following_by_any_failing_comma
         }
 
         let mut failing = store.open_session()?;
-        failing.advanced().set_use_optimistic_concurrency(true);
+        failing
+            .advanced()
+            .set_optimistic_concurrency_mode(OptimisticConcurrencyMode::Writes)?;
         failing.store_with_change_vector(
             TestObj::default(),
             concurrency_failed_id,
@@ -257,27 +265,11 @@ async fn trx_merger_when_merge_trx_of_success_put_following_by_any_failing_comma
 
 // --- Documents/Session/OptimisticConcurrencyModeTest.ts ---------------------------------------
 
-// Not ported (need optimistic_concurrency_mode, which RavenDB.Client 6.2 doesn't have):
-// modeSetter_updatesUseOptimisticConcurrencyField_whenCalledAfterSessionOptions,
-// modeSetter_updatesUseOptimisticConcurrencyField, useOptimisticConcurrency_mapsCorrectly,
-// canConfigureOptimisticConcurrencyModeForSessions,
-// conventions_mutualExclusion_modeFirst_thenUseOptimistic_shouldThrow,
-// conventions_mutualExclusion_useOptimisticFirst_thenMode_shouldThrow,
-// conventions_setWritesAndReads_roundTrips,
-// useOptimisticConcurrency_afterSessionOptionsOptimisticConcurrencyMode_shouldThrow,
-// useOptimisticConcurrency_afterOptimisticConcurrencyMode_shouldThrow,
-// optimisticConcurrencyMode_afterUseOptimisticConcurrency_shouldThrow,
-// optimisticConcurrencyMode_{Writes,WritesAndReads}_withClusterWide_shouldThrow,
-// optimisticConcurrencyMode_{Writes,WritesAndReads}_withNoTracking_shouldThrow,
-// noTracking_withOptimisticConcurrencyMode_{Writes,WritesAndReads}_fromConventions_shouldThrow,
-// optimisticConcurrencyMode_None_withClusterWide_shouldNotThrow,
-// optimisticConcurrencyMode_withSingleNode_shouldNotThrow,
-// optimisticConcurrencyMode_None_withNoTracking_shouldNotThrow.
-// Not ported: the registerForConcurrencyCheck tests (a RavenDB 7.2 feature).
+// The rest of OptimisticConcurrencyModeTest (the mode, its checks and
+// registerForConcurrencyCheck, RavenDB 7.2) is in optimistic_concurrency_mode.rs.
 
-/// useOptimisticConcurrency_whenInheritedFromConventions_shouldNotThrow, with the boolean
-/// this client has instead of Node's mode: the session starts with the conventions' value and
-/// can turn it off.
+/// useOptimisticConcurrency_whenInheritedFromConventions_shouldNotThrow, with the deprecated
+/// boolean: the session starts with the conventions' value and can turn it off.
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn use_optimistic_concurrency_when_inherited_from_conventions() -> TestResult {
@@ -285,17 +277,26 @@ async fn use_optimistic_concurrency_when_inherited_from_conventions() -> TestRes
     #[allow(deprecated)]
     let store = store_with(&db, |c| c.use_optimistic_concurrency(true))?;
     let mut session = store.open_session()?;
-    assert!(session.advanced().use_optimistic_concurrency());
-
-    session.advanced().set_use_optimistic_concurrency(false);
-    assert!(!session.advanced().use_optimistic_concurrency());
+    #[allow(deprecated)]
+    {
+        assert!(session.advanced().use_optimistic_concurrency());
+        // Allowed when the mode comes from the conventions (Node.js
+        // OptimisticConcurrencyModeTest "useOptimisticConcurrency_whenInheritedFromConventions_shouldNotThrow").
+        session.advanced().set_use_optimistic_concurrency(false)?;
+        assert!(!session.advanced().use_optimistic_concurrency());
+    }
+    assert_eq!(
+        session.advanced().optimistic_concurrency_mode(),
+        OptimisticConcurrencyMode::None
+    );
 
     let default_store = db.store()?;
-    assert!(
-        !default_store
+    assert_eq!(
+        default_store
             .open_session()?
             .advanced()
-            .use_optimistic_concurrency()
+            .optimistic_concurrency_mode(),
+        OptimisticConcurrencyMode::None
     );
     default_store.close().await;
     store.close().await;

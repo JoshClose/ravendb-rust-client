@@ -225,10 +225,28 @@ document already exists):
 {{#include ../../examples/src/session.rs:concurrency}}
 ```
 
-Turn it on for a session with `advanced().set_use_optimistic_concurrency(true)`, or for
-every session with the `use_optimistic_concurrency` convention. Without it,
+The mode comes from `SessionOptions::optimistic_concurrency_mode`, else from the
+`optimistic_concurrency_mode` convention; `advanced().set_optimistic_concurrency_mode(mode)`
+changes it for an open session. `OptimisticConcurrencyMode::Writes` checks the documents
+the session writes or deletes. `WritesAndReads` also checks every document the session
+read: loaded, included or found missing (a missing one must still be missing), even if it
+doesn't write it. Evicting a document stops its check, and refreshing it checks the new
+change vector. Neither mode works with `no_tracking(true)` or cluster-wide transactions:
+opening such a session fails. The deprecated `set_use_optimistic_concurrency(true)` means
+`Writes`; it fails once the mode was set by the options or the setter. Without a mode,
 `store_with_change_vector(entity, id, Some(cv))` and `delete_by_id_with_change_vector`
 still check that one document.
+
+`advanced().register_for_concurrency_check(id, Some(cv))` makes the next successful
+`save_changes` check one more document, in any mode, whether or not the session loaded or
+writes it. An empty change vector means "must not exist", and `None` turns off the check of
+an id, including the one `WritesAndReads` makes for a document it read. The checks go to
+the server in the same batch, so a session with only a registration still sends one
+request:
+
+```rust
+{{#include ../../examples/src/session.rs:reads}}
+```
 
 `advanced().defer(command)` adds a raw batch command (a `PatchCommandData`, for example)
 to the next `save_changes`. A deferred patch of a tracked document updates the entity with

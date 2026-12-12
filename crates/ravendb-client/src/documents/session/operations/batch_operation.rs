@@ -11,7 +11,9 @@ use crate::documents::commands::batches::{
 use crate::documents::session::in_memory_document_session_operations::{
     CommandSlot, SaveChangesData,
 };
-use crate::documents::session::{AdvancedSessionOperations, TransactionMode};
+use crate::documents::session::{
+    AdvancedSessionOperations, OptimisticConcurrencyMode, TransactionMode,
+};
 use crate::exceptions::{Error, Result};
 use serde_json::{Map, Value};
 
@@ -123,6 +125,9 @@ impl BatchOperation {
                     CommandType::Delete => handle_delete(session, batch_result)?,
                     // Applied by the cluster-transaction session.
                     CommandType::CompareExchangePut | CommandType::CompareExchangeDelete => {}
+                    // The session's concurrency check (7.2): nothing to apply. C# counts it
+                    // to find the entities of the puts after it; the slots do that here.
+                    CommandType::BatchTrackChanges => {}
                     other => {
                         return Err(Error::not_supported(format!(
                             "Command '{}' is not supported.",
@@ -149,7 +154,8 @@ impl BatchOperation {
                     | CommandType::TimeSeries
                     | CommandType::TimeSeriesWithIncrements
                     | CommandType::TimeSeriesCopy
-                    | CommandType::BatchPatch => {}
+                    | CommandType::BatchPatch
+                    | CommandType::BatchTrackChanges => {}
                     other => {
                         return Err(Error::not_supported(format!(
                             "Command '{}' is not supported.",
@@ -179,9 +185,9 @@ fn validate_cluster_transaction(
     if session.transaction_mode != TransactionMode::ClusterWide {
         return Ok(());
     }
-    if session.use_optimistic_concurrency {
+    if session.optimistic_concurrency_mode != OptimisticConcurrencyMode::None {
         return Err(Error::not_supported(
-            "use_optimistic_concurrency is not supported with transaction_mode set to ClusterWide",
+            "optimistic_concurrency_mode is not supported with transaction_mode set to ClusterWide",
         ));
     }
     for command in commands {
@@ -195,6 +201,11 @@ fn validate_cluster_transaction(
                 }
             }
             CommandType::CompareExchangeDelete | CommandType::CompareExchangePut => {}
+            CommandType::BatchTrackChanges => {
+                return Err(Error::not_supported(
+                    "register_for_concurrency_check is not supported when using a cluster transaction.",
+                ));
+            }
             other => {
                 return Err(Error::not_supported(format!(
                     "The command '{}' is not supported in a cluster session.",

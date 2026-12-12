@@ -8,7 +8,7 @@ use super::common::*;
 use ravendb_client::documents::commands::batches::PatchCommandData;
 use ravendb_client::documents::conventions::ChangeTracking;
 use ravendb_client::documents::operations::PatchRequest;
-use ravendb_client::documents::session::{ChangeType, SessionOptions};
+use ravendb_client::documents::session::{ChangeType, OptimisticConcurrencyMode, SessionOptions};
 use ravendb_client::prelude::*;
 use serde_json::{Value, json};
 use std::sync::mpsc;
@@ -482,9 +482,13 @@ async fn s13_optimistic_concurrency_conflict() -> TestResult {
     seed(&store).await?;
 
     let mut session1 = store.open_session()?;
-    session1.advanced().set_use_optimistic_concurrency(true);
+    session1
+        .advanced()
+        .set_optimistic_concurrency_mode(OptimisticConcurrencyMode::Writes)?;
     let mut session2 = store.open_session()?;
-    session2.advanced().set_use_optimistic_concurrency(true);
+    session2
+        .advanced()
+        .set_optimistic_concurrency_mode(OptimisticConcurrencyMode::Writes)?;
     let in_1 = session1.load::<User>("users/1").await?.expect("exists");
     let in_2 = session2.load::<User>("users/1").await?.expect("exists");
 
@@ -513,7 +517,9 @@ async fn s13_optimistic_concurrency_conflict() -> TestResult {
 
     // With optimistic concurrency, a new document must not exist yet.
     let mut session4 = store.open_session()?;
-    session4.advanced().set_use_optimistic_concurrency(true);
+    session4
+        .advanced()
+        .set_optimistic_concurrency_mode(OptimisticConcurrencyMode::Writes)?;
     let impostor = User {
         id: Some("users/2".into()),
         ..User::new("Impostor")
