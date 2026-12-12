@@ -7,15 +7,15 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Totals
 
-**572 of 1363 files done (42.0 %).**
+**594 of 1363 files done (43.6 %).**
 
 | Status | Files |
 |---|---:|
-| todo | 748 |
-| ported | 362 |
-| partial | 34 |
-| merged | 62 |
-| n/a | 148 |
+| todo | 723 |
+| ported | 382 |
+| partial | 37 |
+| merged | 63 |
+| n/a | 149 |
 | deferred | 9 |
 | **total** | **1363** |
 
@@ -26,16 +26,16 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | (root) | 6 | 3 | 1 | 0 | 0 | 2 | 0 | 50.0 % |
 | Documents | 7 | 4 | 0 | 2 | 0 | 1 | 0 | 14.3 % |
 | Documents/AI | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Documents/Attachments | 6 | 4 | 2 | 0 | 0 | 0 | 0 | 33.3 % |
+| Documents/Attachments | 6 | 0 | 5 | 1 | 0 | 0 | 0 | 83.3 % |
 | Documents/BulkInsert | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Documents/Changes | 20 | 0 | 19 | 1 | 0 | 0 | 0 | 95.0 % |
-| Documents/Commands | 65 | 18 | 43 | 3 | 1 | 0 | 0 | 67.7 % |
+| Documents/Commands | 65 | 17 | 43 | 4 | 1 | 0 | 0 | 67.7 % |
 | Documents/Conventions | 3 | 1 | 1 | 1 | 0 | 0 | 0 | 33.3 % |
 | Documents/DataArchival | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 100.0 % |
 | Documents/Identity | 7 | 2 | 5 | 0 | 0 | 0 | 0 | 71.4 % |
 | Documents/Indexes | 79 | 0 | 46 | 5 | 12 | 14 | 2 | 91.1 % |
 | Documents/Linq | 11 | 0 | 0 | 0 | 0 | 11 | 0 | 100.0 % |
-| Documents/Operations | 329 | 206 | 115 | 7 | 1 | 0 | 0 | 35.3 % |
+| Documents/Operations | 329 | 187 | 132 | 7 | 2 | 1 | 0 | 41.0 % |
 | Documents/Queries | 74 | 66 | 1 | 1 | 5 | 1 | 0 | 9.5 % |
 | Documents/Replication | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Documents/Session | 192 | 145 | 1 | 3 | 43 | 0 | 0 | 22.9 % |
@@ -43,7 +43,7 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | Documents/Subscriptions | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Documents/TimeSeries | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0.0 % |
 | Exceptions | 93 | 0 | 92 | 0 | 0 | 1 | 0 | 100.0 % |
-| Extensions | 20 | 18 | 0 | 0 | 0 | 2 | 0 | 10.0 % |
+| Extensions | 20 | 17 | 0 | 1 | 0 | 2 | 0 | 10.0 % |
 | Http | 23 | 1 | 18 | 4 | 0 | 0 | 0 | 78.3 % |
 | Json | 43 | 16 | 1 | 0 | 0 | 26 | 0 | 62.8 % |
 | Logging | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 100.0 % |
@@ -75,9 +75,11 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Partial and deferred
 
+- `src/Raven.Client/Documents/Attachments/RemoteAttachmentsS3Settings.cs` (partial): StorageClass is the S3StorageClass name as a String until S3StorageClass is ported (it is shared with 6.2)
 - `src/Raven.Client/Documents/Changes/EvictItemsFromCacheBasedOnChanges.cs` (partial): ported and unit-tested; nothing uses it until the session's aggressively_cache_for (Phase 2) calls listen_to_changes_and_update_the_cache
 - `src/Raven.Client/Documents/Commands/Batches/BatchCommand.cs` (partial): attachments are sent from memory and the multipart JSON part is not compressed (streamed uploads come with Phase 2 (session)); the cluster-wide batch is crate-private until the session uses it
 - `src/Raven.Client/Documents/Commands/Batches/ICommandData.cs` (partial): the OnBeforeSaveChanges hook comes with Phase 2 (session)
+- `src/Raven.Client/Documents/Commands/Batches/PutAttachmentCommandHelper.cs` (partial): ThrowStreamWasAlreadyUsed, PrepareStream and TryValidateStream's remote-storage case; the readable, seekable and position checks don't apply to bytes or a StreamBody, which is sent once
 - `src/Raven.Client/Documents/Commands/GetDocumentsCommand.cs` (partial): time-series includes come with Phase 2 (session)
 - `src/Raven.Client/Documents/Conventions/DocumentConventions.cs` (partial): the session conventions (FindIdentityProperty, ShouldIgnoreEntityChanges, FindClrType, serialization hooks) come with Phase 2 (session); OperationStatusFetchMode and Sharding.BatchBehavior with Phases 5 and 6; the LINQ, Newtonsoft and HttpClient hooks (FindPropertyNameForIndexDefinition included) are n/a
 - `src/Raven.Client/Documents/DocumentStore.cs` (partial): sessions come with Phase 2 (session); subscriptions, bulk insert, smuggler and aggressive caching with Phase 6 (streaming subsystems); the AI operations with Phase 7 (ongoing tasks and integrations)
@@ -101,6 +103,7 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 - `src/Raven.Client/Documents/Session/SessionOptions.cs` (partial): TransactionMode, OptimisticConcurrencyMode and the batch behaviors; SessionOptions itself comes with Phase 2 (session)
 - `src/Raven.Client/Documents/Session/TimeSeries/TimeSeriesEntry.cs` (partial): the plain entry; the typed entry comes with the session's time series (Phase 2)
 - `src/Raven.Client/Documents/TimeSeries/TimeSeriesOperations.cs` (partial): the typed-entry registration (RegisterAsync<TCollection, TTimeSeriesEntry>) comes with the session's typed time series (Phase 2)
+- `src/Raven.Client/Extensions/RemoteAttachmentExtensions.cs` (partial): IsRemoteStorageAttachment and IsConfigured; the conversions from the backup S3Settings and AzureSettings wait for the backup types, and GetRemoteAttachmentParameters is server-side
 - `src/Raven.Client/Http/Behaviors/AbstractCommandResponseBehavior.cs` (partial): the default response behavior is inlined; replaceable behaviors (used by sharding) come with Phase 5 (server-wide, cluster, sharding)
 - `src/Raven.Client/Http/Behaviors/DefaultCommandResponseBehavior.cs` (partial): the default response behavior is inlined; replaceable behaviors (used by sharding) come with Phase 5 (server-wide, cluster, sharding)
 - `src/Raven.Client/Http/IRavenHttpClientFactory.cs` (partial): the factory is built in; a user-supplied factory (C#'s HttpClientFactory convention) can follow in Phase 8
