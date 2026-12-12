@@ -11,9 +11,9 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 | Status | Files |
 |---|---:|
-| todo | 4 |
+| todo | 3 |
 | ported | 813 |
-| partial | 29 |
+| partial | 30 |
 | merged | 82 |
 | n/a | 265 |
 | deferred | 7 |
@@ -28,7 +28,7 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | Documents/Attachments | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 100.0 % |
 | Documents/BulkInsert | 5 | 0 | 2 | 1 | 2 | 0 | 0 | 80.0 % |
 | Documents/Changes | 20 | 0 | 20 | 0 | 0 | 0 | 0 | 100.0 % |
-| Documents/Commands | 64 | 1 | 59 | 2 | 1 | 1 | 0 | 95.3 % |
+| Documents/Commands | 64 | 0 | 59 | 3 | 1 | 1 | 0 | 95.3 % |
 | Documents/Conventions | 2 | 0 | 2 | 0 | 0 | 0 | 0 | 100.0 % |
 | Documents/DataArchival | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 100.0 % |
 | Documents/Identity | 7 | 0 | 6 | 0 | 0 | 1 | 0 | 100.0 % |
@@ -75,6 +75,7 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 - `src/Raven.Client/Documents/BulkInsert/BulkInsertOperation.cs` (partial): the typed `TimeSeriesFor<TValues>` writer is not ported; the untyped one is
 - `src/Raven.Client/Documents/Commands/Batches/BatchCommand.cs` (partial): attachments are sent from memory (a session reads a stored stream first) and the multipart JSON part is not compressed
 - `src/Raven.Client/Documents/Commands/Batches/ICommandData.cs` (partial): OnBeforeSaveChanges is not part of the CommandData trait: the session runs it for the built-in command types it keeps typed (patches, deletes), so a custom command has no hook
+- `src/Raven.Client/Documents/Commands/Batches/PutAttachmentCommandHelper.cs` (partial): the stream checks apply where content can be a stream: PutAttachmentCommand refuses a stream that was already sent (ThrowStreamWasAlreadyUsed, test a_stream_is_sent_once); batches and bulk insert take attachment content as bytes, so they need none. The readable, seekable and position checks have no counterpart: a stream is one-shot, so a put from a stream can't fail over (put bytes for that)
 - `src/Raven.Client/Documents/DocumentStore.cs` (partial): the store's methods live with the modules that own them (bulk_insert, smuggler, subscriptions, time_series, execute_index in documents::indexes); the request events (OnBeforeRequest, …) are registered on each RequestExecutor, on all of them through on_request_executor_created; the OnBeforeQuery event is not ported
 - `src/Raven.Client/Documents/DocumentStoreBase.cs` (partial): the store's methods live with the modules that own them (bulk_insert, smuggler, subscriptions, time_series, execute_index in documents::indexes); the request events (OnBeforeRequest, …) are registered on each RequestExecutor, on all of them through on_request_executor_created; the OnBeforeQuery event is not ported
 - `src/Raven.Client/Documents/Indexes/Counters/CountersIndexDefinitionBuilder.cs` (partial): fields are named by string; the expression-keyed overloads are n/a (ADR-0003)
