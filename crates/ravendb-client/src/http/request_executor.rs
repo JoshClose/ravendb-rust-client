@@ -16,6 +16,7 @@
 //! `aggressively_cache_for` (Phase 6).
 
 use crate::constants::{self, headers};
+use crate::documents::changes::ChangesFactory;
 use crate::documents::conventions::DocumentConventions;
 use crate::documents::operations::configuration::GetClientConfigurationCommand;
 use crate::documents::operations::database_health_check::{
@@ -217,6 +218,9 @@ pub struct RequestExecutor {
     next_node_status_id: AtomicU64,
     events: ExecutorEvents,
     disposed: AtomicBool,
+    /// Set by the store that created the executor: how `OperationHandle` reaches the store's
+    /// Changes API (C# hands each `Operation` a `() => store.Changes(database, nodeTag)`).
+    changes_factory: OnceLock<ChangesFactory>,
 }
 
 type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
@@ -278,6 +282,7 @@ impl RequestExecutor {
             next_node_status_id: AtomicU64::new(1),
             events: ExecutorEvents::default(),
             disposed: AtomicBool::new(false),
+            changes_factory: OnceLock::new(),
             certificate,
             conventions: ExecutorConventions::new(conventions),
         })
@@ -542,6 +547,49 @@ impl RequestExecutor {
         self.events
             .client_configuration_changed
             .add(Arc::new(handler))
+    }
+
+    /// Remembers how to reach the store's Changes API for this executor's database; the
+    /// first call wins.
+    pub(crate) fn set_changes_factory(&self, factory: ChangesFactory) {
+        let _ = self.changes_factory.set(factory);
+    }
+
+    /// The store's Changes API for this executor's database, if a store created the executor.
+    pub(crate) fn changes_factory(&self) -> Option<&ChangesFactory> {
+        self.changes_factory.get()
+    }
+
+    /// Port of `HandleServerNotResponsive`: after a connection to `chosen_node` failed (the
+    /// Changes API's WebSocket, for example), marks the node as failed, starts its health
+    /// checks, refreshes the topology (or checks the node when topology updates are off) and
+    /// returns the node to use now. Fails with the topology update's error, such as
+    /// [`Error::DatabaseDoesNotExist`].
+    pub async fn handle_server_not_responsive(
+        &self,
+        url: &str,
+        chosen_node: &ServerNode,
+        node_index: usize,
+        error: &Error,
+    ) -> Result<ServerNode> {
+        self.spawn_health_checks(chosen_node);
+        if let Some(selector) = self.node_selector() {
+            selector.on_failed_request(node_index);
+        }
+        let (_, server_node) = self.preferred_node().await?;
+        if self.disable_topology_updates {
+            self.perform_health_check(chosen_node, node_index).await?;
+        } else {
+            self.update_topology(
+                UpdateTopologyParameters::new(server_node.clone())
+                    .with_timeout(Some(Duration::ZERO))
+                    .with_force_update(true)
+                    .with_debug_tag("handle-server-not-responsive"),
+            )
+            .await?;
+        }
+        self.on_failed_request_invoke(url, error, None);
+        Ok(server_node)
     }
 
     pub(crate) fn node_selector(&self) -> Option<Arc<NodeSelector>> {

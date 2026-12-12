@@ -9,6 +9,7 @@
 //! | `MaintenanceOperationExecutor` | [`MaintenanceOperationExecutor`] |
 //! | `Operation` (the handle for long-running operations) | [`OperationHandle`] |
 //! | `OperationIdResult` | [`OperationIdResult`] |
+//! | `OperationStatusChange`, `OperationStatusFetchMode` | [`OperationStatusChange`], [`OperationStatusFetchMode`] |
 //! | `OperationState`, `IOperationResult`, `IOperationProgress` | [`OperationState`], [`OperationResult`], [`OperationProgress`] |
 //!
 //! Owned by the operations work (agent c), except `configuration` and
@@ -34,7 +35,9 @@ pub use by_query::{
 };
 pub use get_operation_state::{GetOperationStateCommand, GetOperationStateOperation};
 pub use maintenance_operation_executor::MaintenanceOperationExecutor;
-pub use operation::{OperationHandle, OperationIdResult};
+pub use operation::{
+    OperationHandle, OperationIdResult, OperationStatusChange, OperationStatusFetchMode,
+};
 pub use operation_executor::OperationExecutor;
 pub use operation_state::{
     BulkInsertProgress, BulkOperationResult, DeterminateProgress, IndeterminateProgress,

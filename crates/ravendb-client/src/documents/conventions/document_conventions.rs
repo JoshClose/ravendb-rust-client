@@ -5,8 +5,7 @@
 //! - Session conventions (`ShouldIgnoreEntityChanges`, `FindIdentityProperty`,
 //!   `FindClrType`, `TrySerializeEntityToJsonStream`) wait for the session and
 //!   `#[derive(Document)]` (Phase 2).
-//! - `OperationStatusFetchMode` and `Sharding.BatchBehavior` wait for their enums
-//!   (`Documents.Operations`, `Documents.Session`).
+//! - `Sharding.BatchBehavior` waits for its enum (`Documents.Session`).
 //! - LINQ and Newtonsoft conventions (`FindPropertyNameForIndex` and its variants,
 //!   `PropertyNameConverter`, `ShouldApplyPropertyNameConverter`, `TypeIsKnownServerSide`,
 //!   `RegisterQueryValueConverter`, `RegisterCustomQueryTranslator`, `Serialization`), the
@@ -19,6 +18,7 @@ use super::collection_name::{default_collection_name, default_document_id_prefix
 use super::entity::{EntityRef, EntityType};
 use super::session_patch_behavior::SessionPatchBehavior;
 use crate::constants::documents::metadata;
+use crate::documents::operations::OperationStatusFetchMode;
 use crate::documents::session::OptimisticConcurrencyMode;
 use crate::exceptions::{Error, Result};
 use crate::http::{
@@ -91,6 +91,7 @@ struct Conventions {
     save_enums_as_integers_for_patching: bool,
     disable_tcp_compression: bool,
     bulk_insert_time_series_batch_size: i32,
+    operation_status_fetch_mode: OperationStatusFetchMode,
     disable_atomic_document_writes_in_cluster_wide_transaction: Option<bool>,
     find_collection_name: Option<Hook<FindCollectionName>>,
     find_collection_name_for_dynamic: Option<Hook<FindCollectionNameForDynamic>>,
@@ -171,6 +172,7 @@ impl Default for Conventions {
             save_enums_as_integers_for_patching: false,
             disable_tcp_compression: false,
             bulk_insert_time_series_batch_size: 1024,
+            operation_status_fetch_mode: OperationStatusFetchMode::ChangesApi,
             disable_atomic_document_writes_in_cluster_wide_transaction: None,
             find_collection_name: None,
             find_collection_name_for_dynamic: None,
@@ -301,6 +303,10 @@ getters! {
     /// Port of `BulkInsert.TimeSeriesBatchSize`: how many time-series entries bulk insert
     /// sends at once (default 1024; `build` rejects values below 1).
     bulk_insert_time_series_batch_size: i32;
+    /// Port of `OperationStatusFetchMode`: how operation handles learn that their operation
+    /// completed (default [`ChangesApi`](OperationStatusFetchMode::ChangesApi), falling back
+    /// to polling when the WebSocket can't connect).
+    operation_status_fetch_mode: OperationStatusFetchMode;
 }
 
 getters! {
@@ -805,6 +811,10 @@ mod tests {
         assert!(!c.disable_tcp_compression());
         assert_eq!(c.bulk_insert_time_series_batch_size(), 1024);
         assert_eq!(
+            c.operation_status_fetch_mode(),
+            OperationStatusFetchMode::ChangesApi
+        );
+        assert_eq!(
             c.find_identity_property_name_from_collection_name("Users"),
             "Id"
         );
@@ -1027,9 +1037,14 @@ mod tests {
     fn builder_sets_and_validates() {
         let c = DocumentConventions::builder()
             .disable_topology_updates(true)
+            .operation_status_fetch_mode(OperationStatusFetchMode::Polling)
             .build()
             .unwrap();
         assert!(c.disable_topology_updates());
+        assert_eq!(
+            c.operation_status_fetch_mode(),
+            OperationStatusFetchMode::Polling
+        );
         assert!(c.to_builder().build().unwrap().disable_topology_updates());
         assert!(matches!(
             DocumentConventions::builder().identity_parts_separator('|').build(),
