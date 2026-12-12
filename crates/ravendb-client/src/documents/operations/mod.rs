@@ -45,6 +45,7 @@ pub(crate) mod fixture_support;
 pub(crate) mod get_operation_state;
 pub mod identities;
 pub mod indexes;
+pub mod integrations;
 mod json_patch;
 mod maintenance_operation_executor;
 pub mod ongoing_tasks;

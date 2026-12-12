@@ -3,6 +3,9 @@
 //! Phase 1 has what the by-query operations need: an [`IndexQuery`] with RQL text and
 //! parameters, [`QueryOperationOptions`] and [`IndexPatchOptions`]. The query builder, query
 //! results and the rest of `IndexQuery` (projection behavior, …) arrive in Phase 3.
+//! [`sorting::SorterDefinition`] is here for the record and the server-wide sorters.
+
+pub mod sorting;
 
 use crate::exceptions::{Error, Result};
 use crate::serde::format_time_span;

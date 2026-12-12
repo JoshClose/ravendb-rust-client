@@ -5,6 +5,7 @@
 use super::*;
 use crate::documents::attachments::AttachmentType;
 use crate::documents::commands::HeadAttachmentCommand;
+use crate::documents::operations::backups::S3StorageClass;
 use crate::documents::operations::fixture_support::{Fixtures, maintenance, node, operation};
 use crate::exceptions::Error;
 use crate::http::StreamBody;
@@ -257,7 +258,7 @@ fn requests_match_the_csharp_client() {
     full_s3.custom_server_url = Some("http://localhost:9000".to_owned());
     full_s3.force_path_style = true;
     full_s3.disable_checksum_validation = true;
-    full_s3.storage_class = Some("GlacierInstantRetrieval".to_owned());
+    full_s3.storage_class = Some(S3StorageClass::GlacierInstantRetrieval);
     let mut full = RemoteAttachmentsConfiguration::new()
         .with_destination(
             "S3-Users",

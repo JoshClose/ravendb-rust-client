@@ -4,6 +4,7 @@
 //! `Raven.Client/Extensions/RemoteAttachmentExtensions.cs`.
 
 use crate::documents::changes::eq_ignore_case;
+use crate::documents::operations::backups::S3StorageClass;
 use crate::exceptions::{Error, Result};
 use indexmap::IndexMap;
 use serde::{Deserialize, Deserializer, Serialize};
@@ -243,10 +244,10 @@ pub struct RemoteAttachmentsS3Settings {
     /// Port of `ForcePathStyle`.
     #[serde(default)]
     pub force_path_style: bool,
-    /// Port of `StorageClass` (an `S3StorageClass` name such as `"Standard"` or
-    /// `"Glacier"`). A string until the backup types, where C# declares the enum, are ported.
+    /// Port of `StorageClass`: the S3 storage class of the uploaded objects, S3's default
+    /// (`Standard`) when `None`.
     #[serde(default)]
-    pub storage_class: Option<String>,
+    pub storage_class: Option<S3StorageClass>,
 }
 
 impl std::fmt::Debug for RemoteAttachmentsS3Settings {
@@ -402,7 +403,7 @@ mod tests {
         let destination = configuration.destination("s3-users").unwrap();
         let settings = destination.s3_settings.as_ref().unwrap();
         assert_eq!(settings.bucket_name.as_deref(), Some("bucket"));
-        assert_eq!(settings.storage_class.as_deref(), Some("Glacier"));
+        assert_eq!(settings.storage_class, Some(S3StorageClass::Glacier));
         assert!(destination.has_uploader());
         assert!(configuration.has_destination());
         assert_eq!(configuration.check_frequency_in_sec, Some(300));

@@ -248,6 +248,29 @@ pub async fn mirror_customers(store: &DocumentStore, postgres: &str) -> Result<O
 }
 // ANCHOR_END: cdc_sink
 
+// ANCHOR: record_builder
+use ravendb_client::server_wide::operations::{CreateDatabaseOperation, DatabaseRecordBuilder};
+
+/// A new database that starts with its connection string, external replication and nightly
+/// backup in place.
+pub fn create_with_tasks(name: &str, folder: &str) -> Result<CreateDatabaseOperation> {
+    let mut nightly = PeriodicBackupConfiguration::new(
+        "nightly",
+        BackupConfiguration::local(BackupType::Backup, folder),
+    );
+    nightly.full_backup_frequency = Some("0 2 * * *".into());
+    let record = DatabaseRecordBuilder::regular(name)?
+        .add_raven_connection_string(RavenConnectionString::new(
+            "backup-site",
+            name,
+            ["https://backup.example.com"],
+        ))?
+        .add_external_replication(ExternalReplication::new(name, "backup-site")?)
+        .add_periodic_backup(nightly);
+    CreateDatabaseOperation::new(record)
+}
+// ANCHOR_END: record_builder
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -258,6 +281,8 @@ mod tests {
     #[test]
     fn invalid_arguments_fail_before_sending() {
         assert!(ExternalReplication::new("", "backup-site").is_err());
+        assert!(create_with_tasks("Northwind", "/backups").is_ok());
+        assert!(create_with_tasks("no/slashes", "/backups").is_err());
         assert!(
             GetOngoingTaskInfoOperation::new(1, OngoingTaskType::PullReplicationAsHub).is_err()
         );

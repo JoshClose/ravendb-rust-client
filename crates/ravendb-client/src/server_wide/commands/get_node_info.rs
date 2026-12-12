@@ -37,9 +37,9 @@ pub struct NodeInfo {
     /// The server's build.
     #[serde(default)]
     pub build_info: Option<BuildNumber>,
-    /// The operating system (`OsInfo`; typed in a later phase).
+    /// The operating system.
     #[serde(default)]
-    pub os_info: Option<serde_json::Value>,
+    pub os_info: Option<crate::server_wide::operations::OsInfo>,
     /// The server's id.
     #[serde(default)]
     pub server_id: Option<uuid::Uuid>,

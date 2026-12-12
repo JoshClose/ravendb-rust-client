@@ -7,6 +7,7 @@ use crate::documents::conventions::DocumentConventions;
 use crate::exceptions::{Error, Result};
 use crate::http::raven_command::take_result;
 use crate::http::{RavenCommand, RavenRequest, RequestBody, ServerNode};
+use crate::server_wide::sharding::shard_helper;
 use crate::util::{RaftIdGenerator, ResourceNameValidator};
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
@@ -100,10 +101,11 @@ impl DeleteDatabasesOperation {
         hard_delete: bool,
         from_node: impl Into<String>,
     ) -> Result<Self> {
-        Ok(
-            Self::new(to_shard_name(database_name, shard_number)?, hard_delete)
-                .from_node(from_node),
+        Ok(Self::new(
+            shard_helper::to_shard_name(database_name, shard_number)?,
+            hard_delete,
         )
+        .from_node(from_node))
     }
 
     /// Port of the `fromNode` argument: delete the database only from this node.
@@ -130,7 +132,7 @@ impl DeleteDatabasesOperation {
         }
         for name in &parameters.database_names {
             let mut database_name = name.as_str();
-            if let Some((name, _)) = shard_number_and_database_name(name)? {
+            if let Some((name, _)) = shard_helper::shard_number_and_database_name(name)? {
                 database_name = name;
                 if parameters.from_nodes.is_none() {
                     return Err(Error::invalid_argument(
@@ -147,33 +149,6 @@ impl DeleteDatabasesOperation {
     pub fn parameters(&self) -> &DeleteDatabasesParameters {
         &self.parameters
     }
-}
-
-/// Port of `ClientShardHelper.ToShardName`.
-fn to_shard_name(database_name: &str, shard_number: i32) -> Result<String> {
-    if database_name.contains('$') {
-        return Err(Error::invalid_argument(format!(
-            "Expected a non shard name but got {database_name}"
-        )));
-    }
-    ResourceNameValidator::assert_valid_database_name(database_name)?;
-    if shard_number < 0 {
-        return Err(Error::invalid_argument("Shard number must be non-negative"));
-    }
-    Ok(format!("{database_name}${shard_number}"))
-}
-
-/// Port of `ClientShardHelper.TryGetShardNumberAndDatabaseName`.
-fn shard_number_and_database_name(name: &str) -> Result<Option<(&str, i32)>> {
-    let Some((database_name, shard)) = name.split_once('$') else {
-        return Ok(None);
-    };
-    let shard_number = shard.parse().map_err(|_| {
-        Error::invalid_argument(format!(
-            "Unable to parse sharded database name: {database_name}"
-        ))
-    })?;
-    Ok(Some((database_name, shard_number)))
 }
 
 impl ServerOperation for DeleteDatabasesOperation {

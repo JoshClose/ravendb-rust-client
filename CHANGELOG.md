@@ -100,3 +100,18 @@ GitHub Release notes.
   reset_transformations`; `skip_overwrite_if_unchanged` for Raven ETL;
   `disable_checksum_validation` for S3 backups; and the connection strings' `UsedBy`. Not
   yet: conversations with AI agents, and the CDC sink schema and test operations.
+- Server and cluster operations (Phase 5): database state, lock mode, record updates,
+  settings, document compression, conflict solver and conflict revisions; database groups
+  (add, promote, reorder nodes, topology, dynamic distribution) and the cluster node
+  commands; sharding (`DatabaseRecordBuilder::sharded`, `maintenance().for_shard`, prefixed
+  sharding, adding shards, orchestrator topology); certificates; logs and traffic watch;
+  server-wide backups, external replication, client and Studio configuration, analyzers and
+  sorters; PostgreSQL integration, offline migration, compaction and OS information.
+  `DatabaseRecord` is typed except `SchemaValidation`, and `DatabaseRecordBuilder` covers
+  indexes, analyzers, sorters, document settings, ongoing tasks and connection strings as
+  C#'s does. Synced to RavenDB.Client 7.2.11, with its changes: the RavenDB 7 logging
+  configuration (`LogLevel`, `LogFilter`, and the server, Microsoft and admin logs);
+  server-wide connection strings (`server_wide::operations::connection_strings`); disabled
+  certificates and the single sign-on fields of certificates and certificate edits;
+  `DatabaseInfo::tasks_errors`; the builder's Snowflake and AI entry points; and
+  `RemoteAttachmentsS3Settings::storage_class` as an `S3StorageClass`.

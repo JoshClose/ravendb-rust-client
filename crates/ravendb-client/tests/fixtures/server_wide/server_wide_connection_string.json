@@ -1,0 +1,1 @@
+{"Name":"swcs/raven","Database":"target","TopologyDiscoveryUrls":["http://a:8080","http://b:8080"],"Type":"Raven","ExcludedDatabases":["excluded1","excluded2"]}

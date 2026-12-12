@@ -1,6 +1,6 @@
 //! Port of `Raven.Client/Documents/Operations/MaintenanceOperationExecutor.cs`.
 //!
-//! `ForShard` arrives with sharding support.
+//! Not ported: the internal `ForShardWithProxy` (and the `SelectedShardNumber` it sets).
 
 use super::{MaintenanceOperation, OperationHandle, OperationIdResult};
 use crate::documents::DocumentStore;
@@ -10,6 +10,7 @@ use crate::http::{
     ResponseType, ServerNode,
 };
 use crate::server_wide::operations::ServerOperationExecutor;
+use crate::server_wide::sharding::shard_helper;
 use std::future::Future;
 use std::sync::Arc;
 use std::time::Duration;
@@ -73,6 +74,26 @@ impl MaintenanceOperationExecutor {
             self.database_name.clone(),
             Some(node_tag.to_owned()),
         )
+    }
+
+    /// Port of `ForShard`: the same executor for one shard of a sharded database (the
+    /// database `name$shard`). Fails if there is no database or the shard number is negative.
+    pub fn for_shard(&self, shard_number: i32) -> Result<Self> {
+        let Some(current) = self.database_name.as_deref() else {
+            return Err(Error::invalid_operation(
+                "Cannot use Maintenance without a database defined, did you forget to call ForDatabase?",
+            ));
+        };
+        let database_name = shard_helper::to_database_name(current)?;
+        let shard_name = shard_helper::to_shard_name(database_name, shard_number)?;
+        if current.eq_ignore_ascii_case(&shard_name) {
+            return Ok(self.clone());
+        }
+        Ok(Self::new(
+            self.store.clone(),
+            Some(shard_name),
+            self.node_tag.clone(),
+        ))
     }
 
     fn request_executor(&self) -> Result<Arc<RequestExecutor>> {
@@ -249,5 +270,25 @@ mod tests {
         assert_eq!(executor.database_name.as_deref(), Some("other"));
         let same = executor.for_node("a");
         assert_eq!(same.node_tag.as_deref(), Some("A"));
+    }
+
+    #[test]
+    fn for_shard_targets_the_shard_database() {
+        let store = DocumentStore::builder()
+            .urls(["http://localhost:8080"])
+            .database("db")
+            .initialize()
+            .unwrap();
+        let shard = store.maintenance().for_node("A").for_shard(1).unwrap();
+        assert_eq!(shard.database_name.as_deref(), Some("db$1"));
+        assert_eq!(shard.node_tag.as_deref(), Some("A"));
+        let other = shard.for_shard(2).unwrap();
+        assert_eq!(other.database_name.as_deref(), Some("db$2"));
+        assert!(shard.for_shard(-1).is_err());
+        let store = DocumentStore::builder()
+            .urls(["http://localhost:8080"])
+            .initialize()
+            .unwrap();
+        assert!(store.maintenance().for_shard(0).is_err());
     }
 }

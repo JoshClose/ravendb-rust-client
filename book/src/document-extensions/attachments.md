@@ -272,7 +272,7 @@ their arguments when created (a blank document ID or name is `Error::InvalidArgu
 | `new PutAttachmentOperation(id, name, stream, contentType, changeVector, remoteParameters)` | `PutAttachmentOperation::new(id, name, content).content_type(..).change_vector(..).remote_parameters(..)` |
 | `new PutAttachmentOperation(id, new StoreAttachmentParameters(name, stream) { .. })` | `PutAttachmentOperation::from_parameters(id, StoreAttachmentParameters::new(name, content)?.content_type(..))` |
 | `RemoteAttachmentsConfiguration.Destinations` (a case-insensitive dictionary) | `RemoteAttachmentsConfiguration::destinations` (an `IndexMap`), looked up ignoring case with `destination(name)` |
-| `RemoteAttachmentsS3Settings.StorageClass` (`S3StorageClass?`) | `storage_class: Option<String>` (the enum's name) |
+| `RemoteAttachmentsS3Settings.StorageClass` (`S3StorageClass?`) | `storage_class: Option<S3StorageClass>` |
 | `new GetAttachmentOperation(id, name, type, changeVector, from, to)` | `GetAttachmentOperation::new(id, name).attachment_type(..).change_vector(..).range(from, to)` |
 | `AttachmentResult.Stream`, disposed by the caller | `AttachmentResult::stream`, released when read or dropped |
 | `IEnumerator<AttachmentEnumeratorResult>` of `GetAttachmentsOperation` | `AttachmentsEnumerator::next()`, contents as `Bytes` |
