@@ -558,6 +558,30 @@ async fn can_release_a_subscription() -> TestResult {
     Ok(())
 }
 
+// Node/Java SubscriptionsBasicTest: should pull documents after bulk insert
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn pulls_documents_after_bulk_insert() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    let name = store
+        .subscriptions()
+        .create_for::<User>(SubscriptionCreationOptions::new())
+        .await?;
+    let worker = store
+        .subscriptions()
+        .subscription_worker::<User>(options(&name))?;
+    let mut bulk = store.bulk_insert()?;
+    for _ in 0..3 {
+        bulk.store(&User::default()).await?;
+    }
+    bulk.finish().await?;
+    let (mut received, mut run) = collect(&worker);
+    next(&mut received, &mut run).await;
+    next(&mut received, &mut run).await;
+    Ok(())
+}
+
 // Java SubscriptionsBasicTest: shouldStopPullingDocsAndCloseSubscriptionOnSubscriberErrorByDefault
 // (disabled there for RavenDB-15919, which is about the change vector; the error is checked here).
 #[tokio::test]
