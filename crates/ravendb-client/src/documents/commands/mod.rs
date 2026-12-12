@@ -19,6 +19,8 @@
 //! | `GetRevisionsBinEntryCommand` | [`GetRevisionsBinEntryCommand`] |
 //! | `DeleteRevisionsCommand` | [`DeleteRevisionsCommand`] |
 //! | `RevertRevisionsByIdCommand` | [`RevertRevisionsByIdCommand`] |
+//! | `StreamCommand`, `StreamResult`, `StreamResult<T>` | [`StreamCommand`], [`StreamResultResponse`], [`StreamResult`] |
+//! | `QueryStreamCommand` | [`QueryStreamCommand`] |
 //! | `Batches.*` | [`batches`] |
 //!
 //! `next_hilo.rs` and `hilo_return.rs` belong to the identity work (agent b).
@@ -45,8 +47,10 @@ pub(crate) mod next_hilo;
 mod next_identity_for;
 mod preview_collection;
 mod put_document;
+mod query_stream;
 mod revert_revisions_by_id;
 mod seed_identity_for;
+mod stream;
 
 pub use conditional_get_documents::{ConditionalGetDocumentsCommand, ConditionalGetResult};
 pub use delete_document::DeleteDocumentCommand;
@@ -68,5 +72,7 @@ pub use next_hilo::NextHiLoCommand;
 pub use next_identity_for::NextIdentityForCommand;
 pub use preview_collection::PreviewCollectionCommand;
 pub use put_document::PutDocumentCommand;
+pub use query_stream::QueryStreamCommand;
 pub use revert_revisions_by_id::RevertRevisionsByIdCommand;
 pub use seed_identity_for::SeedIdentityForCommand;
+pub use stream::{StreamCommand, StreamResult, StreamResultResponse};
