@@ -10,15 +10,18 @@
 //! multi-get; here an operation writes its typed result into the [`LazySlot`] the matching
 //! [`Lazy`](crate::documents::session::Lazy) reads, so no `object` cast or `QueryResult`
 //! accessor is needed. Register one with
-//! [`AdvancedSessionOperations::add_lazy_operation`]. Lazy queries (Phase 3) plug in the same
-//! way: `LazyQueryOperation` sets the query results, and lazy counts set the total.
+//! [`AdvancedSessionOperations::add_lazy_operation`]. Lazy queries plug in the same way:
+//! `LazyQueryOperation` sets the query results, the facet or suggestion results, or (for lazy
+//! counts) the total.
 
 mod lazy_conditional_load_operation;
 mod lazy_load_operation;
+mod lazy_query_operation;
 mod lazy_starts_with_operation;
 
 pub(crate) use lazy_conditional_load_operation::LazyConditionalLoadOperation;
 pub(crate) use lazy_load_operation::LazyLoadOperation;
+pub(crate) use lazy_query_operation::LazyQueryOperation;
 pub(crate) use lazy_starts_with_operation::LazyStartsWithOperation;
 
 use crate::documents::commands::multi_get::{GetRequest, GetResponse};
@@ -86,6 +89,12 @@ impl<T> LazySlot<T> {
     /// Sets the result (the operation's `Result = …`).
     pub(crate) fn set(&self, value: T) {
         self.lock().value = Some(Ok(value));
+    }
+
+    /// Sets the result or the failure a later `value()` reports (C# throws from the
+    /// `Lazy`'s factory, as lazy counts do on overflow).
+    pub(crate) fn set_result(&self, value: Result<T>) {
+        self.lock().value = Some(value);
     }
 
     /// Whether a result (or a failure) is set.

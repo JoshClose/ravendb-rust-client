@@ -1,6 +1,7 @@
 //! Port of `AsyncDocumentQuery.Suggestions.cs` and `AsyncSuggestionDocumentQuery.cs`
 //! (`IAsyncSuggestionDocumentQuery<T>`): suggestion queries.
 
+use super::Lazy;
 use super::abstract_document_query::AbstractDocumentQuery;
 use super::document_query::DocumentQuery;
 use super::query_result_mode::Tracked;
@@ -85,6 +86,23 @@ impl<'s, T, M> SuggestionDocumentQuery<'s, T, M> {
     /// Port of `GetIndexQuery()`: the query as it will be sent (a builder error, if any).
     pub fn index_query(&self) -> Result<IndexQuery> {
         self.inner.index_query()
+    }
+
+    /// Port of `ExecuteLazyAsync()`: the suggestion results, fetched when the [`Lazy`] is first
+    /// asked for its value, in one request with the session's other lazy operations. As
+    /// with [`DocumentQuery::lazily`], a query with out parameters or
+    /// `after_query_executed` callbacks fails.
+    pub fn execute_lazy(self) -> Lazy<HashMap<String, SuggestionResult>> {
+        self.inner.execute_suggestions_lazy(None)
+    }
+
+    /// Port of `ExecuteLazyAsync(onEval)`: as [`execute_lazy`](Self::execute_lazy), running
+    /// `on_eval` with the results once they arrive.
+    pub fn execute_lazy_with<F>(self, on_eval: F) -> Lazy<HashMap<String, SuggestionResult>>
+    where
+        F: FnOnce(&HashMap<String, SuggestionResult>) + Send + 'static,
+    {
+        self.inner.execute_suggestions_lazy(Some(Box::new(on_eval)))
     }
 
     /// Port of `ExecuteAsync`: runs the query. Awaiting the query does the same.

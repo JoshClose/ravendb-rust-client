@@ -9,6 +9,7 @@ mod common;
 mod facets;
 mod features;
 mod includes;
+mod lazy;
 mod more_like_this;
 mod spatial;
 mod suggestions;

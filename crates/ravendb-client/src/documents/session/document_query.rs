@@ -10,7 +10,7 @@ use super::group_by_document_query::GroupByDocumentQuery;
 use super::method_call::MethodCall;
 use super::query_result_mode::{Projected, QueryResultMode, Tracked};
 use super::tokens::WhereOperator;
-use super::{OrderingType, QueryStatistics};
+use super::{Lazy, OrderingType, QueryStatistics};
 use crate::documents::queries::explanation::{ExplanationOptions, Explanations};
 use crate::documents::queries::highlighting::{HighlightingOptions, Highlightings};
 use crate::documents::queries::parameters::{ParameterValue, to_parameter};
@@ -900,6 +900,22 @@ impl<'s, T, M> DocumentQuery<'s, T, M> {
         Ok(self.inner.execute(None).await?.total_results())
     }
 
+    /// Port of `CountLazilyAsync`: the number of matching documents, counted when the
+    /// [`Lazy`] is first asked for its value, in one request with the session's other lazy
+    /// operations. The value fails if the count doesn't fit an `i32`; use
+    /// [`long_count_lazily`](Self::long_count_lazily).
+    ///
+    /// As with [`lazily`](DocumentQuery::lazily), a query with out parameters
+    /// ([`statistics`](Self::statistics), …) or `after_query_executed` callbacks fails.
+    pub fn count_lazily(self) -> Lazy<i32> {
+        self.inner.count_lazily()
+    }
+
+    /// Port of `LongCountLazilyAsync`.
+    pub fn long_count_lazily(self) -> Lazy<i64> {
+        self.inner.long_count_lazily()
+    }
+
     /// Port of `MoreLikeThis`, `Spatial`, `SuggestUsing` and friends: gives access to the
     /// untyped core, for the query features in other modules.
     pub(crate) fn inner_mut(&mut self) -> &mut AbstractDocumentQuery<'s> {
@@ -955,6 +971,49 @@ impl<'s, T, M: QueryResultMode<T>> DocumentQuery<'s, T, M> {
             )),
             (None, Some(_)) => Ok(None),
         }
+    }
+
+    /// Port of `LazilyAsync()`: the results, fetched when the [`Lazy`] is first asked for
+    /// its value ([`Lazy::value`]), in one request with the session's other lazy operations
+    /// (lazy loads, other lazy queries).
+    ///
+    /// ```no_run
+    /// # use ravendb_client::prelude::*;
+    /// # #[derive(Debug, serde::Serialize, serde::Deserialize, Document)]
+    /// # struct User { id: Option<String>, name: String, age: i32 }
+    /// # async fn demo(session: &mut DocumentSession) -> ravendb_client::Result<()> {
+    /// let adults = session.query::<User>().where_greater_than("age", 17).lazily();
+    /// let count = session.query::<User>().count_lazily();
+    /// // One request runs both queries:
+    /// let adults = adults.value(session).await?;
+    /// let count = count.value(session).await?;
+    /// # Ok(())
+    /// # }
+    /// ```
+    ///
+    /// C# fills the out parameters ([`statistics`](Self::statistics),
+    /// [`timings`](Self::timings), [`explanations`](Self::explanations),
+    /// [`highlight`](Self::highlight)) and runs the `after_query_executed` callbacks when the
+    /// lazy value is evaluated. They borrow from the query, which the [`Lazy`] outlives, so
+    /// here a lazy query that has any of them fails with
+    /// [`Error::InvalidOperation`](crate::Error::InvalidOperation): run the query now to get
+    /// them. `before_query_executed` callbacks run when the query is queued.
+    pub fn lazily(self) -> Lazy<Vec<M::Item>>
+    where
+        T: 'static,
+    {
+        self.inner.lazily::<T, M>(None)
+    }
+
+    /// Port of `LazilyAsync(onEval)`: as [`lazily`](Self::lazily), running `on_eval` with the
+    /// results once they arrive.
+    pub fn lazily_with<F>(self, on_eval: F) -> Lazy<Vec<M::Item>>
+    where
+        T: 'static,
+        F: FnOnce(&[M::Item]) + Send + 'static,
+    {
+        self.inner
+            .lazily::<T, M>(Some(Box::new(move |items: &Vec<M::Item>| on_eval(items))))
     }
 
     /// Port of `AnyAsync`: whether anything matches.

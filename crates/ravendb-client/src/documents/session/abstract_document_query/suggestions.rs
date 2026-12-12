@@ -2,6 +2,7 @@
 //! `SuggestionQuery.cs`): adding suggestions and running a suggestion query.
 
 use super::AbstractDocumentQuery;
+use crate::documents::queries::QueryResult;
 use crate::documents::queries::parameters::{ParameterValue, to_parameter};
 use crate::documents::queries::suggestions::{SuggestionBase, SuggestionOptions, SuggestionResult};
 use crate::documents::session::tokens::{QueryToken, SuggestToken};
@@ -79,13 +80,21 @@ impl AbstractDocumentQuery<'_> {
     /// results by name.
     pub(crate) async fn execute_suggestions(self) -> Result<HashMap<String, SuggestionResult>> {
         let executed = self.execute_index_query().await?;
-        let mut results = HashMap::with_capacity(executed.result.results.len());
-        for value in &executed.result.results {
-            let suggestion: SuggestionResult = serde_json::from_value(value.clone())
-                .map_err(|error| Error::deserialization("suggestion/result", error))?;
-            results.insert(suggestion.name.clone(), suggestion);
-        }
+        let results = suggestion_results(&executed.result)?;
         executed.ensure_is_acceptable()?;
         Ok(results)
     }
+}
+
+/// The conversion in `SuggestionQueryBase.ProcessResults`: the suggestion results by name.
+pub(crate) fn suggestion_results(
+    result: &QueryResult,
+) -> Result<HashMap<String, SuggestionResult>> {
+    let mut results = HashMap::with_capacity(result.results.len());
+    for value in &result.results {
+        let suggestion: SuggestionResult = serde_json::from_value(value.clone())
+            .map_err(|error| Error::deserialization("suggestion/result", error))?;
+        results.insert(suggestion.name.clone(), suggestion);
+    }
+    Ok(results)
 }

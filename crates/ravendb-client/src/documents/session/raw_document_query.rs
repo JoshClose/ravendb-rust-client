@@ -1,9 +1,9 @@
 //! Port of `AsyncRawDocumentQuery<T>` (with `RawDocumentQuery<T>`, merged) and
 //! `IAsyncRawDocumentQuery`/`IRawDocumentQuery`: a query given as RQL text.
 
-use super::QueryStatistics;
 use super::abstract_document_query::AbstractDocumentQuery;
 use super::query_result_mode::{Projected, QueryResultMode, Tracked};
+use super::{Lazy, QueryStatistics};
 use crate::documents::queries::parameters::to_parameter;
 use crate::documents::queries::timings::QueryTimings;
 use crate::documents::queries::{IndexQuery, ProjectionBehavior, QueryOperator, QueryResult};
@@ -167,6 +167,16 @@ impl<'s, T, M> RawDocumentQuery<'s, T, M> {
         Ok(self.inner.execute(None).await?.total_results())
     }
 
+    /// Port of `CountLazilyAsync`: see [`DocumentQuery::count_lazily`](super::DocumentQuery::count_lazily).
+    pub fn count_lazily(self) -> Lazy<i32> {
+        self.inner.count_lazily()
+    }
+
+    /// Port of `LongCountLazilyAsync`.
+    pub fn long_count_lazily(self) -> Lazy<i64> {
+        self.inner.long_count_lazily()
+    }
+
     /// Port of `ExecuteAggregationAsync` (`AsyncAggregationRawDocumentQuery`): runs a raw
     /// facet query (`select facet(...)`), returning one result per facet, by name.
     pub async fn execute_aggregation(
@@ -236,6 +246,26 @@ impl<'s, T, M: QueryResultMode<T>> RawDocumentQuery<'s, T, M> {
             )),
             (item, _) => Ok(item),
         }
+    }
+
+    /// Port of `LazilyAsync()`: see [`DocumentQuery::lazily`](super::DocumentQuery::lazily),
+    /// which also says why out parameters and `after_query_executed` callbacks make a lazy
+    /// query fail.
+    pub fn lazily(self) -> Lazy<Vec<M::Item>>
+    where
+        T: 'static,
+    {
+        self.inner.lazily::<T, M>(None)
+    }
+
+    /// Port of `LazilyAsync(onEval)`.
+    pub fn lazily_with<F>(self, on_eval: F) -> Lazy<Vec<M::Item>>
+    where
+        T: 'static,
+        F: FnOnce(&[M::Item]) + Send + 'static,
+    {
+        self.inner
+            .lazily::<T, M>(Some(Box::new(move |items: &Vec<M::Item>| on_eval(items))))
     }
 
     /// Port of `AnyAsync`.

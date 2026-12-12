@@ -55,7 +55,6 @@ impl QueryOperation {
     }
 
     /// Port of `IndexQuery`: what the lazy query operation (`LazyQueryOperation`) sends.
-    #[allow(dead_code)] // the extension point for lazy queries
     pub(crate) fn index_query(&self) -> &IndexQuery {
         &self.index_query
     }

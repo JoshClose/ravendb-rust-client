@@ -2,8 +2,7 @@
 //! client's test/Ported/Bugs/AggressiveCachingTest.ts,
 //! test/Documents/AggressiveCachingScopeTest.ts,
 //! test/Ported/Bugs/Caching/UseCachingInLazyTests.ts and
-//! test/Ported/MailingList/AggressiveCacheWithLazyTest.ts (MIT). Query cases come with the
-//! query API (Phase 3).
+//! test/Ported/MailingList/AggressiveCacheWithLazyTest.ts (MIT).
 
 use super::common::*;
 use ravendb_client::documents::commands::multi_get::{GetRequest, MultiGetCommand};
@@ -69,6 +68,53 @@ async fn can_aggressively_cache_loads_404() -> TestResult {
     store_person(&store, "users/1-A", "Oren").await?;
     let count = count_loads(&store, "users/not-there").await?;
     assert!((1..=2).contains(&count), "{count} requests");
+    Ok(())
+}
+
+/// Runs a query of the users five times, each in a new session and an aggressive-caching
+/// scope, and counts the requests sent.
+async fn count_queries(
+    store: &DocumentStore,
+    wait_for_non_stale_results: bool,
+) -> Result<u64, Box<dyn std::error::Error>> {
+    let before = requests(store)?;
+    for _ in 0..5 {
+        let mut session = store.open_session()?;
+        store
+            .aggressively_cache_for(FIVE_MINUTES)
+            .run(async {
+                let query = session.query::<Person>();
+                let query = if wait_for_non_stale_results {
+                    query.wait_for_non_stale_results(None)
+                } else {
+                    query
+                };
+                query.await.map(|_| ())
+            })
+            .await?;
+    }
+    Ok(requests(store)? - before)
+}
+
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn can_aggressively_cache_queries() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    store_person(&store, "users/1-A", "Oren").await?;
+    let count = count_queries(&store, false).await?;
+    assert!((1..=2).contains(&count), "{count} requests");
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn wait_for_non_stale_results_ignores_aggressive_caching() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    store_person(&store, "users/1-A", "Oren").await?;
+    let count = count_queries(&store, true).await?;
+    assert_ne!(count, 1);
     Ok(())
 }
 

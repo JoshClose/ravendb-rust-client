@@ -36,16 +36,26 @@ impl ExecutedIndexQuery<'_> {
     /// [`AbstractDocumentQuery::execute_index_query`] runs): the facet results by name, the
     /// included documents registered.
     pub(crate) fn into_facet_results(self) -> Result<HashMap<String, FacetResult>> {
-        let mut results = HashMap::with_capacity(self.result.results.len());
-        for value in &self.result.results {
-            let facet_result: FacetResult = serde_json::from_value(value.clone())
-                .map_err(|error| Error::deserialization("facet/result", error))?;
-            results.insert(facet_result.name.clone(), facet_result);
-        }
-        self.session.register_includes(&self.result.includes);
+        let results = facet_results(self.session, &self.result)?;
         self.ensure_is_acceptable()?;
         Ok(results)
     }
+}
+
+/// The conversion in `AggregationQueryBase.ProcessResults`: the facet results by name, the
+/// included documents registered.
+pub(crate) fn facet_results(
+    session: &mut AdvancedSessionOperations,
+    result: &QueryResult,
+) -> Result<HashMap<String, FacetResult>> {
+    let mut results = HashMap::with_capacity(result.results.len());
+    for value in &result.results {
+        let facet_result: FacetResult = serde_json::from_value(value.clone())
+            .map_err(|error| Error::deserialization("facet/result", error))?;
+        results.insert(facet_result.name.clone(), facet_result);
+    }
+    session.register_includes(&result.includes);
+    Ok(results)
 }
 
 impl<'s> AbstractDocumentQuery<'s> {

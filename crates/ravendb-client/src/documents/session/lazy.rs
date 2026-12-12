@@ -107,6 +107,13 @@ impl<T: Send + 'static> Lazy<T> {
         }
     }
 
+    /// A lazy value that fails with `error` (a lazy query whose builder recorded an error).
+    pub(crate) fn failed(error: Error) -> Self {
+        Self {
+            inner: Inner::Ready(Err(error)),
+        }
+    }
+
     /// The value of a queued lazy operation (C#'s `AddLazyOperation`).
     pub(crate) fn pending(slot: Arc<LazySlot<T>>, session: &AdvancedSessionOperations) -> Self {
         Self {

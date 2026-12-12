@@ -1,6 +1,7 @@
 //! Port of `AsyncDocumentQuery.Facets.cs` and `AsyncAggregationDocumentQuery.cs`
 //! (`IAsyncAggregationDocumentQuery<T>`): aggregation (faceted) queries.
 
+use super::Lazy;
 use super::abstract_document_query::AbstractDocumentQuery;
 use super::document_query::DocumentQuery;
 use super::query_result_mode::Tracked;
@@ -116,6 +117,23 @@ impl<'s, T, M> AggregationDocumentQuery<'s, T, M> {
     /// Port of `GetIndexQuery()`: the query as it will be sent (a builder error, if any).
     pub fn index_query(&self) -> Result<IndexQuery> {
         self.inner.index_query()
+    }
+
+    /// Port of `ExecuteLazyAsync()`: the facet results, fetched when the [`Lazy`] is first
+    /// asked for its value, in one request with the session's other lazy operations. As
+    /// with [`DocumentQuery::lazily`], a query with out parameters or
+    /// `after_query_executed` callbacks fails.
+    pub fn execute_lazy(self) -> Lazy<HashMap<String, FacetResult>> {
+        self.inner.execute_aggregation_lazy(None)
+    }
+
+    /// Port of `ExecuteLazyAsync(onEval)`: as [`execute_lazy`](Self::execute_lazy), running
+    /// `on_eval` with the results once they arrive.
+    pub fn execute_lazy_with<F>(self, on_eval: F) -> Lazy<HashMap<String, FacetResult>>
+    where
+        F: FnOnce(&HashMap<String, FacetResult>) + Send + 'static,
+    {
+        self.inner.execute_aggregation_lazy(Some(Box::new(on_eval)))
     }
 
     /// Port of `ExecuteAsync`: runs the query. Awaiting the query does the same.

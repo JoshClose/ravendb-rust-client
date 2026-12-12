@@ -12,6 +12,7 @@ mod build;
 mod execute;
 mod facets;
 mod includes;
+mod lazy;
 mod more_like_this;
 mod spatial;
 mod suggestions;
