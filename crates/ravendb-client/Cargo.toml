@@ -17,6 +17,15 @@ upstream-version = "6.2.24"
 [lints]
 workspace = true
 
+[features]
+# Test-only: compiles in the integration tests and samples that need a licensed RavenDB server
+# (periodic backups, revisions limits, time-series rollups, server-wide analyzers and sorters,
+# ...). It has no effect on the library. CI enables it only when the RAVEN_License secret is
+# available, so pull requests from forks still pass. Usage:
+#   cargo test --workspace --features licensed-tests -- --include-ignored
+# (`ravendb-book-examples` has a feature of the same name for the docs samples.)
+licensed-tests = []
+
 # Dependencies follow ADR-0007. Keep reqwest types out of public signatures: the public API
 # uses `http` and `bytes` (both stable 1.x).
 [dependencies]

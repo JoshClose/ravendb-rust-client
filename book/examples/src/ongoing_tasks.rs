@@ -259,8 +259,12 @@ mod tests {
         let store = db.store()?;
         let folder = format!("/tmp/backups/{}", db.name());
 
-        let task_id = add_nightly_backup(&store, &folder).await?;
-        assert!(task_id > 0);
+        // Needs a license: an unlicensed server refuses periodic backups.
+        #[cfg(feature = "licensed-tests")]
+        {
+            let task_id = add_nightly_backup(&store, &folder).await?;
+            assert!(task_id > 0);
+        }
 
         let copy = format!("{}_copy", db.name());
         copy_through_a_backup(&store, &format!("{folder}-once"), &copy).await?;
@@ -292,6 +296,7 @@ mod tests {
             assert!(etl > 0);
         }
 
+        #[cfg(feature = "licensed-tests")]
         pause_and_remove_backup(&store, "nightly").await?;
         let record = store
             .maintenance()

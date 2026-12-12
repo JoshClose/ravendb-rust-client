@@ -73,6 +73,8 @@ jobs:
           EOF
 
   integration:
+    # Unlicensed servers: the tests behind the test-only `licensed-tests` feature are
+    # compiled out here and run in the `licensed` job.
     name: ${{ matrix.line }} client vs ${{ matrix.server }}
     needs: lines
     strategy:
@@ -171,17 +173,13 @@ jobs:
         if: always()
         run: cargo xtask test-server down
 
-  # ---------------------------------------------------------------------------------------
-  # PLACEHOLDERS. The suites below arrive in later phases. Each job is off unless its
-  # repository variable is "true". When a suite exists, replace the placeholder steps and
-  # remove the `if:` so the job always runs.
-  # ---------------------------------------------------------------------------------------
-
   licensed:
-    # PLACEHOLDER (when the first licensed-feature test lands, e.g. ETL targets in Phase 7).
-    # Needs the RAVEN_License repository secret: a RavenDB developer license.
+    # The whole suite with the test-only `licensed-tests` feature (the tests of licensed
+    # features: periodic backups, revisions limits, time-series rollups, server-wide analyzers
+    # and sorters, revisions subscriptions, ...) on each line's pinned server, licensed with
+    # the RAVEN_License repository secret (a RavenDB developer license). Without the secret,
+    # the licensed tests are compiled out and a warning says so.
     name: ${{ matrix.line }} licensed-feature suite
-    if: vars.NIGHTLY_LICENSED_SUITE == 'true'
     needs: lines
     strategy:
       fail-fast: false
@@ -197,10 +195,22 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: ${{ matrix.branch }}
-      - name: PLACEHOLDER start a licensed server
-        run: cargo xtask test-server up
-      - name: PLACEHOLDER run the licensed-feature suite
-        run: echo "::warning::licensed-feature suite not implemented yet"
+      - name: Choose the test features
+        id: features
+        run: |
+          if [ -n "$RAVEN_License" ]; then
+            echo "args=--features licensed-tests" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::the RAVEN_License secret is not set: the tests that need a licensed server were compiled out (feature licensed-tests)"
+            echo "args=" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build tests
+        run: cargo test --workspace --locked ${{ steps.features.outputs.args }} --no-run
+      - name: Start the pinned server, licensed when the secret is set
+        # `up` prints only KEY=VALUE lines on stdout (RAVENDB_TEST_URL), which the tests read.
+        run: cargo xtask test-server up >> "$GITHUB_ENV"
+      - name: Run the licensed-feature suite
+        run: cargo test --workspace --locked ${{ steps.features.outputs.args }} -- --include-ignored
       - name: Stop the server
         if: always()
         run: cargo xtask test-server down

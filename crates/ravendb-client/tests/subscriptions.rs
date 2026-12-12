@@ -13,6 +13,9 @@
 //! Node's worker events become the future `run` returns (`error`, `end`) and the worker's
 //! hooks; its `AsyncQueue`s become channels.
 
+// Without `licensed-tests`, the imports and helpers only the licensed tests use are unused.
+#![cfg_attr(not(feature = "licensed-tests"), allow(unused_imports, dead_code))]
+
 use ravendb_client::documents::operations::counters::{
     CounterBatch, CounterBatchOperation, CounterOperation, DocumentCountersOperation,
 };
@@ -43,22 +46,8 @@ type TestResult = std::result::Result<(), Box<dyn std::error::Error>>;
 /// How long a test waits for a batch (the reference clients' `_reasonableWaitTime`).
 const WAIT: Duration = Duration::from_secs(15);
 
-/// At most this many test databases are created at once: a freshly started server times out
-/// (`408`) on many simultaneous database creations.
-static CREATING: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(4);
-
-async fn database() -> ravendb_test_driver::Result<ravendb_test_driver::TestDatabase> {
-    let _permit = CREATING.acquire().await;
-    let mut attempts = 0;
-    loop {
-        match ravendb_test_driver::database().await {
-            Err(ravendb_test_driver::Error::Server { status: 408, .. }) if attempts < 3 => {
-                attempts += 1;
-            }
-            result => return result,
-        }
-    }
-}
+// The driver throttles database creation and retries it when a fresh server answers 408.
+use ravendb_test_driver::database;
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, Document)]
 #[serde(rename_all = "PascalCase")]
@@ -2028,6 +2017,8 @@ async fn enable_revisions(store: &DocumentStore) -> Result<bool> {
 }
 
 // Node RevisionsSubscriptionsTest: plain revisions subscriptions
+// Needs a license: an unlicensed server refuses revisions subscriptions.
+#[cfg(feature = "licensed-tests")]
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn plain_revisions_subscriptions() -> TestResult {
@@ -2084,6 +2075,8 @@ async fn plain_revisions_subscriptions() -> TestResult {
 }
 
 // Node RevisionsSubscriptionsTest: revisions subscriptions with custom script
+// Needs a license: an unlicensed server refuses revisions subscriptions.
+#[cfg(feature = "licensed-tests")]
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn revisions_subscriptions_with_a_custom_script() -> TestResult {

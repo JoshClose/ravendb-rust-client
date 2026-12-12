@@ -68,3 +68,20 @@ GitHub Release notes.
   sorters; PostgreSQL integration, offline migration, compaction and OS information.
   `DatabaseRecord` is now fully typed, and `DatabaseRecordBuilder` covers indexes,
   analyzers, sorters, document settings, ongoing tasks and connection strings as C#'s does.
+- Test driver (Phase 8): `ravendb-test-driver` has a documented public API ported from
+  `Raven.TestDriver`. `TestDriver` gives each test a `TestDocumentStore` on a database of
+  its own, with hooks for the database prefix, the database record, conventions, the store
+  builder, a dump to import and async setup; `wait_for_indexing` (also an option of
+  `document_store_with`); `wait_for_user_to_continue_the_test`; and the database is deleted
+  when the store is dropped or closed. `TestServerOptions` and `configure_server` set the
+  image, an existing server's URL, the license and extra server settings.
+  `ravendb_test_driver::database()` now limits concurrent database creation to four and
+  retries the `408` a starting server answers, so tests no longer carry their own copy.
+- Licensed tests (Phase 8): integration tests and docs samples that need a licensed server
+  (periodic backups, more than two revisions to keep, a default revisions configuration,
+  time-series rollups, server-wide analyzers, sorters and client configuration, dynamic
+  database distribution, revisions subscriptions) are behind the test-only `licensed-tests`
+  features of `ravendb-client` and `ravendb-book-examples`, which have no effect on the
+  library (`cargo test --workspace --features licensed-tests`). CI enables them when the
+  `RAVEN_License` secret is available and warns when the licensed tests were compiled out;
+  the nightly `licensed` job runs the whole suite with them on each line's server.
