@@ -2,12 +2,18 @@
 //! an OLAP ETL task) writes its files.
 //!
 //! C#'s abstract `BackupSettings` (and `AmazonSettings`) become fields repeated in every
-//! destination struct: `disabled` and `get_backup_configuration_script` come first, as C#'s
-//! `ToJson` writes them. Fields serialize in `ToJson`'s order, which is what the commands
-//! send. Secrets (keys, tokens, passwords, credentials) never appear in `Debug` output.
+//! destination struct. Fields serialize in the order of C#'s default serializer
+//! (`DocumentConventions.Default.Serialization.DefaultConverter`), which is what the commands
+//! send (`UpdatePeriodicBackupOperation`, `BackupOperation`, `RestoreBackupOperation`,
+//! `PutConnectionStringOperation`): a type's own properties first, then those of its base
+//! classes, so `disabled` and `get_backup_configuration_script` come last, and an unset
+//! `StorageClass` is written as `null`. Reading accepts any order, including the one of
+//! C#'s `ToJson`. Secrets (keys, tokens, passwords, credentials) never appear in `Debug`
+//! output.
 //!
-//! Not ported: `ToAuditJson` (server-side audit logs), `WasEnabled` and the `Equals(…)`
-//! overloads, which the server uses to compare configurations.
+//! Not ported: `ToJson` (the server's form; same properties, other order), `ToAuditJson`
+//! (server-side audit logs), `WasEnabled` and the `Equals(…)` overloads, which the server uses
+//! to compare configurations.
 
 use super::S3StorageClass;
 use crate::util::macros::debug_with_secrets;
@@ -72,12 +78,6 @@ fn not_blank(value: &Option<String>) -> bool {
 #[serde(rename_all = "PascalCase")]
 #[non_exhaustive]
 pub struct LocalSettings {
-    /// Port of `Disabled`.
-    #[serde(default)]
-    pub disabled: bool,
-    /// Port of `GetBackupConfigurationScript`.
-    #[serde(default)]
-    pub get_backup_configuration_script: Option<GetBackupConfigurationScript>,
     /// Port of `FolderPath`: the folder on the server. Backups in it are kept; without one,
     /// backups are written to the database's temporary folder and deleted once uploaded.
     #[serde(default)]
@@ -85,6 +85,12 @@ pub struct LocalSettings {
     /// Port of `ShardNumber`.
     #[serde(default)]
     pub shard_number: Option<i32>,
+    /// Port of `Disabled`.
+    #[serde(default)]
+    pub disabled: bool,
+    /// Port of `GetBackupConfigurationScript`.
+    #[serde(default)]
+    pub get_backup_configuration_script: Option<GetBackupConfigurationScript>,
 }
 
 impl LocalSettings {
@@ -107,27 +113,6 @@ impl LocalSettings {
 #[serde(rename_all = "PascalCase")]
 #[non_exhaustive]
 pub struct S3Settings {
-    /// Port of `Disabled`.
-    #[serde(default)]
-    pub disabled: bool,
-    /// Port of `GetBackupConfigurationScript`.
-    #[serde(default)]
-    pub get_backup_configuration_script: Option<GetBackupConfigurationScript>,
-    /// Port of `AwsAccessKey`.
-    #[serde(default)]
-    pub aws_access_key: Option<String>,
-    /// Port of `AwsSecretKey`.
-    #[serde(default)]
-    pub aws_secret_key: Option<String>,
-    /// Port of `AwsRegionName`.
-    #[serde(default)]
-    pub aws_region_name: Option<String>,
-    /// Port of `AwsSessionToken`.
-    #[serde(default)]
-    pub aws_session_token: Option<String>,
-    /// Port of `RemoteFolderName`.
-    #[serde(default)]
-    pub remote_folder_name: Option<String>,
     /// Port of `BucketName`.
     #[serde(default)]
     pub bucket_name: Option<String>,
@@ -137,21 +122,43 @@ pub struct S3Settings {
     /// Port of `ForcePathStyle`.
     #[serde(default)]
     pub force_path_style: bool,
-    /// Port of `StorageClass` (written only when set, as C# does).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// Port of `StorageClass`: the storage class of the uploaded objects (the bucket's default
+    /// when `None`).
+    #[serde(default)]
     pub storage_class: Option<S3StorageClass>,
+    /// Port of `AwsAccessKey`.
+    #[serde(default)]
+    pub aws_access_key: Option<String>,
+    /// Port of `AwsSecretKey`.
+    #[serde(default)]
+    pub aws_secret_key: Option<String>,
+    /// Port of `AwsSessionToken`.
+    #[serde(default)]
+    pub aws_session_token: Option<String>,
+    /// Port of `AwsRegionName`.
+    #[serde(default)]
+    pub aws_region_name: Option<String>,
+    /// Port of `RemoteFolderName`.
+    #[serde(default)]
+    pub remote_folder_name: Option<String>,
+    /// Port of `Disabled`.
+    #[serde(default)]
+    pub disabled: bool,
+    /// Port of `GetBackupConfigurationScript`.
+    #[serde(default)]
+    pub get_backup_configuration_script: Option<GetBackupConfigurationScript>,
 }
 
 debug_with_secrets!(S3Settings {
-    disabled,
-    get_backup_configuration_script,
-    aws_access_key,
-    aws_region_name,
-    remote_folder_name,
     bucket_name,
     custom_server_url,
     force_path_style,
     storage_class,
+    aws_access_key,
+    aws_region_name,
+    remote_folder_name,
+    disabled,
+    get_backup_configuration_script,
 } secrets {
     aws_secret_key,
     aws_session_token,
@@ -169,39 +176,39 @@ impl S3Settings {
 #[serde(rename_all = "PascalCase")]
 #[non_exhaustive]
 pub struct GlacierSettings {
-    /// Port of `Disabled`.
+    /// Port of `VaultName`.
     #[serde(default)]
-    pub disabled: bool,
-    /// Port of `GetBackupConfigurationScript`.
-    #[serde(default)]
-    pub get_backup_configuration_script: Option<GetBackupConfigurationScript>,
+    pub vault_name: Option<String>,
     /// Port of `AwsAccessKey`.
     #[serde(default)]
     pub aws_access_key: Option<String>,
     /// Port of `AwsSecretKey`.
     #[serde(default)]
     pub aws_secret_key: Option<String>,
-    /// Port of `AwsRegionName`.
-    #[serde(default)]
-    pub aws_region_name: Option<String>,
     /// Port of `AwsSessionToken`.
     #[serde(default)]
     pub aws_session_token: Option<String>,
+    /// Port of `AwsRegionName`.
+    #[serde(default)]
+    pub aws_region_name: Option<String>,
     /// Port of `RemoteFolderName`.
     #[serde(default)]
     pub remote_folder_name: Option<String>,
-    /// Port of `VaultName`.
+    /// Port of `Disabled`.
     #[serde(default)]
-    pub vault_name: Option<String>,
+    pub disabled: bool,
+    /// Port of `GetBackupConfigurationScript`.
+    #[serde(default)]
+    pub get_backup_configuration_script: Option<GetBackupConfigurationScript>,
 }
 
 debug_with_secrets!(GlacierSettings {
-    disabled,
-    get_backup_configuration_script,
+    vault_name,
     aws_access_key,
     aws_region_name,
     remote_folder_name,
-    vault_name,
+    disabled,
+    get_backup_configuration_script,
 } secrets {
     aws_secret_key,
     aws_session_token,
@@ -219,12 +226,6 @@ impl GlacierSettings {
 #[serde(rename_all = "PascalCase")]
 #[non_exhaustive]
 pub struct AzureSettings {
-    /// Port of `Disabled`.
-    #[serde(default)]
-    pub disabled: bool,
-    /// Port of `GetBackupConfigurationScript`.
-    #[serde(default)]
-    pub get_backup_configuration_script: Option<GetBackupConfigurationScript>,
     /// Port of `StorageContainer`.
     #[serde(default)]
     pub storage_container: Option<String>,
@@ -240,14 +241,20 @@ pub struct AzureSettings {
     /// Port of `SasToken`.
     #[serde(default)]
     pub sas_token: Option<String>,
+    /// Port of `Disabled`.
+    #[serde(default)]
+    pub disabled: bool,
+    /// Port of `GetBackupConfigurationScript`.
+    #[serde(default)]
+    pub get_backup_configuration_script: Option<GetBackupConfigurationScript>,
 }
 
 debug_with_secrets!(AzureSettings {
-    disabled,
-    get_backup_configuration_script,
     storage_container,
     remote_folder_name,
     account_name,
+    disabled,
+    get_backup_configuration_script,
 } secrets {
     account_key,
     sas_token,
@@ -266,12 +273,6 @@ impl AzureSettings {
 #[serde(rename_all = "PascalCase")]
 #[non_exhaustive]
 pub struct FtpSettings {
-    /// Port of `Disabled`.
-    #[serde(default)]
-    pub disabled: bool,
-    /// Port of `GetBackupConfigurationScript`.
-    #[serde(default)]
-    pub get_backup_configuration_script: Option<GetBackupConfigurationScript>,
     /// Port of `Url`.
     #[serde(default)]
     pub url: Option<String>,
@@ -284,14 +285,20 @@ pub struct FtpSettings {
     /// Port of `CertificateAsBase64`: the server's certificate, for FTPS.
     #[serde(default)]
     pub certificate_as_base64: Option<String>,
+    /// Port of `Disabled`.
+    #[serde(default)]
+    pub disabled: bool,
+    /// Port of `GetBackupConfigurationScript`.
+    #[serde(default)]
+    pub get_backup_configuration_script: Option<GetBackupConfigurationScript>,
 }
 
 debug_with_secrets!(FtpSettings {
-    disabled,
-    get_backup_configuration_script,
     url,
     user_name,
     certificate_as_base64,
+    disabled,
+    get_backup_configuration_script,
 } secrets {
     password,
 });
@@ -308,12 +315,6 @@ impl FtpSettings {
 #[serde(rename_all = "PascalCase")]
 #[non_exhaustive]
 pub struct GoogleCloudSettings {
-    /// Port of `Disabled`.
-    #[serde(default)]
-    pub disabled: bool,
-    /// Port of `GetBackupConfigurationScript`.
-    #[serde(default)]
-    pub get_backup_configuration_script: Option<GetBackupConfigurationScript>,
     /// Port of `BucketName`: globally unique.
     #[serde(default)]
     pub bucket_name: Option<String>,
@@ -323,13 +324,19 @@ pub struct GoogleCloudSettings {
     /// Port of `GoogleCredentialsJson`: the service account's credentials.
     #[serde(default)]
     pub google_credentials_json: Option<String>,
+    /// Port of `Disabled`.
+    #[serde(default)]
+    pub disabled: bool,
+    /// Port of `GetBackupConfigurationScript`.
+    #[serde(default)]
+    pub get_backup_configuration_script: Option<GetBackupConfigurationScript>,
 }
 
 debug_with_secrets!(GoogleCloudSettings {
-    disabled,
-    get_backup_configuration_script,
     bucket_name,
     remote_folder_name,
+    disabled,
+    get_backup_configuration_script,
 } secrets {
     google_credentials_json,
 });
@@ -341,7 +348,39 @@ impl GoogleCloudSettings {
     }
 }
 
+/// The settings every destination has (C#'s abstract `BackupSettings`): used by
+/// [`BackupConfiguration::has_backup`](super::BackupConfiguration::has_backup).
+pub(crate) trait BackupSettings {
+    fn is_disabled(&self) -> bool;
+    fn has_settings(&self) -> bool;
+}
+
+macro_rules! backup_settings {
+    ($($name:ident),+) => {
+        $(impl BackupSettings for $name {
+            fn is_disabled(&self) -> bool {
+                self.disabled
+            }
+
+            fn has_settings(&self) -> bool {
+                $name::has_settings(self)
+            }
+        })+
+    };
+}
+
+backup_settings!(
+    LocalSettings,
+    S3Settings,
+    GlacierSettings,
+    AzureSettings,
+    FtpSettings,
+    GoogleCloudSettings
+);
+
 #[cfg(test)]
+// Tests set fields one by one, as callers outside the crate must (`#[non_exhaustive]`).
+#[allow(clippy::field_reassign_with_default)]
 mod tests {
     use super::*;
 

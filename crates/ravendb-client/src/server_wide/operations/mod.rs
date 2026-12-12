@@ -13,6 +13,7 @@ mod get_build_number;
 mod get_database_names;
 mod get_database_record;
 mod get_server_wide_operation_state;
+mod restore_backup;
 mod server_operation_executor;
 
 pub use build_number::BuildNumber;
@@ -29,6 +30,7 @@ pub use get_database_record::{GetDatabaseRecordCommand, GetDatabaseRecordOperati
 pub use get_server_wide_operation_state::{
     GetServerWideOperationStateCommand, GetServerWideOperationStateOperation,
 };
+pub use restore_backup::{RestoreBackupCommand, RestoreBackupOperation};
 pub use server_operation_executor::ServerOperationExecutor;
 
 use crate::documents::conventions::DocumentConventions;

@@ -1,5 +1,183 @@
 {
-  "requests": {},
+  "requests": {
+    "update_periodic_backup": {
+      "method": "POST",
+      "url": "http://127.0.0.1:8080/databases/db/admin/periodic-backup",
+      "headers": {},
+      "body": "{\"Name\":\"nightly\",\"TaskId\":12,\"Disabled\":true,\"MentorNode\":\"A\",\"PinToMentorNode\":true,\"RetentionPolicy\":{\"Disabled\":false,\"MinimumBackupAgeToKeep\":\"3.04:00:00\"},\"CreatedAt\":\"2026-12-11T10:15:30.1234567Z\",\"FullBackupFrequency\":\"0 2 * * *\",\"IncrementalBackupFrequency\":\"*/10 * * * *\",\"BackupType\":\"Snapshot\",\"BackupUploadMode\":\"DirectUpload\",\"SnapshotSettings\":{\"CompressionAlgorithm\":\"Deflate\",\"CompressionLevel\":\"SmallestSize\",\"ExcludeIndexes\":true},\"BackupEncryptionSettings\":{\"Key\":\"a2V5\",\"EncryptionMode\":\"UseProvidedKey\"},\"MaxReadOpsPerSecond\":100,\"LocalSettings\":{\"FolderPath\":\"/tmp/backups\",\"ShardNumber\":null,\"Disabled\":false,\"GetBackupConfigurationScript\":null},\"S3Settings\":{\"BucketName\":\"bucket\",\"CustomServerUrl\":null,\"ForcePathStyle\":false,\"StorageClass\":\"Standard\",\"AwsAccessKey\":null,\"AwsSecretKey\":null,\"AwsSessionToken\":null,\"AwsRegionName\":\"us-east-1\",\"RemoteFolderName\":null,\"Disabled\":false,\"GetBackupConfigurationScript\":null},\"GlacierSettings\":{\"VaultName\":\"vault\",\"AwsAccessKey\":null,\"AwsSecretKey\":null,\"AwsSessionToken\":null,\"AwsRegionName\":null,\"RemoteFolderName\":null,\"Disabled\":false,\"GetBackupConfigurationScript\":null},\"AzureSettings\":{\"StorageContainer\":\"container\",\"RemoteFolderName\":null,\"AccountName\":null,\"AccountKey\":null,\"SasToken\":null,\"Disabled\":false,\"GetBackupConfigurationScript\":null},\"FtpSettings\":{\"Url\":\"ftp://host\",\"UserName\":null,\"Password\":null,\"CertificateAsBase64\":null,\"Disabled\":false,\"GetBackupConfigurationScript\":null},\"GoogleCloudSettings\":{\"BucketName\":\"gcs\",\"RemoteFolderName\":null,\"GoogleCredentialsJson\":null,\"Disabled\":false,\"GetBackupConfigurationScript\":null}}",
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": true
+    },
+    "update_periodic_backup_local": {
+      "method": "POST",
+      "url": "http://127.0.0.1:8080/databases/db/admin/periodic-backup",
+      "headers": {},
+      "body": "{\"Name\":\"local\",\"TaskId\":0,\"Disabled\":false,\"MentorNode\":null,\"PinToMentorNode\":false,\"RetentionPolicy\":null,\"CreatedAt\":null,\"FullBackupFrequency\":\"0 2 * * *\",\"IncrementalBackupFrequency\":null,\"BackupType\":\"Backup\",\"BackupUploadMode\":\"Default\",\"SnapshotSettings\":null,\"BackupEncryptionSettings\":null,\"MaxReadOpsPerSecond\":null,\"LocalSettings\":{\"FolderPath\":\"/tmp/backups/db\",\"ShardNumber\":null,\"Disabled\":false,\"GetBackupConfigurationScript\":null},\"S3Settings\":null,\"GlacierSettings\":null,\"AzureSettings\":null,\"FtpSettings\":null,\"GoogleCloudSettings\":null}",
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": true
+    },
+    "update_periodic_backup_null": {
+      "error": "ArgumentNullException: Value cannot be null. (Parameter 'configuration')"
+    },
+    "start_backup_full": {
+      "method": "POST",
+      "url": "http://127.0.0.1:8080/databases/db/admin/backup/database?taskId=12&isFullBackup=True",
+      "headers": {},
+      "body": null,
+      "is_read_request": true,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": false
+    },
+    "start_backup_incremental": {
+      "method": "POST",
+      "url": "http://127.0.0.1:8080/databases/db/admin/backup/database?taskId=13&isFullBackup=False",
+      "headers": {},
+      "body": null,
+      "is_read_request": true,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": false
+    },
+    "backup_operation": {
+      "method": "POST",
+      "url": "http://127.0.0.1:8080/databases/db/admin/backup?",
+      "headers": {},
+      "body": "{\"BackupType\":\"Backup\",\"BackupUploadMode\":\"Default\",\"SnapshotSettings\":null,\"BackupEncryptionSettings\":null,\"MaxReadOpsPerSecond\":null,\"LocalSettings\":{\"FolderPath\":\"/tmp/backups/one-time\",\"ShardNumber\":null,\"Disabled\":false,\"GetBackupConfigurationScript\":null},\"S3Settings\":null,\"GlacierSettings\":null,\"AzureSettings\":null,\"FtpSettings\":null,\"GoogleCloudSettings\":null}",
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": false
+    },
+    "backup_operation_full": {
+      "method": "POST",
+      "url": "http://127.0.0.1:8080/databases/db/admin/backup?",
+      "headers": {},
+      "body": "{\"Name\":\"nightly\",\"TaskId\":12,\"Disabled\":true,\"MentorNode\":\"A\",\"PinToMentorNode\":true,\"RetentionPolicy\":{\"Disabled\":false,\"MinimumBackupAgeToKeep\":\"3.04:00:00\"},\"CreatedAt\":\"2026-12-11T10:15:30.1234567Z\",\"FullBackupFrequency\":\"0 2 * * *\",\"IncrementalBackupFrequency\":\"*/10 * * * *\",\"BackupType\":\"Snapshot\",\"BackupUploadMode\":\"DirectUpload\",\"SnapshotSettings\":{\"CompressionAlgorithm\":\"Deflate\",\"CompressionLevel\":\"SmallestSize\",\"ExcludeIndexes\":true},\"BackupEncryptionSettings\":{\"Key\":\"a2V5\",\"EncryptionMode\":\"UseProvidedKey\"},\"MaxReadOpsPerSecond\":100,\"LocalSettings\":{\"FolderPath\":\"/tmp/backups\",\"ShardNumber\":null,\"Disabled\":false,\"GetBackupConfigurationScript\":null},\"S3Settings\":{\"BucketName\":\"bucket\",\"CustomServerUrl\":null,\"ForcePathStyle\":false,\"StorageClass\":\"Standard\",\"AwsAccessKey\":null,\"AwsSecretKey\":null,\"AwsSessionToken\":null,\"AwsRegionName\":\"us-east-1\",\"RemoteFolderName\":null,\"Disabled\":false,\"GetBackupConfigurationScript\":null},\"GlacierSettings\":{\"VaultName\":\"vault\",\"AwsAccessKey\":null,\"AwsSecretKey\":null,\"AwsSessionToken\":null,\"AwsRegionName\":null,\"RemoteFolderName\":null,\"Disabled\":false,\"GetBackupConfigurationScript\":null},\"AzureSettings\":{\"StorageContainer\":\"container\",\"RemoteFolderName\":null,\"AccountName\":null,\"AccountKey\":null,\"SasToken\":null,\"Disabled\":false,\"GetBackupConfigurationScript\":null},\"FtpSettings\":{\"Url\":\"ftp://host\",\"UserName\":null,\"Password\":null,\"CertificateAsBase64\":null,\"Disabled\":false,\"GetBackupConfigurationScript\":null},\"GoogleCloudSettings\":{\"BucketName\":\"gcs\",\"RemoteFolderName\":null,\"GoogleCredentialsJson\":null,\"Disabled\":false,\"GetBackupConfigurationScript\":null}}",
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": false
+    },
+    "backup_operation_no_destination": {
+      "error": "InvalidOperationException: Cannot start the one-time backup using the provided configuration since the backup configuration defines no destinations."
+    },
+    "backup_operation_null": {
+      "error": "ArgumentNullException: Value cannot be null. (Parameter 'backupConfiguration')"
+    },
+    "delay_backup": {
+      "method": "POST",
+      "url": "http://127.0.0.1:8080/admin/backup-task/delay?taskId=5&duration=00:30:00&database=db",
+      "headers": {},
+      "body": null,
+      "is_read_request": true,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": false
+    },
+    "delay_backup_days": {
+      "method": "POST",
+      "url": "http://127.0.0.1:8080/admin/backup-task/delay?taskId=6&duration=1.00:00:01.5000000&database=db",
+      "headers": {},
+      "body": null,
+      "is_read_request": true,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": false
+    },
+    "get_periodic_backup_status": {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/periodic-backup/status?name=db&taskId=12",
+      "headers": {},
+      "body": null,
+      "is_read_request": true,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": false
+    },
+    "get_sharded_periodic_backup_status": {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/periodic-backup/status?name=db&taskId=12",
+      "headers": {},
+      "body": null,
+      "is_read_request": true,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": false
+    },
+    "restore_local": {
+      "method": "POST",
+      "url": "http://127.0.0.1:8080/admin/restore/database",
+      "headers": {},
+      "body": "{\"BackupLocation\":\"/tmp/backups/db\",\"Type\":\"Local\",\"DatabaseName\":\"restored\",\"LastFileNameToRestore\":null,\"DataDirectory\":null,\"EncryptionKey\":null,\"DisableOngoingTasks\":false,\"SkipIndexes\":false,\"ShardRestoreSettings\":null,\"BackupEncryptionSettings\":null,\"MaxReadOpsPerSecond\":null}",
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": false
+    },
+    "restore_local_full": {
+      "method": "POST",
+      "url": "http://127.0.0.1:8080/admin/restore/database",
+      "headers": {},
+      "body": "{\"BackupLocation\":\"/tmp/backups/db\",\"Type\":\"Local\",\"DatabaseName\":\"restored\",\"LastFileNameToRestore\":\"2026-12-11-10-15-30.ravendb-full-backup\",\"DataDirectory\":\"/data/restored\",\"EncryptionKey\":\"a2V5\",\"DisableOngoingTasks\":true,\"SkipIndexes\":true,\"ShardRestoreSettings\":{\"Shards\":{\"0\":{\"ShardNumber\":0,\"NodeTag\":\"A\",\"FolderName\":\"shard0\",\"LastFileNameToRestore\":\"f0\"},\"1\":{\"ShardNumber\":1,\"NodeTag\":\"B\",\"FolderName\":\"shard1\",\"LastFileNameToRestore\":null}}},\"BackupEncryptionSettings\":{\"Key\":\"a2V5\",\"EncryptionMode\":\"UseDatabaseKey\"},\"MaxReadOpsPerSecond\":50}",
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": "B",
+      "timeout": null,
+      "raft": false
+    },
+    "restore_s3": {
+      "method": "POST",
+      "url": "http://127.0.0.1:8080/admin/restore/database",
+      "headers": {},
+      "body": "{\"Settings\":{\"BucketName\":\"bucket\",\"CustomServerUrl\":null,\"ForcePathStyle\":false,\"StorageClass\":null,\"AwsAccessKey\":\"a\",\"AwsSecretKey\":\"s\",\"AwsSessionToken\":null,\"AwsRegionName\":\"eu-west-1\",\"RemoteFolderName\":\"db\",\"Disabled\":false,\"GetBackupConfigurationScript\":null},\"Type\":\"S3\",\"DatabaseName\":\"restored\",\"LastFileNameToRestore\":null,\"DataDirectory\":null,\"EncryptionKey\":null,\"DisableOngoingTasks\":false,\"SkipIndexes\":false,\"ShardRestoreSettings\":null,\"BackupEncryptionSettings\":null,\"MaxReadOpsPerSecond\":null}",
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": false
+    },
+    "restore_azure": {
+      "method": "POST",
+      "url": "http://127.0.0.1:8080/admin/restore/database",
+      "headers": {},
+      "body": "{\"Settings\":{\"StorageContainer\":\"container\",\"RemoteFolderName\":null,\"AccountName\":\"acc\",\"AccountKey\":\"key\",\"SasToken\":null,\"Disabled\":false,\"GetBackupConfigurationScript\":null},\"Type\":\"Azure\",\"DatabaseName\":\"restored\",\"LastFileNameToRestore\":null,\"DataDirectory\":null,\"EncryptionKey\":null,\"DisableOngoingTasks\":false,\"SkipIndexes\":false,\"ShardRestoreSettings\":null,\"BackupEncryptionSettings\":null,\"MaxReadOpsPerSecond\":null}",
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": false
+    },
+    "restore_google_cloud": {
+      "method": "POST",
+      "url": "http://127.0.0.1:8080/admin/restore/database",
+      "headers": {},
+      "body": "{\"Settings\":{\"BucketName\":\"bucket\",\"RemoteFolderName\":null,\"GoogleCredentialsJson\":\"{}\",\"Disabled\":false,\"GetBackupConfigurationScript\":null},\"Type\":\"GoogleCloud\",\"DatabaseName\":\"restored\",\"LastFileNameToRestore\":null,\"DataDirectory\":null,\"EncryptionKey\":null,\"DisableOngoingTasks\":false,\"SkipIndexes\":false,\"ShardRestoreSettings\":null,\"BackupEncryptionSettings\":null,\"MaxReadOpsPerSecond\":null}",
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": false
+    },
+    "restore_null": {
+      "error": "ArgumentNullException: Value cannot be null. (Parameter 'restoreConfiguration')"
+    }
+  },
   "json": {
     "local_settings": "{\"Disabled\":false,\"GetBackupConfigurationScript\":null,\"FolderPath\":\"/tmp/backups\",\"ShardNumber\":1}",
     "s3_settings": "{\"Disabled\":false,\"GetBackupConfigurationScript\":{\"Exec\":\"/bin/get-settings\",\"Arguments\":\"--s3\",\"TimeoutInMs\":10000},\"AwsAccessKey\":\"access\",\"AwsSecretKey\":\"secret\",\"AwsRegionName\":\"eu-west-1\",\"AwsSessionToken\":null,\"RemoteFolderName\":\"folder\",\"BucketName\":\"bucket\",\"CustomServerUrl\":null,\"ForcePathStyle\":true}",
@@ -7,6 +185,24 @@
     "glacier_settings": "{\"Disabled\":false,\"GetBackupConfigurationScript\":null,\"AwsAccessKey\":null,\"AwsSecretKey\":null,\"AwsRegionName\":null,\"AwsSessionToken\":\"token\",\"RemoteFolderName\":null,\"VaultName\":\"vault\"}",
     "azure_settings": "{\"Disabled\":true,\"GetBackupConfigurationScript\":null,\"StorageContainer\":\"container\",\"RemoteFolderName\":null,\"AccountName\":\"account\",\"AccountKey\":null,\"SasToken\":\"sas\"}",
     "ftp_settings": "{\"Disabled\":false,\"GetBackupConfigurationScript\":null,\"Url\":\"ftp://host/backups\",\"UserName\":\"user\",\"Password\":\"password\",\"CertificateAsBase64\":null}",
-    "google_cloud_settings": "{\"Disabled\":false,\"GetBackupConfigurationScript\":null,\"BucketName\":\"bucket\",\"RemoteFolderName\":null,\"GoogleCredentialsJson\":\"{}\"}"
+    "google_cloud_settings": "{\"Disabled\":false,\"GetBackupConfigurationScript\":null,\"BucketName\":\"bucket\",\"RemoteFolderName\":null,\"GoogleCredentialsJson\":\"{}\"}",
+    "local_settings_serialized": "{\"FolderPath\":\"/tmp/backups\",\"ShardNumber\":1,\"Disabled\":false,\"GetBackupConfigurationScript\":null}",
+    "s3_settings_serialized": "{\"BucketName\":\"bucket\",\"CustomServerUrl\":null,\"ForcePathStyle\":true,\"StorageClass\":\"GlacierInstantRetrieval\",\"AwsAccessKey\":\"access\",\"AwsSecretKey\":\"secret\",\"AwsSessionToken\":null,\"AwsRegionName\":\"eu-west-1\",\"RemoteFolderName\":\"folder\",\"Disabled\":false,\"GetBackupConfigurationScript\":{\"Exec\":\"/bin/get-settings\",\"Arguments\":\"--s3\",\"TimeoutInMs\":10000}}",
+    "s3_settings_no_storage_class_serialized": "{\"BucketName\":\"bucket\",\"CustomServerUrl\":null,\"ForcePathStyle\":false,\"StorageClass\":null,\"AwsAccessKey\":null,\"AwsSecretKey\":null,\"AwsSessionToken\":null,\"AwsRegionName\":null,\"RemoteFolderName\":null,\"Disabled\":false,\"GetBackupConfigurationScript\":null}",
+    "glacier_settings_serialized": "{\"VaultName\":\"vault\",\"AwsAccessKey\":null,\"AwsSecretKey\":null,\"AwsSessionToken\":\"token\",\"AwsRegionName\":null,\"RemoteFolderName\":null,\"Disabled\":false,\"GetBackupConfigurationScript\":null}",
+    "azure_settings_serialized": "{\"StorageContainer\":\"container\",\"RemoteFolderName\":null,\"AccountName\":\"account\",\"AccountKey\":null,\"SasToken\":\"sas\",\"Disabled\":true,\"GetBackupConfigurationScript\":null}",
+    "ftp_settings_serialized": "{\"Url\":\"ftp://host/backups\",\"UserName\":\"user\",\"Password\":\"password\",\"CertificateAsBase64\":null,\"Disabled\":false,\"GetBackupConfigurationScript\":null}",
+    "google_cloud_settings_serialized": "{\"BucketName\":\"bucket\",\"RemoteFolderName\":null,\"GoogleCredentialsJson\":\"{}\",\"Disabled\":false,\"GetBackupConfigurationScript\":null}",
+    "periodic_backup_full": "{\"BackupType\":\"Snapshot\",\"BackupUploadMode\":\"DirectUpload\",\"SnapshotSettings\":{\"CompressionAlgorithm\":\"Deflate\",\"CompressionLevel\":\"SmallestSize\",\"ExcludeIndexes\":true},\"BackupEncryptionSettings\":{\"Key\":\"a2V5\",\"EncryptionMode\":\"UseProvidedKey\"},\"MaxReadOpsPerSecond\":100,\"LocalSettings\":{\"Disabled\":false,\"GetBackupConfigurationScript\":null,\"FolderPath\":\"/tmp/backups\",\"ShardNumber\":null},\"S3Settings\":{\"Disabled\":false,\"GetBackupConfigurationScript\":null,\"AwsAccessKey\":null,\"AwsSecretKey\":null,\"AwsRegionName\":\"us-east-1\",\"AwsSessionToken\":null,\"RemoteFolderName\":null,\"BucketName\":\"bucket\",\"CustomServerUrl\":null,\"ForcePathStyle\":false,\"StorageClass\":\"Standard\"},\"GlacierSettings\":{\"Disabled\":false,\"GetBackupConfigurationScript\":null,\"AwsAccessKey\":null,\"AwsSecretKey\":null,\"AwsRegionName\":null,\"AwsSessionToken\":null,\"RemoteFolderName\":null,\"VaultName\":\"vault\"},\"AzureSettings\":{\"Disabled\":false,\"GetBackupConfigurationScript\":null,\"StorageContainer\":\"container\",\"RemoteFolderName\":null,\"AccountName\":null,\"AccountKey\":null,\"SasToken\":null},\"GoogleCloudSettings\":{\"Disabled\":false,\"GetBackupConfigurationScript\":null,\"BucketName\":\"gcs\",\"RemoteFolderName\":null,\"GoogleCredentialsJson\":null},\"FtpSettings\":{\"Disabled\":false,\"GetBackupConfigurationScript\":null,\"Url\":\"ftp://host\",\"UserName\":null,\"Password\":null,\"CertificateAsBase64\":null},\"Name\":\"nightly\",\"TaskId\":12,\"Disabled\":true,\"MentorNode\":\"A\",\"PinToMentorNode\":true,\"FullBackupFrequency\":\"0 2 * * *\",\"IncrementalBackupFrequency\":\"*/10 * * * *\",\"RetentionPolicy\":{\"Disabled\":false,\"MinimumBackupAgeToKeep\":\"3.04:00:00\"},\"CreatedAt\":\"2026-12-11T10:15:30.1234567Z\"}",
+    "periodic_backup_full_serialized": "{\"Name\":\"nightly\",\"TaskId\":12,\"Disabled\":true,\"MentorNode\":\"A\",\"PinToMentorNode\":true,\"RetentionPolicy\":{\"Disabled\":false,\"MinimumBackupAgeToKeep\":\"3.04:00:00\"},\"CreatedAt\":\"2026-12-11T10:15:30.1234567Z\",\"FullBackupFrequency\":\"0 2 * * *\",\"IncrementalBackupFrequency\":\"*/10 * * * *\",\"BackupType\":\"Snapshot\",\"BackupUploadMode\":\"DirectUpload\",\"SnapshotSettings\":{\"CompressionAlgorithm\":\"Deflate\",\"CompressionLevel\":\"SmallestSize\",\"ExcludeIndexes\":true},\"BackupEncryptionSettings\":{\"Key\":\"a2V5\",\"EncryptionMode\":\"UseProvidedKey\"},\"MaxReadOpsPerSecond\":100,\"LocalSettings\":{\"FolderPath\":\"/tmp/backups\",\"ShardNumber\":null,\"Disabled\":false,\"GetBackupConfigurationScript\":null},\"S3Settings\":{\"BucketName\":\"bucket\",\"CustomServerUrl\":null,\"ForcePathStyle\":false,\"StorageClass\":\"Standard\",\"AwsAccessKey\":null,\"AwsSecretKey\":null,\"AwsSessionToken\":null,\"AwsRegionName\":\"us-east-1\",\"RemoteFolderName\":null,\"Disabled\":false,\"GetBackupConfigurationScript\":null},\"GlacierSettings\":{\"VaultName\":\"vault\",\"AwsAccessKey\":null,\"AwsSecretKey\":null,\"AwsSessionToken\":null,\"AwsRegionName\":null,\"RemoteFolderName\":null,\"Disabled\":false,\"GetBackupConfigurationScript\":null},\"AzureSettings\":{\"StorageContainer\":\"container\",\"RemoteFolderName\":null,\"AccountName\":null,\"AccountKey\":null,\"SasToken\":null,\"Disabled\":false,\"GetBackupConfigurationScript\":null},\"FtpSettings\":{\"Url\":\"ftp://host\",\"UserName\":null,\"Password\":null,\"CertificateAsBase64\":null,\"Disabled\":false,\"GetBackupConfigurationScript\":null},\"GoogleCloudSettings\":{\"BucketName\":\"gcs\",\"RemoteFolderName\":null,\"GoogleCredentialsJson\":null,\"Disabled\":false,\"GetBackupConfigurationScript\":null}}",
+    "periodic_backup_default_serialized": "{\"Name\":null,\"TaskId\":0,\"Disabled\":false,\"MentorNode\":null,\"PinToMentorNode\":false,\"RetentionPolicy\":null,\"CreatedAt\":null,\"FullBackupFrequency\":null,\"IncrementalBackupFrequency\":null,\"BackupType\":\"Backup\",\"BackupUploadMode\":\"Default\",\"SnapshotSettings\":null,\"BackupEncryptionSettings\":null,\"MaxReadOpsPerSecond\":null,\"LocalSettings\":null,\"S3Settings\":null,\"GlacierSettings\":null,\"AzureSettings\":null,\"FtpSettings\":null,\"GoogleCloudSettings\":null}",
+    "periodic_backup_default": "{\"BackupType\":\"Backup\",\"BackupUploadMode\":\"Default\",\"SnapshotSettings\":null,\"BackupEncryptionSettings\":null,\"MaxReadOpsPerSecond\":null,\"LocalSettings\":null,\"S3Settings\":null,\"GlacierSettings\":null,\"AzureSettings\":null,\"GoogleCloudSettings\":null,\"FtpSettings\":null,\"Name\":null,\"TaskId\":0,\"Disabled\":false,\"MentorNode\":null,\"PinToMentorNode\":false,\"FullBackupFrequency\":null,\"IncrementalBackupFrequency\":null,\"RetentionPolicy\":null,\"CreatedAt\":null}",
+    "backup_configuration_serialized": "{\"BackupType\":\"Backup\",\"BackupUploadMode\":\"Default\",\"SnapshotSettings\":null,\"BackupEncryptionSettings\":null,\"MaxReadOpsPerSecond\":null,\"LocalSettings\":{\"FolderPath\":\"/tmp/b\",\"ShardNumber\":null,\"Disabled\":false,\"GetBackupConfigurationScript\":null},\"S3Settings\":null,\"GlacierSettings\":null,\"AzureSettings\":null,\"FtpSettings\":null,\"GoogleCloudSettings\":null}",
+    "snapshot_settings_default": "{\"CompressionAlgorithm\":null,\"CompressionLevel\":\"Optimal\",\"ExcludeIndexes\":false}",
+    "retention_policy": "{\"Disabled\":false,\"MinimumBackupAgeToKeep\":\"01:30:00\"}",
+    "backup_encryption_settings_default": "{\"Key\":null,\"EncryptionMode\":\"None\"}",
+    "restore_local_to_json": "{\"DatabaseName\":\"restored\",\"LastFileNameToRestore\":null,\"DataDirectory\":null,\"EncryptionKey\":null,\"DisableOngoingTasks\":false,\"SkipIndexes\":false,\"BackupEncryptionSettings\":null,\"Type\":\"Local\",\"ShardRestoreSettings\":null,\"MaxReadOpsPerSecond\":null,\"BackupLocation\":\"/tmp/b\"}",
+    "periodic_backup_status": "{\"TaskId\":12,\"BackupType\":\"Backup\",\"IsFull\":true,\"NodeTag\":\"A\",\"DelayUntil\":null,\"OriginalBackupTime\":null,\"LastFullBackup\":\"2026-12-11T10:15:30.0000000Z\",\"LastIncrementalBackup\":null,\"LastFullBackupInternal\":\"2026-12-11T10:15:30.0000000Z\",\"LastIncrementalBackupInternal\":null,\"LocalBackup\":{\"LastFullBackup\":\"2026-12-11T10:15:30.0000000Z\",\"LastIncrementalBackup\":null,\"FullBackupDurationInMs\":12,\"IncrementalBackupDurationInMs\":null,\"Exception\":null,\"BackupDirectory\":\"/tmp/backups\",\"FileName\":\"x.ravendb-full-backup\",\"TempFolderUsed\":false},\"UploadToS3\":{\"LastFullBackup\":null,\"LastIncrementalBackup\":null,\"FullBackupDurationInMs\":null,\"IncrementalBackupDurationInMs\":null,\"Exception\":null,\"Skipped\":true,\"UploadProgress\":{\"$type\":\"Raven.Client.Documents.Operations.Backups.UploadProgress, Raven.Client\",\"UploadType\":\"Regular\",\"UploadState\":\"PendingUpload\",\"UploadedInBytes\":0,\"TotalInBytes\":0,\"BytesPutsPerSec\":0.0,\"UploadTimeInMs\":0}},\"UploadToGlacier\":null,\"UploadToAzure\":null,\"UploadToGoogleCloud\":null,\"UploadToFtp\":null,\"LastEtag\":4,\"LastRaftIndex\":{\"LastEtag\":7,\"LastFullBackupEtag\":7},\"FolderName\":\"2026-12-11-10-15-30\",\"DurationInMs\":100,\"LocalRetentionDurationInMs\":null,\"Version\":3,\"Error\":{\"Exception\":\"boom\",\"At\":\"2026-12-11T10:15:31.0000000Z\"},\"LastOperationId\":9,\"LastDatabaseChangeVector\":\"A:4-x\",\"IsEncrypted\":false}",
+    "upload_progress": "{\"$type\":\"Raven.Client.Documents.Operations.Backups.UploadProgress, Raven.Client\",\"UploadType\":\"Regular\",\"UploadState\":\"PendingUpload\",\"UploadedInBytes\":0,\"TotalInBytes\":0,\"BytesPutsPerSec\":0.0,\"UploadTimeInMs\":0}"
   }
 }
