@@ -75,7 +75,7 @@ use crate::server_wide::sharding::{
     ShardingConfiguration, UpdatePrefixedShardingSettingOperation,
 };
 use crate::server_wide::{
-    ConflictSolver, DatabaseLockMode, DatabaseRecord, DatabaseTopology,
+    ConflictSolver, DatabaseLockMode, DatabaseRecord, DatabaseRecordWithEtag, DatabaseTopology,
     DocumentsCompressionConfiguration, ScriptResolver,
 };
 use chrono::{DateTime, TimeZone, Utc};
@@ -942,6 +942,12 @@ fn sharded_record_round_trips_byte_for_byte() {
         .users;
     assert_eq!(users[0].username.as_deref(), Some("user"));
     assert_eq!(serde_json::to_string(&record).unwrap(), json);
+
+    // GetDatabaseRecord answers with the record and its etag (a flattened struct).
+    let with_etag: DatabaseRecordWithEtag =
+        serde_json::from_str(&json.replacen('{', r#"{"Etag":5,"#, 1)).unwrap();
+    assert_eq!(with_etag.etag, 5);
+    assert_eq!(with_etag.sharding, record.sharding);
 
     // The same record built in Rust.
     let mut orchestrator = OrchestratorTopology::new();

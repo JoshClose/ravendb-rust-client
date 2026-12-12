@@ -70,6 +70,35 @@ pub(crate) mod ordered_map {
     }
 }
 
+/// Reads an optional JSON object with integer keys (`Dictionary<int, T>` in C#) into a
+/// `BTreeMap<i32, V>`. serde_json parses integer keys itself, but not when the object is
+/// buffered first (inside a `#[serde(flatten)]` struct such as `DatabaseRecordWithEtag`).
+pub(crate) mod int_keys {
+    use serde::de::Error as _;
+    use serde::{Deserialize, Deserializer};
+    use std::collections::BTreeMap;
+
+    pub(crate) fn deserialize<'de, D, V>(
+        deserializer: D,
+    ) -> Result<Option<BTreeMap<i32, V>>, D::Error>
+    where
+        D: Deserializer<'de>,
+        V: Deserialize<'de>,
+    {
+        let Some(map) = Option::<BTreeMap<String, V>>::deserialize(deserializer)? else {
+            return Ok(None);
+        };
+        map.into_iter()
+            .map(|(key, value)| {
+                key.parse::<i32>()
+                    .map(|key| (key, value))
+                    .map_err(|_| D::Error::custom(format!("invalid integer key '{key}'")))
+            })
+            .collect::<Result<_, _>>()
+            .map(Some)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -82,6 +111,26 @@ mod tests {
         assert_eq!(base64_encode(b"users/"), "dXNlcnMv");
         assert_eq!(base64_encode(b"ab"), "YWI=");
         assert_eq!(base64_encode(b"abc"), "YWJj");
+    }
+
+    #[test]
+    fn reads_integer_keys_inside_flattened_structs() {
+        #[derive(serde::Deserialize)]
+        struct Inner {
+            #[serde(default, deserialize_with = "int_keys::deserialize")]
+            map: Option<std::collections::BTreeMap<i32, String>>,
+        }
+        #[derive(serde::Deserialize)]
+        struct Outer {
+            #[serde(flatten)]
+            inner: Inner,
+        }
+        let outer: Outer = serde_json::from_str(r#"{"map":{"2":"b","10":"a"}}"#).unwrap();
+        let map = outer.inner.map.unwrap();
+        assert_eq!(map.keys().copied().collect::<Vec<_>>(), [2, 10]);
+        let outer: Outer = serde_json::from_str(r#"{"map":null}"#).unwrap();
+        assert!(outer.inner.map.is_none());
+        assert!(serde_json::from_str::<Outer>(r#"{"map":{"x":"a"}}"#).is_err());
     }
 
     #[test]

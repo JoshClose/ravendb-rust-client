@@ -27,7 +27,10 @@ pub struct ShardingConfiguration {
     #[serde(default)]
     pub orchestrator: Option<OrchestratorConfiguration>,
     /// Port of `Shards`: the database group of each shard.
-    #[serde(default)]
+    #[serde(
+        default,
+        deserialize_with = "crate::server_wide::support::int_keys::deserialize"
+    )]
     pub shards: Option<BTreeMap<i32, DatabaseTopology>>,
     /// Port of `BucketRanges`: the first bucket of each range and the shard that owns it,
     /// assigned by the server.
@@ -40,7 +43,10 @@ pub struct ShardingConfiguration {
     #[serde(default)]
     pub prefixed: Option<Vec<PrefixedShardingSetting>>,
     /// Port of `BucketMigrations`: resharding in progress, by bucket.
-    #[serde(default)]
+    #[serde(
+        default,
+        deserialize_with = "crate::server_wide::support::int_keys::deserialize"
+    )]
     pub bucket_migrations: Option<BTreeMap<i32, ShardBucketMigration>>,
     /// Port of `MigrationCutOffIndex`: change vectors with a `MOVE` element below this index
     /// are permanent.
