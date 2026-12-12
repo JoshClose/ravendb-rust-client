@@ -7,17 +7,108 @@ it. A document can have any number of time series, each identified by its name, 
 server stores them apart from the document's JSON, so appending entries doesn't rewrite the
 document.
 
-> **Phase 4b status.** The operations below work: writing and deleting entries, reading
-> ranges, statistics, rollup and retention policies, and value names. Reading and writing
-> time series through the session (`time_series_for` and typed entries) arrives with the
-> session work. Until then, use the operations.
+Most code works with time series through the session: `time_series_for` appends and
+deletes entries with the rest of the unit of work and reads them through a cache. The
+operations further down do the same without a session, and configure rollups, retention
+and value names.
 
 Timestamps are `chrono::DateTime<Utc>`. The server keeps them to the millisecond, so the
 client drops anything finer before sending. The samples on this page parse timestamps from
 text with `ravendb_client::serde::parse_date_time` to keep them short; any `DateTime<Utc>`,
 such as `Utc::now()`, works the same way.
 
-## Writing entries
+## In the session
+
+`session.time_series_for(document_id, name)` returns a handle on one time series of a
+document. Appends and deletes wait for the next `save_changes`, which sends them in one
+command per time series, together with the session's other changes:
+
+```rust
+{{#include ../../examples/src/time_series.rs:session_append}}
+```
+
+- `append(timestamp, values)` and `append_with_tag(timestamp, values, tag)` add an entry, or
+  replace the entry at that timestamp. `values` is anything that converts into a
+  `Vec<f64>`, such as `[72.0]`.
+- `delete_at(timestamp)`, `delete_range(from, to)` (`None` leaves a side open) and
+  `delete_all()` delete entries. The server applies the deletes of a time series before its
+  appends, so a deletion doesn't remove an entry appended in the same `save_changes`.
+- The document doesn't have to be loaded. `time_series_for_entity(&doc, name)` takes a
+  tracked entity instead of an id.
+- Changes to the time series of a document the session deleted fail. So do names that are
+  empty or start with `INC:`; incremental time series have their own handle (below).
+
+`get()` reads entries. Set `from`, `to`, `start` and `page_size` on it, then await it. The
+result is `None` when the document or the time series doesn't exist:
+
+```rust
+{{#include ../../examples/src/time_series.rs:session_read}}
+```
+
+The session remembers the ranges it read. A later read inside a known range needs no
+request; a read that overlaps known ranges asks the server only for the gaps and merges the
+answer into one range. Deleting entries drops the ranges they fall in, evicting the
+document drops all of its ranges, and when the session knows from a loaded document's
+metadata that it has no such time series, a read returns no entries without a request.
+
+`include_document()` and `include_tags()` on `get()` also load the document, or the
+documents whose ids are the entries' tags, into the session in the same request.
+
+### Including time series in a load
+
+Loads can bring time-series ranges along (`include_time_series`,
+`include_time_series_range`, `include_time_series_by_time`, `include_time_series_by_count`,
+`include_all_time_series`). The session caches them, so reading them afterwards needs no
+request:
+
+```rust
+{{#include ../../examples/src/time_series.rs:session_include}}
+```
+
+### Typed entries
+
+A struct whose `f64` fields are the values of an entry derives `TimeSeriesValues`. Each
+value field is marked `#[time_series_value(index)]`, with indexes from 0 and no gaps;
+`#[time_series_value(index, name = "…")]` names the value (by default it is the field name in
+PascalCase). The derive rejects other field types, repeated indexes and gaps at compile
+time. Fields without the attribute keep their `Default` value when an entry is read.
+
+`typed_time_series_for::<T>(document_id, name)` reads entries as `TypedTimeSeriesEntry<T>`
+(with the values in `value`) and appends `T`s. Without a name, it uses the collection name
+the conventions give the type (`BloodPressure` → `BloodPressures`).
+`time_series().register_type::<TCollection, T>(name)` registers the field names as value
+names:
+
+```rust
+{{#include ../../examples/src/time_series.rs:typed}}
+```
+
+An entry with fewer values than the type has reads the missing ones as `NaN`. The session
+caches entries untyped, so typed and untyped handles on the same time series share the
+cache.
+
+### Rollups
+
+`time_series_rollup_for::<T>(document_id, policy, raw_name)` reads the rollup time series
+`{raw_name}@{policy}` (the raw name defaults to the type's collection name). Its entries are
+`TimeSeriesRollupEntry<T>`s, with `first()`, `last()`, `min()`, `max()`, `sum()`, `count()`
+and `average()`, each a `T`:
+
+```rust
+{{#include ../../examples/src/time_series.rs:rollup}}
+```
+
+`append_rollup` writes a rollup entry built with `TimeSeriesRollupEntry::new` and its
+setters (`set_max(&value)` and so on).
+
+### Incremental time series
+
+`incremental_time_series_for(document_id, name)` takes a name that starts with `INC:`.
+`increment(timestamp, values)` adds to the values at a timestamp (`increment_now` uses the
+current time); increments from several sessions, or several databases of a cluster, add
+up. `typed_incremental_time_series_for::<T>` is the typed variant.
+
+## Writing entries with operations
 
 A `TimeSeriesOperation` collects changes to one time series. `TimeSeriesBatchOperation`
 sends them for one document:
@@ -38,7 +129,7 @@ sends them for one document:
   add to the values with `IncrementOperation`. Increments at the same timestamp in one
   operation are summed before sending.
 
-## Reading entries
+## Reading entries with operations
 
 `GetTimeSeriesOperation` reads one time series of a document. Without `from` and `to` it
 reads every entry; `start` and `page_size` page through long series:
@@ -60,7 +151,10 @@ contributed to the total.
 
 `include_document()` and `include_tags()` ask the server to return the document, or the
 documents the tags name, in the result's `includes`. In C# only the session can ask for
-these; the session will use them to fill its cache.
+these.
+
+`typed::<TypedTimeSeriesEntry<T>>()` (or `typed::<TimeSeriesRollupEntry<T>>()`) turns the
+operation into C#'s `GetTimeSeriesOperation<TValues>`: the result's entries are typed.
 
 ### Several ranges at once
 
@@ -130,7 +224,8 @@ as the server does.
 ## Value names
 
 Value names say what each value of an entry means, for example `Systolic` and `Diastolic`
-for a blood-pressure series. Typed time-series entries in the session will rely on them:
+for a blood-pressure series. `register_type` takes them from a `TimeSeriesValues` type (see
+[Typed entries](#typed-entries)); `register` takes them as a list:
 
 ```rust
 {{#include ../../examples/src/time_series.rs:value_names}}
@@ -153,7 +248,15 @@ client also reports as an invalid response.
 | `timeValue1 < timeValue2` (may throw) | `time_value1.try_compare(&time_value2)?` |
 | `ConfigureTimeSeriesValueNamesOperation.Parameters` | `ConfigureTimeSeriesValueNamesParameters` |
 | `entry.Value` (throws with several values) | `entry.value()?` |
+| `session.TimeSeriesFor(id, name).Append(timestamp, value, tag)` | `session.time_series_for(id, name)?.append_with_tag(timestamp, [value], tag)?` |
+| `.Delete(from, to)` / `.Delete()` / `.Delete(at)` | `.delete_range(from, to)?` / `.delete_all()?` / `.delete_at(at)?` |
+| `await ts.GetAsync(from, to, i => i.IncludeTags(), start, pageSize)` | `ts.get().from(..).to(..).include_tags().start(..).page_size(..).await?` |
+| `[TimeSeriesValue(0)] public double Open;` | `#[time_series_value(0)] open: f64` on a `#[derive(TimeSeriesValues)]` struct |
+| `session.TimeSeriesFor<StockPrice>(id)` | `session.typed_time_series_for::<StockPrice>(id, None)?` |
+| `session.TimeSeriesRollupFor<StockPrice>(id, policy)` | `session.time_series_rollup_for::<StockPrice>(id, policy, None)?` |
+| `TimeSeriesEntry<T>` | `TypedTimeSeriesEntry<T>` |
+| `TimeSeriesRangeResult<T>`, `GetTimeSeriesOperation<T>` | `TypedTimeSeriesRangeResult<E>`, `GetTimeSeriesOperation::new(..)?.typed::<E>()` |
+| `store.TimeSeries.Register<User, StockPrice>()` | `store.time_series().register_type::<User, StockPrice>(None).await?` |
 
 Results that C# leaves `null` when the document or time series is missing are `Option`s.
-`TimeSeriesRangeResult<T>`, typed entries and `RegisterAsync<TCollection, TEntry>` arrive
-with the session.
+Session reads don't stream yet (`Stream`/`StreamAsync`).

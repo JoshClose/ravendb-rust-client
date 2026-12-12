@@ -422,9 +422,7 @@ impl DocumentStore {
 
     /// Port of `ListenToChangesAndUpdateTheCacheAsync`: starts invalidating the aggressive
     /// cache of `database` from its changes, and waits until that works. The hook of
-    /// `AggressivelyCacheFor` in `TrackChanges` mode, which comes with the session's caching
-    /// (Phase 2).
-    #[cfg_attr(not(test), allow(dead_code))]
+    /// `AggressivelyCacheFor` in `TrackChanges` mode.
     pub(crate) async fn listen_to_changes_and_update_the_cache(
         &self,
         database: &str,

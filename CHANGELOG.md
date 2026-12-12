@@ -35,3 +35,14 @@ GitHub Release notes.
   optimistic concurrency and deferred commands, change tracking (dirty flags or full
   diff, `what_changed`), unknown-field preservation, the advanced operations (evict,
   refresh, exists, metadata, …) and the session events.
+- Session features (Phase 2): lazy operations (`advanced().lazily()`, every queued load in
+  one multi-get, `eagerly()`); counter, time-series, compare-exchange and revision includes
+  (`IncludeBuilder`); the patch helpers in `advanced()` (`patch`, `increment`,
+  `add_or_patch`, arrays and dictionaries); aggressive caching
+  (`store.aggressively_cache_for`, task-local scopes, invalidation through the Changes API);
+  attachments and revisions in the session (`advanced().attachments()`,
+  `advanced().revisions()`); `session.counters_for(id)`; `session.time_series_for(id, name)`
+  with typed values (`#[derive(TimeSeriesValues)]`), rollups and incremental time series;
+  cluster-wide transactions with compare-exchange values
+  (`advanced().cluster_transaction()`). Sessions take the conventions'
+  `disable_atomic_document_writes_in_cluster_wide_transaction`.

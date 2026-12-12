@@ -23,11 +23,12 @@ use super::events::{
     BeforeStoreEvent, SessionEvents,
 };
 use super::includes_util;
-use super::{AdvancedSessionOperations, ForceRevisionStrategy};
+use super::{AdvancedSessionOperations, ForceRevisionStrategy, TransactionMode};
 use crate::constants::documents::metadata;
 use crate::documents::commands::batches::{
-    BatchPatchCommandData, CommandData, CommandType, DeleteCommandData, ForceRevisionCommandData,
-    JsonPatchCommandData, PatchCommandData, PutCommandData,
+    BatchPatchCommandData, CommandData, CommandType, CountersBatchCommandData, DeleteCommandData,
+    ForceRevisionCommandData, IncrementalTimeSeriesBatchCommandData, JsonPatchCommandData,
+    PatchCommandData, PutCommandData, TimeSeriesBatchCommandData,
 };
 use crate::documents::conventions::{ChangeTracking, DocumentConventions, EntityRef};
 use crate::exceptions::{Error, Result};
@@ -51,13 +52,19 @@ pub(crate) type DeferredKey = (String, CommandType, Option<String>);
 /// A command passed to `defer`. Patches and deletes keep their concrete type so the session
 /// can run their `OnBeforeSaveChanges` (C#'s `ICommandData.OnBeforeSaveChanges`): a patch
 /// asks for the patched document when the session tracks it, a delete raises
-/// `before_delete`.
+/// `before_delete`. Time-series commands stay typed so later appends, deletes and
+/// increments of the same series join them (C#'s `SessionTimeSeriesBase`).
 #[derive(Debug)]
 pub(crate) enum DeferredCommand {
     Patch(PatchCommandData),
     JsonPatch(JsonPatchCommandData),
     Delete(DeleteCommandData),
     BatchPatch(Arc<BatchPatchCommandData>),
+    /// Kept typed so the session's counters can add operations to it (C# casts the
+    /// `DeferredCommandsDictionary` entry to `CountersBatchCommandData`).
+    Counters(CountersBatchCommandData),
+    TimeSeries(TimeSeriesBatchCommandData),
+    IncrementalTimeSeries(IncrementalTimeSeriesBatchCommandData),
     Other(Arc<dyn CommandData>),
 }
 
@@ -90,6 +97,24 @@ impl DeferredCommand {
         {
             return DeferredCommand::BatchPatch(Arc::new(patch));
         }
+        if let Some(counters) = any
+            .downcast_mut::<Option<CountersBatchCommandData>>()
+            .and_then(Option::take)
+        {
+            return DeferredCommand::Counters(counters);
+        }
+        if let Some(time_series) = any
+            .downcast_mut::<Option<TimeSeriesBatchCommandData>>()
+            .and_then(Option::take)
+        {
+            return DeferredCommand::TimeSeries(time_series);
+        }
+        if let Some(time_series) = any
+            .downcast_mut::<Option<IncrementalTimeSeriesBatchCommandData>>()
+            .and_then(Option::take)
+        {
+            return DeferredCommand::IncrementalTimeSeries(time_series);
+        }
         match slot {
             Some(command) => DeferredCommand::Other(Arc::new(command)),
             // Unreachable: the downcasts above only take the value when they return.
@@ -103,6 +128,9 @@ impl DeferredCommand {
             DeferredCommand::JsonPatch(command) => command,
             DeferredCommand::Delete(command) => command,
             DeferredCommand::BatchPatch(command) => &**command,
+            DeferredCommand::Counters(command) => command,
+            DeferredCommand::TimeSeries(command) => command,
+            DeferredCommand::IncrementalTimeSeries(command) => command,
             DeferredCommand::Other(command) => &**command,
         }
     }
@@ -257,7 +285,7 @@ pub(crate) fn entity_to_document(
 
 /// The property the session strips from stored documents and fills on load (C#'s
 /// `GetIdentityProperty`, with `AddIdFieldToDynamicObjects` for dynamic documents).
-fn identity_property<'a>(
+pub(crate) fn identity_property<'a>(
     descriptor: &'a DocumentDescriptor,
     conventions: &DocumentConventions,
 ) -> Option<&'a str> {
@@ -610,6 +638,36 @@ impl AdvancedSessionOperations {
         Ok(doc)
     }
 
+    /// Port of `GetRevisionOperation.GetRevision<T>(document)`: the entity of a revision. It
+    /// is tracked with `IgnoreChanges` (so `save_changes` never writes it) and not by id, so
+    /// it doesn't replace the document's own entity. A no-tracking session doesn't track it.
+    pub(crate) fn track_revision<T: Document>(&mut self, document: Value) -> Result<Doc<T>> {
+        let (id, change_vector) = id_and_change_vector(&document)?;
+        let (entity, document) = self.convert_to_entity::<T>(&id, document)?;
+        if self.no_tracking {
+            return Ok(Doc::new(entity, Some(id)));
+        }
+        let unknown_fields = self.unknown_fields_of(&document, &entity)?;
+        let doc = Doc::new(entity, Some(id.clone()));
+        let seq = self.next_seq();
+        let info = DocumentInfo {
+            id,
+            change_vector: Some(change_vector),
+            concurrency_check_mode: ConcurrencyCheckMode::Auto,
+            ignore_changes: true,
+            metadata: metadata_of(&document),
+            metadata_changed: false,
+            document: Some(document),
+            unknown_fields,
+            entity: doc.cell().clone(),
+            deleted: false,
+            pending_dirty: false,
+            seq,
+        };
+        self.documents_by_entity.insert(doc.key(), info);
+        Ok(doc)
+    }
+
     /// Port of `LoadOperation.GetDocument<T>(id)`: the tracked entity for an id the session
     /// knows (tracked or included), or `None`.
     pub(crate) fn get_tracked_document<T: Document>(&mut self, id: &str) -> Result<Option<Doc<T>>> {
@@ -681,6 +739,14 @@ impl AdvancedSessionOperations {
         if !server_generated {
             self.known_missing_ids.remove(&id_key(&id));
         }
+        // Port of the cluster-wide branch of StoreEntityInUnitOfWork: a new document whose
+        // atomic guard is known to be missing is stored with that guard's change vector.
+        let change_vector = match change_vector {
+            None if self.transaction_mode == TransactionMode::ClusterWide => {
+                self.missing_atomic_guard_change_vector(&id)
+            }
+            change_vector => change_vector,
+        };
         let doc = Doc::new(entity, (!server_generated).then(|| id.clone()));
         let seq = self.next_seq();
         let info = DocumentInfo {
@@ -718,6 +784,7 @@ impl AdvancedSessionOperations {
         info.deleted = true;
         let key = id_key(&info.id);
         self.included_documents_by_id.remove(&key);
+        self.counters_by_doc_id.remove(&key);
         self.known_missing_ids.insert(key);
         Ok(())
     }
@@ -748,6 +815,7 @@ impl AdvancedSessionOperations {
             self.documents_by_id.remove(&id_key(id));
         }
         self.known_missing_ids.insert(id_key(id));
+        self.counters_by_doc_id.remove(&id_key(id));
         let change_vector = if self.use_optimistic_concurrency {
             change_vector
         } else {
@@ -896,6 +964,8 @@ impl AdvancedSessionOperations {
             if self.documents_by_id.get(&key) == Some(&doc.key()) {
                 self.documents_by_id.remove(&key);
             }
+            self.counters_by_doc_id.remove(&key);
+            self.time_series_by_doc_id.remove(&key);
         }
     }
 
@@ -905,8 +975,11 @@ impl AdvancedSessionOperations {
         self.documents_by_id.clear();
         self.included_documents_by_id.clear();
         self.known_missing_ids.clear();
+        self.counters_by_doc_id.clear();
         self.deferred_commands.clear();
         self.deferred_commands_dictionary.clear();
+        self.clear_cluster_session();
+        self.pending_lazy_operations.clear();
     }
 
     // --- save_changes -------------------------------------------------------------------------
@@ -934,6 +1007,10 @@ impl AdvancedSessionOperations {
             return Err(error);
         }
         self.prepare_for_creating_revisions_from_ids(&mut result);
+        if let Err(error) = self.prepare_compare_exchange_entities(&mut result) {
+            self.restore_after_failed_save(&result);
+            return Err(error);
+        }
         let deferred: Vec<Box<dyn CommandData>> = (0..self.deferred_commands.len())
             .map(|index| self.deferred_for_batch(index))
             .collect();
@@ -970,6 +1047,9 @@ impl AdvancedSessionOperations {
                 let command: Arc<dyn CommandData> = command.clone();
                 Box::new(SharedCommand(command))
             }
+            DeferredCommand::Counters(command) => Box::new(command.clone()),
+            DeferredCommand::TimeSeries(command) => Box::new(command.clone()),
+            DeferredCommand::IncrementalTimeSeries(command) => Box::new(command.clone()),
             DeferredCommand::Other(command) => Box::new(SharedCommand(Arc::clone(command))),
         }
     }

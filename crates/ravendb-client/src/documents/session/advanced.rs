@@ -96,6 +96,23 @@ pub struct AdvancedSessionOperations {
     pub(crate) save_changes_options: Option<BatchOptions>,
     pub(crate) events: SessionEvents,
     pub(crate) seq: u64,
+    /// Port of `PendingLazyOperations`.
+    pub(crate) pending_lazy_operations: Vec<super::operations::lazy::PendingLazyOperation>,
+    /// Identifies this session to the [`Lazy`](super::Lazy) values it hands out.
+    pub(crate) instance_id: u64,
+    /// Port of `CountersByDocId`.
+    pub(crate) counters_by_doc_id: super::session_counters::CountersByDocId,
+    /// Port of `TimeSeriesByDocId`.
+    pub(crate) time_series_by_doc_id: super::session_time_series::TimeSeriesByDocId,
+    /// Port of `IncludeRevisionsByChangeVector` and `IncludeRevisionsIdByDateTimeBefore`.
+    pub(crate) included_revisions: super::session_revisions::IncludedRevisions,
+    /// Port of the cluster-transaction session (`GetClusterSession()`).
+    pub(crate) cluster_session: super::cluster_transaction::ClusterTransactionState,
+    /// Port of `_valsCount` and `_customCount`: argument numbering of the session's patches.
+    pub(crate) patch_values_count: usize,
+    pub(crate) patch_custom_count: usize,
+    /// Port of `ExternalState`.
+    pub(crate) external_state: HashMap<String, Box<dyn std::any::Any + Send + Sync>>,
 }
 
 impl fmt::Debug for AdvancedSessionOperations {

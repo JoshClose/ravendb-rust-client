@@ -108,6 +108,106 @@ pub async fn reserve_for_a_day(store: &DocumentStore, key: &str, expires: &str) 
 }
 // ANCHOR_END: metadata
 
+// ANCHOR: session
+use ravendb_client::documents::session::{SessionOptions, TransactionMode};
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, Document)]
+#[serde(rename_all = "PascalCase")]
+pub struct Account {
+    #[serde(default)]
+    pub id: Option<String>,
+    pub email: String,
+    /// The key of the email's reservation, so loads can include it.
+    pub email_key: String,
+}
+
+fn cluster_wide() -> SessionOptions {
+    SessionOptions::new().transaction_mode(TransactionMode::ClusterWide)
+}
+
+/// Creates the account and reserves its email in one cluster-wide transaction: if the
+/// email is taken, nothing is saved.
+pub async fn sign_up(store: &DocumentStore, id: &str, email: &str) -> Result<bool> {
+    let mut session = store.open_session_with(cluster_wide())?;
+    let email_key = format!("emails/{email}");
+    session
+        .advanced()
+        .cluster_transaction()
+        .create_compare_exchange_value(email_key.as_str(), id.to_owned())?;
+    session.store_with_id(
+        Account {
+            id: None,
+            email: email.to_owned(),
+            email_key,
+        },
+        id,
+    )?;
+    match session.save_changes().await {
+        Ok(()) => Ok(true),
+        Err(Error::ClusterTransactionConcurrency { .. }) => Ok(false),
+        Err(error) => Err(error),
+    }
+}
+// ANCHOR_END: session
+
+// ANCHOR: session_change
+/// Moves the account to `new_email`: releases the old reservation and takes the new one
+/// together with the document change.
+pub async fn change_email(store: &DocumentStore, id: &str, new_email: &str) -> Result<bool> {
+    let mut session = store.open_session_with(cluster_wide())?;
+    let Some(account) = session.load::<Account>(id).await? else {
+        return Ok(false);
+    };
+    let old_key = account.read().email_key.clone();
+    let new_key = format!("emails/{new_email}");
+    let mut cluster = session.advanced().cluster_transaction();
+    // Tracked like a document: reading the key again in this session needs no request.
+    if let Some(reservation) = cluster
+        .get_compare_exchange_value::<String>(old_key)
+        .await?
+    {
+        cluster.delete_tracked_compare_exchange_value(&reservation)?;
+    }
+    cluster.create_compare_exchange_value(new_key.as_str(), id.to_owned())?;
+    account.modify(|a| {
+        a.email = new_email.to_owned();
+        a.email_key = new_key;
+    });
+    match session.save_changes().await {
+        Ok(()) => Ok(true),
+        Err(Error::ClusterTransactionConcurrency { .. }) => Ok(false),
+        Err(error) => Err(error),
+    }
+}
+// ANCHOR_END: session_change
+
+// ANCHOR: session_include
+/// Loads the account with its reservation in one request.
+pub async fn account_and_reservation(
+    store: &DocumentStore,
+    id: &str,
+) -> Result<Option<(Account, Option<String>)>> {
+    let mut session = store.open_session_with(cluster_wide())?;
+    let Some(account) = session
+        .load::<Account>(id)
+        .include_compare_exchange_value("EmailKey")
+        .await?
+    else {
+        return Ok(None);
+    };
+    let email_key = account.read().email_key.clone();
+    // The include made this a lookup in the session, not a request:
+    let reservation = session
+        .advanced()
+        .cluster_transaction()
+        .get_compare_exchange_value::<String>(email_key)
+        .await?;
+    debug_assert_eq!(session.advanced().number_of_requests(), 1);
+    Ok(Some((account.get(), reservation.and_then(|r| r.get()))))
+}
+// ANCHOR_END: session_include
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -139,6 +239,17 @@ mod tests {
         assert_eq!(release_all_emails(&store).await?, 2);
         assert!(email_owner(&store, "jane@example.com").await?.is_none());
         assert!(reserve_for_a_day(&store, "locks/report", "2099-01-01T00:00:00.0000000Z").await?);
+
+        assert!(sign_up(&store, "accounts/1", "ann@example.com").await?);
+        assert!(!sign_up(&store, "accounts/2", "ann@example.com").await?);
+        assert!(change_email(&store, "accounts/1", "anne@example.com").await?);
+        assert!(email_owner(&store, "ann@example.com").await?.is_none());
+        assert!(sign_up(&store, "accounts/2", "ann@example.com").await?);
+        let (account, reservation) = account_and_reservation(&store, "accounts/1")
+            .await?
+            .expect("stored");
+        assert_eq!(account.email, "anne@example.com");
+        assert_eq!(reservation.as_deref(), Some("accounts/1"));
 
         store.close().await;
         db.delete().await?;

@@ -1,11 +1,12 @@
-//! Port of `Raven.Client/Documents/Session/Operations/LoadOperation.cs` (document includes;
-//! counter, time-series, revision and compare-exchange includes are added by those features).
+//! Port of `Raven.Client/Documents/Session/Operations/LoadOperation.cs`.
 
 use crate::documents::commands::{GetDocumentsCommand, GetDocumentsResult};
+use crate::documents::operations::time_series::AbstractTimeSeriesRange;
 use crate::documents::session::document::Document;
 use crate::documents::session::in_memory_document_session_operations::id_key;
-use crate::documents::session::{AdvancedSessionOperations, Doc};
+use crate::documents::session::{AdvancedSessionOperations, Doc, IncludeBuilder, TransactionMode};
 use crate::exceptions::{Error, Result};
+use chrono::{DateTime, Utc};
 use std::collections::{HashMap, HashSet};
 
 /// Port of `LoadOperation`.
@@ -13,6 +14,13 @@ use std::collections::{HashMap, HashSet};
 pub(crate) struct LoadOperation {
     ids: Vec<String>,
     includes: Vec<String>,
+    /// `Some` when counters are included (C#'s `_countersToInclude != null`).
+    counters: Option<Vec<String>>,
+    include_all_counters: bool,
+    time_series: Option<Vec<AbstractTimeSeriesRange>>,
+    compare_exchange_values: Option<Vec<String>>,
+    revisions_by_change_vector: Option<Vec<String>>,
+    revisions_before: Option<DateTime<Utc>>,
     results_set: bool,
     /// The results, kept for no-tracking sessions (C#'s `_results`).
     results: Option<GetDocumentsResult>,
@@ -38,9 +46,68 @@ impl LoadOperation {
         Ok(Self {
             ids,
             includes,
+            counters: None,
+            include_all_counters: false,
+            time_series: None,
+            compare_exchange_values: None,
+            revisions_by_change_vector: None,
+            revisions_before: None,
             results_set: false,
             results: None,
         })
+    }
+
+    /// Port of `WithIncludes`, `WithCounters`/`WithAllCounters`, `WithTimeSeries`,
+    /// `WithCompareExchange` and `WithRevisions`, from an [`IncludeBuilder`] (whose document
+    /// includes are added to those given to [`new`](Self::new)).
+    pub(crate) fn with_include_builder(
+        mut self,
+        session: &AdvancedSessionOperations,
+        builder: &IncludeBuilder,
+    ) -> Result<Self> {
+        let documents: Vec<String> = builder.documents().cloned().collect();
+        let any = !documents.is_empty()
+            || builder.has_counters()
+            || !builder.time_series().is_empty()
+            || builder.compare_exchange_values().len() > 0
+            || builder.revisions_by_change_vector().len() > 0
+            || builder.revisions_before().is_some();
+        if any {
+            session.assert_no_includes_in_non_tracking_session()?;
+        }
+        for path in documents {
+            if !self.includes.contains(&path) {
+                self.includes.push(path);
+            }
+        }
+        if builder.all_counters() {
+            self.include_all_counters = true;
+        } else if !builder.counters().is_empty() {
+            self.counters = Some(builder.counters().to_vec());
+        }
+        if !builder.time_series().is_empty() {
+            self.time_series = Some(builder.time_series().to_vec());
+        }
+        if builder.compare_exchange_values().len() > 0 {
+            self.compare_exchange_values =
+                Some(builder.compare_exchange_values().cloned().collect());
+        }
+        if builder.revisions_by_change_vector().len() > 0 {
+            self.revisions_by_change_vector =
+                Some(builder.revisions_by_change_vector().cloned().collect());
+        }
+        self.revisions_before = builder.revisions_before();
+        Ok(self)
+    }
+
+    /// The ids to load.
+    pub(crate) fn ids(&self) -> &[String] {
+        &self.ids
+    }
+
+    /// The document include paths.
+    pub(crate) fn includes(&self) -> &[String] {
+        &self.includes
     }
 
     /// Port of `CreateRequest`: `None` when the session already has everything.
@@ -59,6 +126,23 @@ impl LoadOperation {
             GetDocumentsCommand::with_ids(self.ids.iter().cloned())?
         };
         let mut command = command.includes(self.includes.iter().cloned());
+        if self.include_all_counters {
+            command = command.include_all_counters(true);
+        } else if let Some(counters) = &self.counters {
+            command = command.counter_includes(counters.iter().cloned());
+        }
+        if let Some(time_series) = &self.time_series {
+            command = command.time_series_includes(time_series.iter().cloned());
+        }
+        if let Some(change_vectors) = &self.revisions_by_change_vector {
+            command = command.revisions_include_by_change_vector(change_vectors.iter().cloned());
+        }
+        if let Some(before) = self.revisions_before {
+            command = command.revisions_include_before(before);
+        }
+        if let Some(keys) = &self.compare_exchange_values {
+            command = command.compare_exchange_value_includes(keys.iter().cloned());
+        }
         command.set_transaction_mode(session.transaction_mode);
         Ok(Some(command))
     }
@@ -81,6 +165,28 @@ impl LoadOperation {
             return Ok(());
         };
         session.register_includes(&result.includes);
+        if self.include_all_counters || self.counters.is_some() {
+            session.register_counters(
+                result.counter_includes.as_ref(),
+                &self.ids,
+                self.counters.as_deref().unwrap_or_default(),
+                self.include_all_counters,
+            )?;
+        }
+        if self.time_series.is_some() {
+            session.register_time_series(result.time_series_includes.as_ref())?;
+        }
+        if self.revisions_by_change_vector.is_some() || self.revisions_before.is_some() {
+            session.register_revision_includes(result.revision_includes.as_ref())?;
+        }
+        let including_missing_atomic_guards =
+            session.transaction_mode == TransactionMode::ClusterWide;
+        if self.compare_exchange_values.is_some() || including_missing_atomic_guards {
+            session.register_compare_exchange_includes(
+                result.compare_exchange_value_includes.as_ref(),
+                including_missing_atomic_guards,
+            )?;
+        }
         let mut returned = HashSet::new();
         for document in &result.results {
             if document.is_null() {
