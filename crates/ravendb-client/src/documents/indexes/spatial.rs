@@ -13,6 +13,7 @@
 //! ```
 
 use crate::exceptions::{Error, Result};
+use crate::util::macros::server_enum;
 use serde::{Deserialize, Serialize};
 
 server_enum! {

@@ -34,63 +34,11 @@ use crate::documents::operations::revisions::{
     RevisionsBinConfiguration, RevisionsCollectionConfiguration, RevisionsConfiguration,
 };
 use crate::documents::operations::time_series::TimeSeriesConfiguration;
+use crate::util::macros::server_enum;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
-use std::fmt;
-
-/// Declares a server enum: the C# names, plus `Unknown(String)` for names this client version
-/// doesn't know. The first variant is the default.
-macro_rules! server_enum {
-    (
-        $(#[$meta:meta])*
-        pub enum $name:ident {
-            $( $(#[$vmeta:meta])* $variant:ident ),+ $(,)?
-        }
-    ) => {
-        $(#[$meta])*
-        #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
-        #[serde(from = "String", into = "String")]
-        #[non_exhaustive]
-        pub enum $name {
-            $( $(#[$vmeta])* $variant, )+
-            /// A value this client version doesn't know.
-            Unknown(String),
-        }
-
-        impl $name {
-            /// The C# name.
-            pub fn as_str(&self) -> &str {
-                match self {
-                    $( Self::$variant => stringify!($variant), )+
-                    Self::Unknown(value) => value,
-                }
-            }
-        }
-
-        impl From<String> for $name {
-            fn from(value: String) -> Self {
-                match value.as_str() {
-                    $( stringify!($variant) => Self::$variant, )+
-                    _ => Self::Unknown(value),
-                }
-            }
-        }
-
-        impl From<$name> for String {
-            fn from(value: $name) -> Self {
-                value.as_str().to_owned()
-            }
-        }
-
-        impl fmt::Display for $name {
-            fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-                f.write_str(self.as_str())
-            }
-        }
-    };
-}
 
 server_enum! {
     /// Port of `DatabaseLockMode`: whether the database can be deleted.
@@ -151,23 +99,6 @@ server_enum! {
         RaftIndexNotUpToDate,
     }
 }
-
-macro_rules! impl_default_first {
-    ($($name:ident => $variant:ident),+) => {
-        $(impl Default for $name {
-            fn default() -> Self {
-                Self::$variant
-            }
-        })+
-    };
-}
-
-impl_default_first!(
-    DatabaseLockMode => Unlock,
-    DatabaseStateStatus => Normal,
-    DeletionInProgressStatus => No,
-    DatabasePromotionStatus => WaitingForFirstPromotion
-);
 
 /// The configuration of a database, stored in the cluster (C#'s `DatabaseRecord`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

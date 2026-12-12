@@ -1,6 +1,7 @@
 //! Declarative helpers for DTO modules: server enums and `Debug` output that hides secrets.
 //!
-//! Import them by path: `use crate::util::macros::{server_enum, debug_with_secrets};`.
+//! Import them by path: `use crate::util::macros::{server_enum, debug_with_secrets};`. Every
+//! module of the crate declares its server enums with this one `server_enum!`.
 
 use std::collections::HashMap;
 use std::fmt;
@@ -67,6 +68,12 @@ macro_rules! server_enum {
                     $( $crate::util::macros::server_enum!(@wire $variant $($wire)?) => Self::$variant, )*
                     _ => Self::Unknown(value),
                 }
+            }
+        }
+
+        impl ::std::convert::From<&str> for $name {
+            fn from(value: &str) -> Self {
+                Self::from(value.to_owned())
             }
         }
 
@@ -212,6 +219,8 @@ mod tests {
             Color::Unknown("Purple".into())
         );
         assert_eq!(Color::Unknown("Purple".into()).to_string(), "Purple");
+        assert_eq!(Color::from("dark-blue"), Color::DarkBlue);
+        assert_eq!(Color::from("DarkBlue"), Color::Unknown("DarkBlue".into()));
     }
 
     #[test]
