@@ -1,0 +1,650 @@
+//! Checks the document query builder against `tests/fixtures/queries/queries.json`: for each
+//! case, the RQL (`Display`), and the URL (with the query hash) and body of the query command,
+//! or the builder error. The fixtures were captured from `RavenDB.Client` 6.2.24 (the
+//! generator is in `tests/fixtures/queries/generator`); the queries are repeated here.
+
+use super::*;
+use crate::DocumentStore;
+use crate::documents::commands::QueryCommand;
+use crate::documents::queries::explanation::{ExplanationOptions, Explanations};
+use crate::documents::queries::highlighting::{HighlightingOptions, Highlightings};
+use crate::documents::queries::timings::QueryTimings;
+use crate::documents::queries::{
+    GroupBy, ProjectionBehavior, QueryData, QueryOperator, SearchOperator,
+};
+use crate::exceptions::Result;
+use crate::http::{RavenCommand, ServerNode};
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
+use std::collections::BTreeSet;
+use std::sync::{LazyLock, Mutex};
+use std::time::Duration;
+
+static FIXTURES: LazyLock<Map<String, Value>> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../../tests/fixtures/queries/queries.json")).unwrap()
+});
+
+/// Cases with an object parameter, whose query hash differs from C#'s.
+const COMPLEX_PARAMETERS: &[&str] = &["highlight_options", "explanations_options"];
+
+static CHECKED: LazyLock<Mutex<BTreeSet<String>>> = LazyLock::new(Mutex::default);
+
+#[derive(Debug, Serialize, Deserialize, crate::Document)]
+#[serde(rename_all = "PascalCase")]
+struct User {
+    #[serde(default)]
+    id: Option<String>,
+    name: String,
+    age: i32,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+#[allow(dead_code)]
+struct NameAndAge {
+    name: String,
+    age: i32,
+}
+
+fn store() -> DocumentStore {
+    DocumentStore::builder()
+        .urls(["http://127.0.0.1:8080"])
+        .database("db")
+        .initialize()
+        .expect("store")
+}
+
+/// What a query produced: its RQL and request, or the error.
+enum Outcome {
+    Query {
+        rql: String,
+        url: String,
+        body: Value,
+    },
+    Error(String),
+}
+
+fn outcome<T, M>(query: &DocumentQuery<'_, T, M>) -> Outcome {
+    let rql = query.to_string();
+    match query.index_query() {
+        Ok(index_query) => request(rql, index_query),
+        Err(error) => Outcome::Error(error.to_string()),
+    }
+}
+
+fn raw_outcome<T, M>(query: &RawDocumentQuery<'_, T, M>) -> Outcome {
+    let rql = query.to_string();
+    match query.index_query() {
+        Ok(index_query) => request(rql, index_query),
+        Err(error) => Outcome::Error(error.to_string()),
+    }
+}
+
+fn request(rql: String, index_query: crate::documents::queries::IndexQuery) -> Outcome {
+    let command = QueryCommand::new(index_query, Duration::from_secs(43_200)).unwrap();
+    let request = command
+        .create_request(&ServerNode::new("http://127.0.0.1:8080", "db"))
+        .unwrap();
+    let body = request.body.as_ref().expect("a body").as_bytes();
+    Outcome::Query {
+        rql,
+        url: request.url,
+        body: serde_json::from_slice(body).unwrap(),
+    }
+}
+
+fn check(case: &str, outcome: Outcome) {
+    let expected = FIXTURES
+        .get(case)
+        .unwrap_or_else(|| panic!("no fixture named {case}"));
+    match (outcome, expected.get("error")) {
+        (Outcome::Query { rql, url, body }, None) => {
+            assert_eq!(rql, expected["rql"].as_str().unwrap(), "{case}: rql");
+            let expected_body: Value =
+                serde_json::from_str(expected["body"].as_str().unwrap()).unwrap();
+            assert_eq!(body, expected_body, "{case}: body");
+            if COMPLEX_PARAMETERS.contains(&case) {
+                // C# hashes an object parameter as its blittable bytes; the Rust hash of the
+                // JSON text differs (it is only a cache key).
+                let path = |url: &str| url.split_once("?queryHash=").map(|(p, _)| p.to_owned());
+                assert_eq!(
+                    path(&url),
+                    path(expected["url"].as_str().unwrap()),
+                    "{case}: url"
+                );
+            } else {
+                assert_eq!(
+                    url,
+                    expected["url"].as_str().unwrap(),
+                    "{case}: url (query hash)"
+                );
+            }
+        }
+        (Outcome::Error(error), Some(message)) => {
+            let message = message.as_str().unwrap();
+            assert!(
+                error.contains(message),
+                "{case}: expected an error with {message:?}, got {error:?}"
+            );
+        }
+        (Outcome::Query { rql, .. }, Some(message)) => {
+            panic!("{case}: expected the error {message}, got the query {rql}")
+        }
+        (Outcome::Error(error), None) => panic!("{case}: unexpected error {error}"),
+    }
+    CHECKED.lock().unwrap().insert(case.to_owned());
+}
+
+/// Runs `build` on a query of `User` in a fresh session and checks the result.
+fn case<R, M>(
+    name: &str,
+    build: impl for<'s> FnOnce(DocumentQuery<'s, User>) -> DocumentQuery<'s, R, M>,
+) {
+    let store = store();
+    let mut session = store.open_session().unwrap();
+    let query = build(session.query::<User>());
+    check(name, outcome(&query));
+}
+
+#[test]
+fn from_clauses() {
+    case("collection", |q| q);
+    let store = store();
+    let mut session = store.open_session().unwrap();
+    check(
+        "index",
+        outcome(&session.query_index::<User>("UsersByName")),
+    );
+    check(
+        "explicit_collection",
+        outcome(&session.query_collection::<User>("People")),
+    );
+    check(
+        "index_and_collection",
+        outcome(&session.advanced().document_query::<User>(
+            Some("UsersByName"),
+            Some("People"),
+            false,
+        )),
+    );
+    check("dynamic_all_docs", outcome(&session.query::<Value>()));
+}
+
+#[test]
+fn where_clauses() {
+    case("where_equals_string", |q| q.where_equals("Name", "John"));
+    case("where_equals_int", |q| q.where_equals("Age", 30));
+    case("where_equals_long", |q| {
+        q.where_equals("Age", 3_000_000_000_i64)
+    });
+    case("where_equals_double", |q| q.where_equals("Score", 1.5));
+    case("where_equals_float", |q| q.where_equals("Score", 0.1_f32));
+    case("where_equals_large_double", |q| {
+        q.where_equals("Score", 1e20)
+    });
+    case("where_equals_small_double", |q| {
+        q.where_equals("Score", 1e-7)
+    });
+    case("where_equals_bool", |q| q.where_equals("Active", true));
+    case("where_equals_null", |q| {
+        q.where_equals("Name", None::<String>)
+    });
+    case("where_equals_exact", |q| {
+        q.where_equals_exact("Name", "John")
+    });
+    case("where_equals_id", |q| q.where_equals("Id", "users/1"));
+    case("where_equals_nested", |q| {
+        q.where_equals("Address.City", "London")
+    });
+    case("where_equals_escaped", |q| {
+        q.where_equals("First Name", "John")
+    });
+    case("where_equals_keyword", |q| q.where_equals("Select", "x"));
+    case("where_equals_string_array", |q| {
+        q.where_equals("Tags", ["a", "b"])
+    });
+    case("where_equals_cmpxchg", |q| {
+        q.where_equals_method("Name", CmpXchg::value("names/john"))
+    });
+    case("where_not_equals", |q| q.where_not_equals("Name", "John"));
+    case("where_not_equals_exact", |q| {
+        q.where_not_equals_exact("Name", "John")
+    });
+    case("where_in", |q| q.where_in("Age", [1, 2, 3]));
+    case("where_in_exact", |q| q.where_in_exact("Name", ["a", "b"]));
+    case("where_starts_with", |q| q.where_starts_with("Name", "J"));
+    case("where_ends_with", |q| q.where_ends_with("Name", "n"));
+    case("where_starts_with_exact", |q| {
+        q.where_starts_with_exact("Name", "J")
+    });
+    case("where_between", |q| q.where_between("Age", 18, 65));
+    case("where_between_open_start", |q| {
+        q.where_between("Age", None::<i32>, 65)
+    });
+    case("where_between_open_end", |q| {
+        q.where_between("Age", 18, None::<i32>)
+    });
+    case("where_greater_than", |q| q.where_greater_than("Age", 18));
+    case("where_greater_than_or_equal", |q| {
+        q.where_greater_than_or_equal("Age", 18)
+    });
+    case("where_less_than", |q| q.where_less_than("Age", 18));
+    case("where_less_than_or_equal", |q| {
+        q.where_less_than_or_equal("Age", 18)
+    });
+    case("where_greater_than_null", |q| {
+        q.where_greater_than("Age", None::<i32>)
+    });
+    case("where_less_than_null", |q| {
+        q.where_less_than("Age", None::<i32>)
+    });
+    case("where_exists", |q| q.where_exists("Address"));
+    case("where_regex", |q| q.where_regex("Name", "^J.*"));
+    case("where_lucene", |q| q.where_lucene("Name", "Jo*"));
+    case("where_lucene_exact", |q| {
+        q.where_lucene_exact("Name", "Jo*")
+    });
+    case("contains_any", |q| q.contains_any("Tags", ["a", "b"]));
+    case("contains_all", |q| q.contains_all("Tags", ["a", "b"]));
+    case("contains_any_empty", |q| {
+        q.contains_any("Tags", Vec::<String>::new())
+    });
+    case("where_in_empty", |q| {
+        q.where_in("Tags", Vec::<String>::new())
+    });
+}
+
+#[test]
+fn search_operators_and_subclauses() {
+    case("search", |q| q.search("Name", "John Jane"));
+    case("search_and", |q| {
+        q.search_with("Name", "John Jane", SearchOperator::And)
+    });
+    case("search_boost", |q| {
+        q.search("Name", "John").boost(2.0).search("Tags", "x")
+    });
+    case("and_or_not", |q| {
+        q.where_equals("Name", "A")
+            .and_also()
+            .not()
+            .where_equals("Age", 1)
+            .or_else()
+            .where_exists("Tags")
+    });
+    case("subclauses", |q| {
+        q.open_subclause()
+            .where_equals("Name", "A")
+            .or_else()
+            .where_equals("Name", "B")
+            .close_subclause()
+            .and_also()
+            .where_greater_than("Age", 18)
+    });
+    case("not_subclause", |q| {
+        q.not()
+            .open_subclause()
+            .where_equals("Name", "A")
+            .close_subclause()
+    });
+    case("not_first", |q| q.not().where_equals("Name", "A"));
+    case("boost_subclause", |q| {
+        q.open_subclause()
+            .where_equals("Name", "A")
+            .close_subclause()
+            .boost(3.0)
+    });
+    case("and_also_wrapping", |q| {
+        q.where_equals("Name", "A")
+            .or_else()
+            .where_equals("Name", "B")
+            .and_also_wrapping_previous()
+            .where_equals("Age", 1)
+    });
+    case("default_operator_or", |q| {
+        q.using_default_operator(QueryOperator::Or)
+            .where_equals("Name", "A")
+            .where_equals("Name", "B")
+    });
+    case("default_operator_and", |q| {
+        q.where_equals("Name", "A").where_equals("Age", 3)
+    });
+    case("fuzzy", |q| q.where_equals("Name", "Jon").fuzzy(0.5));
+    case("proximity", |q| q.search("Name", "John Smith").proximity(2));
+    case("intersect", |q| {
+        q.where_equals("Name", "A")
+            .intersect()
+            .where_equals("Age", 1)
+    });
+    case("add_parameter", |q| {
+        q.where_lucene("Name", "$p").add_parameter("p", "x")
+    });
+}
+
+#[test]
+fn ordering_paging_and_distinct() {
+    case("order_by", |q| q.order_by("Name"));
+    case("order_by_long", |q| {
+        q.order_by_with("Age", OrderingType::Long)
+    });
+    case("order_by_double_descending", |q| {
+        q.order_by_descending_with("Score", OrderingType::Double)
+    });
+    case("order_by_alphanumeric", |q| {
+        q.order_by_with("Name", OrderingType::AlphaNumeric)
+    });
+    case("order_by_sorter", |q| q.order_by_sorter("Name", "MySorter"));
+    case("order_by_descending_sorter", |q| {
+        q.order_by_descending_sorter("Name", "MySorter")
+    });
+    case("order_by_score", |q| {
+        q.order_by_score().order_by_score_descending()
+    });
+    case("order_by_id", |q| q.order_by("Id"));
+    case("random_ordering", |q| q.random_ordering());
+    case("random_ordering_seed", |q| {
+        q.random_ordering_with_seed("it's")
+    });
+    case("where_order_by", |q| {
+        q.where_greater_than("Age", 1)
+            .order_by("Name")
+            .order_by_descending_with("Age", OrderingType::Long)
+    });
+    case("skip_take", |q| q.skip(10).take(5));
+    case("take", |q| q.take(5));
+    case("skip", |q| q.skip(5));
+    case("distinct", |q| q.distinct());
+}
+
+#[test]
+fn projections() {
+    case("select_fields", |q| {
+        q.select_fields::<NameAndAge>(["Name", "Age"])
+    });
+    case("select_fields_id", |q| {
+        q.select_fields::<NameAndAge>(["Id", "Name"])
+    });
+    case("distinct_select_fields", |q| {
+        q.distinct().select_fields::<NameAndAge>(["Name"])
+    });
+    case("select_fields_behavior", |q| {
+        q.select_fields::<NameAndAge>(["Name"])
+            .projection(ProjectionBehavior::FromDocumentOrThrow)
+    });
+    case("select_fields_query_data", |q| {
+        q.select_fields_with::<NameAndAge>(QueryData::new(
+            ["Name", "Address.City"],
+            ["Name", "City"],
+        ))
+    });
+    case("select_fields_query_data_behavior", |q| {
+        q.select_fields_with::<NameAndAge>(
+            QueryData::new(["Name"], ["Name"]).projection_behavior(ProjectionBehavior::FromIndex),
+        )
+    });
+    case("select_custom_function", |q| {
+        q.select_fields_with::<NameAndAge>(QueryData::custom_function("u", "{ Name: u.Name }"))
+    });
+    case("project_into", |q| q.project_into::<NameAndAge>());
+    case("project_into_twice", |q| {
+        q.project_into::<NameAndAge>().project_into::<NameAndAge>()
+    });
+    case("where_select_order", |q| {
+        q.where_equals("Name", "A")
+            .order_by_with("Age", OrderingType::Long)
+            .select_fields::<NameAndAge>(["Name", "Age"])
+    });
+}
+
+#[test]
+fn includes_and_outputs() {
+    case("include", |q| q.include("FriendId"));
+    case("include_nested", |q| q.include("Address.CityId"));
+    case("include_quoted", |q| q.include("Friends[].Id"));
+    case("include_two", |q| {
+        q.include("FriendId").include("Address.CityId")
+    });
+    case("wait_default", |q| q.wait_for_non_stale_results(None));
+    case("no_tracking_no_caching", |q| q.no_tracking().no_caching());
+
+    let store = store();
+    let mut session = store.open_session().unwrap();
+    let mut stats = QueryStatistics::default();
+    let query = session
+        .query::<User>()
+        .statistics(&mut stats)
+        .wait_for_non_stale_results(Some(Duration::from_secs(15)));
+    check("statistics_wait", outcome(&query));
+    drop(query);
+
+    let mut highlightings = Highlightings::default();
+    let query = session.query::<User>().search("Name", "John").highlight(
+        "Name",
+        128,
+        2,
+        &mut highlightings,
+    );
+    check("highlight", outcome(&query));
+    drop(query);
+
+    let mut highlightings = Highlightings::default();
+    let options = HighlightingOptions {
+        group_key: Some("Name".to_owned()),
+        pre_tags: Some(vec!["<b>".to_owned()]),
+        post_tags: Some(vec!["</b>".to_owned()]),
+    };
+    let query = session
+        .query::<User>()
+        .search("Name", "John")
+        .highlight_with("Name", 128, 2, &options, &mut highlightings);
+    check("highlight_options", outcome(&query));
+    drop(query);
+
+    let mut explanations = Explanations::default();
+    let query = session
+        .query::<User>()
+        .search("Name", "John")
+        .include_explanations(&mut explanations);
+    check("explanations", outcome(&query));
+    drop(query);
+
+    let mut explanations = Explanations::default();
+    let options = ExplanationOptions {
+        group_key: Some("Name".to_owned()),
+    };
+    let query = session
+        .query::<User>()
+        .search("Name", "John")
+        .include_explanations_with(&options, &mut explanations);
+    check("explanations_options", outcome(&query));
+    drop(query);
+
+    let mut timings = QueryTimings::default();
+    let query = session.query::<User>().timings(&mut timings);
+    check("timings", outcome(&query));
+    drop(query);
+
+    let mut timings = QueryTimings::default();
+    let mut highlightings = Highlightings::default();
+    let query = session
+        .query::<User>()
+        .include("FriendId")
+        .search("Name", "x")
+        .highlight("Name", 50, 1, &mut highlightings)
+        .timings(&mut timings);
+    check("include_highlight_timings", outcome(&query));
+}
+
+#[test]
+fn group_by_and_filter() {
+    case("group_by_count", |q| {
+        q.group_by(["Address.City"])
+            .select_whole_key()
+            .select_count()
+    });
+    case("group_by_key_projected", |q| {
+        q.group_by(["Address.City"])
+            .select_key_as(Some("Address.City"), "City")
+            .select_count_as("Total")
+    });
+    case("group_by_sum", |q| {
+        q.group_by(["Name"]).select_whole_key().select_sum(["Age"])
+    });
+    case("group_by_sum_projected", |q| {
+        q.group_by(["Name"]).select_whole_key().select_sum([
+            GroupByField::projected("Age", "TotalAge"),
+            GroupByField::new("Score"),
+        ])
+    });
+    case("group_by_array", |q| {
+        q.group_by([GroupBy::array("Tags")])
+            .select_whole_key()
+            .select_count()
+    });
+    case("group_by_multiple", |q| {
+        q.group_by(["Name", "Age"])
+            .select_key("Name")
+            .select_key("Age")
+            .select_count()
+    });
+    case("group_by_where_order", |q| {
+        q.group_by(["Name"])
+            .select_whole_key()
+            .select_count()
+            .where_greater_than("Count", 1)
+            .order_by_descending_with("Count", OrderingType::Long)
+    });
+    let store = store();
+    let mut session = store.open_session().unwrap();
+    let query = session
+        .query_index::<User>("UsersByName")
+        .group_by(["Name"])
+        .select_count();
+    check("group_by_index", outcome(&query));
+    drop(query);
+
+    case("filter", |q| {
+        q.where_equals("Name", "A").filter(|f| {
+            f.equals("Age", 30);
+        })
+    });
+    case("filter_limit", |q| {
+        q.filter_with_limit(10, |f| {
+            f.greater_than("Age", 18).and_also().less_than("Age", 65);
+        })
+    });
+    case("filter_not_or", |q| {
+        q.filter(|f| {
+            f.not()
+                .equals("Age", 1)
+                .or_else()
+                .open_subclause()
+                .equals("Name", "x")
+                .close_subclause();
+        })
+    });
+}
+
+#[test]
+fn raw_queries() {
+    let store = store();
+    let mut session = store.open_session().unwrap();
+    let query = session
+        .raw_query::<User>("from Users where Age > $age")
+        .add_parameter("age", 18);
+    check("raw_query", raw_outcome(&query));
+    drop(query);
+    let query = session.raw_query::<User>("from Users").skip(1).take(2);
+    check("raw_query_paging", raw_outcome(&query));
+    drop(query);
+    let query = session
+        .advanced()
+        .raw_query::<User>("from Users")
+        .wait_for_non_stale_results(Some(Duration::from_secs(3)))
+        .projection(ProjectionBehavior::FromIndex);
+    check("raw_query_wait", raw_outcome(&query));
+}
+
+#[test]
+fn builder_errors() {
+    case("error_and_after_or", |q| {
+        q.where_equals("Name", "A").or_else().and_also()
+    });
+    case("error_or_first", |q| q.or_else());
+    case("error_double_distinct", |q| q.distinct().distinct());
+    case("error_unclosed_subclause", |q| {
+        q.open_subclause().where_equals("Name", "A")
+    });
+    case("error_parameter_twice", |q| {
+        q.add_parameter("p", 1).add_parameter("p", 2)
+    });
+    case("error_random_seed_empty", |q| {
+        q.random_ordering_with_seed("")
+    });
+    case("error_boost_negative", |q| {
+        q.where_equals("Name", "A").boost(-1.0)
+    });
+    case("error_proximity_not_search", |q| {
+        q.where_equals("Name", "A").proximity(1)
+    });
+    case("error_fuzzy_not_equals", |q| {
+        q.search("Name", "A").fuzzy(0.5)
+    });
+    case("error_filter_limit_zero", |q| {
+        q.filter_with_limit(0, |f| {
+            f.equals("Age", 1);
+        })
+    });
+}
+
+/// Every fixture has a Rust counterpart (run after the other tests in this module, in any
+/// order: it builds the missing ones itself by name only to report them).
+#[test]
+fn every_fixture_is_checked() {
+    // The other tests may run in parallel; run them here too so the set is complete.
+    from_clauses();
+    where_clauses();
+    search_operators_and_subclauses();
+    ordering_paging_and_distinct();
+    projections();
+    includes_and_outputs();
+    group_by_and_filter();
+    raw_queries();
+    builder_errors();
+    let checked = CHECKED.lock().unwrap();
+    let missing: Vec<&String> = FIXTURES.keys().filter(|k| !checked.contains(*k)).collect();
+    assert!(
+        missing.is_empty(),
+        "fixtures without a Rust check: {missing:?}"
+    );
+}
+
+#[test]
+fn queries_are_send() {
+    fn assert_send<T: Send>(_: &T) {}
+    let store = store();
+    let mut session = store.open_session().unwrap();
+    let query = session.query::<User>().where_equals("Name", "x");
+    assert_send(&query);
+    let future = std::future::IntoFuture::into_future(query);
+    assert_send(&future);
+    drop(future);
+    let future = session.query::<User>().first_or_none();
+    assert_send(&future);
+    drop(future);
+    let future = session
+        .raw_query::<User>("from Users")
+        .as_projection::<Value>()
+        .to_list();
+    assert_send(&future);
+}
+
+#[allow(dead_code)]
+fn _result_types(
+    session: &mut DocumentSession,
+) -> impl std::future::Future<Output = Result<()>> + '_ {
+    async move {
+        let _: Vec<Doc<User>> = session.query::<User>().await?;
+        let _: Vec<NameAndAge> = session.query::<User>().project_into::<NameAndAge>().await?;
+        Ok(())
+    }
+}

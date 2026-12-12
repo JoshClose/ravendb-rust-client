@@ -19,6 +19,7 @@
 //! | `GetRevisionsBinEntryCommand` | [`GetRevisionsBinEntryCommand`] |
 //! | `DeleteRevisionsCommand` | [`DeleteRevisionsCommand`] |
 //! | `RevertRevisionsByIdCommand` | [`RevertRevisionsByIdCommand`] |
+//! | `QueryCommand`, `ExplainQueryCommand` | [`QueryCommand`], [`ExplainQueryCommand`] |
 //! | `Batches.*` | [`batches`] |
 //!
 //! `next_hilo.rs` and `hilo_return.rs` belong to the identity work (agent b).
@@ -27,6 +28,7 @@ pub mod batches;
 mod conditional_get_documents;
 mod delete_document;
 mod delete_revisions;
+mod explain_query;
 #[cfg(test)]
 mod fixture_tests;
 mod get_collection_fields;
@@ -45,12 +47,14 @@ pub(crate) mod next_hilo;
 mod next_identity_for;
 mod preview_collection;
 mod put_document;
+mod query;
 mod revert_revisions_by_id;
 mod seed_identity_for;
 
 pub use conditional_get_documents::{ConditionalGetDocumentsCommand, ConditionalGetResult};
 pub use delete_document::DeleteDocumentCommand;
 pub use delete_revisions::DeleteRevisionsCommand;
+pub use explain_query::{ExplainQueryCommand, ExplainQueryResult};
 pub use get_collection_fields::GetCollectionFieldsCommand;
 pub use get_conflicts::{Conflict, GetConflictsCommand, GetConflictsResult};
 pub use get_document_size::{DocumentSizeDetails, GetDocumentSizeCommand};
@@ -68,5 +72,6 @@ pub use next_hilo::NextHiLoCommand;
 pub use next_identity_for::NextIdentityForCommand;
 pub use preview_collection::PreviewCollectionCommand;
 pub use put_document::PutDocumentCommand;
+pub use query::QueryCommand;
 pub use revert_revisions_by_id::RevertRevisionsByIdCommand;
 pub use seed_identity_for::SeedIdentityForCommand;
