@@ -46,14 +46,14 @@ impl GetRawStreamResultCommand {
 
     /// Port of the `method` parameter (default `GET`).
     #[must_use]
-    pub fn with_method(mut self, method: Method) -> Self {
+    pub fn method(mut self, method: Method) -> Self {
         self.method = method;
         self
     }
 
     /// Port of the `headerStream` parameter: the request body, sent as it is.
     #[must_use]
-    pub fn with_body(mut self, body: impl Into<Bytes>) -> Self {
+    pub fn body(mut self, body: impl Into<Bytes>) -> Self {
         self.body = Some(body.into());
         self
     }
@@ -111,8 +111,8 @@ mod tests {
         assert!(request.body.is_none());
         let request = GetRawStreamResultCommand::new("databases/db/debug")
             .unwrap()
-            .with_method(Method::POST)
-            .with_body(Bytes::from_static(b"{}"))
+            .method(Method::POST)
+            .body(Bytes::from_static(b"{}"))
             .create_request(&node)
             .unwrap();
         assert_eq!(request.url, "http://a:8080/databases/db/debug");

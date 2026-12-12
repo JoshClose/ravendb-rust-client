@@ -59,3 +59,12 @@ GitHub Release notes.
   Elasticsearch, Kafka, RabbitMQ, Azure Queue Storage), connection strings, queue sinks, and
   the operations that read, toggle and delete ongoing tasks. `DatabaseRecord` types its
   backup, replication, ETL, connection string and queue sink fields.
+- Server and cluster operations (Phase 5): database state, lock mode, record updates,
+  settings, document compression, conflict solver and conflict revisions; database groups
+  (add, promote, reorder nodes, topology, dynamic distribution) and the cluster node
+  commands; sharding (`DatabaseRecordBuilder::sharded`, `maintenance().for_shard`, prefixed
+  sharding, adding shards, orchestrator topology); certificates; logs and traffic watch;
+  server-wide backups, external replication, client configuration, analyzers and sorters;
+  PostgreSQL integration, offline migration, compaction and OS information.
+  `DatabaseRecord` is now fully typed, and `DatabaseRecordBuilder` covers indexes,
+  analyzers, sorters, document settings, ongoing tasks and connection strings as C#'s does.

@@ -394,8 +394,12 @@ async fn exports_only_the_selected_database_record_types() -> TestResult {
         .await?
         .expect("the database record");
     assert_eq!(
-        record.client.as_ref().expect("a client configuration")["MaxNumberOfRequestsPerSession"],
-        80
+        record
+            .client
+            .as_ref()
+            .expect("a client configuration")
+            .max_number_of_requests_per_session,
+        Some(80)
     );
     assert!(record.revisions.is_none());
     store.close().await;
