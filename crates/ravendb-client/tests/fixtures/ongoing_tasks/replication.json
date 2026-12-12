@@ -1,0 +1,174 @@
+{
+  "requests": {
+    "update_external_replication": {
+      "method": "POST",
+      "url": "http://127.0.0.1:8080/databases/db/admin/tasks/external-replication",
+      "headers": {},
+      "body": "{\"Watcher\":{\"Database\":\"target\",\"Url\":\"http://b:8080\",\"Disabled\":false,\"Type\":\"External\",\"TaskId\":7,\"Name\":\"to-target\",\"MentorNode\":\"B\",\"PinToMentorNode\":true,\"ConnectionStringName\":\"cs\",\"DelayReplicationFor\":\"01:30:00\"}}",
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": true
+    },
+    "update_external_replication_default": {
+      "method": "POST",
+      "url": "http://127.0.0.1:8080/databases/db/admin/tasks/external-replication",
+      "headers": {},
+      "body": "{\"Watcher\":{\"Database\":\"target\",\"Url\":null,\"Disabled\":false,\"Type\":\"External\",\"TaskId\":0,\"Name\":null,\"MentorNode\":null,\"PinToMentorNode\":false,\"ConnectionStringName\":\"cs\",\"DelayReplicationFor\":\"00:00:00\"}}",
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": true
+    },
+    "external_replication_null_connection_string": {
+      "error": "ArgumentNullException: Value cannot be null. (Parameter 'connectionStringName')"
+    },
+    "external_replication_null_database": {
+      "error": "ArgumentNullException: Value cannot be null. (Parameter 'database')"
+    },
+    "put_pull_replication_as_hub_name": {
+      "method": "PUT",
+      "url": "http://127.0.0.1:8080/databases/db/admin/tasks/pull-replication/hub",
+      "headers": {},
+      "body": "{\"Name\":\"hub\",\"TaskId\":0,\"Disabled\":false,\"MentorNode\":null,\"PinToMentorNode\":false,\"DelayReplicationFor\":\"00:00:00\",\"Mode\":\"HubToSink\",\"WithFiltering\":false,\"PreventDeletionsMode\":\"None\"}",
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": true
+    },
+    "put_pull_replication_as_hub_definition": {
+      "method": "PUT",
+      "url": "http://127.0.0.1:8080/databases/db/admin/tasks/pull-replication/hub",
+      "headers": {},
+      "body": "{\"Name\":\"hub\",\"TaskId\":3,\"Disabled\":true,\"MentorNode\":\"A\",\"PinToMentorNode\":true,\"DelayReplicationFor\":\"00:00:30\",\"Mode\":\"SinkToHub\",\"WithFiltering\":true,\"PreventDeletionsMode\":\"PreventSinkToHubDeletions\"}",
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": true
+    },
+    "put_pull_replication_as_hub_empty_name": {
+      "error": "ArgumentException: 'name' must have value"
+    },
+    "put_pull_replication_as_hub_empty_definition_name": {
+      "error": "ArgumentException: 'Name' must have value"
+    },
+    "update_pull_replication_as_sink": {
+      "method": "POST",
+      "url": "http://127.0.0.1:8080/databases/db/admin/tasks/sink-pull-replication",
+      "headers": {},
+      "body": "{\"PullReplicationAsSink\":{\"Database\":\"hub-db\",\"Url\":null,\"Disabled\":false,\"Type\":\"PullAsSink\",\"TaskId\":0,\"Name\":\"sink\",\"MentorNode\":null,\"PinToMentorNode\":false,\"ConnectionStringName\":\"hub-cs\",\"Mode\":\"HubToSink\",\"HubName\":\"hub\",\"CertificateWithPrivateKey\":null,\"CertificatePassword\":null,\"AllowedHubToSinkPaths\":[\"users/*\"],\"AllowedSinkToHubPaths\":[],\"AccessName\":null}}",
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": true
+    },
+    "update_pull_replication_as_sink_server_certificate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:8080/databases/db/admin/tasks/sink-pull-replication",
+      "headers": {},
+      "body": "{\"PullReplicationAsSink\":{\"Database\":\"hub-db\",\"Url\":null,\"Disabled\":false,\"Type\":\"PullAsSink\",\"TaskId\":0,\"Name\":null,\"MentorNode\":null,\"PinToMentorNode\":false,\"ConnectionStringName\":\"hub-cs\",\"Mode\":\"SinkToHub\",\"HubName\":\"hub\",\"CertificatePassword\":null,\"AllowedHubToSinkPaths\":null,\"AllowedSinkToHubPaths\":null,\"AccessName\":\"access\"}}",
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": true
+    },
+    "update_pull_replication_as_sink_certificate_and_server_certificate": {
+      "error": "ArgumentException: When useServerCertificate is set to true, CertificateWithPrivateKey should be null to use server certificate."
+    },
+    "update_pull_replication_as_sink_invalid_base64": {
+      "error": "FormatException: The input is not a valid Base-64 string as it contains a non-base 64 character, more than two padding characters, or an illegal character among the padding characters."
+    },
+    "update_pull_replication_as_sink_no_hub_name": {
+      "error": "ArgumentException: Must be not empty (Parameter 'HubName')"
+    },
+    "update_pull_replication_as_sink_invalid_path": {
+      "error": "InvalidOperationException: When using '*' at the end of the allowed path, the previous character must be '/' or '-', but got: users* for hub"
+    },
+    "register_replication_hub_access": {
+      "method": "PUT",
+      "url": "http://127.0.0.1:8080/databases/db/admin/tasks/pull-replication/hub/access?name=my%20hub%2F%C3%BC",
+      "headers": {},
+      "body": "{\"Name\":\"access\",\"AllowedHubToSinkPaths\":[\"users/*\"],\"AllowedSinkToHubPaths\":[],\"CertificateBase64\":\"Y2VydA==\"}",
+      "is_read_request": false,
+      "response_type": "Raw",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": true
+    },
+    "register_replication_hub_access_blank_hub": {
+      "error": "ArgumentException: Value cannot be null or whitespace. (Parameter 'hubName')"
+    },
+    "register_replication_hub_access_invalid_path": {
+      "error": "InvalidOperationException: When using '*' at the end of the allowed path, the previous character must be '/' or '-', but got: orders* for access"
+    },
+    "unregister_replication_hub_access": {
+      "method": "DELETE",
+      "url": "http://127.0.0.1:8080/databases/db/admin/tasks/pull-replication/hub/access?name=my%20hub%2F%C3%BC&thumbprint=AB%20CD",
+      "headers": {},
+      "body": null,
+      "is_read_request": false,
+      "response_type": "Empty",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": true
+    },
+    "unregister_replication_hub_access_blank_hub": {
+      "error": "ArgumentException: Value cannot be null or whitespace. (Parameter 'hubName')"
+    },
+    "unregister_replication_hub_access_blank_thumbprint": {
+      "error": "ArgumentException: Value cannot be null or whitespace. (Parameter 'thumbprint')"
+    },
+    "get_replication_hub_access": {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/databases/db/admin/tasks/pull-replication/hub/access?name=my%20hub%2F%C3%BC&start=0&pageSize=25",
+      "headers": {},
+      "body": null,
+      "is_read_request": true,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": false
+    },
+    "get_replication_hub_access_paging": {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/databases/db/admin/tasks/pull-replication/hub/access?name=hub&start=10&pageSize=5",
+      "headers": {},
+      "body": null,
+      "is_read_request": true,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": false
+    },
+    "get_replication_hub_access_blank_hub": {
+      "error": "ArgumentException: Value cannot be null or whitespace. (Parameter 'hubName')"
+    },
+    "get_replication_performance_statistics": {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/databases/db/replication/performance",
+      "headers": {},
+      "body": null,
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": false
+    }
+  },
+  "json": {
+    "external_replication": "{\"Database\":\"target\",\"Url\":\"http://b:8080\",\"Disabled\":false,\"Type\":\"External\",\"TaskId\":7,\"Name\":\"to-target\",\"MentorNode\":\"B\",\"PinToMentorNode\":true,\"ConnectionStringName\":\"cs\",\"DelayReplicationFor\":\"01:30:00\"}",
+    "external_replication_default": "{\"Database\":null,\"Url\":null,\"Disabled\":false,\"Type\":\"External\",\"TaskId\":0,\"Name\":null,\"MentorNode\":null,\"PinToMentorNode\":false,\"ConnectionStringName\":null,\"DelayReplicationFor\":\"00:00:00\"}",
+    "pull_replication_as_sink": "{\"Database\":\"hub-db\",\"Url\":\"http://c:8080\",\"Disabled\":false,\"Type\":\"PullAsSink\",\"TaskId\":0,\"Name\":\"sink\",\"MentorNode\":null,\"PinToMentorNode\":false,\"ConnectionStringName\":\"hub-cs\",\"Mode\":\"HubToSink, SinkToHub\",\"HubName\":\"hub\",\"CertificateWithPrivateKey\":\"Y2VydA==\",\"CertificatePassword\":\"secret\",\"AllowedHubToSinkPaths\":[\"users/*\"],\"AllowedSinkToHubPaths\":[\"orders/*\",\"x\"],\"AccessName\":\"access\"}",
+    "pull_replication_as_sink_none_mode": "{\"Database\":null,\"Url\":null,\"Disabled\":false,\"Type\":\"PullAsSink\",\"TaskId\":0,\"Name\":null,\"MentorNode\":null,\"PinToMentorNode\":false,\"ConnectionStringName\":null,\"Mode\":\"None\",\"HubName\":\"hub\",\"CertificateWithPrivateKey\":null,\"CertificatePassword\":null,\"AllowedHubToSinkPaths\":null,\"AllowedSinkToHubPaths\":null,\"AccessName\":null}",
+    "pull_replication_definition": "{\"Name\":\"hub\",\"TaskId\":3,\"Disabled\":true,\"MentorNode\":\"A\",\"PinToMentorNode\":true,\"DelayReplicationFor\":\"00:00:30\",\"Mode\":\"SinkToHub\",\"WithFiltering\":true,\"PreventDeletionsMode\":\"PreventSinkToHubDeletions\"}",
+    "pull_replication_definition_default": "{\"Name\":\"hub\",\"TaskId\":0,\"Disabled\":false,\"MentorNode\":null,\"PinToMentorNode\":false,\"DelayReplicationFor\":\"00:00:00\",\"Mode\":\"HubToSink\",\"WithFiltering\":false,\"PreventDeletionsMode\":\"None\"}",
+    "internal_replication": "{\"Database\":\"db\",\"Url\":\"http://b:8080\",\"Disabled\":false,\"Type\":\"Internal\",\"NodeTag\":\"B\"}",
+    "replication_hub_access": "{\"Name\":\"access\",\"AllowedHubToSinkPaths\":[\"users/*\"],\"AllowedSinkToHubPaths\":null,\"CertificateBase64\":\"Y2VydA==\"}"
+  }
+}

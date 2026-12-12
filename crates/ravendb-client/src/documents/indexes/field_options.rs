@@ -2,6 +2,7 @@
 //! `FieldIndexing.cs` (with `AutoFieldIndexing`) and `FieldTermVector.cs`.
 
 use super::spatial::SpatialOptions;
+use crate::util::macros::server_enum;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::fmt;
 

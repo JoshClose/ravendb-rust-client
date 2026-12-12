@@ -4,9 +4,10 @@
 //! `DatabasePromotionStatus`).
 //!
 //! Partial: every field is present and serialized in C#'s order (nulls written), so a record
-//! round-trips byte for byte, but the types of later phases are raw JSON
-//! ([`serde_json::Value`]) until those phases port them; each such field names its phase.
-//! The index fields are typed (`IndexHistoryEntry` is defined here, as in C#).
+//! round-trips byte for byte. The index fields (`IndexHistoryEntry` is defined here, as in
+//! C#), the document settings of Phase 4 and the ongoing tasks and connection strings of
+//! Phase 7 are typed; the types of other later phases are raw JSON ([`serde_json::Value`])
+//! until those phases port them, and each such field names its phase.
 //! Not ported: the server-side logic (`AddIndex`, `DeleteIndex`, `GetDestinations`,
 //! `WhoseTaskIsIt`, task-name helpers, `ReorderMembers`) and the internal sharding helpers.
 
@@ -14,70 +15,30 @@ use crate::documents::indexes::analysis::AnalyzerDefinition;
 use crate::documents::indexes::{
     AutoIndexDefinition, IndexDefinition, RollingIndex, RollingIndexDeployment,
 };
+use crate::documents::operations::backups::PeriodicBackupConfiguration;
 use crate::documents::operations::data_archival::DataArchivalConfiguration;
+use crate::documents::operations::etl::elastic_search::{
+    ElasticSearchConnectionString, ElasticSearchEtlConfiguration,
+};
+use crate::documents::operations::etl::olap::{OlapConnectionString, OlapEtlConfiguration};
+use crate::documents::operations::etl::queue::{QueueConnectionString, QueueEtlConfiguration};
+use crate::documents::operations::etl::sql::{SqlConnectionString, SqlEtlConfiguration};
+use crate::documents::operations::etl::{RavenConnectionString, RavenEtlConfiguration};
 use crate::documents::operations::expiration::ExpirationConfiguration;
+use crate::documents::operations::queue_sink::QueueSinkConfiguration;
 use crate::documents::operations::refresh::RefreshConfiguration;
+use crate::documents::operations::replication::{
+    ExternalReplication, PullReplicationAsSink, PullReplicationDefinition,
+};
 use crate::documents::operations::revisions::{
     RevisionsBinConfiguration, RevisionsCollectionConfiguration, RevisionsConfiguration,
 };
 use crate::documents::operations::time_series::TimeSeriesConfiguration;
+use crate::util::macros::server_enum;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
-use std::fmt;
-
-/// Declares a server enum: the C# names, plus `Unknown(String)` for names this client version
-/// doesn't know. The first variant is the default.
-macro_rules! server_enum {
-    (
-        $(#[$meta:meta])*
-        pub enum $name:ident {
-            $( $(#[$vmeta:meta])* $variant:ident ),+ $(,)?
-        }
-    ) => {
-        $(#[$meta])*
-        #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
-        #[serde(from = "String", into = "String")]
-        #[non_exhaustive]
-        pub enum $name {
-            $( $(#[$vmeta])* $variant, )+
-            /// A value this client version doesn't know.
-            Unknown(String),
-        }
-
-        impl $name {
-            /// The C# name.
-            pub fn as_str(&self) -> &str {
-                match self {
-                    $( Self::$variant => stringify!($variant), )+
-                    Self::Unknown(value) => value,
-                }
-            }
-        }
-
-        impl From<String> for $name {
-            fn from(value: String) -> Self {
-                match value.as_str() {
-                    $( stringify!($variant) => Self::$variant, )+
-                    _ => Self::Unknown(value),
-                }
-            }
-        }
-
-        impl From<$name> for String {
-            fn from(value: $name) -> Self {
-                value.as_str().to_owned()
-            }
-        }
-
-        impl fmt::Display for $name {
-            fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-                f.write_str(self.as_str())
-            }
-        }
-    };
-}
 
 server_enum! {
     /// Port of `DatabaseLockMode`: whether the database can be deleted.
@@ -138,23 +99,6 @@ server_enum! {
         RaftIndexNotUpToDate,
     }
 }
-
-macro_rules! impl_default_first {
-    ($($name:ident => $variant:ident),+) => {
-        $(impl Default for $name {
-            fn default() -> Self {
-                Self::$variant
-            }
-        })+
-    };
-}
-
-impl_default_first!(
-    DatabaseLockMode => Unlock,
-    DatabaseStateStatus => Normal,
-    DeletionInProgressStatus => No,
-    DatabasePromotionStatus => WaitingForFirstPromotion
-);
 
 /// The configuration of a database, stored in the cluster (C#'s `DatabaseRecord`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -241,51 +185,51 @@ pub struct DatabaseRecord {
     /// Port of `Integrations` (`IntegrationConfigurations`, Phase 5).
     #[serde(default)]
     pub integrations: Option<Value>,
-    /// Port of `PeriodicBackups` (`PeriodicBackupConfiguration`, Phase 7).
+    /// Port of `PeriodicBackups`.
     #[serde(default, deserialize_with = "null_as_default")]
-    pub periodic_backups: Vec<Value>,
-    /// Port of `ExternalReplications` (`ExternalReplication`, Phase 7).
+    pub periodic_backups: Vec<PeriodicBackupConfiguration>,
+    /// Port of `ExternalReplications`.
     #[serde(default, deserialize_with = "null_as_default")]
-    pub external_replications: Vec<Value>,
-    /// Port of `SinkPullReplications` (`PullReplicationAsSink`, Phase 7).
+    pub external_replications: Vec<ExternalReplication>,
+    /// Port of `SinkPullReplications`.
     #[serde(default, deserialize_with = "null_as_default")]
-    pub sink_pull_replications: Vec<Value>,
-    /// Port of `HubPullReplications` (`PullReplicationDefinition`, Phase 7).
+    pub sink_pull_replications: Vec<PullReplicationAsSink>,
+    /// Port of `HubPullReplications`.
     #[serde(default, deserialize_with = "null_as_default")]
-    pub hub_pull_replications: Vec<Value>,
-    /// Port of `RavenConnectionStrings` (Phase 7).
+    pub hub_pull_replications: Vec<PullReplicationDefinition>,
+    /// Port of `RavenConnectionStrings`, by name.
     #[serde(default, deserialize_with = "null_as_default")]
-    pub raven_connection_strings: HashMap<String, Value>,
-    /// Port of `SqlConnectionStrings` (Phase 7).
+    pub raven_connection_strings: HashMap<String, RavenConnectionString>,
+    /// Port of `SqlConnectionStrings`, by name.
     #[serde(default, deserialize_with = "null_as_default")]
-    pub sql_connection_strings: HashMap<String, Value>,
-    /// Port of `OlapConnectionStrings` (Phase 7).
+    pub sql_connection_strings: HashMap<String, SqlConnectionString>,
+    /// Port of `OlapConnectionStrings`, by name.
     #[serde(default, deserialize_with = "null_as_default")]
-    pub olap_connection_strings: HashMap<String, Value>,
-    /// Port of `ElasticSearchConnectionStrings` (Phase 7).
+    pub olap_connection_strings: HashMap<String, OlapConnectionString>,
+    /// Port of `ElasticSearchConnectionStrings`, by name.
     #[serde(default, deserialize_with = "null_as_default")]
-    pub elastic_search_connection_strings: HashMap<String, Value>,
-    /// Port of `QueueConnectionStrings` (Phase 7).
+    pub elastic_search_connection_strings: HashMap<String, ElasticSearchConnectionString>,
+    /// Port of `QueueConnectionStrings`, by name.
     #[serde(default, deserialize_with = "null_as_default")]
-    pub queue_connection_strings: HashMap<String, Value>,
-    /// Port of `RavenEtls` (Phase 7).
+    pub queue_connection_strings: HashMap<String, QueueConnectionString>,
+    /// Port of `RavenEtls`.
     #[serde(default, deserialize_with = "null_as_default")]
-    pub raven_etls: Vec<Value>,
-    /// Port of `SqlEtls` (Phase 7).
+    pub raven_etls: Vec<RavenEtlConfiguration>,
+    /// Port of `SqlEtls`.
     #[serde(default, deserialize_with = "null_as_default")]
-    pub sql_etls: Vec<Value>,
-    /// Port of `ElasticSearchEtls` (Phase 7).
+    pub sql_etls: Vec<SqlEtlConfiguration>,
+    /// Port of `ElasticSearchEtls`.
     #[serde(default, deserialize_with = "null_as_default")]
-    pub elastic_search_etls: Vec<Value>,
-    /// Port of `OlapEtls` (Phase 7).
+    pub elastic_search_etls: Vec<ElasticSearchEtlConfiguration>,
+    /// Port of `OlapEtls`.
     #[serde(default, deserialize_with = "null_as_default")]
-    pub olap_etls: Vec<Value>,
-    /// Port of `QueueEtls` (Phase 7).
+    pub olap_etls: Vec<OlapEtlConfiguration>,
+    /// Port of `QueueEtls`.
     #[serde(default, deserialize_with = "null_as_default")]
-    pub queue_etls: Vec<Value>,
-    /// Port of `QueueSinks` (Phase 7).
+    pub queue_etls: Vec<QueueEtlConfiguration>,
+    /// Port of `QueueSinks`.
     #[serde(default, deserialize_with = "null_as_default")]
-    pub queue_sinks: Vec<Value>,
+    pub queue_sinks: Vec<QueueSinkConfiguration>,
     /// Port of `Client` (`ClientConfiguration`, ported with the request executor's client
     /// configuration support).
     #[serde(default)]
@@ -719,6 +663,53 @@ mod tests {
         assert!(topology.relevant_for("A"));
         assert!(!topology.relevant_for("B"));
         assert!(topology.nodes_modified_at.is_some());
+    }
+
+    /// A record with a task of each Phase 7 type, captured from a 6.2.24 server.
+    #[test]
+    fn reads_the_ongoing_tasks_of_a_record_from_the_server() {
+        let cases: serde_json::Map<String, Value> = serde_json::from_str(include_str!(
+            "../../tests/fixtures/ongoing_tasks/responses/ongoing_tasks.json"
+        ))
+        .unwrap();
+        let json = cases["database_record"].as_str().unwrap();
+        let read: DatabaseRecordWithEtag = serde_json::from_str(json).unwrap();
+        assert_eq!(read.periodic_backups.len(), 1);
+        assert_eq!(read.periodic_backups[0].name.as_deref(), Some("backup"));
+        assert_eq!(read.external_replications.len(), 1);
+        assert_eq!(
+            read.external_replications[0].database.as_deref(),
+            Some("dst")
+        );
+        assert_eq!(read.sink_pull_replications.len(), 1);
+        assert_eq!(read.hub_pull_replications.len(), 1);
+        assert_eq!(read.raven_etls.len(), 1);
+        assert_eq!(read.sql_etls.len(), 1);
+        assert_eq!(read.olap_etls.len(), 1);
+        assert_eq!(read.elastic_search_etls.len(), 1);
+        assert_eq!(read.queue_etls.len(), 1);
+        assert_eq!(read.queue_sinks.len(), 1);
+        for (name, present) in [
+            ("raven", read.raven_connection_strings.contains_key("raven")),
+            ("sql", read.sql_connection_strings.contains_key("sql")),
+            ("olap", read.olap_connection_strings.contains_key("olap")),
+            (
+                "elastic",
+                read.elastic_search_connection_strings
+                    .contains_key("elastic"),
+            ),
+            ("kafka", read.queue_connection_strings.contains_key("kafka")),
+        ] {
+            assert!(present, "connection string {name}");
+        }
+        // The SQL connection string's password stays out of Debug output.
+        assert!(!format!("{read:?}").contains("user=root"));
+        // What the client writes reads back the same.
+        let written = serde_json::to_string(&read.record).unwrap();
+        assert_eq!(
+            serde_json::from_str::<DatabaseRecord>(&written).unwrap(),
+            read.record
+        );
     }
 
     #[test]

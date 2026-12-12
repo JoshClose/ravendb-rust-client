@@ -4,6 +4,8 @@
 //! `AggregationOperation.cs`, `GroupByArrayBehavior.cs`, `LuceneIndexInputType.cs`,
 //! `RangeType.cs`, and `IndexDeploymentMode` and `IndexResetMode` from `IndexDefinition.cs`.
 
+use crate::util::macros::server_enum;
+
 server_enum! {
     /// Port of `IndexLockMode`: whether changes to an index definition are applied.
     pub enum IndexLockMode {

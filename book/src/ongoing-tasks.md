@@ -1,3 +1,138 @@
 # Ongoing tasks
 
-*Coming in Phase 7:* backups and restore, external and pull replication, ETL to every target and queue sinks.
+Ongoing tasks are the database's background jobs: backups, replication to other databases,
+ETL to other systems, and queue sinks that read messages into documents. All of them are
+maintenance operations, so they go through `store.maintenance()` (see
+[Operations](client-api/operations.md)), and they live in modules that follow the C#
+namespaces:
+
+| Module | Tasks | C# namespace |
+|---|---|---|
+| `documents::operations::backups` | periodic and one-time backups, backup status | `Raven.Client.Documents.Operations.Backups` |
+| `server_wide::operations` (`RestoreBackupOperation`) | restore into a new database | `Raven.Client.ServerWide.Operations` |
+| `documents::operations::replication` | external replication, hub and sink (pull) replication, hub access | `…Operations.Replication` |
+| `documents::operations::etl` | Raven, SQL, OLAP, Elasticsearch and queue (Kafka, RabbitMQ, Azure Queue Storage) ETL | `…Operations.ETL` |
+| `documents::operations::queue_sink` | Kafka and RabbitMQ sinks | `…Operations.QueueSink` |
+| `documents::operations::connection_strings` | the connection strings tasks use | `…Operations.ConnectionStrings` |
+| `documents::operations::ongoing_tasks` | read, enable, disable and delete any task | `…Operations.OngoingTasks` |
+
+> **Phase 7 status.** Every task type of the 6.2 client is ported. Server-wide backup and
+> replication tasks (`ServerWide.Operations.OngoingTasks`) arrive with the other server
+> operations in Phase 5.
+
+> **Licenses.** Most tasks need a license. Without one, the server answers with
+> `Error::LicenseLimit`, which names the limit in `limit_type`. A server without a license
+> still runs local backups and restores.
+
+## Backups
+
+A periodic backup task backs the database up on a cron schedule. `BackupConfiguration`
+holds what to back up and where to; `PeriodicBackupConfiguration` adds the schedule:
+
+```rust
+{{#include ../examples/src/ongoing_tasks.rs:periodic_backup}}
+```
+
+- `BackupType::Backup` writes the documents as JSON. `BackupType::Snapshot` copies the
+  database files, including indexes, and needs a license.
+- Besides `LocalSettings`, a configuration can upload to S3 (`S3Settings`), Azure
+  (`AzureSettings`), Google Cloud (`GoogleCloudSettings`), Glacier (`GlacierSettings`) and
+  FTP (`FtpSettings`). Each can take its credentials from a script
+  (`GetBackupConfigurationScript`) instead of storing them.
+- Paths and folders are on the server, not on your machine.
+- `StartBackupOperation` runs the task now. It's a long-running operation, so use `start`
+  and wait on the handle. `DelayBackupOperation` postpones a backup that is running.
+
+A one-time backup doesn't need a task. Restoring creates a new database from a backup
+folder, and is a server operation:
+
+```rust
+{{#include ../examples/src/ongoing_tasks.rs:backup_and_restore}}
+```
+
+To restore from the cloud, pass a `RestoreFromS3Configuration`,
+`RestoreFromAzureConfiguration` or `RestoreFromGoogleCloudConfiguration` instead.
+`RestoreBackupOperation::new` takes any of them.
+
+## Connection strings and replication
+
+A task that writes to another database or system names a connection string rather than
+holding the address itself. There's one connection string type per target:
+`RavenConnectionString`, `SqlConnectionString`, `OlapConnectionString`,
+`ElasticSearchConnectionString` and `QueueConnectionString`. External replication copies
+every document to another RavenDB database:
+
+```rust
+{{#include ../examples/src/ongoing_tasks.rs:external_replication}}
+```
+
+Updating a task uses the same operation: read the task, change it, send it back with its
+`task_id` set.
+
+Pull replication goes the other way: the source defines a hub
+(`PutPullReplicationAsHubOperation`), and each destination adds a sink that connects to it
+(`UpdatePullReplicationAsSinkOperation`). On a secured server, the hub grants access per
+sink certificate with `RegisterReplicationHubAccessOperation`.
+
+Connection strings come back from `GetConnectionStringsOperation`, either all of them or
+one by name and type:
+
+```rust
+{{#include ../examples/src/ongoing_tasks.rs:connection_strings}}
+```
+
+Passwords, keys and other secrets in connection strings and backup settings print as `***`
+in `Debug` output, so logging a configuration is safe. They are still sent to the server and
+serialized in full.
+
+## ETL
+
+An ETL task runs a JavaScript transformation over a collection and loads the result into
+the target. `Transformation` holds the script, and each target has its configuration type
+(`RavenEtlConfiguration`, `SqlEtlConfiguration`, `OlapEtlConfiguration`,
+`ElasticSearchEtlConfiguration`, `QueueEtlConfiguration`). `AddEtlOperation` takes any of
+them:
+
+```rust
+{{#include ../examples/src/ongoing_tasks.rs:raven_etl}}
+```
+
+`UpdateEtlOperation` replaces a task's configuration, and `ResetEtlOperation` makes a
+transformation start over from the first document.
+
+A queue sink is the reverse of queue ETL: it reads messages from Kafka or RabbitMQ and runs
+a script that stores them as documents. Add one with `AddQueueSinkOperation` and a
+`QueueSinkConfiguration`.
+
+## Managing tasks
+
+`GetOngoingTaskInfoOperation` reads any task by id or by name, with the state, the node
+running it and type-specific details. `ToggleOngoingTaskStateOperation` disables and
+enables a task, and `DeleteOngoingTaskOperation` removes it:
+
+```rust
+{{#include ../examples/src/ongoing_tasks.rs:manage_tasks}}
+```
+
+C# returns a base class (`OngoingTask`) that you cast to the task type. In Rust it's the
+`OngoingTask` enum, with one variant per type. Each variant's struct dereferences to the
+shared fields (`OngoingTaskCommon`), and the enum has accessors for them (`task_id()`,
+`task_state()`, …).
+
+Hubs are the exception: read a hub with `GetPullReplicationTasksInfoOperation`, which also
+lists the sinks connected to it. `GetOngoingTaskInfoOperation::new` refuses
+`OngoingTaskType::PullReplicationAsHub`, as C# does.
+
+The database record also holds every task, typed. `GetDatabaseRecordOperation` returns them
+in `periodic_backups`, `external_replications`, `raven_etls` and the other task fields.
+
+## Differences from C#
+
+- `TimeSpan` properties such as `DelayReplicationFor` are `std::time::Duration`; the
+  remaining time of a backup that is late (`NextBackup::time_span`) can be negative, so it's
+  a `chrono::TimeDelta`.
+- Flags enums (`PullReplicationMode`, `PreventDeletionsMode`) are structs with constants
+  that combine with `|`: `PullReplicationMode::HUB_TO_SINK | PullReplicationMode::SINK_TO_HUB`.
+- Operations whose C# constructor validates its arguments return a `Result` from `new`
+  (`ExternalReplication::new`, `BackupOperation::new`, …), so a mistake fails before
+  anything is sent.
