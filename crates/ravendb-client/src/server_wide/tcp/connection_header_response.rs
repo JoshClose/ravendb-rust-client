@@ -1,7 +1,7 @@
 //! Port of `Raven.Client/ServerWide/Tcp/TcpConnectionHeaderResponse.cs`.
 
 use super::LicensedFeatures;
-use crate::documents::indexes::server_enum;
+use crate::util::macros::server_enum;
 use serde::{Deserialize, Serialize};
 
 server_enum! {

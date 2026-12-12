@@ -1,7 +1,7 @@
 //! Port of `Raven.Client/Documents/Subscriptions/SubscriptionOpeningStrategy.cs` and
 //! `SubscriptionMode.cs`.
 
-use crate::documents::indexes::server_enum;
+use crate::util::macros::server_enum;
 
 server_enum! {
     /// Port of `SubscriptionOpeningStrategy`: what a worker does when another worker holds

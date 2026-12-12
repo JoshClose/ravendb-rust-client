@@ -2,7 +2,7 @@
 //! `Raven.Client/Documents/Subscriptions/SubscriptionWorkerOptions.cs`:
 //! `SubscriptionConnectionClientMessage` and `SubscriptionConnectionServerMessage`.
 
-use crate::documents::indexes::server_enum;
+use crate::util::macros::server_enum;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::HashMap;

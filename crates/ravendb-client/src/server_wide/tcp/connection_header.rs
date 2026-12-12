@@ -5,8 +5,8 @@
 //! `DetailedReplicationHubAccess` (pull replication) isn't modelled: only the server and
 //! replication sinks send it, never this client.
 
-use crate::documents::indexes::server_enum;
 use crate::exceptions::{Error, Result};
+use crate::util::macros::server_enum;
 use serde::{Deserialize, Serialize};
 
 use super::LicensedFeatures;
