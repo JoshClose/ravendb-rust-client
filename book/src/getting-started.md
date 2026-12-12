@@ -1,8 +1,7 @@
 # Getting started
 
-> **The crate is pre-alpha.** Nothing has been published to crates.io yet, and the client
-> can only send raw commands so far (no sessions). This page describes what works today
-> and what the setup will look like once the first alpha is out (Phase 1 of the roadmap).
+> **The crate is pre-alpha.** Nothing has been published to crates.io yet. This page
+> describes what works today and what the setup will look like once the first alpha is out.
 
 ## Install
 
@@ -43,6 +42,13 @@ sends it to the server in the `Raven-Client-Version` header:
 
 ## Connect and open a session
 
-Connecting to a server works today: see [Document store](client-api/document-store.md).
-Sessions arrive in Phase 2; this section will then show a complete first program: create a
-`DocumentStore`, open a session, store a document and load it back.
+A first program: create a `DocumentStore`, open a session, store a document and load it
+back. Add `serde` (with its `derive` feature) and `tokio` to your dependencies.
+
+```rust
+{{#include ../examples/src/getting_started.rs:first_program}}
+```
+
+Create one `DocumentStore` per application and share it; open a session per unit of
+work. [Document store](client-api/document-store.md) covers the store's settings, and
+[Session](client-api/session.md) the session.

@@ -112,7 +112,6 @@ impl SingleNodeBatchCommand {
 
     /// Port of `ClusterWideBatchCommand(conventions, commands, options,
     /// disableAtomicDocumentsWrites)`: a cluster-wide batch with a Raft request id.
-    #[allow(dead_code)] // Used by the session's cluster-wide transactions (Phase 2).
     pub(crate) fn cluster_wide(
         conventions: &DocumentConventions,
         commands: Vec<Box<dyn CommandData>>,

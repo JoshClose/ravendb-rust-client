@@ -39,7 +39,8 @@ Phase 2):
 - `optimistic_concurrency_mode` decides which documents a session checks for changes made
   by others when it saves: none (the default), the documents it writes
   (`OptimisticConcurrencyMode::Writes`), or every document it has read too
-  (`OptimisticConcurrencyMode::WritesAndReads`).
+  (`OptimisticConcurrencyMode::WritesAndReads`). `SessionOptions::optimistic_concurrency_mode`
+  overrides it for a session (see [the session page](session.md#saving-and-concurrency)).
 - `use_optimistic_concurrency` is the older form, deprecated as in C#: `true` means
   `Writes`. A builder that sets both fails in `build`.
 - `session_patch_behavior` decides whether the session's `patch` methods send JSON Patch
