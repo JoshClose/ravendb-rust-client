@@ -19,6 +19,8 @@ mod document;
 mod document_info;
 mod document_query;
 mod document_query_customization;
+mod document_query_more_like_this;
+mod document_query_spatial;
 mod document_session;
 mod documents_changes;
 mod entity_to_json;
