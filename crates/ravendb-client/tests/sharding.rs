@@ -1,9 +1,10 @@
 //! Sharded databases on a single node: creating them with the record builder, where
 //! documents go, prefixed sharding, adding shards and `ForShard`.
 //!
-//! Ported from the Node.js client's `test/Ported/Sharding/PrefixedShardingTest.ts` (MIT),
-//! with the sessions replaced by raw commands (the session comes in Phase 3). The bucket and
-//! shard checks follow the behavior of C#'s `ShardHelper`.
+//! Ported from the Node.js client's `test/Ported/Sharding/PrefixedShardingTest.ts` (MIT).
+//! The setup and checks of the operation tests use raw commands; the query tests at the end
+//! use the session and `shard_context`. The bucket and shard checks follow the behavior of
+//! C#'s `ShardHelper`.
 
 use ravendb_client::documents::commands::{GetDocumentsCommand, PutDocumentCommand};
 use ravendb_client::documents::operations::GetStatisticsOperation;
@@ -18,6 +19,7 @@ use ravendb_client::server_wide::sharding::{
     ShardingConfiguration, UpdatePrefixedShardingSettingOperation,
 };
 use ravendb_test_driver::TestServer;
+use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 type TestResult = std::result::Result<(), Box<dyn std::error::Error>>;
@@ -403,6 +405,146 @@ async fn can_update_a_prefix_setting() -> TestResult {
             .is_err()
     );
 
+    db.delete().await?;
+    Ok(())
+}
+
+// --- sessions and queries -------------------------------------------------------------------
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, Document)]
+#[serde(rename_all = "camelCase")]
+struct User {
+    #[serde(default)]
+    id: Option<String>,
+}
+
+/// `getShardedStore` with users/us/ on shard 0, users/eu/ on 1 and users/asia/ on 2, and
+/// the Node.js test's `storeUsers`, through a session.
+async fn sharded_users() -> Result<ShardedDatabase, Box<dyn std::error::Error>> {
+    let db = ShardedDatabase::create(vec![
+        PrefixedShardingSetting::new("users/us/", [0]),
+        PrefixedShardingSetting::new("users/eu/", [1]),
+        PrefixedShardingSetting::new("users/asia/", [2]),
+    ])
+    .await?;
+    let mut session = db.store.open_session()?;
+    for id in [
+        "users/us/1",
+        "users/us/2",
+        "users/us/3",
+        "users/eu/1",
+        "users/eu/2",
+        "users/asia/1",
+        "users/asia/2",
+        "users/asia/3",
+        "users/asia/4",
+    ] {
+        session.store_with_id(User::default(), id)?;
+    }
+    session.save_changes().await?;
+    Ok(db)
+}
+
+// prefixedSharding_CanQueryWithSpecifiedShardContext
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn can_query_with_a_shard_context() -> TestResult {
+    let db = sharded_users().await?;
+    let mut session = db.store.open_session()?;
+    // Every shard.
+    assert_eq!(session.query::<User>().await?.len(), 9);
+    let results = session
+        .query::<User>()
+        .shard_context(|s| {
+            s.by_document_id("users/us/1");
+        })
+        .await?;
+    assert_eq!(results.len(), 3);
+
+    let mut ids: Vec<String> = session
+        .query::<User>()
+        .shard_context(|s| {
+            s.by_document_ids(["users/us/1", "users/eu/1"]);
+        })
+        .select_fields::<String>(["id()"])
+        .await?;
+    ids.sort();
+    assert_eq!(
+        ids,
+        [
+            "users/eu/1",
+            "users/eu/2",
+            "users/us/1",
+            "users/us/2",
+            "users/us/3"
+        ]
+    );
+
+    let results = session
+        .query::<User>()
+        .shard_context(|s| {
+            s.by_document_id("users/asia/1");
+        })
+        .await?;
+    assert_eq!(results.len(), 4);
+    db.delete().await?;
+    Ok(())
+}
+
+// canQueryByPrefix
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn can_query_by_prefix() -> TestResult {
+    let db = sharded_users().await?;
+    let mut session = db.store.open_session()?;
+    for (prefix, expected) in [("users/us/", 3), ("users/eu/", 2), ("users/asia/", 4)] {
+        let results = session
+            .query::<User>()
+            .shard_context(|s| {
+                s.by_prefix(prefix);
+            })
+            .await?;
+        assert_eq!(results.len(), expected, "{prefix}");
+    }
+    // A document id that is a prefix picks the prefix's shards.
+    let results = session
+        .query::<User>()
+        .shard_context(|s| {
+            s.by_document_id("users/asia/");
+        })
+        .await?;
+    assert_eq!(results.len(), 4);
+    db.delete().await?;
+    Ok(())
+}
+
+// queryByPrefix_ShouldThrowOnNonExistingPrefix
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn querying_by_a_missing_prefix_fails() -> TestResult {
+    let db = ShardedDatabase::create(vec![
+        PrefixedShardingSetting::new("orders/", [0]),
+        PrefixedShardingSetting::new("products/", [1]),
+        PrefixedShardingSetting::new("companies/", [2]),
+    ])
+    .await?;
+    db.store_items(&["orders/1".to_owned(), "users/1".to_owned()])
+        .await?;
+    let mut session = db.store.open_session()?;
+    let error = session
+        .query_collection::<serde_json::Value>("@all_docs")
+        .shard_context(|s| {
+            s.by_prefix("users/");
+        })
+        .as_projection::<serde_json::Value>()
+        .await
+        .unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("Prefix 'users/' wasn't found in Sharding Configuration"),
+        "{error}"
+    );
     db.delete().await?;
     Ok(())
 }

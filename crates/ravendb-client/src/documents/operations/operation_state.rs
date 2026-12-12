@@ -196,8 +196,8 @@ pub struct BulkOperationResult {
     /// Port of `Message`, such as `Processed 3 items.`.
     #[serde(default)]
     pub message: Option<String>,
-    /// Port of `Details` (with `details=true`): `PatchDetails` or `DeleteDetails` objects,
-    /// as JSON until the patch operations are ported (Phase 3).
+    /// Port of `Details` (with `details=true`): C#'s `PatchDetails` (`Id`, `ChangeVector`,
+    /// `Status`) or `DeleteDetails` (`Id`, `Etag`) objects, as JSON.
     #[serde(
         default,
         deserialize_with = "crate::http::server_node::null_as_default"

@@ -1,11 +1,19 @@
-//! Port of `Raven.Client.Documents.Queries`.
+//! Port of `Raven.Client.Documents.Queries`: the query types the session's query builder
+//! ([`DocumentQuery`](crate::documents::session::DocumentQuery)) produces and reads.
 //!
-//! Phase 1 has what the by-query operations need: an [`IndexQuery`] with RQL text and
-//! parameters, [`QueryOperationOptions`] and [`IndexPatchOptions`]. The query builder, query
-//! results and the rest of `IndexQuery` (projection behavior, …) arrive in Phase 3.
-//! [`sorting::SorterDefinition`] is here for the record and the server-wide sorters.
-
-pub mod sorting;
+//! | C# | Rust |
+//! |---|---|
+//! | `IndexQuery`, `IndexQuery<T>`, `IndexQueryBase<T>` | [`IndexQuery`] |
+//! | `QueryResult`, `QueryResult<TResult, TInclude>`, `QueryResultBase` | [`QueryResult`] |
+//! | `QueryOperator`, `SearchOperator`, `ProjectionBehavior`, `GroupByMethod`, `GroupBy` | [`QueryOperator`], [`SearchOperator`], [`ProjectionBehavior`], [`GroupByMethod`], [`GroupBy`] |
+//! | `QueryData` | [`QueryData`] |
+//! | `HashCalculator` | [`IndexQuery::query_hash`] |
+//! | `Highlighting.*`, `Explanation.*`, `Timings.*` | [`highlighting`], [`explanation`], [`timings`] |
+//! | `Spatial.*`, `MoreLikeThis.*`, `Sorting.SorterDefinition` | [`spatial`], [`more_like_this`], [`sorting`] |
+//! | `Facets.*`, `Suggestions.*` | [`facets`], [`suggestions`] |
+//! | `QueryOperationOptions`, `IndexPatchOptions` | [`QueryOperationOptions`], [`IndexPatchOptions`] |
+//!
+//! Field names are passed as anything that converts into a [`FieldPath`] (`&str` does).
 
 use crate::exceptions::{Error, Result};
 use crate::serde::format_time_span;
@@ -13,6 +21,34 @@ use serde::Serialize;
 use serde::ser::{SerializeMap, Serializer};
 use serde_json::Value;
 use std::time::Duration;
+
+mod enums;
+pub mod explanation;
+pub mod facets;
+mod field_path;
+mod group_by;
+pub(crate) mod hash_calculator;
+pub mod highlighting;
+pub mod more_like_this;
+pub(crate) mod parameters;
+mod query_data;
+pub(crate) mod query_field_util;
+mod query_result;
+pub mod sorting;
+pub mod spatial;
+pub mod suggestions;
+pub mod time_series;
+pub mod timings;
+pub mod vector;
+
+pub use enums::{GroupByMethod, ProjectionBehavior, QueryOperator, SearchOperator};
+pub use field_path::FieldPath;
+pub use group_by::GroupBy;
+pub use query_data::QueryData;
+pub use query_result::QueryResult;
+
+use hash_calculator::HashCalculator;
+use parameters::ParameterValue;
 
 /// Port of `IndexQuery` (with `IndexQuery<Parameters>`): an RQL query and its parameters.
 ///
@@ -38,10 +74,17 @@ pub struct IndexQuery {
     /// Port of `SkipStatistics`.
     pub skip_statistics: bool,
     /// Port of `Tag`: a tag of your choosing for the query. It isn't part of the JSON; the
-    /// query commands (Phase 3) and, since RavenDB 7.2, the
+    /// query commands, the lazy query operations and the
     /// [`QueryStreamCommand`](crate::documents::commands::QueryStreamCommand) send it as the
-    /// `tag` query-string parameter. The by-query operations don't send it, as in C#.
+    /// `tag` query-string parameter (RavenDB 7.2). The by-query operations don't send it, as in C#.
     pub tag: Option<String>,
+    /// Port of `ProjectionBehavior`: written only when set to something other than
+    /// [`ProjectionBehavior::Default`].
+    pub projection_behavior: Option<ProjectionBehavior>,
+    /// Port of `DisableCaching`: don't use the HTTP cache for this query.
+    pub disable_caching: bool,
+    /// The .NET types of the parameters, for [`query_hash`](Self::query_hash).
+    parameter_types: Vec<(String, ParameterValue)>,
 }
 
 impl IndexQuery {
@@ -59,18 +102,61 @@ impl IndexQuery {
         name: impl Into<String>,
         value: impl Serialize,
     ) -> Result<Self> {
-        let value = serde_json::to_value(value)
-            .map_err(|e| Error::serialization("a query parameter", e))?;
-        let name = name.into();
+        let value = parameters::to_parameter(&value)?;
+        self.set_parameter(name.into(), value);
+        Ok(self)
+    }
+
+    /// Sets a parameter from its typed value (replacing one of the same name).
+    pub(crate) fn set_parameter(&mut self, name: String, value: ParameterValue) {
+        let json = value.to_json();
         let parameters = self.query_parameters.get_or_insert_with(Vec::new);
         match parameters
             .iter_mut()
             .find(|(existing, _)| *existing == name)
         {
-            Some((_, existing)) => *existing = value,
-            None => parameters.push((name, value)),
+            Some((_, existing)) => *existing = json,
+            None => parameters.push((name.clone(), json)),
         }
-        Ok(self)
+        match self
+            .parameter_types
+            .iter_mut()
+            .find(|(existing, _)| *existing == name)
+        {
+            Some((_, existing)) => *existing = value,
+            None => self.parameter_types.push((name, value)),
+        }
+    }
+
+    /// Port of `IndexQuery.GetQueryHash`: the hash C# computes for the same query, which the
+    /// client sends as `queryHash` and uses as the HTTP cache key.
+    ///
+    /// Parameters keep the .NET type of the Rust value they came from (`i32` hashes as an
+    /// `int`, `i64` as a `long`, …); a parameter changed through
+    /// [`query_parameters`](Self::query_parameters) directly is typed from its JSON.
+    /// Object-valued parameters hash differently from C#'s, which only matters for caching.
+    pub fn query_hash(&self) -> u64 {
+        let mut hasher = HashCalculator::new();
+        hasher.write_str(&self.query);
+        hasher.write_bool(self.wait_for_non_stale_results);
+        hasher.write_bool(self.skip_duplicate_checking);
+        hasher.write_bool(self.skip_statistics);
+        hasher.write_opt_i64(
+            self.wait_for_non_stale_results_timeout
+                .map(|timeout| i64::try_from(timeout.as_nanos() / 100).unwrap_or(i64::MAX)),
+        );
+        hasher.write_parameters(self.query_parameters.as_ref().map(|parameters| {
+            parameters.iter().map(|(name, json)| {
+                let typed = self
+                    .parameter_types
+                    .iter()
+                    .find(|(typed_name, typed)| typed_name == name && typed.to_json() == *json)
+                    .map(|(_, typed)| typed.clone())
+                    .unwrap_or_else(|| ParameterValue::from_json(json));
+                (name.as_str(), typed)
+            })
+        }));
+        hasher.hash()
     }
 
     /// Port of `WaitForNonStaleResults` and `WaitForNonStaleResultsTimeout`.
@@ -130,6 +216,12 @@ impl Serialize for IndexQuery {
             "QueryParameters",
             &self.query_parameters.as_deref().map(Parameters),
         )?;
+        if let Some(behavior) = self
+            .projection_behavior
+            .filter(|behavior| *behavior != ProjectionBehavior::Default)
+        {
+            map.serialize_entry("ProjectionBehavior", behavior.as_str())?;
+        }
         map.end()
     }
 }

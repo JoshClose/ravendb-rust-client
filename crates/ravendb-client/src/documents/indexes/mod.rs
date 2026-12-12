@@ -26,8 +26,8 @@
 //! `ExpressionOperatorPrecedence`, `JSBeautify`, `RavenMethodAttribute`, `IAttachmentObject`,
 //! `IJsonObject`, `BoostedValue`, `CreateFieldOptions`, `CounterEntry`, `TimeSeriesSegment`,
 //! `RavenIndexMetadataAttribute` (metadata for the C# analyzers), and the internal
-//! `IndexingOperation` and `IndexProgress`. `NumberUtil` and
-//! `Suggestions.SuggestionOptions` come with queries.
+//! `IndexingOperation` and `IndexProgress`. `NumberUtil` (internal) and
+//! `Suggestions.SuggestionOptions` ([`suggestions::SuggestionOptions`]) came with queries.
 //!
 //! The index operations (put, get, delete, reset, statistics, …) are in
 //! [`operations::indexes`](crate::documents::operations::indexes).
@@ -51,10 +51,12 @@ mod index_schema_definitions;
 mod index_stats;
 mod indexing_status;
 pub mod map_reduce;
+pub(crate) mod number_util;
 mod performance;
 mod put_index_result;
 mod rolling_index;
 pub mod spatial;
+pub mod suggestions;
 #[cfg(test)]
 pub(crate) mod test_tasks;
 pub mod time_series;

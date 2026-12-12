@@ -103,6 +103,30 @@ pub async fn raise_freight(store: &DocumentStore, country: &str) -> Result<()> {
 }
 // ANCHOR_END: patch_by_query
 
+// ANCHOR: by_query_builder
+/// Deletes the orders shipped to `country`, with the query written with the query builder.
+pub async fn delete_orders_to(store: &DocumentStore, country: &str) -> Result<()> {
+    let query = {
+        let mut session = store.open_session()?;
+        session
+            .query_collection::<serde_json::Value>("Orders")
+            .where_equals("ShipTo.Country", country)
+            .index_query()?
+    };
+    store
+        .operations()
+        .start(
+            // Wait for the index to catch up with recent changes rather than fail.
+            DeleteByQueryOperation::new(query)
+                .options(QueryOperationOptions::new().stale_timeout(Duration::from_secs(10))),
+        )
+        .await?
+        .wait_for_completion()
+        .await?;
+    Ok(())
+}
+// ANCHOR_END: by_query_builder
+
 // ANCHOR: create_database
 use ravendb_client::server_wide::operations::{
     CreateDatabaseOperation, DatabaseRecordBuilder, GetDatabaseRecordOperation,
@@ -199,6 +223,8 @@ mod tests {
         assert_eq!(delete_cheap_orders(&store).await?, 1);
         raise_freight(&store, "Poland").await?;
         assert_eq!(count_documents(&store).await?, 2);
+        delete_orders_to(&store, "Israel").await?;
+        assert_eq!(count_documents(&store).await?, 1);
 
         let record = store
             .maintenance()
