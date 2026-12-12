@@ -135,8 +135,22 @@ impl QueryOperation {
                 &result.includes,
                 result.included_paths.as_deref().unwrap_or_default(),
             );
-            // Counter, time-series, compare-exchange and revision includes are registered by
-            // the session features that own them (hook: `result.counter_includes`, …).
+            if result.counter_includes.is_some() {
+                let names = result.included_counter_names.clone().unwrap_or_default();
+                session.register_counters_by_source(result.counter_includes.as_ref(), &names)?;
+            }
+            if result.time_series_includes.is_some() {
+                session.register_time_series(result.time_series_includes.as_ref())?;
+            }
+            if result.compare_exchange_value_includes.is_some() {
+                session.register_compare_exchange_includes(
+                    result.compare_exchange_value_includes.as_ref(),
+                    false,
+                )?;
+            }
+            if result.revision_includes.is_some() {
+                session.register_revision_includes(result.revision_includes.as_ref())?;
+            }
         }
         Ok(items)
     }

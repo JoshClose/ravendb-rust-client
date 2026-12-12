@@ -176,9 +176,7 @@ impl AdvancedSessionOperations {
     }
 
     /// Port of `RegisterCounters(resultCounters, countersToInclude)`: the counter includes
-    /// of a query, by document id (an empty list means every counter). The hook for
-    /// `QueryOperation` (Phase 3).
-    #[allow(dead_code, reason = "used by queries (Phase 3)")]
+    /// of a query, by document id (an empty list means every counter).
     pub(crate) fn register_counters_by_source(
         &mut self,
         result_counters: Option<&Value>,

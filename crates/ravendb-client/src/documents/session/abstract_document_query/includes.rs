@@ -1,8 +1,9 @@
-//! Port of `AbstractDocumentQuery.Includes.cs`: the includes a query takes from C#'s
-//! `IncludeBuilder` beyond documents.
+//! Port of `AbstractDocumentQuery.Includes.cs`: the includes a query takes from the
+//! session's [`IncludeBuilder`] (C#'s `Include(Action<IQueryIncludeBuilder>)`).
 
 use super::AbstractDocumentQuery;
 use crate::documents::operations::time_series::AbstractTimeSeriesRange;
+use crate::documents::session::IncludeBuilder;
 use crate::documents::session::tokens::{
     CompareExchangeValueIncludesToken, CounterIncludesToken, RevisionIncludesToken,
     TimeSeriesIncludesToken,
@@ -13,8 +14,8 @@ use chrono::{DateTime, Utc};
 /// What C#'s `IncludeBuilder` collects for a query (`DocumentsToInclude`,
 /// `CountersToIncludeBySourcePath`, `TimeSeriesToIncludeBySourceAlias`,
 /// `RevisionsToIncludeByDateTime`, `RevisionsToIncludeByChangeVector`,
-/// `CompareExchangeValuesToInclude`): the extension point for the session's include builder,
-/// which hands it to [`AbstractDocumentQuery::include_builder`].
+/// `CompareExchangeValuesToInclude`), built from an [`IncludeBuilder`] and handed to
+/// [`AbstractDocumentQuery::include_builder`].
 #[derive(Debug, Default)]
 pub(crate) struct QueryIncludes {
     /// Document include paths.
@@ -31,9 +32,28 @@ pub(crate) struct QueryIncludes {
     pub(crate) compare_exchange_values: Vec<String>,
 }
 
+impl QueryIncludes {
+    /// What the session's [`IncludeBuilder`] collected, validated (C# throws from the
+    /// builder methods).
+    pub(crate) fn from_builder(mut builder: IncludeBuilder) -> Result<Self> {
+        builder.validate()?;
+        Ok(Self {
+            documents: builder.documents().cloned().collect(),
+            counters: builder
+                .counters_by_source_path()
+                .iter()
+                .map(|(path, counters)| (path.clone(), counters.all, counters.names.clone()))
+                .collect(),
+            time_series: builder.time_series_by_source_alias().to_vec(),
+            revisions_before: builder.revisions_before(),
+            revisions_by_change_vector: builder.revisions_by_change_vector().cloned().collect(),
+            compare_exchange_values: builder.compare_exchange_values().cloned().collect(),
+        })
+    }
+}
+
 impl AbstractDocumentQuery<'_> {
     /// Port of `Include(IncludeBuilder)`.
-    #[allow(dead_code)] // called by the session's include builder once it covers queries
     pub(crate) fn include_builder(&mut self, includes: QueryIncludes) -> Result<()> {
         if !includes.documents.is_empty() {
             self.session.assert_no_includes_in_non_tracking_session()?;

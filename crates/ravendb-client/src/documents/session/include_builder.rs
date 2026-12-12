@@ -1,20 +1,19 @@
-//! Port of `Raven.Client/Documents/Session/Loaders/IncludeBuilder.cs`: what a load (and,
-//! with Phase 3, a query or a subscription) brings along with its documents.
+//! Port of `Raven.Client/Documents/Session/Loaders/IncludeBuilder.cs`: what a load, a query
+//! or a subscription brings along with its documents.
 //!
 //! C# builds the includes through a callback (`includes => includes.IncludeCounter("likes")`)
 //! and throws from the builder methods. Here [`IncludeBuilder`] is a value built by chaining;
-//! an invalid combination is kept and reported when the load runs, so the chain stays
-//! infallible. Expression overloads (`x => x.CompanyId`) take the property path as a string.
+//! an invalid combination is kept and reported when the load or query runs, so the chain
+//! stays infallible. Expression overloads (`x => x.CompanyId`) take the property path as a
+//! string.
 //!
-//! # Hooks for queries (Phase 3)
-//!
-//! The crate-internal accessors ([`documents`](IncludeBuilder::documents),
-//! [`counters_by_source_path`](IncludeBuilder::counters_by_source_path),
-//! [`time_series_by_source_alias`](IncludeBuilder::time_series_by_source_alias), …) expose
-//! the includes per source path or alias, as C#'s internal fields do; the `_at` methods
-//! (`include_counter_at`, `include_time_series_at`) add includes for a source path, which
-//! is what C#'s `IQueryIncludeBuilder` expression overloads do after setting the alias
-//! ([`set_alias`](IncludeBuilder::set_alias)).
+//! One builder serves loads ([`LoadBuilder::with_includes`](super::LoadBuilder::with_includes)) and queries
+//! ([`DocumentQuery::with_includes`](super::DocumentQuery::with_includes), C#'s
+//! `Include(Action<IQueryIncludeBuilder>)`). The `_at` methods
+//! ([`include_counter_at`](IncludeBuilder::include_counter_at),
+//! [`include_time_series_at`](IncludeBuilder::include_time_series_at), …) are
+//! `IQueryIncludeBuilder`'s path overloads: they include the counters or time series of the
+//! documents a path of each result points to, so only queries use them.
 
 use crate::constants;
 use crate::documents::operations::time_series::{
@@ -158,9 +157,10 @@ impl IncludeBuilder {
         self.counters_entry(path)
     }
 
-    /// Port of the private `IncludeCounter(path, name)`: a counter of the documents at
-    /// `source_path` ("" for the loaded documents; a path for queries).
-    pub(crate) fn include_counter_at(mut self, source_path: &str, name: impl Into<String>) -> Self {
+    /// Port of `IQueryIncludeBuilder.IncludeCounter(path, name)`: a counter of the documents
+    /// whose ids each query result holds at `source_path` (`""`: of the results
+    /// themselves). Queries only; a load ignores counters at a path.
+    pub fn include_counter_at(mut self, source_path: &str, name: impl Into<String>) -> Self {
         let name = name.into();
         if name.trim().is_empty() {
             self.fail(InvalidInclude::Argument(
@@ -174,8 +174,9 @@ impl IncludeBuilder {
         self
     }
 
-    /// Port of the private `IncludeCounters(path, names)`.
-    pub(crate) fn include_counters_at<I, S>(mut self, source_path: &str, names: I) -> Self
+    /// Port of `IQueryIncludeBuilder.IncludeCounters(path, names)`: see
+    /// [`include_counter_at`](Self::include_counter_at).
+    pub fn include_counters_at<I, S>(mut self, source_path: &str, names: I) -> Self
     where
         I: IntoIterator<Item = S>,
         S: Into<String>,
@@ -198,8 +199,9 @@ impl IncludeBuilder {
         self
     }
 
-    /// Port of the private `IncludeAllCounters(sourcePath)`.
-    pub(crate) fn include_all_counters_at(mut self, source_path: &str) -> Self {
+    /// Port of `IQueryIncludeBuilder.IncludeAllCounters(path)`: every counter of the
+    /// documents whose ids each query result holds at `source_path`. Queries only.
+    pub fn include_all_counters_at(mut self, source_path: &str) -> Self {
         match self.counters_entry(source_path) {
             Some(entry) if !entry.all => {
                 self.fail(InvalidInclude::Operation(
@@ -391,9 +393,11 @@ impl IncludeBuilder {
         }
     }
 
-    /// Port of `IncludeTimeSeriesFromTo(alias, name, from, to)`: a time series of the
-    /// documents at `alias` ("" for the loaded documents).
-    pub(crate) fn include_time_series_at(
+    /// Port of `IQueryIncludeBuilder.IncludeTimeSeries(path, name, from, to)`: a time series
+    /// of the documents whose ids each query result holds at `path` (`""`: of the results
+    /// themselves), between `from` and `to`. Queries only; a load ignores time series at a
+    /// path.
+    pub fn include_time_series_at(
         mut self,
         alias: &str,
         name: impl Into<String>,
@@ -517,7 +521,10 @@ impl IncludeBuilder {
 
     /// Port of `WithAlias`: the query alias the `_at` includes refer to (the first one set
     /// stays).
-    #[allow(dead_code, reason = "used by queries (Phase 3)")]
+    #[allow(
+        dead_code,
+        reason = "C# reads the alias only in LINQ (`AddAliasToIncludesTokens`), which isn't ported"
+    )]
     pub(crate) fn set_alias(mut self, alias: impl Into<String>) -> Self {
         if self.alias.is_none() {
             self.alias = Some(alias.into());
@@ -574,7 +581,10 @@ impl IncludeBuilder {
     }
 
     /// Port of `Alias`.
-    #[allow(dead_code, reason = "used by queries (Phase 3)")]
+    #[allow(
+        dead_code,
+        reason = "C# reads the alias only in LINQ (`AddAliasToIncludesTokens`), which isn't ported"
+    )]
     pub(crate) fn alias(&self) -> Option<&str> {
         self.alias.as_deref()
     }
@@ -601,7 +611,6 @@ impl IncludeBuilder {
     }
 
     /// Port of `CountersToIncludeBySourcePath`.
-    #[allow(dead_code, reason = "used by queries (Phase 3)")]
     pub(crate) fn counters_by_source_path(&self) -> &[(String, CounterIncludes)] {
         &self.counters
     }
@@ -616,7 +625,6 @@ impl IncludeBuilder {
     }
 
     /// Port of `TimeSeriesToIncludeBySourceAlias`.
-    #[allow(dead_code, reason = "used by queries (Phase 3)")]
     pub(crate) fn time_series_by_source_alias(&self) -> &[(String, Vec<AbstractTimeSeriesRange>)] {
         &self.time_series
     }

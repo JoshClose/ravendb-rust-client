@@ -3,7 +3,6 @@
 //! or the builder error. The fixtures were captured from `RavenDB.Client` 6.2.24 (the
 //! generator is in `tests/fixtures/queries/generator`); the queries are repeated here.
 
-use super::abstract_document_query::QueryIncludes;
 use super::*;
 use crate::DocumentStore;
 use crate::documents::commands::QueryCommand;
@@ -503,125 +502,76 @@ fn includes_and_outputs() {
 }
 
 /// Runs the include hook of the session's include builder on a query of `User`.
-fn include_case(name: &str, includes: QueryIncludes) {
+fn include_case(name: &str, includes: IncludeBuilder) {
     let store = store();
     let mut session = store.open_session().unwrap();
-    let mut query = session.query::<User>();
-    query.inner_mut().apply(|q| q.include_builder(includes));
+    let query = session.query::<User>().with_includes(includes);
     check(name, outcome(&query));
 }
 
 #[test]
 fn includes_of_other_kinds() {
-    use crate::documents::operations::time_series::{
-        AbstractTimeSeriesRange, TimeSeriesCountRange, TimeSeriesRange, TimeSeriesRangeType,
-        TimeSeriesTimeRange,
-    };
+    use crate::documents::operations::time_series::TimeSeriesRangeType;
     use crate::util::TimeValue;
     use chrono::TimeZone;
 
     let utc = |y, mo, d, h, mi, s| chrono::Utc.with_ymd_and_hms(y, mo, d, h, mi, s).unwrap();
-    let time_series = |range: AbstractTimeSeriesRange| QueryIncludes {
-        time_series: vec![(String::new(), vec![range])],
-        ..QueryIncludes::default()
-    };
+    let b = IncludeBuilder::new;
     include_case(
         "include_builder_documents",
-        QueryIncludes {
-            documents: vec!["FriendId".into()],
-            ..QueryIncludes::default()
-        },
+        b().include_documents("FriendId"),
     );
-    include_case(
-        "include_counter",
-        QueryIncludes {
-            counters: vec![(String::new(), false, vec!["likes".into()])],
-            ..QueryIncludes::default()
-        },
-    );
+    include_case("include_counter", b().include_counter("likes"));
     include_case(
         "include_counters",
-        QueryIncludes {
-            counters: vec![(
-                String::new(),
-                false,
-                vec!["likes".into(), "dislikes".into()],
-            )],
-            ..QueryIncludes::default()
-        },
+        b().include_counters(["likes", "dislikes"]),
     );
-    include_case(
-        "include_all_counters",
-        QueryIncludes {
-            counters: vec![(String::new(), true, Vec::new())],
-            ..QueryIncludes::default()
-        },
-    );
+    include_case("include_all_counters", b().include_all_counters());
     include_case(
         "include_time_series_range",
-        time_series(AbstractTimeSeriesRange::Range(
-            TimeSeriesRange::new("Heartrate")
-                .from(utc(2024, 1, 2, 3, 4, 5))
-                .to(utc(2024, 2, 3, 0, 0, 0)),
-        )),
+        b().include_time_series_range(
+            "Heartrate",
+            Some(utc(2024, 1, 2, 3, 4, 5)),
+            Some(utc(2024, 2, 3, 0, 0, 0)),
+        ),
     );
     include_case(
         "include_time_series_all",
-        time_series(AbstractTimeSeriesRange::Range(TimeSeriesRange::new(
-            "Heartrate",
-        ))),
+        b().include_time_series("Heartrate"),
     );
     include_case(
         "include_time_series_last_time",
-        time_series(AbstractTimeSeriesRange::Time(TimeSeriesTimeRange::new(
+        b().include_time_series_by_time(
             "Heartrate",
-            TimeValue::from_minutes(10),
             TimeSeriesRangeType::Last,
-        ))),
+            TimeValue::from_minutes(10),
+        ),
     );
     include_case(
         "include_time_series_last_count",
-        time_series(AbstractTimeSeriesRange::Count(TimeSeriesCountRange::new(
-            "Heartrate",
-            5,
-            TimeSeriesRangeType::Last,
-        ))),
+        b().include_time_series_by_count("Heartrate", TimeSeriesRangeType::Last, 5),
     );
     include_case(
         "include_revisions_before",
-        QueryIncludes {
-            revisions_before: Some(utc(2024, 1, 2, 3, 4, 5)),
-            ..QueryIncludes::default()
-        },
+        b().include_revisions_before(utc(2024, 1, 2, 3, 4, 5)),
     );
-    include_case(
-        "include_revisions_path",
-        QueryIncludes {
-            revisions_by_change_vector: vec!["FriendId".into()],
-            ..QueryIncludes::default()
-        },
-    );
+    include_case("include_revisions_path", b().include_revisions("FriendId"));
     include_case(
         "include_compare_exchange_value",
-        QueryIncludes {
-            compare_exchange_values: vec!["FriendId".into()],
-            ..QueryIncludes::default()
-        },
+        b().include_compare_exchange_value("FriendId"),
     );
 
     let store = store();
     let mut session = store.open_session().unwrap();
     let mut timings = QueryTimings::default();
-    let mut query = session.query::<User>();
-    query.inner_mut().apply(|q| {
-        q.include_builder(QueryIncludes {
-            documents: vec!["FriendId".into()],
-            counters: vec![(String::new(), false, vec!["likes".into()])],
-            compare_exchange_values: vec!["Name".into()],
-            ..QueryIncludes::default()
-        })
-    });
-    let query = query.timings(&mut timings);
+    let query = session
+        .query::<User>()
+        .with_includes(
+            b().include_documents("FriendId")
+                .include_counter("likes")
+                .include_compare_exchange_value("Name"),
+        )
+        .timings(&mut timings);
     check("include_mixed", outcome(&query));
 }
 

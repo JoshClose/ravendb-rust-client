@@ -543,6 +543,32 @@ impl<'s, T, M> DocumentQuery<'s, T, M> {
         self.with(|q| q.include(path.as_str()))
     }
 
+    /// Port of `Include(Action<IQueryIncludeBuilder>)`: brings counters, time series,
+    /// compare exchange values, revisions and documents along with the results, in the same
+    /// request. They land in the session, so reading them afterwards costs no request.
+    ///
+    /// ```no_run
+    /// # use ravendb_client::prelude::*;
+    /// use ravendb_client::documents::session::IncludeBuilder;
+    /// # async fn demo(session: &mut DocumentSession) -> ravendb_client::Result<()> {
+    /// let users = session
+    ///     .query_collection::<serde_json::Value>("Users")
+    ///     .with_includes(
+    ///         IncludeBuilder::new()
+    ///             .include_counter("likes")
+    ///             .include_time_series("HeartRate")
+    ///             .include_compare_exchange_value("Email"),
+    ///     )
+    ///     .as_projection::<serde_json::Value>()
+    ///     .await?;
+    /// # Ok(())
+    /// # }
+    /// ```
+    pub fn with_includes(self, includes: crate::documents::session::IncludeBuilder) -> Self {
+        use super::abstract_document_query::QueryIncludes;
+        self.with(|q| q.include_builder(QueryIncludes::from_builder(includes)?))
+    }
+
     /// Port of `Statistics(out QueryStatistics)`: `stats` is filled in when the query runs.
     pub fn statistics(mut self, stats: &'s mut QueryStatistics) -> Self {
         self.inner.statistics(stats);
