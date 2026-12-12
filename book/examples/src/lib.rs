@@ -23,6 +23,7 @@ pub mod operations;
 pub mod revisions;
 pub mod security;
 pub mod session;
+pub mod smuggler;
 pub mod streaming;
 pub mod testing;
 pub mod time_series;

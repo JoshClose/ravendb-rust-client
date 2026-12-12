@@ -19,7 +19,7 @@
 - [Changes API](client-api/changes.md)
 - [Streaming](client-api/streaming.md)
 - [Bulk insert](client-api/bulk-insert.md)
-- [Smuggler](client-api/smuggler.md)
+- [Export and import](client-api/smuggler.md)
 
 # Querying and indexes
 
