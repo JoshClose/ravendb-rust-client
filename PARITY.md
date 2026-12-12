@@ -7,16 +7,16 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Totals
 
-**668 of 1200 files done (55.7 %).**
+**803 of 1200 files done (66.9 %).**
 
 | Status | Files |
 |---|---:|
-| todo | 479 |
-| ported | 465 |
-| partial | 43 |
-| merged | 69 |
-| n/a | 134 |
-| deferred | 10 |
+| todo | 347 |
+| ported | 589 |
+| partial | 42 |
+| merged | 71 |
+| n/a | 143 |
+| deferred | 8 |
 | **total** | **1200** |
 
 ## By area
@@ -28,16 +28,16 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | Documents/Attachments | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 100.0 % |
 | Documents/BulkInsert | 5 | 0 | 2 | 1 | 2 | 0 | 0 | 80.0 % |
 | Documents/Changes | 20 | 0 | 20 | 0 | 0 | 0 | 0 | 100.0 % |
-| Documents/Commands | 64 | 4 | 57 | 2 | 1 | 0 | 0 | 90.6 % |
+| Documents/Commands | 64 | 2 | 59 | 2 | 1 | 0 | 0 | 93.8 % |
 | Documents/Conventions | 2 | 1 | 0 | 1 | 0 | 0 | 0 | 0.0 % |
 | Documents/DataArchival | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 100.0 % |
 | Documents/Identity | 7 | 0 | 6 | 0 | 0 | 1 | 0 | 100.0 % |
-| Documents/Indexes | 73 | 0 | 41 | 5 | 12 | 13 | 2 | 90.4 % |
+| Documents/Indexes | 73 | 0 | 43 | 5 | 12 | 13 | 0 | 93.2 % |
 | Documents/Linq | 11 | 0 | 0 | 0 | 0 | 11 | 0 | 100.0 % |
 | Documents/Operations | 221 | 90 | 124 | 5 | 2 | 0 | 0 | 57.0 % |
-| Documents/Queries | 71 | 63 | 1 | 1 | 5 | 1 | 0 | 9.9 % |
+| Documents/Queries | 71 | 2 | 55 | 0 | 5 | 9 | 0 | 97.2 % |
 | Documents/Replication | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Documents/Session | 191 | 76 | 58 | 8 | 46 | 2 | 1 | 55.5 % |
+| Documents/Session | 191 | 7 | 124 | 8 | 48 | 3 | 1 | 91.6 % |
 | Documents/Smuggler | 13 | 0 | 13 | 0 | 0 | 0 | 0 | 100.0 % |
 | Documents/Subscriptions | 13 | 0 | 7 | 6 | 0 | 0 | 0 | 53.8 % |
 | Documents/TimeSeries | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 100.0 % |
@@ -82,15 +82,12 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 - `src/Raven.Client/Documents/Indexes/IndexCreation.cs` (partial): no assembly scanning: callers list the tasks
 - `src/Raven.Client/Documents/Indexes/IndexDefinitionBuilder.cs` (partial): fields are named by string; the expression-keyed overloads are n/a (ADR-0003)
 - `src/Raven.Client/Documents/Indexes/IndexDefinitionHelper.cs` (partial): index type detection and query sources; the LINQ translation is n/a
-- `src/Raven.Client/Documents/Indexes/NumberUtil.cs` (deferred): used by queries; ported with Phase 3 (queries)
-- `src/Raven.Client/Documents/Indexes/Suggestions/SuggestionOptions.cs` (deferred): used by queries; ported with Phase 3 (queries)
 - `src/Raven.Client/Documents/Indexes/TimeSeries/TimeSeriesIndexDefinitionBuilder.cs` (partial): fields are named by string; the expression-keyed overloads are n/a (ADR-0003)
 - `src/Raven.Client/Documents/Operations/DeleteByQueryOperation.cs` (partial): the LINQ overloads are n/a; the sharded operation id comes with Phase 5 (server-wide, cluster, sharding)
 - `src/Raven.Client/Documents/Operations/IOperationProgress.cs` (partial): results and progress of operations owned by later phases (indexes, smuggler, backups, sharding) arrive as the Other variant until those phases type them
 - `src/Raven.Client/Documents/Operations/MaintenanceOperationExecutor.cs` (partial): ForShard comes with Phase 5 (server-wide, cluster, sharding)
 - `src/Raven.Client/Documents/Operations/OperationState.cs` (partial): results and progress of operations owned by later phases (indexes, smuggler, backups, sharding) arrive as the Other variant until those phases type them
 - `src/Raven.Client/Documents/Operations/PatchByQueryOperation.cs` (partial): the LINQ overloads are n/a; the sharded operation id comes with Phase 5 (server-wide, cluster, sharding)
-- `src/Raven.Client/Documents/Queries/IndexQuery.cs` (partial): query text, parameters and the wait/skip flags; the rest comes with Phase 3 (queries)
 - `src/Raven.Client/Documents/Session/AsyncDocumentSession.Stream.cs` (partial): the LINQ overloads are n/a; streams take an IndexQuery or RQL, and the query-builder overloads come with Phase 3
 - `src/Raven.Client/Documents/Session/AsyncDocumentSession.TimeSeriesStream.cs` (deferred): needs the time-series query results (Phase 3)
 - `src/Raven.Client/Documents/Session/Events.cs` (partial): the executor's and the session's events; the query events come with Phase 3

@@ -68,3 +68,11 @@ GitHub Release notes.
   PostgreSQL integration, offline migration, compaction and OS information.
   `DatabaseRecord` is now fully typed, and `DatabaseRecordBuilder` covers indexes,
   analyzers, sorters, document settings, ongoing tasks and connection strings as C#'s does.
+- Queries (Phase 3): `session.query::<T>()`, `query_index`, `query_index_type` and
+  `raw_query` build RQL byte for byte as C#'s `DocumentQuery` does (checked against cases
+  generated with the C# client); conditions, full-text search, subclauses, ordering,
+  paging, `distinct`, includes, projections (`select_fields`, `project_into`, JavaScript
+  functions), group-by queries, filters, statistics, timings, explanations, highlighting,
+  `wait_for_non_stale_results` and the terminals (`first`, `single`, `count`, `any`, …);
+  facets (`aggregate_by`, `aggregate_using`), suggestions, spatial queries, more like this,
+  time-series projections (`select_time_series`) and the sharded query context.
