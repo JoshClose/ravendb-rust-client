@@ -257,7 +257,7 @@ pub(crate) fn entity_to_document(
 
 /// The property the session strips from stored documents and fills on load (C#'s
 /// `GetIdentityProperty`, with `AddIdFieldToDynamicObjects` for dynamic documents).
-fn identity_property<'a>(
+pub(crate) fn identity_property<'a>(
     descriptor: &'a DocumentDescriptor,
     conventions: &DocumentConventions,
 ) -> Option<&'a str> {

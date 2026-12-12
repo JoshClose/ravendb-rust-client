@@ -109,6 +109,9 @@ pub struct AdvancedSessionOperations {
     pub(crate) included_revisions: super::session_revisions::IncludedRevisions,
     /// Port of the cluster-transaction session (`GetClusterSession()`).
     pub(crate) cluster_session: super::cluster_transaction::ClusterTransactionState,
+    /// Port of `_valsCount` and `_customCount`: argument numbering of the session's patches.
+    pub(crate) patch_values_count: usize,
+    pub(crate) patch_custom_count: usize,
     /// Port of `ExternalState`.
     pub(crate) external_state: HashMap<String, Box<dyn std::any::Any + Send + Sync>>,
 }

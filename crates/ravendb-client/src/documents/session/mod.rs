@@ -52,7 +52,10 @@ pub use events::{
     BeforeStoreEvent, SessionCreatedEvent, SessionDisposingEvent,
 };
 pub use include_builder::IncludeBuilder;
-pub use lazy::{EagerSessionOperations, Lazy, LazySessionOperations};
+pub use lazy::{
+    EagerSessionOperations, Lazy, LazyLoadStartingWithBuilder, LazyMultiLoaderWithInclude,
+    LazySessionOperations,
+};
 pub use loaders::{LoadBuilder, LoadManyBuilder, LoadStartingWithBuilder, MultiLoaderWithInclude};
 pub use metadata::MetadataDictionary;
 pub use response_time_information::{ResponseTimeInformation, ResponseTimeItem};
@@ -60,4 +63,5 @@ pub use session_info::SessionInfo;
 pub use session_options::{
     ForceRevisionStrategy, SessionOptions, ShardedBatchBehavior, TransactionMode,
 };
+pub use session_patch::{JavaScriptArray, JavaScriptDictionary};
 pub use tracked_entities::EntityInfo;

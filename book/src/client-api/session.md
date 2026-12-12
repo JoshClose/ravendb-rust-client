@@ -276,3 +276,92 @@ borrows the entity, so they must not use its handle.
 - `advanced().wait_for_indexes_after_save_changes(…)` and
   `wait_for_replication_after_save_changes(…)`: each `save_changes` waits until the indexes
   processed the batch, or until it reached other nodes.
+
+## Includes
+
+A load can bring related data along in the same request, so reading it afterwards needs no
+request. Chain the includes on the load:
+
+```rust
+{{#include ../../examples/src/session.rs:includes}}
+```
+
+- `include(path)`: documents whose ids the loaded document holds at `path` (`Company`,
+  `Lines[].Product`).
+- `include_counter(name)`, `include_counters(names)`, `include_all_counters()`: counters (see
+  [Counters](../document-extensions/counters.md)).
+- `include_time_series(name)`, `include_time_series_range(name, from, to)`,
+  `include_time_series_by_time(name, TimeSeriesRangeType::Last, time)`,
+  `include_time_series_by_count(…)`, `include_all_time_series(…)`: time-series entries.
+- `include_compare_exchange_value(path)`: compare-exchange values whose keys the document
+  holds at `path`.
+- `include_revisions(path)`, `include_revisions_before(date)`: revisions.
+
+The same includes can be built separately with `IncludeBuilder` and passed with
+`with_includes(builder)`. Invalid combinations (all counters and named counters, for one)
+fail the load with `Error::InvalidOperation`.
+
+## Lazy operations
+
+A lazy load doesn't run when it is created. The session queues it, and the first time a
+queued value is asked for, every queued operation is sent in one multi-get request:
+
+```rust
+{{#include ../../examples/src/session.rs:lazy}}
+```
+
+`advanced().lazily()` has `load`, `load_many`, `include(path).load(…)`,
+`load_starting_with(prefix)…lazily()` and `conditional_load(id, change_vector)`; the
+`load_with`/`load_many_with` variants take a callback that runs with the result when the
+operations execute. `Lazy::value(&mut session)` takes the session that created the value,
+because the `Lazy` can't borrow it while you keep using the session.
+`advanced().eagerly().execute_all_pending_lazy_operations()` runs the queue now and returns
+the server and client durations. Documents the session already has are returned without a
+request, and the multi-get uses the HTTP cache: responses that haven't changed come back as
+`304`, and with aggressive caching a fully cached multi-get sends nothing.
+
+## Patching from the session
+
+Patches change documents on the server without loading them. They are sent with the next
+`save_changes`, and patches of the same document are merged into one command:
+
+```rust
+{{#include ../../examples/src/session.rs:patch}}
+```
+
+Paths are JavaScript property paths (`Address.City`, `Lines[0].Quantity`) and values are
+anything `Serialize`. `patch_array` and `add_or_patch_array` take a closure over a
+`JavaScriptArray` (`push`, `push_many`, `remove_at`, `remove_all(param, condition)`), and
+`patch_dictionary` one over a `JavaScriptDictionary` (`add`, `remove`). The `_entity`
+variants take a tracked handle instead of an id. `add_or_patch` and `add_or_increment`
+create the document from the given entity when it doesn't exist.
+
+## Aggressive caching
+
+With aggressive caching, a response in the HTTP cache is used without asking the server
+while it is younger than a duration. By default the store listens to the database's changes
+and stops serving responses for documents and indexes that changed:
+
+```rust
+{{#include ../../examples/src/session.rs:aggressive_caching}}
+```
+
+- `store.aggressively_cache_for(duration)` and `store.aggressively_cache()` (the conventions'
+  duration, a day by default) return a scope; `.mode(AggressiveCacheMode::DoNotTrackChanges)`
+  skips the change tracking, `.for_database(name)` picks another database.
+- `scope.run(future)` applies it to the requests that future makes, and to nothing else.
+  Tasks spawned inside it don't inherit it.
+- `scope.await` returns a guard that applies it to every request of the store's executor
+  until it is dropped.
+- `store.disable_aggressive_caching()` turns it off, for example for one load inside a
+  cached scope.
+
+## Tracked entities and external state
+
+```rust
+{{#include ../../examples/src/session.rs:tracked_entities}}
+```
+
+`advanced().tracked_entities()` lists the documents the session tracks and the ids it knows
+are deleted or missing. `advanced().external_state()` is a map for your own values (for
+event handlers or extensions); the session never reads it.

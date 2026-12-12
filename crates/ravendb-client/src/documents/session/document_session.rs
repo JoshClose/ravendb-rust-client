@@ -171,6 +171,8 @@ impl DocumentStore {
                 time_series_by_doc_id: Default::default(),
                 included_revisions: Default::default(),
                 cluster_session: Default::default(),
+                patch_values_count: 0,
+                patch_custom_count: 0,
                 external_state: HashMap::new(),
             },
         };
