@@ -1,0 +1,510 @@
+/* The documentation site's stylesheet. Built into book/theme/site.css by build.mjs
+   (`cargo xtask docs theme`); edit this file, never the output.
+
+   The layout and component styles derive from Tailwind Plus (the Syntax template and
+   Application UI blocks), used under the Tailwind Plus license; see book/theme/README.md. */
+@import "tailwindcss" source(none);
+@source "../theme/index.hbs";
+@source "../theme/book.js";
+@source "../theme/version-menu.js";
+@plugin "@tailwindcss/typography";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+    --font-sans: "Recursive", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+    --font-mono: "Recursive", ui-monospace, SFMono-Regular, Consolas, monospace;
+
+    /* The palette is the project's brand (docs/style-guide.md): raven black, rust red and
+       RavenDB blue.
+
+       Raven: cool blue-grey neutrals ending in raven black (925), the logo's ink. They stand
+       where the template uses slate. */
+    --color-raven-50: #f4f7f8;
+    --color-raven-100: #e7eef0;
+    --color-raven-200: #d3dde1;
+    --color-raven-300: #b3c2c8;
+    --color-raven-400: #8a9ea6;
+    --color-raven-500: #5f757e;
+    --color-raven-600: #50646c;
+    --color-raven-700: #3e4f56;
+    --color-raven-800: #26343a;
+    --color-raven-900: #172328;
+    --color-raven-925: #121c21;
+    --color-raven-950: #0c1417;
+
+    /* Rust: the brand accent (the logo's eye and subline, 600). It marks where you are and
+       what you can follow: the current chapter, links, the selected option. */
+    --color-rust-50: #fdf4ef;
+    --color-rust-100: #fbe5d8;
+    --color-rust-200: #f6c7ad;
+    --color-rust-300: #f0a27a;
+    --color-rust-400: #e8794a;
+    --color-rust-500: #d65a24;
+    --color-rust-600: #b7410e;
+    --color-rust-700: #943410;
+    --color-rust-800: #772c12;
+    --color-rust-900: #622612;
+    --color-rust-950: #361107;
+
+    /* Blue: RavenDB's blue (500). Information and attention: notes, focus rings, selected
+       text, search matches. Replaces Tailwind's own blue. */
+    --color-blue-50: #eff6fe;
+    --color-blue-100: #dbeafd;
+    --color-blue-200: #bfdbfb;
+    --color-blue-300: #93c4f7;
+    --color-blue-400: #61a7f1;
+    --color-blue-500: #388ee9;
+    --color-blue-600: #2271d4;
+    --color-blue-700: #1c5cb0;
+    --color-blue-800: #1c4d8f;
+    --color-blue-900: #1c4272;
+    --color-blue-950: #152a47;
+
+    /* Code tokens, for light panels; the dark ones are set under .dark below. */
+    --color-code-fg: #172328;
+    --color-code-muted: #5b7079;
+    --color-code-keyword: #943410;
+    --color-code-type: #0b6b72;
+    --color-code-function: #1c5cb0;
+    --color-code-string: #3d6b14;
+    --color-code-number: #8a3fb0;
+    --color-code-meta: #7a5800;
+    --color-code-punct: #5b7079;
+    --color-code-ok: #3d6b14;
+
+    --container-8xl: 88rem;
+    --spacing-header: 4.5rem;
+}
+
+@layer base {
+    html {
+        scroll-padding-top: calc(var(--spacing-header) + 2rem);
+        -webkit-text-size-adjust: 100%;
+        color-scheme: light;
+    }
+    html.dark {
+        color-scheme: dark;
+    }
+    .dark {
+        --color-code-fg: #d3e0e4;
+        --color-code-muted: #7c97a0;
+        --color-code-keyword: #f0a27a;
+        --color-code-type: #6fd3c8;
+        --color-code-function: #93c4f7;
+        --color-code-string: #e4c785;
+        --color-code-number: #c3a5ff;
+        --color-code-meta: #a3d88f;
+        --color-code-punct: #9fb3b9;
+        --color-code-ok: #a3d88f;
+    }
+    body {
+        font-variation-settings: "MONO" 0;
+    }
+    code, kbd, pre, samp {
+        font-family: var(--font-mono);
+        font-variation-settings: "MONO" 1;
+    }
+    kbd.font-sans, kbd .font-sans {
+        font-family: var(--font-sans);
+        font-variation-settings: "MONO" 0;
+    }
+    ::selection {
+        background: color-mix(in oklab, var(--color-blue-300) 45%, transparent);
+    }
+    :focus-visible {
+        outline: 2px solid var(--color-blue-500);
+        outline-offset: 2px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        *, ::before, ::after {
+            transition-duration: 0s !important;
+            animation-duration: 0s !important;
+            scroll-behavior: auto !important;
+        }
+    }
+}
+
+/* ---------------------------------------------------------------------------------------
+   Navigation: mdBook's toc.js renders the chapter list into <mdbook-sidebar-scrollbox>, as
+   one flat list: part titles (li.part-title) between chapters (li.chapter-item), and
+   sub-chapters in ol.section. Styled like the template's navigation: each part a heading
+   over a rail, the current chapter marked with a dot on the rail. */
+@layer components {
+    .rdb-nav ol {
+        @apply m-0 list-none p-0;
+    }
+    .rdb-nav ol.chapter {
+        @apply pb-8;
+    }
+    .rdb-nav li.part-title {
+        @apply mt-9 mb-2 font-medium text-raven-900 lg:mb-3 dark:text-white;
+    }
+    .rdb-nav ol.chapter > li.part-title:first-child {
+        @apply mt-0;
+    }
+    .rdb-nav ol.chapter > li.chapter-item {
+        @apply relative border-l-2 border-raven-100 lg:border-raven-200 dark:border-raven-800;
+    }
+    .rdb-nav .chapter-link-wrapper {
+        @apply block;
+    }
+    .rdb-nav .chapter-link-wrapper > a {
+        @apply relative block w-full py-1 pl-3.5 text-raven-500 hover:text-raven-600 lg:py-1.5 dark:text-raven-400 dark:hover:text-raven-300;
+    }
+    .rdb-nav .chapter-link-wrapper > a::before {
+        content: "";
+        @apply pointer-events-none absolute top-1/2 -left-[calc(0.25rem+1px)] hidden h-1.5 w-1.5 -translate-y-1/2 rounded-full bg-raven-300;
+    }
+    /* A pseudo-element has to end its selector, so dark: (which appends :where(.dark …))
+       cannot style one: these rules name .dark themselves. */
+    .dark .rdb-nav .chapter-link-wrapper > a::before {
+        @apply bg-raven-700;
+    }
+    .rdb-nav .chapter-link-wrapper > a:hover::before {
+        @apply block;
+    }
+    .rdb-nav .chapter-link-wrapper > a.active {
+        @apply font-semibold text-rust-600 dark:text-rust-300;
+    }
+    .rdb-nav .chapter-link-wrapper > a.active::before {
+        @apply block bg-rust-600;
+    }
+    .dark .rdb-nav .chapter-link-wrapper > a.active::before {
+        @apply bg-rust-300;
+    }
+    /* Sub-chapters stay on their parent's rail, indented. */
+    .rdb-nav ol.section .chapter-link-wrapper > a {
+        @apply pl-7;
+    }
+    /* mdBook's numbers before each title, and the headings it adds under the current page
+       ("On this page" shows those). */
+    .rdb-nav .chapter-link-wrapper strong[aria-hidden="true"],
+    .rdb-nav li.header-item,
+    .rdb-nav .on-this-page,
+    .rdb-nav .chapter-fold-toggle {
+        @apply hidden;
+    }
+    /* The sidebar's scrollbar shows while the pointer is over it. */
+    #rdb-sidebar {
+        scrollbar-width: thin;
+        scrollbar-color: transparent transparent;
+    }
+    #rdb-sidebar:hover, #rdb-sidebar:focus-within {
+        scrollbar-color: var(--color-raven-300) transparent;
+    }
+    .dark #rdb-sidebar:hover, .dark #rdb-sidebar:focus-within {
+        scrollbar-color: var(--color-raven-700) transparent;
+    }
+
+    /* The theme menu's button: the accent for an explicit choice, grey for the system's. */
+    .rdb-theme-icon {
+        fill: var(--color-rust-500);
+    }
+    .dark .rdb-theme-icon {
+        fill: var(--color-rust-400);
+    }
+    [data-theme="system"] .rdb-theme-icon, .dark[data-theme="system"] .rdb-theme-icon {
+        fill: var(--color-raven-400);
+    }
+
+    /* The logo mark: the ink follows the text colour, the eye is rust. */
+    .rdb-mark {
+        color: var(--color-raven-925);
+        --rdb-mark-eye: var(--color-rust-600);
+    }
+    .dark .rdb-mark {
+        color: #fff;
+        --rdb-mark-eye: var(--color-rust-400);
+    }
+
+    /* Search results, rendered by mdBook's searcher.js. */
+    #mdbook-searchresults li {
+        @apply cursor-default rounded-lg px-3 py-2;
+    }
+    #mdbook-searchresults li.focus, #mdbook-searchresults li:hover {
+        @apply bg-raven-100 dark:bg-raven-700/30;
+    }
+    #mdbook-searchresults li > a {
+        @apply block text-sm text-raven-700 no-underline dark:text-raven-300;
+    }
+    #mdbook-searchresults li.focus > a, #mdbook-searchresults li:hover > a {
+        @apply text-rust-600 dark:text-rust-300;
+    }
+    #mdbook-searchresults li > .teaser {
+        @apply mt-0.5 line-clamp-2 text-xs leading-5 text-raven-500 dark:text-raven-400;
+    }
+    #mdbook-searchresults li .teaser em {
+        @apply font-medium text-blue-700 not-italic dark:text-blue-300;
+    }
+    #mdbook-searchresults-header {
+        @apply px-3 pb-2 text-xs text-raven-500 dark:text-raven-400;
+    }
+    #mdbook-searchresults-header:empty {
+        @apply hidden;
+    }
+    #mdbook-searchbar-outer.searching .rdb-search-spinner {
+        @apply opacity-100;
+    }
+    mark {
+        @apply rounded-sm bg-blue-100 px-0.5 text-inherit dark:bg-blue-900;
+    }
+    mark.fade-out {
+        @apply bg-transparent transition-colors duration-300;
+    }
+}
+
+/* ---------------------------------------------------------------------------------------
+   The page content: Markdown rendered by mdBook, styled like the template's prose. */
+@layer components {
+    .rdb-prose {
+        --tw-prose-body: var(--color-raven-700);
+        --tw-prose-headings: var(--color-raven-900);
+        --tw-prose-lead: var(--color-raven-500);
+        --tw-prose-links: var(--color-raven-900);
+        --tw-prose-bold: var(--color-raven-900);
+        --tw-prose-counters: var(--color-raven-500);
+        --tw-prose-bullets: var(--color-raven-300);
+        --tw-prose-hr: var(--color-raven-200);
+        --tw-prose-quotes: var(--color-raven-900);
+        --tw-prose-quote-borders: var(--color-raven-200);
+        --tw-prose-captions: var(--color-raven-500);
+        --tw-prose-kbd: var(--color-raven-900);
+        --tw-prose-code: var(--color-raven-900);
+        --tw-prose-pre-code: var(--color-code-fg);
+        --tw-prose-pre-bg: var(--color-raven-50);
+        --tw-prose-th-borders: var(--color-raven-300);
+        --tw-prose-td-borders: var(--color-raven-200);
+        --rdb-link-bg: #fff;
+        --rdb-link-underline: var(--color-rust-300);
+
+        @apply prose max-w-none;
+    }
+    .dark .rdb-prose {
+        --tw-prose-body: var(--color-raven-400);
+        --tw-prose-headings: #fff;
+        --tw-prose-lead: var(--color-raven-400);
+        --tw-prose-links: var(--color-rust-300);
+        --tw-prose-bold: #fff;
+        --tw-prose-counters: var(--color-raven-400);
+        --tw-prose-bullets: var(--color-raven-600);
+        --tw-prose-hr: var(--color-raven-800);
+        --tw-prose-quotes: var(--color-raven-100);
+        --tw-prose-quote-borders: var(--color-raven-700);
+        --tw-prose-captions: var(--color-raven-400);
+        --tw-prose-kbd: #fff;
+        --tw-prose-code: #fff;
+        --tw-prose-th-borders: var(--color-raven-600);
+        --tw-prose-td-borders: var(--color-raven-700);
+        --rdb-link-bg: var(--color-raven-925);
+        --rdb-link-underline: var(--color-rust-800);
+    }
+
+    .rdb-prose :where(h1, h2, h3, h4) {
+        scroll-margin-top: calc(var(--spacing-header) + 2rem);
+        @apply font-semibold tracking-tight;
+    }
+    .rdb-prose :where(h1) {
+        @apply mb-9 text-3xl leading-tight font-[650];
+    }
+    .rdb-prose :where(h2) {
+        @apply text-2xl leading-snug;
+    }
+    .rdb-prose :where(h3) {
+        @apply text-lg leading-snug;
+    }
+    /* mdBook wraps every heading's text in a link to itself. */
+    .rdb-prose :where(h1, h2, h3, h4, h5, h6) > a.header {
+        @apply text-inherit no-underline shadow-none;
+        font-weight: inherit;
+    }
+
+    /* Links: the template's thick, soft underline drawn with an inset shadow. */
+    .rdb-prose :where(a):not(.header) {
+        @apply font-semibold no-underline;
+        box-shadow:
+            inset 0 -2px 0 0 var(--rdb-link-bg),
+            inset 0 calc(-1 * (var(--rdb-link-size, 4px) + 2px)) 0 0 var(--rdb-link-underline);
+    }
+    .rdb-prose :where(a):not(.header):hover {
+        --rdb-link-size: 6px;
+    }
+    .dark .rdb-prose :where(a):not(.header) {
+        box-shadow: inset 0 calc(-1 * var(--rdb-link-size, 2px)) 0 0 var(--rdb-link-underline);
+    }
+
+    /* Inline code: the same family as the text, on its mono axis. */
+    .rdb-prose :where(:not(pre) > code) {
+        @apply rounded-md bg-raven-100 px-[0.36em] py-[0.12em] text-[0.86em] font-medium dark:bg-raven-800;
+    }
+    .rdb-prose :where(:not(pre) > code)::before,
+    .rdb-prose :where(:not(pre) > code)::after {
+        content: none;
+    }
+    .rdb-prose :where(a > code) {
+        @apply text-inherit;
+    }
+
+    /* Blockquotes are notes in this guide: the template's callout, lightbulb and all. */
+    .rdb-prose :where(blockquote) {
+        @apply my-8 rounded-3xl border-0 bg-blue-50 py-6 pr-6 pl-[4.5rem] font-normal text-blue-950 not-italic dark:bg-raven-800/60 dark:text-raven-300 dark:ring-1 dark:ring-raven-300/10;
+        --rdb-link-bg: var(--color-blue-50);
+        --rdb-link-underline: var(--color-blue-300);
+        --tw-prose-links: var(--color-blue-950);
+        --tw-prose-code: var(--color-blue-950);
+        --tw-prose-bold: var(--color-blue-950);
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Cdefs%3E%3CradialGradient id='g' cx='0' cy='0' r='1' gradientUnits='userSpaceOnUse' gradientTransform='matrix(0 21 -21 0 20 11)'%3E%3Cstop stop-color='%232271d4'/%3E%3Cstop offset='.527' stop-color='%2361a7f1'/%3E%3Cstop offset='1' stop-color='%23bfdbfb'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='20' cy='20' r='12' fill='url(%23g)'/%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M20 24.995c0-1.855 1.094-3.501 2.427-4.792C24.61 18.087 26 15.07 26 12.231 26 7.133 21.523 3 16 3S6 7.133 6 12.23c0 2.84 1.389 5.857 3.573 7.973C10.906 21.494 12 23.14 12 24.995V27a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-2.005Z' fill='%23fff' fill-opacity='.5'/%3E%3Cpath d='M25 12.23c0 2.536-1.254 5.303-3.269 7.255l1.391 1.436c2.354-2.28 3.878-5.547 3.878-8.69h-2ZM16 4c5.047 0 9 3.759 9 8.23h2C27 6.508 21.998 2 16 2v2Zm-9 8.23C7 7.76 10.953 4 16 4V2C10.002 2 5 6.507 5 12.23h2Zm3.269 7.255C8.254 17.533 7 14.766 7 12.23H5c0 3.143 1.523 6.41 3.877 8.69l1.392-1.436ZM13 27v-2.005h-2V27h2Zm1 1a1 1 0 0 1-1-1h-2a3 3 0 0 0 3 3v-2Zm4 0h-4v2h4v-2Zm1-1a1 1 0 0 1-1 1v2a3 3 0 0 0 3-3h-2Zm0-2.005V27h2v-2.005h-2ZM8.877 20.921C10.132 22.136 11 23.538 11 24.995h2c0-2.253-1.32-4.143-2.731-5.51L8.877 20.92Zm12.854-1.436C20.32 20.852 19 22.742 19 24.995h2c0-1.457.869-2.859 2.122-4.074l-1.391-1.436Z' fill='%23172328'/%3E%3Cpath d='M20 26a1 1 0 1 0 0-2v2Zm-8-2a1 1 0 1 0 0 2v-2Zm2 0h-2v2h2v-2Zm1 1V13.5h-2V25h2Zm-5-11.5v1h2v-1h-2Zm3.5 4.5h5v-2h-5v2Zm8.5-3.5v-1h-2v1h2ZM20 24h-2v2h2v-2Zm-2 0h-4v2h4v-2Zm-1-10.5V25h2V13.5h-2Zm2.5-2.5a2.5 2.5 0 0 0-2.5 2.5h2a.5.5 0 0 1 .5-.5v-2Zm2.5 2.5a2.5 2.5 0 0 0-2.5-2.5v2a.5.5 0 0 1 .5.5h2ZM18.5 18a3.5 3.5 0 0 0 3.5-3.5h-2a1.5 1.5 0 0 1-1.5 1.5v2ZM10 14.5a3.5 3.5 0 0 0 3.5 3.5v-2a1.5 1.5 0 0 1-1.5-1.5h-2Zm2.5-3.5a2.5 2.5 0 0 0-2.5 2.5h2a.5.5 0 0 1 .5-.5v-2Zm2.5 2.5a2.5 2.5 0 0 0-2.5-2.5v2a.5.5 0 0 1 .5.5h2Z' fill='%23172328'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: 1.5rem 1.5rem;
+        background-size: 2rem 2rem;
+    }
+    .dark .rdb-prose :where(blockquote) {
+        --rdb-link-bg: transparent;
+        --rdb-link-underline: var(--color-blue-800);
+        --tw-prose-links: var(--color-blue-300);
+        --tw-prose-code: var(--color-raven-200);
+        --tw-prose-bold: #fff;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Cdefs%3E%3CradialGradient id='g' cx='0' cy='0' r='1' gradientUnits='userSpaceOnUse' gradientTransform='matrix(0 24.5001 -19.2498 0 16 5.5)'%3E%3Cstop stop-color='%232271d4'/%3E%3Cstop offset='.527' stop-color='%2361a7f1'/%3E%3Cstop offset='1' stop-color='%23bfdbfb'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M16 2C10.002 2 5 6.507 5 12.23c0 3.144 1.523 6.411 3.877 8.691.75.727 1.363 1.52 1.734 2.353.185.415.574.726 1.028.726H12a1 1 0 0 0 1-1v-4.5a.5.5 0 0 0-.5-.5A3.5 3.5 0 0 1 9 14.5V14a3 3 0 1 1 6 0v9a1 1 0 1 0 2 0v-9a3 3 0 1 1 6 0v.5a3.5 3.5 0 0 1-3.5 3.5.5.5 0 0 0-.5.5V23a1 1 0 0 0 1 1h.36c.455 0 .844-.311 1.03-.726.37-.833.982-1.626 1.732-2.353 2.354-2.28 3.878-5.547 3.878-8.69C27 6.507 21.998 2 16 2Zm5 25a1 1 0 0 0-1-1h-8a1 1 0 0 0-1 1 3 3 0 0 0 3 3h4a3 3 0 0 0 3-3Zm-8-13v1.5a.5.5 0 0 1-.5.5 1.5 1.5 0 0 1-1.5-1.5V14a1 1 0 1 1 2 0Zm6.5 2a.5.5 0 0 1-.5-.5V14a1 1 0 1 1 2 0v.5a1.5 1.5 0 0 1-1.5 1.5Z' fill='url(%23g)'/%3E%3C/svg%3E");
+    }
+    .rdb-prose :where(blockquote p:first-of-type)::before,
+    .rdb-prose :where(blockquote p:last-of-type)::after {
+        content: none;
+    }
+    .rdb-prose :where(blockquote) > :where(p) {
+        @apply my-0;
+    }
+    .rdb-prose :where(blockquote) > :where(p + p) {
+        @apply mt-4;
+    }
+    @media (max-width: 40rem) {
+        .rdb-prose :where(blockquote) {
+            @apply pl-6;
+            background-image: none !important;
+        }
+    }
+
+    /* Tables: mdBook wraps each in div.table-wrapper. */
+    .rdb-prose .table-wrapper {
+        @apply my-8 overflow-x-auto;
+        scrollbar-width: thin;
+        scrollbar-color: var(--color-raven-300) transparent;
+    }
+    .dark .rdb-prose .table-wrapper {
+        scrollbar-color: var(--color-raven-700) transparent;
+    }
+    .rdb-prose .table-wrapper > table {
+        @apply my-0 w-full text-sm;
+    }
+    .rdb-prose .table-wrapper :where(th) {
+        @apply text-left font-semibold whitespace-nowrap;
+    }
+    .rdb-prose .table-wrapper :where(th, td) {
+        @apply align-top;
+    }
+
+    .rdb-prose .rdb-logo {
+        @apply mt-0 mb-10;
+    }
+    .rdb-prose .rdb-logo img {
+        @apply my-0 -ml-[0.66rem] h-auto w-64;
+    }
+    .rdb-prose .rdb-logo img + img, .dark .rdb-prose .rdb-logo img:first-child {
+        @apply hidden;
+    }
+    .dark .rdb-prose .rdb-logo img + img {
+        @apply block;
+    }
+
+    .rdb-prose kbd {
+        @apply rounded border border-raven-200 bg-raven-50 px-1.5 py-0.5 text-[0.8em] font-medium dark:border-raven-700 dark:bg-raven-800;
+    }
+}
+
+/* ---------------------------------------------------------------------------------------
+   Code panels: the template's rounded panel, light in light mode and dark in dark mode,
+   plus a strip with the language (drawn by CSS, so nothing shifts when scripts run) and a
+   copy button. */
+@layer components {
+    .rdb-prose :where(pre) {
+        @apply relative my-8 overflow-hidden rounded-xl bg-raven-50 p-0 ring-1 ring-raven-900/7.5 dark:bg-raven-800/60 dark:ring-raven-300/10;
+    }
+    .rdb-prose :where(pre) > code {
+        @apply block overflow-x-auto bg-transparent px-5 py-4 text-[0.8125rem] leading-6 font-normal;
+        color: var(--color-code-fg);
+        tab-size: 4;
+        scrollbar-width: thin;
+        scrollbar-color: var(--color-raven-300) transparent;
+    }
+    .dark .rdb-prose :where(pre) > code {
+        scrollbar-color: var(--color-raven-700) transparent;
+    }
+    .rdb-prose :where(pre):has(> code[class*="language-"])::before {
+        @apply absolute inset-x-0 top-0 flex h-10 items-center border-b border-raven-900/7.5 bg-raven-100/70 px-5 text-xs font-semibold text-raven-600;
+        font-family: var(--font-sans);
+        font-variation-settings: "MONO" 0;
+    }
+    .dark .rdb-prose :where(pre):has(> code[class*="language-"])::before {
+        @apply border-white/7.5 bg-white/2.5 text-raven-300;
+    }
+    .rdb-prose :where(pre):has(> code[class*="language-"]) > code {
+        @apply mt-10;
+    }
+    .rdb-prose :where(pre):has(> code.language-rust)::before { content: "Rust"; }
+    .rdb-prose :where(pre):has(> code.language-toml)::before { content: "Cargo.toml"; }
+    .rdb-prose :where(pre):has(> code:is(.language-sh, .language-bash, .language-shell, .language-console))::before { content: "Shell"; }
+    .rdb-prose :where(pre):has(> code.language-json)::before { content: "JSON"; }
+    .rdb-prose :where(pre):has(> code:is(.language-csharp, .language-cs, .language-c\#))::before { content: "C#"; }
+    .rdb-prose :where(pre):has(> code:is(.language-yaml, .language-yml))::before { content: "YAML"; }
+    .rdb-prose :where(pre):has(> code:is(.language-text, .language-plaintext, .language-txt))::before { content: "Text"; }
+
+    /* The copy button, added by book.js. */
+    .rdb-copy {
+        @apply absolute top-2 right-3 z-10 inline-flex items-center gap-1 overflow-hidden rounded-full bg-white/70 py-1 pr-3 pl-2 text-[0.75rem] font-medium text-raven-500 ring-1 ring-raven-900/7.5 backdrop-blur-sm transition hover:bg-white hover:text-raven-900 focus-visible:text-raven-900 dark:bg-white/5 dark:text-raven-400 dark:ring-0 dark:hover:bg-white/10 dark:hover:text-white dark:focus-visible:text-white;
+        font-family: var(--font-sans);
+        font-variation-settings: "MONO" 0;
+    }
+    .rdb-copy[data-copied] {
+        @apply text-code-ok;
+    }
+
+    /* highlight.js tokens. */
+    .hljs-comment, .hljs-quote { color: var(--color-code-muted); }
+    .hljs-keyword, .hljs-selector-tag, .hljs-section, .hljs-doctag { color: var(--color-code-keyword); }
+    .hljs-type, .hljs-built_in, .hljs-title.class_, .hljs-title.class_.inherited__ { color: var(--color-code-type); }
+    .hljs-title.function_, .hljs-title.function_.invoke__, .hljs-title { color: var(--color-code-function); }
+    .hljs-string, .hljs-regexp, .hljs-char.escape_, .hljs-template-variable { color: var(--color-code-string); }
+    .hljs-number, .hljs-literal, .hljs-symbol, .hljs-variable.constant_, .hljs-bullet { color: var(--color-code-number); }
+    .hljs-meta, .hljs-meta .hljs-keyword, .hljs-meta .hljs-string { color: var(--color-code-meta); }
+    .hljs-attr, .hljs-attribute, .hljs-property { color: var(--color-code-function); }
+    .hljs-punctuation, .hljs-operator { color: var(--color-code-punct); }
+    .hljs-variable, .hljs-params, .hljs-subst { color: inherit; }
+    .hljs-addition { color: var(--color-code-ok); }
+    .hljs-deletion { color: var(--color-code-number); }
+    .hljs-emphasis { font-style: italic; }
+    .hljs-strong { font-weight: 700; }
+}
+
+@media print {
+    .rdb-prose :where(pre) {
+        @apply shadow-none ring-1 ring-raven-300;
+        background: white;
+    }
+    .rdb-prose :where(pre) > code {
+        @apply mt-0;
+        color: black;
+        white-space: pre-wrap;
+    }
+    .rdb-prose :where(pre)::before {
+        @apply hidden;
+    }
+}
+
+/* In dark mode the header is see-through at the top of the page and solid once the page
+   scrolls under it (book.js sets data-scrolled). In the utilities layer so it wins over
+   the header's own background utilities. */
+@layer utilities {
+    .dark #rdb-header[data-scrolled="false"] {
+        background-color: transparent;
+        backdrop-filter: none;
+    }
+}

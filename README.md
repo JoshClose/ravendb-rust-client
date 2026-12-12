@@ -69,3 +69,7 @@ that both lines need go to the `v6.2` branch and are merged forward to `v7.2`.
 
 [MIT](LICENSE), the same license as the upstream C# client. Portions are derived from
 `RavenDB.Client`, Copyright (c) RavenDB Ltd.; see [NOTICE](NOTICE).
+
+The documentation site's theme (`book/theme`, `book/tailwind`) is the exception: it is
+based on [Tailwind Plus](https://tailwindcss.com/plus), used under the maintainer's
+license, and is not MIT; see [book/theme/README.md](book/theme/README.md).

@@ -1,6 +1,7 @@
 /target
 /.upstream
 /book/book
+/book/tailwind/node_modules/
 /tools/**/bin/
 /tools/**/obj/
 /spikes/**/target
