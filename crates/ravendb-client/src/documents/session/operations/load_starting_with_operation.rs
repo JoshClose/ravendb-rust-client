@@ -34,6 +34,8 @@ impl LoadStartingWithOperation {
         session: &mut AdvancedSessionOperations,
     ) -> Result<GetDocumentsCommand> {
         session.increment_request_count()?;
+        // C# 7.2 logs this at debug level (6.2 at info).
+        tracing::debug!(start_with = %self.id_prefix, "requesting documents");
         let mut command =
             GetDocumentsCommand::starts_with(self.id_prefix.clone(), self.start, self.page_size);
         if let Some(matches) = &self.matches {

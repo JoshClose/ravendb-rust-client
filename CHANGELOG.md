@@ -42,3 +42,14 @@ GitHub Release notes.
   `DeleteAttachmentsOperation`, `GetCollectionRevisionsStatisticsOperation`, and
   `max_ops_per_second` for enforcing the revisions configuration. Counter batches no longer
   send `FromEtl`, as 7.2 doesn't.
+- The session (Phase 2): `#[derive(Document)]`, `store.open_session()`, `Doc<T>` handles
+  with an identity map, `load` (includes, `load_many`, by prefix, conditional), `store`
+  with HiLo and server-generated ids, `delete`, `save_changes` in one batch with
+  optimistic concurrency and deferred commands, change tracking (dirty flags or full
+  diff, `what_changed`), unknown-field preservation, the advanced operations (evict,
+  refresh, exists, metadata, …) and the session events. Synced to RavenDB.Client 7.2.11,
+  with its additions: `optimistic_concurrency_mode` in `SessionOptions` and on the session
+  (`WritesAndReads` also checks the documents the session read, sent as a
+  `BatchTrackChanges` command; not with no tracking or cluster-wide transactions), the
+  session's boolean `use_optimistic_concurrency` deprecated in its favor, and
+  `register_for_concurrency_check`.
