@@ -139,10 +139,12 @@ async fn get_tracked_entities() -> TestResult {
         let mut session = store.open_session()?;
         session.delete_by_id(&user_id)?;
         session.delete_by_id(&company_id)?;
+        // The Node test uses the prefix "u"; here the order is a `User` too (users/2-A), so
+        // the prefix is the deleted user's id.
         let users = session
             .advanced()
             .lazily()
-            .load_starting_with::<Person>("u")
+            .load_starting_with::<Person>(user_id.as_str())
             .lazily()
             .value(&mut session)
             .await?;

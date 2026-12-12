@@ -171,7 +171,9 @@ async fn revisions_are_tracked_but_never_saved() -> TestResult {
         .unwrap_or_default();
     assert!(flags.contains("Revision"), "{flags}");
     revisions[1].write().name = Some("changed".to_owned());
-    assert!(!session.advanced().has_changes());
+    // As in C#, `has_changes` still sees the edit (HasChanges doesn't look at IgnoreChanges),
+    // but `save_changes` sends nothing.
+    assert!(session.advanced().has_changes());
     let requests = session.advanced().number_of_requests();
     session.save_changes().await?;
     assert_eq!(session.advanced().number_of_requests(), requests);

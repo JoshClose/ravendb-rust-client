@@ -71,6 +71,9 @@ Option 3. `DocumentStore::aggressively_cache_for`, `aggressively_cache` and
   aggressive scope turns it off for its future, like C#'s nested `using` blocks.
 - The executor keeps its executor-wide `Mutex<Option<AggressiveCacheOptions>>` for the guard;
   `aggressive_caching()` is the one place commands read.
+- Not in C#: once the store listens to the changes, it bumps the cache generation, so
+  responses cached before then are revalidated once. C# serves them until they expire even if
+  the documents changed before it listened.
 
 ## Validation
 

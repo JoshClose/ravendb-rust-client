@@ -351,7 +351,8 @@ as the documents:
 
 With aggressive caching, a response in the HTTP cache is used without asking the server
 while it is younger than a duration. By default the store listens to the database's changes
-and stops serving responses for documents and indexes that changed:
+and stops serving responses for documents and indexes that changed; responses cached before
+it started listening are checked with the server once:
 
 ```rust
 {{#include ../../examples/src/session.rs:aggressive_caching}}

@@ -219,7 +219,8 @@ async fn throws_on_unsupported_operations() -> TestResult {
         None,
     )?);
     let error = session.save_changes().await.unwrap_err();
-    assert!(matches!(error, Error::InvalidOperation { .. }), "{error}");
+    // C# throws NotSupportedException here (Node throws InvalidOperationException).
+    assert!(matches!(error, Error::NotSupported { .. }), "{error}");
     assert!(
         error
             .to_string()
@@ -1195,6 +1196,10 @@ async fn too_long_keys_fail_the_save() -> TestResult {
 struct Command {
     #[serde(default)]
     id: Option<String>,
+    /// The Node test includes `id`; here the identity property isn't stored in the document
+    /// (as in C#), so the key is kept in a field of its own.
+    #[serde(default)]
+    locker_key: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -1211,14 +1216,18 @@ async fn can_create_a_value_in_a_session_with_no_other_changes() -> TestResult {
     let store = db.store()?;
     {
         let mut session = store.open_session_with(cluster_wide())?;
-        session.store_with_id(Command::default(), "cmd/239-A")?;
+        let command = Command {
+            id: None,
+            locker_key: "cmd/239-A".into(),
+        };
+        session.store_with_id(command, "cmd/239-A")?;
         session.save_changes().await?;
     }
     {
         let mut session = store.open_session_with(cluster_wide())?;
         let command = session
             .load::<Command>("cmd/239-A")
-            .include_compare_exchange_value("Id")
+            .include_compare_exchange_value("LockerKey")
             .await?;
         assert!(command.is_some());
         let requests_before = requests(&mut session);
