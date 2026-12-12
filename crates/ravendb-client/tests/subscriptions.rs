@@ -1217,7 +1217,7 @@ async fn includes_from_the_include_builder() -> TestResult {
     let state = store.subscriptions().subscription_state(&name).await?;
     assert_eq!(
         state.query.as_deref(),
-        Some("from 'Products' as doc\ninclude Category,Supplier")
+        Some("from 'Products' as doc\ninclude doc.Category,doc.Supplier")
     );
     let worker = store
         .subscriptions()
