@@ -164,6 +164,11 @@ impl fmt::Debug for BeforeDeleteEvent<'_> {
 }
 
 /// Port of `BeforeConversionToDocumentEventArgs`: an entity is about to be serialized.
+///
+/// Unlike C#, the handler sees the entity read-only: the session also serializes entities to
+/// answer `has_changes` and `what_changed`, which don't change them. Change entities in
+/// [`on_before_store`](crate::DocumentStore::on_before_store), or change the JSON in
+/// [`on_after_conversion_to_document`](crate::DocumentStore::on_after_conversion_to_document).
 pub struct BeforeConversionToDocumentEvent<'a> {
     pub(crate) id: &'a str,
     pub(crate) entity: &'a (dyn Any + Send + Sync),
@@ -443,6 +448,7 @@ pub(crate) struct SessionEvents {
     pub(crate) after_conversion_to_document: Handlers<AfterConversionToDocumentHandler>,
     pub(crate) before_conversion_to_entity: Handlers<BeforeConversionToEntityHandler>,
     pub(crate) after_conversion_to_entity: Handlers<AfterConversionToEntityHandler>,
+    pub(crate) session_disposing: Handlers<SessionDisposingHandler>,
 }
 
 impl SessionEvents {
@@ -456,6 +462,7 @@ impl SessionEvents {
             after_conversion_to_document: self.after_conversion_to_document.copy(),
             before_conversion_to_entity: self.before_conversion_to_entity.copy(),
             after_conversion_to_entity: self.after_conversion_to_entity.copy(),
+            session_disposing: self.session_disposing.copy(),
         }
     }
 
@@ -466,12 +473,12 @@ impl SessionEvents {
     }
 }
 
-/// The store-level events that aren't copied into sessions.
+/// The session events registered on a store: the ones copied into each new session, and
+/// `session_created`, which runs before a session exists.
 #[derive(Debug, Default)]
 pub(crate) struct StoreSessionEvents {
     pub(crate) session: SessionEvents,
     pub(crate) session_created: Handlers<SessionCreatedHandler>,
-    pub(crate) session_disposing: Handlers<SessionDisposingHandler>,
 }
 
 #[cfg(test)]

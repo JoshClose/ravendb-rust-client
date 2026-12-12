@@ -251,7 +251,8 @@ on `advanced()` register handlers for one session. Each registration returns an
 | `on_before_delete` | before `save_changes` deletes a document |
 | `on_before_conversion_to_document` / `on_after_conversion_to_document` | around serializing an entity |
 | `on_before_conversion_to_entity` / `on_after_conversion_to_entity` | around deserializing a document |
-| `on_session_created` / `on_session_disposing` (store only) | when a session opens / is dropped |
+| `on_session_created` (store only) | when a session opens, before `open_session` returns it |
+| `on_session_disposing` | when a session is dropped |
 
 Handlers get the entity type-erased: `event.entity::<Order>()` and
 `event.entity_mut::<Order>()` return `Some` for orders. Handlers run while the session

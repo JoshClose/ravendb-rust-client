@@ -72,12 +72,7 @@ impl fmt::Debug for DocumentSession {
 
 impl Drop for DocumentSession {
     fn drop(&mut self) {
-        let handlers = self
-            .advanced
-            .store
-            .session_events()
-            .session_disposing
-            .snapshot();
+        let handlers = self.advanced.events.session_disposing.snapshot();
         if handlers.is_empty() {
             return;
         }
@@ -283,12 +278,13 @@ impl DocumentStore {
         self.session_events().session_created.add(Arc::new(handler))
     }
 
-    /// Port of `OnSessionDisposing`: runs when a session of this store is dropped.
+    /// Port of `OnSessionDisposing`: runs when a session opened afterwards is dropped.
     pub fn on_session_disposing(
         &self,
         handler: impl Fn(&SessionDisposingEvent<'_>) + Send + Sync + 'static,
     ) -> EventRegistration {
         self.session_events()
+            .session
             .session_disposing
             .add(Arc::new(handler))
     }

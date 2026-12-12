@@ -15,7 +15,7 @@ use super::documents_changes::DocumentsChanges;
 use super::events::{
     AfterConversionToDocumentEvent, AfterConversionToEntityEvent, AfterSaveChangesEvent,
     BeforeConversionToDocumentEvent, BeforeConversionToEntityEvent, BeforeDeleteEvent,
-    BeforeStoreEvent, SessionEvents,
+    BeforeStoreEvent, SessionDisposingEvent, SessionEvents,
 };
 use super::in_memory_document_session_operations::{DeferredCommand, DeferredKey, id_key};
 use super::loaders::LoadStartingWithBuilder;
@@ -585,6 +585,14 @@ impl AdvancedSessionOperations {
         self.events
             .before_conversion_to_entity
             .add(Arc::new(handler))
+    }
+
+    /// Port of `OnSessionDisposing` on the session: runs when the session is dropped.
+    pub fn on_session_disposing(
+        &mut self,
+        handler: impl Fn(&SessionDisposingEvent<'_>) + Send + Sync + 'static,
+    ) -> EventRegistration {
+        self.events.session_disposing.add(Arc::new(handler))
     }
 
     /// Port of `OnAfterConversionToEntity` on the session.
