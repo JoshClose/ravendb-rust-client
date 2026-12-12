@@ -1,9 +1,72 @@
 //! Port of `Raven.Client/Documents/Operations/Counters/CounterBatch.cs`
-//! (`DocumentCountersOperation`, `CounterOperation`, `CounterOperationType`; `CounterBatch`
-//! arrives with `CounterBatchOperation` in Phase 4).
+//! (`CounterBatch`, `DocumentCountersOperation`, `CounterOperation`, `CounterOperationType`).
 
+use serde::ser::{SerializeStruct, Serializer};
 use serde::{Deserialize, Serialize};
 use std::fmt;
+
+/// Port of `CounterBatch`: counter operations on several documents, sent with
+/// [`CounterBatchOperation`](super::CounterBatchOperation).
+///
+/// ```
+/// use ravendb_client::documents::operations::counters::{
+///     CounterBatch, CounterOperation, DocumentCountersOperation,
+/// };
+///
+/// let batch = CounterBatch::new(vec![DocumentCountersOperation::new(
+///     "users/1",
+///     vec![CounterOperation::increment("likes", 1)],
+/// )]);
+/// ```
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct CounterBatch {
+    /// Port of `ReplyWithAllNodesValues`: return each counter's value on every node
+    /// ([`CounterDetail::counter_values`](super::CounterDetail::counter_values)).
+    pub reply_with_all_nodes_values: bool,
+    /// Port of `Documents`.
+    pub documents: Vec<DocumentCountersOperation>,
+    /// Port of the internal `FromEtl`, which RavenDB.Client 7.2 no longer sends (the batch
+    /// is serialized without internal fields; 6.2 wrote `"FromEtl":false`).
+    pub(crate) from_etl: bool,
+}
+
+impl CounterBatch {
+    /// A batch of the given document operations.
+    pub fn new(documents: Vec<DocumentCountersOperation>) -> Self {
+        Self {
+            documents,
+            ..Self::default()
+        }
+    }
+
+    /// Sets [`reply_with_all_nodes_values`](Self::reply_with_all_nodes_values).
+    pub fn reply_with_all_nodes_values(mut self, value: bool) -> Self {
+        self.reply_with_all_nodes_values = value;
+        self
+    }
+}
+
+/// The batch as C# sends it (`DefaultConverter.ToBlittable`, Newtonsoft): each document's
+/// `Operations` before its `DocumentId`, unlike the `ToJson` batches use.
+impl Serialize for CounterBatch {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        struct Document<'a>(&'a DocumentCountersOperation);
+        impl Serialize for Document<'_> {
+            fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+                let mut document = serializer.serialize_struct("DocumentCountersOperation", 2)?;
+                document.serialize_field("Operations", &self.0.operations)?;
+                document.serialize_field("DocumentId", &self.0.document_id)?;
+                document.end()
+            }
+        }
+        let documents: Vec<Document<'_>> = self.documents.iter().map(Document).collect();
+        let mut batch = serializer.serialize_struct("CounterBatch", 2)?;
+        batch.serialize_field("ReplyWithAllNodesValues", &self.reply_with_all_nodes_values)?;
+        batch.serialize_field("Documents", &documents)?;
+        batch.end()
+    }
+}
 
 /// Port of `CounterOperationType`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -157,5 +220,12 @@ mod tests {
         let parsed: CounterOperation =
             serde_json::from_str(r#"{"Type":"Get","CounterName":"x"}"#).unwrap();
         assert_eq!(parsed, CounterOperation::get("x"));
+        assert_eq!(
+            serde_json::to_string(
+                &CounterBatch::new(vec![operation]).reply_with_all_nodes_values(true)
+            )
+            .unwrap(),
+            r#"{"ReplyWithAllNodesValues":true,"Documents":[{"Operations":[{"Type":"Increment","CounterName":"likes","Delta":5},{"Type":"Delete","CounterName":"dislikes","Delta":1}],"DocumentId":"users/1"}]}"#
+        );
     }
 }

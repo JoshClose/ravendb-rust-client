@@ -185,9 +185,11 @@ pub trait RavenCommand: Send {
     }
 
     /// Port of `OnResponseFailure`, called before the error of an unsuccessful response is
-    /// read.
-    fn on_response_failure(&mut self, response_status: StatusCode) {
+    /// read. Returning an error replaces the server's (C#'s override throws), as
+    /// `GetAttachmentOperation` does for `416 Range Not Satisfiable`.
+    fn on_response_failure(&mut self, response_status: StatusCode) -> Result<()> {
         let _ = response_status;
+        Ok(())
     }
 
     /// Port of `IBroadcast.PrepareToBroadcast`: commands that may run on all nodes when the

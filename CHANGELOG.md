@@ -28,3 +28,17 @@ GitHub Release notes.
   Synced to RavenDB.Client 7.2.11, with its additions: vector fields (`VectorOptions`,
   `AutoVectorOptions`, `VectorOptionsFactory`, `IndexDefinitionBuilder::vector`), schema
   definitions on index definitions, and `IndexCreation` without the one-by-one fallback.
+- Document operations (Phase 4): attachments (streamed put and get, get many, head),
+  compare exchange, counters, time series (get, ranges, statistics, batches, configuration,
+  policies, value names), revisions (configuration, bin cleaner, get, delete, revert,
+  enforce, adopt orphaned), expiration, refresh, data archival, transactions recording,
+  essential, detailed and collection statistics, single-document and JSON patches, and the
+  conflicts, document-size, collection-fields and preview commands. `DatabaseRecord` has
+  typed revisions, time-series, expiration, refresh and data-archival configuration.
+  Synced to RavenDB.Client 7.2.11, with its additions: remote attachments
+  (`RemoteAttachmentsConfiguration` with S3 and Azure destinations, configure and get
+  operations, typed `DatabaseRecord::remote_attachments`, remote parameters on puts and on
+  attachment details, `StoreAttachmentParameters`, `count_of_remote_attachments`),
+  `DeleteAttachmentsOperation`, `GetCollectionRevisionsStatisticsOperation`, and
+  `max_ops_per_second` for enforcing the revisions configuration. Counter batches no longer
+  send `FromEtl`, as 7.2 doesn't.

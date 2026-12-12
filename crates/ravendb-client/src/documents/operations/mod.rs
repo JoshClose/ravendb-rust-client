@@ -11,30 +11,68 @@
 //! | `OperationIdResult` | [`OperationIdResult`] |
 //! | `OperationStatusChange`, `OperationStatusFetchMode` | [`OperationStatusChange`], [`OperationStatusFetchMode`] |
 //! | `OperationState`, `IOperationResult`, `IOperationProgress` | [`OperationState`], [`OperationResult`], [`OperationProgress`] |
+//! | `GetEssentialStatisticsOperation`, `GetDetailedStatisticsOperation` | [`GetEssentialStatisticsOperation`], [`GetDetailedStatisticsOperation`] |
+//! | `GetCollectionStatisticsOperation`, `GetDetailedCollectionStatisticsOperation` | [`GetCollectionStatisticsOperation`], [`GetDetailedCollectionStatisticsOperation`] |
+//! | `GetCollectionRevisionsStatisticsOperation`, `CollectionRevisionsStatistics` (7.2) | [`GetCollectionRevisionsStatisticsOperation`], [`CollectionRevisionsStatistics`] |
+//! | `PatchOperation`, `PatchOperation<TEntity>`, `PatchResult`, `PatchStatus` | [`PatchOperation`] (with [`OperationExecutor::send_patch`] and [`send_patch_for`](OperationExecutor::send_patch_for)), [`PatchResult`], [`PatchStatus`] |
+//! | `JsonPatchOperation`, `JsonPatchResult` | [`JsonPatchOperation`], [`JsonPatchResult`] |
 //!
 //! Owned by the operations work (agent c), except `configuration` and
 //! `database_health_check` operations, which belong to the request-executor work (agent a).
 
 pub mod attachments;
 mod by_query;
+mod collection_revisions_statistics;
+mod collection_statistics;
+pub mod compare_exchange;
 pub mod configuration;
 pub mod counters;
+pub mod data_archival;
 pub(crate) mod database_health_check;
+mod database_statistics;
+#[cfg(test)]
+mod document_fixture_tests;
+pub mod expiration;
+#[cfg(test)]
+pub(crate) mod fixture_support;
 pub(crate) mod get_operation_state;
 pub mod identities;
 pub mod indexes;
+mod json_patch;
 mod maintenance_operation_executor;
 mod operation;
 mod operation_executor;
 mod operation_state;
+mod patch;
 mod patch_request;
+pub mod refresh;
+pub(crate) mod results_response;
+pub mod revisions;
+#[cfg(test)]
+mod settings_fixture_tests;
 mod statistics;
 pub mod time_series;
+pub mod transactions_recording;
 
 pub use by_query::{
     DeleteByQueryCommand, DeleteByQueryOperation, PatchByQueryCommand, PatchByQueryOperation,
 };
+pub use collection_revisions_statistics::{
+    CollectionRevisionsStatistics, GetCollectionRevisionsStatisticsCommand,
+    GetCollectionRevisionsStatisticsOperation,
+};
+pub use collection_statistics::{
+    CollectionDetails, CollectionStatistics, DetailedCollectionStatistics,
+    GetCollectionStatisticsCommand, GetCollectionStatisticsOperation,
+    GetDetailedCollectionStatisticsCommand, GetDetailedCollectionStatisticsOperation,
+};
+pub use database_statistics::{
+    DetailedDatabaseStatistics, EssentialDatabaseStatistics, EssentialIndexInformation,
+    GetDetailedStatisticsCommand, GetDetailedStatisticsOperation, GetEssentialStatisticsCommand,
+    GetEssentialStatisticsOperation,
+};
 pub use get_operation_state::{GetOperationStateCommand, GetOperationStateOperation};
+pub use json_patch::{JsonPatchCommand, JsonPatchOperation};
 pub use maintenance_operation_executor::MaintenanceOperationExecutor;
 pub use operation::{
     OperationHandle, OperationIdResult, OperationStatusChange, OperationStatusFetchMode,
@@ -44,6 +82,9 @@ pub use operation_state::{
     BulkInsertProgress, BulkOperationResult, DeterminateProgress, IndeterminateProgress,
     IndeterminateProgressCount, OperationExceptionResult, OperationMultipleExceptionsResult,
     OperationProgress, OperationResult, OperationState, OperationStatus,
+};
+pub use patch::{
+    JsonPatchResult, PatchCommand, PatchOperation, PatchOperationResult, PatchResult, PatchStatus,
 };
 pub use patch_request::PatchRequest;
 pub use statistics::{

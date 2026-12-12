@@ -8,6 +8,7 @@
 //! |---|---|
 //! | `RavenCommand<T>`, `RavenCommandResponseType`, `ResponseDisposeHandling` | [`RavenCommand`], [`ResponseType`], [`ResponseDisposeHandling`] |
 //! | `HttpRequestMessage` / `HttpResponseMessage` | [`RavenRequest`] / [`RavenResponse`] |
+//! | `StreamContent`, `AttachmentStreamContent` (request bodies) | [`RequestBody`], [`StreamBody`] |
 //! | `RequestExecutor`, `UpdateTopologyParameters` | [`RequestExecutor`], [`UpdateTopologyParameters`] |
 //! | `ClusterRequestExecutor` | [`ClusterRequestExecutor`] |
 //! | `ServerNode`, `ServerNode.Role` | [`ServerNode`], [`ServerNodeRole`] |
@@ -57,7 +58,8 @@ pub use load_balance_behavior::LoadBalanceBehavior;
 pub use node_selector::NodeSelector;
 pub use raven_command::{RavenCommand, ResponseDisposeHandling, ResponseType};
 pub use read_balance_behavior::ReadBalanceBehavior;
-pub use request::{RavenRequest, RequestBody};
+pub(crate) use request::reader_stream;
+pub use request::{RavenRequest, RequestBody, StreamBody};
 pub use request_executor::{RequestExecutor, UpdateTopologyParameters};
 pub use response::{RavenResponse, status_code_name};
 pub use server_node::{ServerNode, ServerNodeRole};

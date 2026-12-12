@@ -1,0 +1,134 @@
+{
+  "cmpxchg_put_string": {
+    "method": "PUT",
+    "url": "http://127.0.0.1:8080/databases/db/cmpxchg?key=users%2F1%20%C3%A9&index=0",
+    "headers": {},
+    "body": "{\"Object\":\"John\"}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "cmpxchg_put_object": {
+    "method": "PUT",
+    "url": "http://127.0.0.1:8080/databases/db/cmpxchg?key=emails%2Fa%40b.c&index=5",
+    "headers": {},
+    "body": "{\"Object\":{\"Name\":\"John\",\"Age\":30,\"Tags\":[\"a\",\"b\"]}}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "cmpxchg_put_number": {
+    "method": "PUT",
+    "url": "http://127.0.0.1:8080/databases/db/cmpxchg?key=counter&index=7",
+    "headers": {},
+    "body": "{\"Object\":42}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "cmpxchg_put_null": {
+    "method": "PUT",
+    "url": "http://127.0.0.1:8080/databases/db/cmpxchg?key=nothing&index=0",
+    "headers": {},
+    "body": "{\"Object\":null}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "cmpxchg_put_metadata": {
+    "method": "PUT",
+    "url": "http://127.0.0.1:8080/databases/db/cmpxchg?key=users%2F2&index=0",
+    "headers": {},
+    "body": "{\"Object\":\"Jane\",\"@metadata\":{\"@expires\":\"2030-01-01T00:00:00.0000000Z\",\"Custom\":\"x\"}}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "cmpxchg_get": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/cmpxchg?key=users%2F1%20%C3%A9",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "cmpxchg_get_node_tag": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/cmpxchg?key=users%2F1",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": "B",
+    "timeout": null,
+    "raft": false
+  },
+  "cmpxchg_get_values_keys": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/cmpxchg?&key=users%2F1&key=a%20b%2F%C3%A9",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "cmpxchg_get_values_starts_with": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/cmpxchg?&startsWith=users%2F%20%C3%A9&start=10&pageSize=25",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "cmpxchg_get_values_starts_with_only": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/cmpxchg?&startsWith=users%2F",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "cmpxchg_get_values_all": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/cmpxchg?&start=0&pageSize=1024",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "cmpxchg_delete": {
+    "method": "DELETE",
+    "url": "http://127.0.0.1:8080/databases/db/cmpxchg?key=users%2F1%20%C3%A9&index=5",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  }
+}
