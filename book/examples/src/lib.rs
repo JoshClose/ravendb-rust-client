@@ -15,4 +15,5 @@ pub mod document_store;
 pub mod getting_started;
 pub mod operations;
 pub mod security;
+pub mod session;
 pub mod testing;

@@ -1138,6 +1138,7 @@ version = "6.2.0-alpha.0"
 dependencies = [
  "ravendb-client",
  "ravendb-test-driver",
+ "serde",
  "serde_json",
  "tokio",
 ]
