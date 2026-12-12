@@ -1245,9 +1245,10 @@ async fn can_create_a_value_in_a_session_with_no_other_changes() -> TestResult {
                 client_id: "a".into(),
             },
         )?;
-        let expires = (chrono::Utc::now() + chrono::Duration::minutes(2))
-            .format("%Y-%m-%dT%H:%M:%S%.7fZ")
-            .to_string();
+        // RavenDB's round-trip date format, as C# writes `DateTime.ToString("o")`.
+        let expires = ravendb_client::serde::format_date_time(
+            &(chrono::Utc::now() + chrono::Duration::minutes(2)),
+        );
         locker.modify_metadata(|m| m.insert("@expires".into(), json!(expires)));
         session.save_changes().await?;
     }
