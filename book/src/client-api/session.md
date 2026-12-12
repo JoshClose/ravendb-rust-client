@@ -13,11 +13,8 @@ a message, a job) and drop it when the work is done; sessions are cheap.
 takes [`SessionOptions`](#session-options): another database, no tracking, no caching, a
 change-tracking mode.
 
-> **Phase 2 status.** Loading (with includes, by prefix, conditionally), storing,
-> deleting, change tracking, `save_changes`, optimistic concurrency, deferred commands,
-> events and the advanced operations work. Queries arrive in Phase 3; lazy operations,
-> cluster-wide transactions in the session, attachments, counters, time series and
-> revisions through the session come later in Phase 2.
+> **Phase 2 status.** Everything on this page works. Queries arrive in Phase 3, and time
+> series through the session come later in Phase 2.
 
 ## Document types
 
@@ -196,8 +193,8 @@ Other ways to control what gets saved, all in `advanced()`:
 - `clear()`: forget everything (entities, includes, deletions, deferred commands).
 - `refresh(&doc)`: reload the entity from the server, in place, discarding unsaved changes.
 - `metadata_for(&doc)`: the document's `@metadata`; changes to it are saved.
-  `change_vector_for`, `last_modified_for`, `counters_for` and `get_document_id` read
-  single values.
+  `change_vector_for`, `last_modified_for`, `counters_for` (the names of its counters, as
+  of the last load or save) and `get_document_id` read single values.
 
 ## Deleting
 
@@ -336,6 +333,19 @@ anything `Serialize`. `patch_array` and `add_or_patch_array` take a closure over
 `patch_dictionary` one over a `JavaScriptDictionary` (`add`, `remove`). The `_entity`
 variants take a tracked handle instead of an id. `add_or_patch` and `add_or_increment`
 create the document from the given entity when it doesn't exist.
+
+## Document extensions and compare exchange
+
+The session also reaches a document's extensions and, in a cluster-wide session, compare
+exchange entries. Changes made through them wait for `save_changes` and go in the same batch
+as the documents:
+
+| Call | What | Page |
+|---|---|---|
+| `session.advanced().attachments()` | store, read, rename, move, copy and delete attachments | [Attachments](../document-extensions/attachments.md#in-the-session) |
+| `session.counters_for(id)`, `counters_for_entity(&doc)` | increment, delete and read counters | [Counters](../document-extensions/counters.md#in-the-session) |
+| `session.advanced().revisions()` | read revisions, force a revision on the next save | [Revisions](../document-extensions/revisions.md#in-the-session) |
+| `session.advanced().cluster_transaction()` | create, read and delete compare exchange values (cluster-wide sessions only) | [Compare exchange](../compare-exchange.md#cluster-wide-transactions-in-the-session) |
 
 ## Aggressive caching
 
