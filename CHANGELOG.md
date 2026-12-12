@@ -14,3 +14,6 @@ GitHub Release notes.
   inflector, HiLo id generation, the raw document commands and batches, operation
   executors and handles, the database lifecycle operations, and the full error mapping.
   `ravendb-test-driver` can start a three-node cluster.
+- Changes API (Phase 6): `store.changes(database)` with document, collection, prefix, index,
+  operation, counter and time-series subscriptions as `Stream`s, reconnecting with C#'s
+  back-off; operation handles wait for completion through it (`OperationStatusFetchMode`).
