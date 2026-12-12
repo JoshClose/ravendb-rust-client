@@ -1,6 +1,7 @@
 //! Port of `Raven.Client/Documents/Indexes/RollingIndex.cs`.
 
 use crate::http::server_node::null_as_default;
+use crate::util::macros::server_enum;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;

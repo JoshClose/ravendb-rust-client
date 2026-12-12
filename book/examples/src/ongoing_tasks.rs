@@ -1,0 +1,288 @@
+//! Samples for the "Ongoing tasks" page (`book/src/ongoing-tasks.md`).
+
+// ANCHOR: periodic_backup
+use ravendb_client::documents::operations::backups::{
+    BackupConfiguration, BackupType, GetPeriodicBackupStatusOperation, PeriodicBackupConfiguration,
+    RetentionPolicy, StartBackupOperation, UpdatePeriodicBackupOperation,
+};
+use ravendb_client::prelude::*;
+use std::time::Duration;
+
+/// Adds a nightly backup task to a folder on the server, runs a full backup now and returns
+/// the task's id.
+pub async fn add_nightly_backup(store: &DocumentStore, folder: &str) -> Result<i64> {
+    let mut configuration = PeriodicBackupConfiguration::new(
+        "nightly",
+        BackupConfiguration::local(BackupType::Backup, folder),
+    );
+    configuration.full_backup_frequency = Some("0 2 * * *".into()); // cron, server time
+    configuration.incremental_backup_frequency = Some("0 * * * *".into());
+    // Keep backups for a week.
+    configuration.retention_policy = Some(RetentionPolicy::new(Duration::from_secs(7 * 86_400)));
+    let task_id = store
+        .maintenance()
+        .send(UpdatePeriodicBackupOperation::new(configuration))
+        .await?
+        .task_id;
+
+    // Run a full backup now instead of waiting for 2 AM.
+    store
+        .maintenance()
+        .start(StartBackupOperation::new(true, task_id))
+        .await?
+        .wait_for_completion_with_timeout(Duration::from_secs(60))
+        .await?;
+
+    let status = store
+        .maintenance()
+        .send(GetPeriodicBackupStatusOperation::new(task_id))
+        .await?
+        .status
+        .expect("the task has run");
+    println!("last full backup: {:?}", status.last_full_backup);
+    Ok(task_id)
+}
+// ANCHOR_END: periodic_backup
+
+// ANCHOR: backup_and_restore
+use ravendb_client::documents::operations::backups::{
+    BackupOperation, BackupResult, RestoreBackupConfiguration,
+};
+use ravendb_client::server_wide::operations::RestoreBackupOperation;
+
+/// Backs the database up once, without a task, and restores the backup as a new database.
+pub async fn copy_through_a_backup(store: &DocumentStore, folder: &str, copy: &str) -> Result<()> {
+    let result = store
+        .maintenance()
+        .start(BackupOperation::new(BackupConfiguration::local(
+            BackupType::Backup,
+            folder,
+        ))?)
+        .await?
+        .wait_for_completion_with_timeout(Duration::from_secs(60))
+        .await?
+        .expect("a backup has a result");
+    // Each backup goes to its own subfolder.
+    let backup = BackupResult::from_operation_result(&result).expect("a backup result");
+    let directory = backup
+        .local_backup
+        .backup_directory
+        .expect("a local backup has a directory");
+
+    store
+        .maintenance()
+        .server()
+        .start(RestoreBackupOperation::new(
+            RestoreBackupConfiguration::new(copy, format!("{folder}/{directory}")),
+        ))
+        .await?
+        .wait_for_completion_with_timeout(Duration::from_secs(60))
+        .await?;
+    Ok(())
+}
+// ANCHOR_END: backup_and_restore
+
+// ANCHOR: external_replication
+use ravendb_client::documents::operations::connection_strings::PutConnectionStringOperation;
+use ravendb_client::documents::operations::etl::RavenConnectionString;
+use ravendb_client::documents::operations::replication::{
+    ExternalReplication, UpdateExternalReplicationOperation,
+};
+
+/// Replicates the store's database to `database` on the servers at `urls`.
+pub async fn replicate_to(store: &DocumentStore, database: &str, urls: &[&str]) -> Result<i64> {
+    // Tasks that reach another database name a connection string, not the database itself.
+    let connection_string =
+        RavenConnectionString::new("backup-site", database, urls.iter().copied());
+    store
+        .maintenance()
+        .send(PutConnectionStringOperation::new(connection_string))
+        .await?;
+
+    let mut replication = ExternalReplication::new(database, "backup-site")?;
+    replication.name = Some("to the backup site".into());
+    // Hold changes back for five minutes, to undo mistakes on the destination.
+    replication.delay_replication_for = Duration::from_secs(300);
+    let result = store
+        .maintenance()
+        .send(UpdateExternalReplicationOperation::new(replication))
+        .await?;
+    Ok(result.task_id)
+}
+// ANCHOR_END: external_replication
+
+// ANCHOR: raven_etl
+use ravendb_client::documents::operations::etl::{
+    AddEtlOperation, RavenEtlConfiguration, Transformation,
+};
+
+/// Sends a trimmed copy of each employee to the database behind the `backup-site`
+/// connection string. Returns `None` when the server's license has no ETL.
+pub async fn add_employee_etl(store: &DocumentStore) -> Result<Option<i64>> {
+    let script = Transformation::new(
+        "Names",
+        "loadToPeople({ Name: this.FirstName + ' ' + this.LastName })",
+        ["Employees"],
+    );
+    let etl = RavenEtlConfiguration::new("employees to people", "backup-site", [script]);
+    match store.maintenance().send(AddEtlOperation::new(etl)).await {
+        Ok(result) => Ok(Some(result.task_id)),
+        Err(Error::LicenseLimit { .. }) => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+// ANCHOR_END: raven_etl
+
+// ANCHOR: manage_tasks
+use ravendb_client::documents::operations::ongoing_tasks::{
+    DeleteOngoingTaskOperation, GetOngoingTaskInfoOperation, OngoingTask, OngoingTaskState,
+    OngoingTaskType, ToggleOngoingTaskStateOperation,
+};
+
+/// Pauses the backup task named `name`, prints what the server reports about it, and then
+/// deletes it.
+pub async fn pause_and_remove_backup(store: &DocumentStore, name: &str) -> Result<()> {
+    let maintenance = store.maintenance();
+    let Some(task) = maintenance
+        .send(GetOngoingTaskInfoOperation::by_name(
+            name,
+            OngoingTaskType::Backup,
+        ))
+        .await?
+    else {
+        return Ok(()); // no such task
+    };
+    let task_id = task.task_id();
+
+    maintenance
+        .send(ToggleOngoingTaskStateOperation::new(
+            task_id,
+            OngoingTaskType::Backup,
+            true, // disable
+        ))
+        .await?;
+
+    // The result is an enum with one variant per task type.
+    if let Some(OngoingTask::Backup(backup)) = maintenance
+        .send(GetOngoingTaskInfoOperation::new(
+            task_id,
+            OngoingTaskType::Backup,
+        )?)
+        .await?
+    {
+        assert_eq!(backup.task_state, OngoingTaskState::Disabled);
+        println!(
+            "{:?} backs up to {:?}, next run {:?}",
+            backup.task_name, backup.backup_destinations, backup.next_backup
+        );
+    }
+
+    maintenance
+        .send(DeleteOngoingTaskOperation::new(
+            task_id,
+            OngoingTaskType::Backup,
+        ))
+        .await?;
+    Ok(())
+}
+// ANCHOR_END: manage_tasks
+
+// ANCHOR: connection_strings
+use ravendb_client::documents::operations::connection_strings::{
+    ConnectionStringType, GetConnectionStringsOperation,
+};
+
+/// Lists the names of the database's RavenDB connection strings, and reads one by name.
+pub async fn raven_connection_strings(store: &DocumentStore) -> Result<Vec<String>> {
+    let all = store
+        .maintenance()
+        .send(GetConnectionStringsOperation::new())
+        .await?;
+    let one = store
+        .maintenance()
+        .send(GetConnectionStringsOperation::by_name(
+            "backup-site",
+            ConnectionStringType::Raven,
+        ))
+        .await?;
+    // Debug output never shows secrets such as passwords and keys.
+    println!("{one:?}");
+    Ok(all.raven_connection_strings.into_keys().collect())
+}
+// ANCHOR_END: connection_strings
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ravendb_client::server_wide::operations::{
+        DeleteDatabasesOperation, GetDatabaseRecordOperation,
+    };
+
+    #[test]
+    fn invalid_arguments_fail_before_sending() {
+        assert!(ExternalReplication::new("", "backup-site").is_err());
+        assert!(
+            GetOngoingTaskInfoOperation::new(1, OngoingTaskType::PullReplicationAsHub).is_err()
+        );
+    }
+
+    #[tokio::test]
+    #[ignore = "requires a RavenDB server"]
+    async fn the_samples_run() -> std::result::Result<(), Box<dyn std::error::Error>> {
+        let db = ravendb_test_driver::database().await?;
+        let destination = ravendb_test_driver::database().await?;
+        let store = db.store()?;
+        let folder = format!("/tmp/backups/{}", db.name());
+
+        let task_id = add_nightly_backup(&store, &folder).await?;
+        assert!(task_id > 0);
+
+        let copy = format!("{}_copy", db.name());
+        copy_through_a_backup(&store, &format!("{folder}-once"), &copy).await?;
+        let restored = store
+            .maintenance()
+            .server()
+            .send(GetDatabaseRecordOperation::new(&copy))
+            .await?;
+        assert!(restored.is_some());
+        store
+            .maintenance()
+            .server()
+            .send(DeleteDatabasesOperation::new(&copy, true))
+            .await?;
+
+        // External replication needs a license; without one, the server refuses the task
+        // after the connection string is in place.
+        let replication =
+            match replicate_to(&store, destination.name(), &[destination.server_url()]).await {
+                Ok(task_id) => Some(task_id),
+                Err(Error::LicenseLimit { .. }) => None,
+                Err(e) => return Err(e.into()),
+            };
+        assert_eq!(
+            raven_connection_strings(&store).await?,
+            ["backup-site".to_owned()]
+        );
+        if let Some(etl) = add_employee_etl(&store).await? {
+            assert!(etl > 0);
+        }
+
+        pause_and_remove_backup(&store, "nightly").await?;
+        let record = store
+            .maintenance()
+            .server()
+            .send(GetDatabaseRecordOperation::new(db.name()))
+            .await?
+            .expect("the test database exists");
+        assert!(record.periodic_backups.is_empty());
+        assert_eq!(
+            record.external_replications.first().map(|r| r.task_id),
+            replication
+        );
+
+        store.close().await;
+        db.delete().await?;
+        destination.delete().await?;
+        Ok(())
+    }
+}

@@ -3,6 +3,7 @@
 
 use super::spatial::SpatialOptions;
 use super::vector::VectorOptions;
+use crate::util::macros::server_enum;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::fmt;
 
