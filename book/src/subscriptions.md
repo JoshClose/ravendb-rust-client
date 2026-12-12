@@ -66,7 +66,9 @@ subscription's script couldn't process; `exception_message()` says why.
 already tracks the batch's documents and included documents, so loading them makes no
 request, and changing an item's `Doc` and calling `save_changes` saves it. A batch opens one
 session. Its options can't set a database or a request executor, and only single-node
-transactions are supported.
+transactions are supported. With RavenDB 7.2's `OptimisticConcurrencyMode::WritesAndReads`
+(`batch.open_session_with(options)`), `save_changes` also fails if one of the batch's
+documents, or a document the session found missing, changed on the server in the meantime.
 
 Use `serde_json::Value` as `T` to receive documents of any shape, such as projections.
 
@@ -133,11 +135,38 @@ call `unregister()` on it to remove the handler.
   The handler returns a future, which the worker awaits before it goes on;
 - `on_subscription_connection_retry`: the worker is about to reconnect after an error;
 - `on_unexpected_subscription_error`: an error the worker doesn't recognize (it reconnects);
-- `on_established`: the server accepted the worker's connection.
+- `on_established`: the server accepted the worker's connection;
+- `on_state_changed`: the worker's status changed (below).
 
 ```rust
 {{#include ../examples/src/subscriptions.rs:hooks}}
 ```
+
+### Status
+
+`worker.status()` (RavenDB 7.2) tells what the worker is doing: its `state()`, the `error()`
+that led there, when it entered the state (`since_utc()`), and since when it has been
+failing (`failing_since_utc()`). The states are `NotStarted`, `Connecting`,
+`WaitingForDocuments` (connected, with nothing to process), `Processing` (the batch processor
+has a batch), `Retrying` (the connection failed and the worker will reconnect), `Faulted`
+(it gave up; `SubscriptionRun` completed with the error) and `Stopped` (closed).
+
+A worker that can't reach the server alternates between `Connecting` and `Retrying`, so
+`since_utc` moves on each attempt; `failing_since_utc` keeps the time of the first failure
+until the worker is connected again, which makes it the value to alert on. A status displays
+like the C# client's: `Retrying since 2026-12-11T10:00:00.0000000Z, failing since … because
+of SubscriptionClosed: …`.
+
+`on_state_changed` runs a handler with each new status, on the worker's task, so keep it
+short:
+
+```rust
+{{#include ../examples/src/subscriptions.rs:status}}
+```
+
+`Error` can't be cloned, so the error of a `Faulted` status is a copy of the one
+`SubscriptionRun` returns: the same variant and message, with a source error reduced to its
+text.
 
 ## Managing subscriptions
 
@@ -178,7 +207,8 @@ certificate, and the server must present the certificate it announced. The worke
 compresses the connection with zstd when the server supports it; turn compression off with
 the `disable_tcp_compression` convention.
 
-Subscriptions work the same way on RavenDB 6.2 and 7.2.
+Subscriptions work the same way on RavenDB 6.2 and 7.2; the worker's status is new in
+7.2.
 
 ## Coming from C#
 
@@ -192,5 +222,6 @@ Subscriptions work the same way on RavenDB 6.2 and 7.2.
 | `worker.Run(batch => …)` | `worker.run(\|batch\| async move { … })` |
 | `await worker.DisposeAsync()` | `worker.close().await` |
 | `worker.AfterAcknowledgment += …` | `worker.on_after_acknowledgment(…)` |
+| `worker.Status`, `worker.OnStateChanged += (worker, status) => …` | `worker.status()`, `worker.on_state_changed(\|status\| …)` |
 | `GetSubscriptionStateAsync`, `GetSubscriptionsAsync` | `subscription_state`, `subscriptions` |
 | `DropConnectionAsync`, `DropSubscriptionWorkerAsync` | `drop_connection`, `drop_subscription_worker` |

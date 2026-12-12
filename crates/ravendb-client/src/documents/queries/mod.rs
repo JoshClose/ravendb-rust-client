@@ -35,8 +35,9 @@ pub struct IndexQuery {
     /// Port of `SkipStatistics`.
     pub skip_statistics: bool,
     /// Port of `Tag`: a tag of your choosing for the query. It isn't part of the JSON; the
-    /// query commands (Phase 3) send it as the `tag` query-string parameter. The by-query
-    /// operations don't send it, as in C#.
+    /// query commands (Phase 3) and, since RavenDB 7.2, the
+    /// [`QueryStreamCommand`](crate::documents::commands::QueryStreamCommand) send it as the
+    /// `tag` query-string parameter. The by-query operations don't send it, as in C#.
     pub tag: Option<String>,
 }
 

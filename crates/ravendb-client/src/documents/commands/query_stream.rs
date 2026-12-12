@@ -7,10 +7,12 @@ use crate::http::{
     HttpCache, RavenCommand, RavenRequest, RavenResponse, RequestBody, ResponseDisposeHandling,
     ResponseType, ServerNode,
 };
+use crate::util::escape_data_string;
 
 /// Port of `QueryStreamCommand`: `POST /databases/{db}/streams/queries` with the query as the
-/// body (C#'s `WriteIndexQuery`), and the results read while they arrive. The result is
-/// `None` when the server answers 404 (the index doesn't exist).
+/// body (C#'s `WriteIndexQuery`), and the results read while they arrive. The query's
+/// [`tag`](IndexQuery::tag), if any, goes in the `tag` query-string parameter (RavenDB 7.2).
+/// The result is `None` when the server answers 404 (the index doesn't exist).
 ///
 /// Use
 /// [`AdvancedSessionOperations::stream_query`](crate::documents::session::AdvancedSessionOperations::stream_query)
@@ -51,10 +53,14 @@ impl RavenCommand for QueryStreamCommand {
     }
 
     fn create_request(&self, node: &ServerNode) -> Result<RavenRequest> {
-        let mut request = RavenRequest::post(format!(
-            "{}/databases/{}/streams/queries",
-            node.url, node.database
-        ));
+        let mut url = format!("{}/databases/{}/streams/queries", node.url, node.database);
+        if let Some(tag) = self.index_query.tag.as_deref()
+            && !tag.trim().is_empty()
+        {
+            url.push_str("?tag=");
+            url.push_str(&escape_data_string(tag));
+        }
+        let mut request = RavenRequest::post(url);
         request.body = Some(RequestBody::json(&self.index_query)?);
         Ok(request)
     }
@@ -105,6 +111,29 @@ mod tests {
         );
         assert!(command.is_read_request());
         assert_eq!(command.response_type(), ResponseType::Raw);
+    }
+
+    #[test]
+    fn sends_the_tag_in_the_query_string() {
+        let node = ServerNode::new("http://127.0.0.1:8080", "db");
+        let mut query = IndexQuery::new("from Users");
+        query.tag = Some("daily report/1".to_owned());
+        let request = QueryStreamCommand::new(query)
+            .create_request(&node)
+            .unwrap();
+        assert_eq!(
+            request.url,
+            "http://127.0.0.1:8080/databases/db/streams/queries?tag=daily%20report%2F1"
+        );
+        let mut query = IndexQuery::new("from Users");
+        query.tag = Some("  ".to_owned());
+        let request = QueryStreamCommand::new(query)
+            .create_request(&node)
+            .unwrap();
+        assert_eq!(
+            request.url,
+            "http://127.0.0.1:8080/databases/db/streams/queries"
+        );
     }
 
     #[tokio::test]

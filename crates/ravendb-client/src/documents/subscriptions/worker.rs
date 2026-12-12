@@ -2,6 +2,9 @@
 //! `SubscriptionWorker.cs`: the worker that connects to a subscription over TCP, receives its
 //! batches, runs the batch processor and acknowledges each batch (ADR-0011).
 //!
+//! The worker reports what it's doing through [`SubscriptionWorker::status`] and
+//! [`SubscriptionWorker::on_state_changed`] (RavenDB 7.2, `worker_status.rs`).
+//!
 //! Not ported: the sharded worker's overrides (`TrySetRedirectNodeOnConnectToServerAsync` is
 //! a no-op for a regular database) and the `ForTestingPurposes` hooks.
 
@@ -11,9 +14,11 @@ use super::document_subscriptions::WorkerControl;
 use super::messages::{
     ClientMessage, ClientMessageType, ConnectionStatus, ServerMessage, ServerMessageType,
 };
+use super::worker_status::{SubscriptionWorkerState, SubscriptionWorkerStatus};
 use super::{SubscriptionOpeningStrategy, SubscriptionWorkerOptions};
 use crate::documents::DocumentStore;
 use crate::documents::EventRegistration;
+use crate::documents::changes::replicate;
 use crate::documents::commands::GetTcpInfoForRemoteTaskCommand;
 use crate::documents::events::Event;
 use crate::exceptions::{BoxError, Error, Result};
@@ -23,6 +28,7 @@ use crate::server_wide::commands::{GetTcpInfoCommand, TcpConnectionInfo};
 use crate::server_wide::tcp::SUBSCRIPTION_TCP_VERSION;
 use crate::util::tcp_json_stream::{JsonReader, JsonStream, JsonWriter};
 use crate::util::tcp_utils::{SocketOptions, aggregate_message, connect_secured_tcp_socket};
+use chrono::{DateTime, Utc};
 use futures_util::FutureExt;
 use futures_util::future::BoxFuture;
 use std::any::Any;
@@ -119,12 +125,21 @@ pub(crate) struct WorkerShared<T: 'static> {
     /// `true` while no subscription task runs.
     finished: watch::Sender<bool>,
     state: Mutex<WorkerState>,
+    /// Port of `_status` and `_failingSinceUtc`.
+    status: Mutex<StatusCell>,
+    on_state_changed: Event<SubscriptionWorkerStatus>,
     on_established: Event<()>,
     on_connection_retry: Event<Error>,
     on_unexpected_error: Event<Error>,
     after_acknowledgment: Mutex<Vec<(u64, AfterAcknowledgment<T>)>>,
     next_handler_id: AtomicU64,
     registry_id: Mutex<Option<u64>>,
+}
+
+/// The worker's current status, and when it started failing (C#'s `_failingSinceUtc`).
+struct StatusCell {
+    current: SubscriptionWorkerStatus,
+    failing_since: Option<DateTime<Utc>>,
 }
 
 #[derive(Default)]
@@ -159,6 +174,16 @@ impl<T: Send + Sync + 'static> SubscriptionWorker<T> {
             cancel: watch::Sender::new(false),
             finished: watch::Sender::new(true),
             state: Mutex::new(WorkerState::default()),
+            status: Mutex::new(StatusCell {
+                current: SubscriptionWorkerStatus::new(
+                    SubscriptionWorkerState::NotStarted,
+                    None,
+                    Utc::now(),
+                    None,
+                ),
+                failing_since: None,
+            }),
+            on_state_changed: Event::new(),
             on_established: Event::new(),
             on_connection_retry: Event::new(),
             on_unexpected_error: Event::new(),
@@ -195,6 +220,41 @@ impl<T: Send + Sync + 'static> SubscriptionWorker<T> {
     /// The database the subscription belongs to.
     pub fn database(&self) -> &str {
         &self.handle.shared.database
+    }
+
+    /// Port of `Status` (RavenDB 7.2): what the worker is doing, with the failure that led
+    /// there.
+    ///
+    /// ```no_run
+    /// use ravendb_client::documents::subscriptions::{
+    ///     SubscriptionWorkerOptions, SubscriptionWorkerState,
+    /// };
+    /// # async fn demo(store: ravendb_client::DocumentStore) -> ravendb_client::Result<()> {
+    /// let worker = store
+    ///     .subscriptions()
+    ///     .subscription_worker::<serde_json::Value>(SubscriptionWorkerOptions::new("orders"))?;
+    /// assert_eq!(worker.status().state(), SubscriptionWorkerState::NotStarted);
+    /// let _registration = worker.on_state_changed(|status| {
+    ///     if let Some(failing_since) = status.failing_since_utc() {
+    ///         eprintln!("the worker has been failing since {failing_since}: {status}");
+    ///     }
+    /// });
+    /// # Ok(()) }
+    /// ```
+    pub fn status(&self) -> SubscriptionWorkerStatus {
+        self.handle.shared.status()
+    }
+
+    /// Port of `OnStateChanged` (RavenDB 7.2): runs `handler` with the new status each time
+    /// the worker's state, error or failing-since time changes. It runs on the worker's task,
+    /// so it should return quickly; a panic in it is caught and logged, as C# catches the
+    /// handler's exceptions. C# also passes the worker; here the handler belongs to the
+    /// worker it was registered on.
+    pub fn on_state_changed(
+        &self,
+        handler: impl Fn(&SubscriptionWorkerStatus) + Send + Sync + 'static,
+    ) -> EventRegistration {
+        self.handle.shared.on_state_changed.add(handler)
     }
 
     /// Port of `CurrentNodeTag`: the node the worker connects to, once it knows.
@@ -249,9 +309,21 @@ impl<T: Send + Sync + 'static> SubscriptionWorker<T> {
         });
         shared.finished.send_replace(false);
         let task = runtime.spawn(async move {
+            // Port of `RunSubscriptionAsync`'s handling around `RunSubscriptionInternalAsync`.
             let result = shared
                 .run_subscription(Arc::new(Mutex::new(processor)))
                 .await;
+            if let Err(error) = &result
+                && !shared.state().disposed
+            {
+                shared.set_state(
+                    SubscriptionWorkerState::Faulted,
+                    Some(Arc::new(replicate(error))),
+                );
+            }
+            if shared.status().state() != SubscriptionWorkerState::Faulted {
+                shared.set_state(SubscriptionWorkerState::Stopped, None);
+            }
             shared.finished.send_replace(true);
             result
         });
@@ -294,8 +366,9 @@ impl<T: Send + Sync + 'static> SubscriptionWorker<T> {
         })
     }
 
-    /// Port of `OnEstablishedSubscriptionConnection` (internal in C#): runs `handler` each
-    /// time the worker's connection is accepted.
+    /// Port of `OnEstablishedSubscriptionConnection` (public since RavenDB 7.2): runs
+    /// `handler` each time the worker's connection is accepted, after the worker's state
+    /// became [`WaitingForDocuments`](SubscriptionWorkerState::WaitingForDocuments).
     pub fn on_established(&self, handler: impl Fn() + Send + Sync + 'static) -> EventRegistration {
         self.handle.shared.on_established.add(move |()| handler())
     }
@@ -415,18 +488,61 @@ impl<T: 'static> WorkerShared<T> {
         let mut cancel = self.cancel.subscribe();
         let _ = cancel.wait_for(|cancelled| *cancelled).await;
     }
+
+    fn status(&self) -> SubscriptionWorkerStatus {
+        lock(&self.status).current.clone()
+    }
+
+    /// Port of `SetState`: records the new state and raises `on_state_changed`, unless
+    /// nothing changed.
+    fn set_state(&self, state: SubscriptionWorkerState, error: Option<Arc<Error>>) {
+        let status = {
+            let mut cell = lock(&self.status);
+            let now = Utc::now();
+            match state {
+                // Talking to the server: whatever went wrong before is over.
+                SubscriptionWorkerState::WaitingForDocuments
+                | SubscriptionWorkerState::Processing => cell.failing_since = None,
+                // Keep the first failure, to tell how long the worker has been failing.
+                SubscriptionWorkerState::Retrying | SubscriptionWorkerState::Faulted => {
+                    cell.failing_since.get_or_insert(now);
+                }
+                // Connecting is a step of every retry, so it carries the streak over.
+                _ => {}
+            }
+            if cell
+                .current
+                .same_as(state, error.as_ref(), cell.failing_since)
+            {
+                return;
+            }
+            let status = SubscriptionWorkerStatus::new(state, error, now, cell.failing_since);
+            cell.current = status.clone();
+            status
+        };
+        let raised = std::panic::catch_unwind(AssertUnwindSafe(|| {
+            self.on_state_changed.invoke(&status);
+        }));
+        if raised.is_err() {
+            tracing::error!(
+                subscription = self.options.subscription_name(),
+                "an on_state_changed handler panicked"
+            );
+        }
+    }
 }
 
 impl<T: Send + Sync + 'static> WorkerShared<T> {
     /// Port of `DisposeAsync(waitForSubscriptionTask)`.
     async fn close(&self, wait: bool) {
-        {
+        let started = {
             let mut state = self.state();
             if state.disposed {
                 return;
             }
             state.disposed = true;
-        }
+            state.started
+        };
         // Cancelling also disconnects: the task drops the connection when it sees it.
         self.cancel();
         if wait {
@@ -448,12 +564,17 @@ impl<T: Send + Sync + 'static> WorkerShared<T> {
         if let Some(id) = lock(&self.registry_id).take() {
             self.store.subscription_registry().remove(id);
         }
+        if !started {
+            // A worker that never ran has no task to report it.
+            self.set_state(SubscriptionWorkerState::Stopped, None);
+        }
     }
 
-    /// Port of `RunSubscriptionAsync`.
+    /// Port of `RunSubscriptionInternalAsync`.
     async fn run_subscription(self: &Arc<Self>, processor: Arc<Mutex<Processor<T>>>) -> Result<()> {
         let mut recent: VecDeque<Error> = VecDeque::new();
         while !self.is_cancelled() {
+            self.set_state(SubscriptionWorkerState::Connecting, None);
             tracing::info!(
                 subscription = self.options.subscription_name(),
                 "connecting to server..."
@@ -474,6 +595,9 @@ impl<T: Send + Sync + 'static> WorkerShared<T> {
             match self.check_if_should_reconnect(&error) {
                 Ok(Decision::Reconnect(redirect)) => {
                     self.state().redirect_node = redirect;
+                    // Set before waiting, so that it holds for the whole retry delay.
+                    let error = Arc::new(error);
+                    self.set_state(SubscriptionWorkerState::Retrying, Some(Arc::clone(&error)));
                     if !self
                         .wait(self.options.time_to_wait_before_connection_retry)
                         .await
@@ -484,7 +608,7 @@ impl<T: Send + Sync + 'static> WorkerShared<T> {
                         self.try_set_redirect_node().await;
                     }
                     self.on_connection_retry.invoke(&error);
-                    push_recent(&mut recent, error);
+                    push_recent(&mut recent, replicate(&error));
                 }
                 Ok(Decision::Stop) => {
                     tracing::info!(
@@ -690,6 +814,9 @@ impl<T: Send + Sync + 'static> WorkerShared<T> {
         if self.is_cancelled() {
             return Ok(());
         }
+        // Set before raising the event, so that a handler reading the status sees the worker
+        // connected.
+        self.set_state(SubscriptionWorkerState::WaitingForDocuments, None);
         self.on_established.invoke(&());
         let writer: SharedWriter = Arc::new(tokio::sync::Mutex::new(Some(writer)));
         let mut subscriber: Option<JoinHandle<Result<()>>> = None;
@@ -725,9 +852,12 @@ impl<T: Send + Sync + 'static> WorkerShared<T> {
                 let read = self.read_single_batch(reader, last_batch.as_ref());
                 tokio::pin!(read);
                 match subscriber.as_mut() {
-                    None => tokio::select! {
-                        batch = &mut read => batch?,
-                        () = self.cancelled() => return Ok(()),
+                    None => match self.read_or_wait(&mut read).await {
+                        Some(batch) => batch?,
+                        None => tokio::select! {
+                            batch = &mut read => batch?,
+                            () = self.cancelled() => return Ok(()),
+                        },
                     },
                     Some(running) => {
                         tokio::select! {
@@ -735,9 +865,14 @@ impl<T: Send + Sync + 'static> WorkerShared<T> {
                                 *subscriber = None;
                                 // If the processor failed, we shut down.
                                 joined(done)?;
-                                tokio::select! {
-                                    batch = &mut read => batch?,
-                                    () = self.cancelled() => return Ok(()),
+                                // The processor is done: only the server is left to wait
+                                // for, unless its batch already arrived.
+                                match self.read_or_wait(&mut read).await {
+                                    Some(batch) => batch?,
+                                    None => tokio::select! {
+                                        batch = &mut read => batch?,
+                                        () = self.cancelled() => return Ok(()),
+                                    },
                                 }
                             }
                             batch = &mut read => {
@@ -759,6 +894,7 @@ impl<T: Send + Sync + 'static> WorkerShared<T> {
             if self.is_cancelled() {
                 return Ok(());
             }
+            self.set_state(SubscriptionWorkerState::Processing, None);
             let executor = self.local_executor()?;
             let batch = SubscriptionBatch::initialize(
                 incoming,
@@ -775,6 +911,23 @@ impl<T: Send + Sync + 'static> WorkerShared<T> {
                 Arc::clone(writer),
             )));
         }
+    }
+
+    /// C#'s `if (readFromServer.IsCompleted == false) SetState(WaitingForDocuments)`: polls
+    /// the read once; its output if it's done, otherwise `None` after reporting the worker
+    /// waiting (unless it's closing).
+    async fn read_or_wait<F: Future + Unpin>(&self, read: &mut F) -> Option<F::Output> {
+        let ready = std::future::poll_fn(|cx| {
+            Poll::Ready(match Pin::new(&mut *read).poll(cx) {
+                Poll::Ready(output) => Some(output),
+                Poll::Pending => None,
+            })
+        })
+        .await;
+        if ready.is_none() && !self.is_cancelled() {
+            self.set_state(SubscriptionWorkerState::WaitingForDocuments, None);
+        }
+        ready
     }
 
     fn local_executor(&self) -> Result<Arc<RequestExecutor>> {

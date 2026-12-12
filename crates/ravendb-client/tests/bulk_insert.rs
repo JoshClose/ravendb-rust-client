@@ -24,7 +24,8 @@
 //!
 //! Scenarios the reference clients don't cover (zstd, a heartbeat on an idle stream, a
 //! streamed attachment that ends early, a time series or attachment opening the stream) are
-//! the port's own.
+//! the port's own. Attachments with remote parameters are in `remote_attachments.rs`, with
+//! the remote-attachments configuration they need.
 
 use bytes::Bytes;
 use chrono::{DateTime, Duration, TimeZone, Utc};
@@ -224,6 +225,30 @@ async fn simple_bulk_insert(store: &DocumentStore, options: BulkInsertOptions) -
 async fn simple_bulk_insert_without_compression() -> TestResult {
     let db = database().await?;
     let store = db.store()?;
+    simple_bulk_insert(
+        &store,
+        BulkInsertOptions::new().with_compression_level(CompressionLevel::NoCompression),
+    )
+    .await?;
+    store.close().await;
+    Ok(())
+}
+
+/// RavenDB 7.2 compresses by default: the fastest level of the conventions' algorithm
+/// (zstd by default).
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn simple_bulk_insert_with_the_default_compression() -> TestResult {
+    assert_eq!(
+        BulkInsertOptions::new().compression_level,
+        CompressionLevel::Fastest
+    );
+    assert_eq!(
+        DocumentConventions::default().http_compression_algorithm(),
+        HttpCompressionAlgorithm::Zstd
+    );
+    let db = database().await?;
+    let store = db.store()?;
     simple_bulk_insert(&store, BulkInsertOptions::new()).await?;
     store.close().await;
     Ok(())
@@ -233,7 +258,9 @@ async fn simple_bulk_insert_without_compression() -> TestResult {
 #[ignore = "requires a RavenDB server"]
 async fn simple_bulk_insert_with_gzip() -> TestResult {
     let db = database().await?;
-    let store = db.store()?;
+    let store = store_with(&db, |c| {
+        c.http_compression_algorithm(HttpCompressionAlgorithm::Gzip)
+    })?;
     simple_bulk_insert(
         &store,
         BulkInsertOptions::new().with_compression_level(CompressionLevel::Optimal),

@@ -44,7 +44,7 @@ as chained setters and public fields. `new()` gives the defaults:
 | Setting | Default | What it does |
 |---|---|---|
 | `operate_on_types` | every kind but `TOMBSTONES` and `COMPARE_EXCHANGE_TOMBSTONES` | the kinds of items to move (`DatabaseItemType` flags) |
-| `operate_on_database_record_types` | every part this client knows | the parts of the database record to move (`DatabaseRecordItemType` flags), when `operate_on_types` has `DATABASE_RECORD` |
+| `operate_on_database_record_types` | every part this client knows | the parts of the database record to move (`DatabaseRecordItemType` flags), when `operate_on_types` has `DATABASE_RECORD`; RavenDB 7.2 adds Snowflake, AI, GenAI, embeddings-generation, remote-attachments, schema-validation and CDC-sink parts |
 | `collections` | empty (all) | export only the documents of these collections |
 | `transform_script` | none | JavaScript run on each document; `this` is the document, and `throw 'skip'` leaves it out |
 | `max_steps_for_transform_script` | 10,000 | the script's step limit per document |

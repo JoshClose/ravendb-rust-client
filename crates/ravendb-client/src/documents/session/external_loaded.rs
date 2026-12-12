@@ -55,7 +55,7 @@ impl AdvancedSessionOperations {
         let seq = self.next_seq();
         let info = DocumentInfo {
             id: id.to_owned(),
-            change_vector,
+            change_vector: change_vector.clone(),
             concurrency_check_mode: ConcurrencyCheckMode::Auto,
             ignore_changes: false,
             metadata,
@@ -70,6 +70,9 @@ impl AdvancedSessionOperations {
         self.documents_by_entity.insert(doc.key(), info);
         self.documents_by_id.insert(key.clone(), doc.key());
         self.included_documents_by_id.remove(&key);
+        // 7.2: a session with `WritesAndReads` checks the batch's documents too.
+        self.tracked_entities_holder
+            .try_add(id, change_vector.as_deref());
         Ok(())
     }
 

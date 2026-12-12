@@ -342,6 +342,24 @@ async fn can_stream_query_results() -> TestResult {
     Ok(())
 }
 
+// RavenDB 7.2 sends a query's tag in the query string; the port's own check that the server
+// takes it.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn can_stream_a_tagged_query() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    store_users(&store, 3).await?;
+    let mut session = store.open_session()?;
+    let mut query = IndexQuery::new("from Users");
+    query.tag = Some("nightly export/users".to_owned());
+    let stream = session.advanced().stream_query::<User>(query).await?;
+    let results: Vec<_> = stream.try_collect().await?;
+    assert_eq!(results.len(), 3);
+    store.close().await;
+    Ok(())
+}
+
 // Java QueryStreamingTest.canStreamQueryResultsWithQueryStatistics, Node "can stream query
 // results with query statistics", Python test_can_stream_query_results_with_query_statistics.
 #[tokio::test]

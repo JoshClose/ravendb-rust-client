@@ -76,7 +76,16 @@ pub const DEFAULT_OPERATE_ON_DATABASE_RECORD_TYPES: DatabaseRecordItemType =
             | 1 << 26 // IndexesHistory
             | 1 << 27 // Refresh
             | 1 << 29 // DataArchival
-            | 1 << 28, // QueueSinks
+            | 1 << 28 // QueueSinks
+            | 1 << 31 // SnowflakeEtls
+            | 1 << 30 // SnowflakeConnectionStrings
+            | 1 << 32 // EmbeddingsGenerations
+            | 1 << 33 // AiConnectionStrings
+            | 1 << 34 // GenAiEtls
+            | 1 << 35 // AiAgents
+            | 1 << 36 // RemoteAttachments
+            | 1 << 37 // SchemaValidation
+            | 1 << 38, // CdcSinks
     );
 
 /// Declares one of the option types: its own fields first (as C#'s serializer writes a
@@ -364,6 +373,11 @@ mod tests {
         assert!(options.collections.is_empty());
         assert!(DEFAULT_OPERATE_ON_TYPES.contains(DatabaseItemType::TIME_SERIES_DELETED_RANGES));
         assert!(!DEFAULT_OPERATE_ON_TYPES.contains(DatabaseItemType::TOMBSTONES));
+        // Every record type C# 7.2 knows: bits 0 to 38 but 3.
+        assert_eq!(
+            DEFAULT_OPERATE_ON_DATABASE_RECORD_TYPES.bits(),
+            ((1u64 << 39) - 1) & !(1 << 3)
+        );
     }
 
     #[test]
@@ -376,7 +390,7 @@ mod tests {
             concat!(
                 r#"{"CompressionAlgorithm":null,"#,
                 r#""OperateOnTypes":"Documents, RevisionDocuments, Indexes, Identities, Conflicts, CompareExchange, DatabaseRecord, Attachments, CounterGroups, Subscriptions, TimeSeries, ReplicationHubCertificates, TimeSeriesDeletedRanges","#,
-                r#""OperateOnDatabaseRecordTypes":"ConflictSolverConfig, Settings, Revisions, Expiration, PeriodicBackups, ExternalReplications, RavenConnectionStrings, SqlConnectionStrings, RavenEtls, SqlEtls, Client, Sorters, SinkPullReplications, HubPullReplications, TimeSeries, DocumentsCompression, Analyzers, LockMode, OlapConnectionStrings, OlapEtls, ElasticSearchConnectionStrings, ElasticSearchEtls, PostgreSQLIntegration, QueueConnectionStrings, QueueEtls, IndexesHistory, Refresh, QueueSinks, DataArchival","#,
+                r#""OperateOnDatabaseRecordTypes":"ConflictSolverConfig, Settings, Revisions, Expiration, PeriodicBackups, ExternalReplications, RavenConnectionStrings, SqlConnectionStrings, RavenEtls, SqlEtls, Client, Sorters, SinkPullReplications, HubPullReplications, TimeSeries, DocumentsCompression, Analyzers, LockMode, OlapConnectionStrings, OlapEtls, ElasticSearchConnectionStrings, ElasticSearchEtls, PostgreSQLIntegration, QueueConnectionStrings, QueueEtls, IndexesHistory, Refresh, QueueSinks, DataArchival, SnowflakeConnectionStrings, SnowflakeEtls, EmbeddingsGenerations, AiConnectionStrings, GenAiEtls, AiAgents, RemoteAttachments, SchemaValidation, CdcSinks","#,
                 r#""IncludeExpired":true,"IncludeArtificial":false,"IncludeArchived":true,"#,
                 r#""RemoveAnalyzers":false,"TransformScript":null,"MaxStepsForTransformScript":10000,"#,
                 r#""EncryptionKey":null,"Collections":[],"MaxReadOpsPerSecond":null,"#,

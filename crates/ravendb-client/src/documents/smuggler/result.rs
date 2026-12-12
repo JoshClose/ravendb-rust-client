@@ -197,6 +197,24 @@ counts! {
         pub queue_sinks_updated: bool,
         /// Port of `IndexesHistoryUpdated`.
         pub indexes_history_updated: bool,
+        /// Port of `SnowflakeEtlsUpdated` (RavenDB 7.2).
+        pub snowflake_etls_updated: bool,
+        /// Port of `EmbeddingsGenerationsUpdated` (RavenDB 7.2).
+        pub embeddings_generations_updated: bool,
+        /// Port of `GenAiTasksUpdated` (RavenDB 7.2).
+        pub gen_ai_tasks_updated: bool,
+        /// Port of `SchemaValidationConfigUpdated` (RavenDB 7.2).
+        pub schema_validation_config_updated: bool,
+        /// Port of `RemoteAttachmentsConfigurationUpdated` (RavenDB 7.2).
+        pub remote_attachments_configuration_updated: bool,
+        /// Port of `SnowflakeConnectionStringsUpdated` (RavenDB 7.2).
+        pub snowflake_connection_strings_updated: bool,
+        /// Port of `AiConnectionStringsUpdated` (RavenDB 7.2).
+        pub ai_connection_strings_updated: bool,
+        /// Port of `AiAgentsUpdated` (RavenDB 7.2).
+        pub ai_agents_updated: bool,
+        /// Port of `CdcSinksUpdated` (RavenDB 7.2; C#'s `ToString` doesn't list it).
+        pub cdc_sinks_updated: bool,
     }
 }
 
@@ -259,6 +277,10 @@ impl fmt::Display for DatabaseRecordProgress {
             (self.refresh_configuration_updated, "Refresh"),
             (self.data_archival_configuration_updated, "Data Archival"),
             (
+                self.remote_attachments_configuration_updated,
+                "Remote Attachments",
+            ),
+            (
                 self.raven_connection_strings_updated,
                 "RavenDB Connection Strings",
             ),
@@ -266,11 +288,27 @@ impl fmt::Display for DatabaseRecordProgress {
                 self.sql_connection_strings_updated,
                 "SQL Connection Strings",
             ),
+            (
+                self.snowflake_connection_strings_updated,
+                "Snowflake Connection Strings",
+            ),
+            (self.ai_connection_strings_updated, "AI Connection Strings"),
+            (self.ai_agents_updated, "AI Agents"),
             (self.conflict_solver_config_updated, "Conflicts Solvers"),
+            (
+                self.schema_validation_config_updated,
+                "Schema Validation Configurations",
+            ),
             (self.periodic_backups_updated, "Periodic Backups"),
             (self.external_replications_updated, "External Replications"),
             (self.raven_etls_updated, "RavenDB ETLs"),
             (self.sql_etls_updated, "SQL ETLs"),
+            (self.snowflake_etls_updated, "Snowflake ETLs"),
+            (
+                self.embeddings_generations_updated,
+                "Embeddings Generation tasks",
+            ),
+            (self.gen_ai_tasks_updated, "GenAI tasks"),
             (self.sorters_updated, "Sorters"),
             (self.analyzers_updated, "Analyzers"),
             (
@@ -627,6 +665,25 @@ mod tests {
         );
         assert_eq!(DatabaseRecordProgress::default().to_string(), "");
         assert!(progress.message.unwrap().contains("Started"));
+    }
+
+    #[test]
+    fn lists_the_configurations_7_2_added_in_csharps_order() {
+        let progress: DatabaseRecordProgress = serde_json::from_value(json!({
+            "ClientConfigurationUpdated": true,
+            "GenAiTasksUpdated": true,
+            "RemoteAttachmentsConfigurationUpdated": true,
+            "AiAgentsUpdated": true,
+            "SchemaValidationConfigUpdated": true,
+            "CdcSinksUpdated": true
+        }))
+        .unwrap();
+        assert!(progress.cdc_sinks_updated);
+        assert_eq!(
+            progress.to_string(),
+            "Following configurations were updated:\n- Remote Attachments\n- AI Agents\n\
+             - Schema Validation Configurations\n- GenAI tasks\n- Client\n"
+        );
     }
 
     #[test]

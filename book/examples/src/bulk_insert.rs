@@ -60,14 +60,14 @@ pub async fn insert_with_ids(store: &DocumentStore) -> Result<()> {
 // ANCHOR: options
 use ravendb_client::documents::bulk_insert::{BulkInsertOptions, CompressionLevel};
 
-/// Inserts into `database` with compressed traffic, skipping documents that didn't change.
+/// Inserts into `database` with the smallest traffic, skipping documents that didn't change.
 pub async fn insert_compressed(
     store: &DocumentStore,
     database: &str,
     employees: &[Employee],
 ) -> Result<()> {
     let options = BulkInsertOptions::new()
-        .with_compression_level(CompressionLevel::Fastest)
+        .with_compression_level(CompressionLevel::SmallestSize)
         .with_skip_overwrite_if_unchanged(true);
     let mut bulk_insert = store.bulk_insert_with(Some(database), options)?;
     for employee in employees {

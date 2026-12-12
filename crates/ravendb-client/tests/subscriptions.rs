@@ -8,7 +8,10 @@
 //! - Python `jvm_migrated_tests/issues_tests/test_ravenDB_11166.py` and
 //!   `test_ravenDB_12257.py` (includes), `issue_tests/test_RavenDB_27689.py` (counter
 //!   includes), `subscriptions_tests/test_closing_the_store.py` and
-//!   `issue_tests/test_RDBC_948.py` (an unreachable URL).
+//!   `issue_tests/test_RDBC_948.py` (an unreachable URL);
+//! - RavenDB 7.2: Node.js `test/Ported/Issues/RavenDB_27175.ts` (the worker's status) and
+//!   `test/Ported/Subscriptions/RavenDB_25154_Subscriptions.ts` (batch sessions with
+//!   `WritesAndReads`).
 //!
 //! Node's worker events become the future `run` returns (`error`, `end`) and the worker's
 //! hooks; its `AsyncQueue`s become channels.
@@ -22,19 +25,21 @@ use ravendb_client::documents::operations::revisions::{
 use ravendb_client::documents::operations::time_series::{
     AppendOperation, TimeSeriesBatchOperation, TimeSeriesOperation,
 };
+use ravendb_client::documents::session::OptimisticConcurrencyMode;
 use ravendb_client::documents::subscriptions::{
     Revision, SubscriptionBatch, SubscriptionCreationOptions, SubscriptionOpeningStrategy,
     SubscriptionRun, SubscriptionUpdateOptions, SubscriptionWorker, SubscriptionWorkerOptions,
-    TimeSeriesRangeType,
+    SubscriptionWorkerState, SubscriptionWorkerStatus, TimeSeriesRangeType,
 };
+use ravendb_client::http::{RavenRequest, RequestBody, ResponseType, ServerNode};
 use ravendb_client::prelude::*;
 use ravendb_client::server_wide::operations::DeleteDatabasesOperation;
 use ravendb_client::util::TimeValue;
 use ravendb_test_driver::{CA_CERT_ENV, CLIENT_CERT_ENV, TestServer, URL_ENV};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
 
@@ -2251,5 +2256,500 @@ async fn batch_sessions_follow_the_csharp_rules() -> TestResult {
         again,
         "Session can only be opened once per each Subscription batch"
     );
+    Ok(())
+}
+
+// --- RavenDB 7.2: the worker's status (Node.js RavenDB_27175.ts) ---
+
+/// The worker's status changes, through a channel.
+fn status_changes<T: Send + Sync + 'static>(
+    worker: &SubscriptionWorker<T>,
+) -> UnboundedReceiver<SubscriptionWorkerStatus> {
+    let (sender, receiver) = unbounded_channel();
+    let _registration = worker.on_state_changed(move |status| {
+        let _ = sender.send(status.clone());
+    });
+    receiver
+}
+
+/// The next status change to `state`, skipping the others (Node's `nextStatus`).
+async fn next_status(
+    changes: &mut UnboundedReceiver<SubscriptionWorkerStatus>,
+    state: SubscriptionWorkerState,
+) -> SubscriptionWorkerStatus {
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        let status = tokio::time::timeout_at(deadline, changes.recv())
+            .await
+            .unwrap_or_else(|_| panic!("no {state} status within {WAIT:?}"))
+            .expect("the worker is gone");
+        if status.state() == state {
+            return status;
+        }
+    }
+}
+
+/// A batch processor that does nothing.
+fn run_idle<T: Send + Sync + 'static>(worker: &SubscriptionWorker<T>) -> SubscriptionRun {
+    worker.run(|_batch: SubscriptionBatch<T>| async { Ok::<(), Error>(()) })
+}
+
+/// Changes the subscription's query: the server drops the worker's connection, and the
+/// worker reconnects (Node's `dropConnectionAllowingReconnect`).
+async fn drop_connection_allowing_reconnect(store: &DocumentStore, name: &str) -> Result<()> {
+    store
+        .subscriptions()
+        .update(SubscriptionUpdateOptions::new(name).query("from Companies"))
+        .await?;
+    Ok(())
+}
+
+// Node RavenDB_27175: canBeNotifiedOnReconnectionOfAnIdleSubscription
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn can_be_notified_on_reconnection_of_an_idle_subscription() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    let name = store
+        .subscriptions()
+        .create_for::<Company>(SubscriptionCreationOptions::new())
+        .await?;
+    let worker = store.subscriptions().subscription_worker::<Company>(
+        options(&name).time_to_wait_before_connection_retry(Duration::from_millis(16)),
+    )?;
+    let (established, mut connections) = unbounded_channel();
+    let _established = worker.on_established(move || {
+        let _ = established.send(());
+    });
+    let (retried, mut retries) = unbounded_channel();
+    let _retried = worker.on_subscription_connection_retry(move |_| {
+        let _ = retried.send(());
+    });
+    let mut run = run_idle(&worker);
+
+    next(&mut connections, &mut run).await;
+    drop_connection_allowing_reconnect(&store, &name).await?;
+    next(&mut retries, &mut run).await;
+    next(&mut connections, &mut run).await;
+    worker.close().await;
+    run.await?;
+    Ok(())
+}
+
+// Node RavenDB_27175: statusFollowsTheWorkerFromConnectingThroughProcessing
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn status_follows_the_worker_from_connecting_through_processing() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    put_new(&store, vec![Company::default()]).await?;
+    let name = store
+        .subscriptions()
+        .create_for::<Company>(SubscriptionCreationOptions::new())
+        .await?;
+    let worker = store
+        .subscriptions()
+        .subscription_worker::<Company>(options(&name))?;
+    assert_eq!(worker.status().state(), SubscriptionWorkerState::NotStarted);
+    assert!(worker.status().error().is_none());
+    assert!(worker.status().failing_since_utc().is_none());
+
+    let observed = Arc::new(Mutex::new(Vec::new()));
+    let recorded = Arc::clone(&observed);
+    let _registration = worker.on_state_changed(move |status| {
+        recorded.lock().unwrap().push(status.state());
+    });
+    let (processing, mut states_while_processing) = unbounded_channel();
+    let seen = Arc::clone(&observed);
+    let mut run = worker.run(move |_batch: SubscriptionBatch<Company>| {
+        let state = seen.lock().unwrap().last().copied();
+        let _ = processing.send(state);
+        async { Ok::<(), Error>(()) }
+    });
+
+    let state = next(&mut states_while_processing, &mut run).await;
+    assert_eq!(state, Some(SubscriptionWorkerState::Processing));
+    assert!(
+        wait_until(|| worker.status().state() == SubscriptionWorkerState::WaitingForDocuments)
+            .await
+    );
+    assert_eq!(
+        observed.lock().unwrap()[..3],
+        [
+            SubscriptionWorkerState::Connecting,
+            SubscriptionWorkerState::WaitingForDocuments,
+            SubscriptionWorkerState::Processing,
+        ]
+    );
+    worker.close().await;
+    run.await?;
+    Ok(())
+}
+
+// Node RavenDB_27175: statusReportsRetryingWithTheFailureThatCausedIt
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn status_reports_retrying_with_the_failure_that_caused_it() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    let name = store
+        .subscriptions()
+        .create_for::<Company>(SubscriptionCreationOptions::new())
+        .await?;
+    let worker = store.subscriptions().subscription_worker::<Company>(
+        options(&name).time_to_wait_before_connection_retry(Duration::from_secs(1)),
+    )?;
+    let mut changes = status_changes(&worker);
+    let run = run_idle(&worker);
+
+    next_status(&mut changes, SubscriptionWorkerState::WaitingForDocuments).await;
+    assert_eq!(
+        worker.status().state(),
+        SubscriptionWorkerState::WaitingForDocuments
+    );
+    assert!(worker.status().error().is_none());
+
+    drop_connection_allowing_reconnect(&store, &name).await?;
+    let status = next_status(&mut changes, SubscriptionWorkerState::Retrying).await;
+    let error = status.error().expect("the failure");
+    assert!(
+        matches!(**error, Error::SubscriptionClosed { .. }),
+        "{error:?}"
+    );
+    assert!(
+        error
+            .to_string()
+            .contains(&format!("The subscription {name} query has been modified")),
+        "{error}"
+    );
+    assert!(status.failing_since_utc().is_some());
+    assert!(
+        status.to_string().starts_with("Retrying since "),
+        "{status}"
+    );
+
+    next_status(&mut changes, SubscriptionWorkerState::WaitingForDocuments).await;
+    assert!(worker.status().error().is_none());
+    worker.close().await;
+    run.await?;
+    Ok(())
+}
+
+// Node RavenDB_27175: statusIsFaultedWithTheFailureWhenTheWorkerGivesUp
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn status_is_faulted_with_the_failure_when_the_worker_gives_up() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    let worker = store
+        .subscriptions()
+        .subscription_worker::<Company>(options("no-such-subscription"))?;
+    let error = stopped(run_idle(&worker)).await;
+    assert!(
+        matches!(error, Error::SubscriptionDoesNotExist { .. }),
+        "{error:?}"
+    );
+    let check = |status: SubscriptionWorkerStatus| {
+        assert_eq!(status.state(), SubscriptionWorkerState::Faulted);
+        // A copy of the run's error: `Error` can't be cloned.
+        let failure = status.error().expect("the failure");
+        assert!(matches!(**failure, Error::SubscriptionDoesNotExist { .. }));
+        assert_eq!(failure.to_string(), error.to_string());
+        assert!(status.failing_since_utc().is_some());
+    };
+    check(worker.status());
+    worker.close().await;
+    check(worker.status());
+    Ok(())
+}
+
+// Node RavenDB_27175: statusIsStoppedAfterDispose
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn status_is_stopped_after_close() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    let name = store
+        .subscriptions()
+        .create_for::<Company>(SubscriptionCreationOptions::new())
+        .await?;
+    let worker = store
+        .subscriptions()
+        .subscription_worker::<Company>(options(&name))?;
+    let (established, mut connections) = unbounded_channel();
+    let _established = worker.on_established(move || {
+        let _ = established.send(());
+    });
+    let mut run = run_idle(&worker);
+    next(&mut connections, &mut run).await;
+
+    worker.close().await;
+    run.await?;
+    assert_eq!(worker.status().state(), SubscriptionWorkerState::Stopped);
+    assert!(worker.status().error().is_none());
+    Ok(())
+}
+
+// Node RavenDB_27175: statusIsStoppedAfterDisposingAWorkerThatWasNeverRun
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn status_is_stopped_after_closing_a_worker_that_never_ran() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    let name = store
+        .subscriptions()
+        .create_for::<Company>(SubscriptionCreationOptions::new())
+        .await?;
+    let worker = store
+        .subscriptions()
+        .subscription_worker::<Company>(options(&name))?;
+    assert_eq!(worker.status().state(), SubscriptionWorkerState::NotStarted);
+    worker.close().await;
+    assert_eq!(worker.status().state(), SubscriptionWorkerState::Stopped);
+    Ok(())
+}
+
+// Node RavenDB_27175: statusIsStoppedWhenDisposedWhileProcessingABatch
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn status_is_stopped_when_closed_while_processing_a_batch() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    put_new(&store, vec![Company::default()]).await?;
+    let name = store
+        .subscriptions()
+        .create_for::<Company>(SubscriptionCreationOptions::new())
+        .await?;
+    let worker = store
+        .subscriptions()
+        .subscription_worker::<Company>(options(&name))?;
+    let observed = Arc::new(Mutex::new(Vec::new()));
+    let recorded = Arc::clone(&observed);
+    let _registration = worker.on_state_changed(move |status| {
+        recorded.lock().unwrap().push(status.state());
+    });
+    let (received, mut batches) = unbounded_channel();
+    let release = Arc::new(tokio::sync::Notify::new());
+    let acknowledge = Arc::clone(&release);
+    let mut run = worker.run(move |_batch: SubscriptionBatch<Company>| {
+        let _ = received.send(());
+        let acknowledge = Arc::clone(&acknowledge);
+        async move {
+            acknowledge.notified().await;
+            Ok::<(), Error>(())
+        }
+    });
+    next(&mut batches, &mut run).await;
+
+    let reported_before_close = observed.lock().unwrap().len();
+    worker.close_without_waiting().await;
+    release.notify_one();
+    tokio::time::timeout(WAIT, run).await??;
+    assert_eq!(
+        observed.lock().unwrap()[reported_before_close..],
+        [SubscriptionWorkerState::Stopped]
+    );
+    assert!(worker.status().error().is_none());
+    Ok(())
+}
+
+/// `POST /admin/databases/{disable|enable}`: the client doesn't have
+/// `ToggleDatabasesStateOperation` yet.
+struct ToggleDatabase {
+    database: String,
+    disable: bool,
+}
+
+impl RavenCommand for ToggleDatabase {
+    type Result = ();
+
+    fn is_read_request(&self) -> bool {
+        false
+    }
+
+    fn response_type(&self) -> ResponseType {
+        ResponseType::Empty
+    }
+
+    fn create_request(&self, node: &ServerNode) -> Result<RavenRequest> {
+        let toggle = if self.disable { "disable" } else { "enable" };
+        let url = format!("{}/admin/databases/{toggle}", node.url);
+        Ok(
+            RavenRequest::new(http::Method::POST, url).with_body(RequestBody::json(
+                &serde_json::json!({ "DatabaseNames": [self.database] }),
+            )?),
+        )
+    }
+
+    fn into_result(self) {}
+}
+
+async fn toggle_database(store: &DocumentStore, disable: bool) -> Result<()> {
+    let mut command = ToggleDatabase {
+        database: store.database().unwrap_or_default().to_owned(),
+        disable,
+    };
+    store
+        .request_executor(None)?
+        .execute(&mut command, None)
+        .await
+}
+
+// Node RavenDB_27175: failingSinceUtcSurvivesTheRetryCycleAndIsClearedOnRecovery. Node makes
+// the worker fail with a test hook; here the database is disabled until the worker has
+// retried, then enabled again.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn failing_since_survives_the_retry_cycle_and_clears_on_recovery() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    let name = store
+        .subscriptions()
+        .create_for::<Company>(SubscriptionCreationOptions::new())
+        .await?;
+    let worker = store.subscriptions().subscription_worker::<Company>(
+        SubscriptionWorkerOptions::new(&name)
+            .time_to_wait_before_connection_retry(Duration::from_millis(100))
+            .max_erroneous_period(Duration::from_secs(60)),
+    )?;
+    let mut changes = status_changes(&worker);
+    let run = run_idle(&worker);
+    let connected = next_status(&mut changes, SubscriptionWorkerState::WaitingForDocuments).await;
+    assert!(connected.failing_since_utc().is_none());
+
+    toggle_database(&store, true).await?;
+    let first = next_status(&mut changes, SubscriptionWorkerState::Retrying).await;
+    let failing_since = first.failing_since_utc().expect("failing");
+    let later = next_status(&mut changes, SubscriptionWorkerState::Retrying).await;
+    assert!(later.since_utc() > first.since_utc());
+    assert_eq!(later.failing_since_utc(), Some(failing_since));
+
+    toggle_database(&store, false).await?;
+    let connecting = next_status(&mut changes, SubscriptionWorkerState::Connecting).await;
+    assert_eq!(connecting.failing_since_utc(), Some(failing_since));
+    let recovered = next_status(&mut changes, SubscriptionWorkerState::WaitingForDocuments).await;
+    assert!(recovered.failing_since_utc().is_none());
+    assert!(worker.status().failing_since_utc().is_none());
+    worker.close().await;
+    run.await?;
+    Ok(())
+}
+
+// --- RavenDB 7.2: batch sessions with WritesAndReads ---
+
+// Node RavenDB_25154_Subscriptions: subscription_WithTrackAllEntities_ShouldTrackMissingDocuments
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn batch_sessions_with_writes_and_reads_track_missing_documents() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    let name = store
+        .subscriptions()
+        .create(SubscriptionCreationOptions::new().query("from Users"))
+        .await?;
+    put(&store, vec![("users/1-A", User::named("Jerry"))]).await?;
+    let worker = store
+        .subscriptions()
+        .subscription_worker::<User>(options(&name).max_docs_per_batch(10))?;
+    let (outcome, mut outcomes) = unbounded_channel();
+    let first = Arc::new(AtomicBool::new(true));
+    let background_store = store.clone();
+    let mut run = worker.run(move |batch: SubscriptionBatch<User>| {
+        let outcome = outcome.clone();
+        let store = background_store.clone();
+        let first = first.swap(false, Ordering::AcqRel);
+        async move {
+            if !first {
+                return Ok(());
+            }
+            let mut session = batch.open_session_with(
+                SessionOptions::new()
+                    .optimistic_concurrency_mode(OptimisticConcurrencyMode::WritesAndReads),
+            )?;
+            assert!(session.load::<User>("users/missing-A").await?.is_none());
+            {
+                let mut background = store.open_session()?;
+                background.store_with_id(User::named("Missing User"), "users/missing-A")?;
+                background.save_changes().await?;
+            }
+            let _ = outcome.send(session.save_changes().await);
+            Ok::<(), Error>(())
+        }
+    });
+
+    let error = next(&mut outcomes, &mut run)
+        .await
+        .expect_err("the save fails");
+    assert!(error.is_concurrency(), "{error:?}");
+    assert!(
+        error
+            .to_string()
+            .contains("Document 'users/missing-A' has been modified"),
+        "{error}"
+    );
+    worker.close().await;
+    run.await?;
+    Ok(())
+}
+
+// The port's own: a batch's documents are tracked with their change vectors (C#'s
+// `RegisterExternalLoadedIntoTheSession` adds them to the tracked entities in 7.2), so a
+// `WritesAndReads` batch session notices one changed in the background.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn batch_sessions_with_writes_and_reads_check_the_batch_documents() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    let name = store
+        .subscriptions()
+        .create(SubscriptionCreationOptions::new().query("from Users"))
+        .await?;
+    put(&store, vec![("users/1-A", User::named("Jerry"))]).await?;
+    let worker = store
+        .subscriptions()
+        .subscription_worker::<User>(options(&name))?;
+    let (outcome, mut outcomes) = unbounded_channel();
+    let first = Arc::new(AtomicBool::new(true));
+    let background_store = store.clone();
+    let mut run = worker.run(move |batch: SubscriptionBatch<User>| {
+        let outcome = outcome.clone();
+        let store = background_store.clone();
+        let first = first.swap(false, Ordering::AcqRel);
+        async move {
+            if !first {
+                return Ok(());
+            }
+            // Without WritesAndReads, the same save succeeds: only written documents are
+            // checked.
+            let mut session = batch.open_session_with(
+                SessionOptions::new()
+                    .optimistic_concurrency_mode(OptimisticConcurrencyMode::WritesAndReads),
+            )?;
+            {
+                let mut background = store.open_session()?;
+                let user = background.load::<User>("users/1-A").await?.expect("stored");
+                user.write().age = 31;
+                background.save_changes().await?;
+            }
+            session.store_with_id(User::named("Tom"), "users/2-A")?;
+            let _ = outcome.send(session.save_changes().await);
+            Ok::<(), Error>(())
+        }
+    });
+
+    let error = next(&mut outcomes, &mut run)
+        .await
+        .expect_err("the save fails");
+    assert!(error.is_concurrency(), "{error:?}");
+    assert!(
+        error
+            .to_string()
+            .contains("Document 'users/1-A' has been modified"),
+        "{error}"
+    );
+    let mut session = store.open_session()?;
+    assert!(session.load::<User>("users/2-A").await?.is_none());
+    worker.close().await;
+    run.await?;
     Ok(())
 }

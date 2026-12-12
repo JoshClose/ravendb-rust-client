@@ -18,6 +18,7 @@ use crate::documents::commands::{GetNextOperationIdCommand, KillOperationCommand
 use crate::documents::conventions::{DocumentConventions, EntityRef, EntityType};
 use crate::documents::events::{Event, EventRegistration};
 use crate::documents::identity::GenerateEntityIdOnTheClient;
+use crate::documents::operations::attachments::RemoteAttachmentParameters;
 use crate::documents::operations::{
     BulkInsertProgress, GetOperationStateCommand, OperationProgress, OperationResult,
     OperationStatus,
@@ -428,7 +429,8 @@ impl CommandWriter {
         name: &str,
         content_type: Option<&str>,
         length: u64,
-    ) {
+        remote_parameters: Option<&RemoteAttachmentParameters>,
+    ) -> Result<()> {
         if !self.first {
             self.write_comma();
         }
@@ -442,7 +444,14 @@ impl CommandWriter {
         }
         self.write("\",\"ContentLength\":");
         self.write(&length.to_string());
+        if let Some(remote_parameters) = remote_parameters {
+            // 7.2: the server uploads the attachment to remote storage later.
+            self.write(",\"RemoteParameters\":");
+            serde_json::to_writer(&mut self.buffer, remote_parameters)
+                .map_err(|e| Error::serialization("RemoteAttachmentParameters", e))?;
+        }
         self.buffer.push(b'}');
+        Ok(())
     }
 
     /// Port of the heartbeat command in `SendHeartBeatAsync`.
@@ -954,6 +963,7 @@ impl Inner {
         name: &str,
         content: AttachmentContent,
         content_type: Option<&str>,
+        remote_parameters: Option<&RemoteAttachmentParameters>,
     ) -> Result<()> {
         let mut stream = self.stream.lock().await;
         self.writer().end_previous_command_if_needed()?;
@@ -963,7 +973,7 @@ impl Inner {
             AttachmentContent::Stream(_, length) => *length,
         };
         self.writer()
-            .write_attachment_header(id, name, content_type, length);
+            .write_attachment_header(id, name, content_type, length, remote_parameters)?;
         if self.flush_if_needed(&mut stream, false).await.is_err() {
             return Err(self.handle_errors(&mut stream, id).await);
         }
@@ -1466,6 +1476,7 @@ impl AttachmentsBulkInsert<'_> {
             name: name.into(),
             content: AttachmentContent::Bytes(content.into()),
             content_type: None,
+            remote_parameters: None,
         }
     }
 
@@ -1485,6 +1496,7 @@ impl AttachmentsBulkInsert<'_> {
             name: name.into(),
             content: AttachmentContent::Stream(content, length),
             content_type: None,
+            remote_parameters: None,
         }
     }
 }
@@ -1505,12 +1517,21 @@ pub struct StoreAttachment<'a> {
     name: String,
     content: AttachmentContent,
     content_type: Option<String>,
+    remote_parameters: Option<RemoteAttachmentParameters>,
 }
 
 impl StoreAttachment<'_> {
     /// The attachment's content type, such as `image/png`.
     pub fn content_type(mut self, content_type: impl Into<String>) -> Self {
         self.content_type = Some(content_type.into());
+        self
+    }
+
+    /// Port of `StoreAttachmentParameters.RemoteParameters` (RavenDB 7.2): the server uploads
+    /// the attachment to the remote storage destination at the given time. The database
+    /// needs a remote-attachments configuration with that destination.
+    pub fn remote_parameters(mut self, parameters: RemoteAttachmentParameters) -> Self {
+        self.remote_parameters = Some(parameters);
         self
     }
 }
@@ -1528,6 +1549,7 @@ impl<'a> IntoFuture for StoreAttachment<'a> {
                     &self.name,
                     self.content,
                     self.content_type.as_deref(),
+                    self.remote_parameters.as_ref(),
                 )
                 .await
         })
@@ -1656,10 +1678,14 @@ mod tests {
     #[test]
     fn attachments_are_written_like_csharp() {
         let mut writer = CommandWriter::new();
-        writer.write_attachment_header("users/1", "photo.png", Some("image/png"), 3);
+        writer
+            .write_attachment_header("users/1", "photo.png", Some("image/png"), 3, None)
+            .unwrap();
         writer.buffer.extend_from_slice(&[1, 2, 3]);
         // C# leaves `_first` set after an attachment, so no comma follows.
-        writer.write_attachment_header("users/1", "notes.txt", None, 0);
+        writer
+            .write_attachment_header("users/1", "notes.txt", None, 0, None)
+            .unwrap();
         writer.write_put("users/2", b"{}").unwrap();
         let mut expected =
             br#"{"Id":"users/1","Type":"AttachmentPUT","Name":"photo.png","ContentType":"image/png","ContentLength":3}"#
@@ -1669,6 +1695,29 @@ mod tests {
             br#"{"Id":"users/1","Type":"AttachmentPUT","Name":"notes.txt","ContentLength":0}{"Id":"users/2","Type":"PUT","Document":{}}"#,
         );
         assert_eq!(writer.buffer, expected);
+    }
+
+    #[test]
+    fn remote_parameters_follow_the_content_length() {
+        let mut writer = CommandWriter::new();
+        let at = Utc.with_ymd_and_hms(2026, 12, 11, 10, 0, 0).unwrap();
+        let remote = RemoteAttachmentParameters::new("S3-Test", at).unwrap();
+        writer
+            .write_attachment_header("users/1", "scan.pdf", None, 4, Some(&remote))
+            .unwrap();
+        let text = text(&writer);
+        assert!(
+            text.starts_with(
+                r#"{"Id":"users/1","Type":"AttachmentPUT","Name":"scan.pdf","ContentLength":4,"RemoteParameters":{"#
+            ),
+            "{text}"
+        );
+        let remote_json: Value = serde_json::from_str(
+            &text[text.find(r#""RemoteParameters":"#).unwrap() + 19..text.len() - 1],
+        )
+        .unwrap();
+        assert_eq!(remote_json, serde_json::to_value(&remote).unwrap());
+        assert_eq!(remote_json["Identifier"], "S3-Test");
     }
 
     #[test]

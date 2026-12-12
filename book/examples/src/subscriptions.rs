@@ -138,6 +138,32 @@ pub fn count_confirmed(worker: &SubscriptionWorker<Order>) -> Arc<AtomicUsize> {
 }
 // ANCHOR_END: hooks
 
+// ANCHOR: status
+use ravendb_client::documents::EventRegistration;
+use ravendb_client::documents::subscriptions::SubscriptionWorkerState;
+
+/// Logs the worker's failures as they happen.
+pub fn log_failures(worker: &SubscriptionWorker<Order>) -> EventRegistration {
+    worker.on_state_changed(|status| {
+        if matches!(
+            status.state(),
+            SubscriptionWorkerState::Retrying | SubscriptionWorkerState::Faulted
+        ) {
+            eprintln!("subscription worker: {status}");
+        }
+    })
+}
+
+/// Whether the worker is connected, or for how long it has been failing.
+pub fn health(worker: &SubscriptionWorker<Order>) -> std::result::Result<(), String> {
+    let status = worker.status();
+    match status.failing_since_utc() {
+        None if status.state() != SubscriptionWorkerState::Faulted => Ok(()),
+        _ => Err(status.to_string()),
+    }
+}
+// ANCHOR_END: status
+
 // ANCHOR: manage
 use ravendb_client::documents::subscriptions::SubscriptionUpdateOptions;
 
@@ -234,6 +260,7 @@ mod tests {
 
         let (worker, run) = ship_orders(&store, &all_orders)?;
         let confirmed = count_confirmed(&worker);
+        let _logging = log_failures(&worker);
         let deadline = tokio::time::Instant::now() + Duration::from_secs(15);
         while shipped(&store).await? < 3 && tokio::time::Instant::now() < deadline {
             tokio::time::sleep(Duration::from_millis(100)).await;
@@ -243,8 +270,10 @@ mod tests {
             tokio::time::sleep(Duration::from_millis(100)).await;
         }
         assert!(confirmed.load(Ordering::SeqCst) >= 3);
+        assert_eq!(health(&worker), Ok(()));
         worker.close().await;
         run.await?;
+        assert_eq!(worker.status().state(), SubscriptionWorkerState::Stopped);
 
         assert!(standby_options(&large_orders).is_ok());
         assert_eq!(

@@ -15,14 +15,14 @@ use std::ops::{BitAnd, BitOr, BitOrAssign, Sub, SubAssign};
 macro_rules! smuggler_flags {
     (
         $(#[$meta:meta])*
-        pub struct $name:ident {
+        pub struct $name:ident: $repr:ty {
             $( $(#[$flag_meta:meta])* $flag:ident = $bit:expr => $wire:literal, )*
         }
     ) => {
         $(#[$meta])*
         #[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
         pub struct $name {
-            bits: u32,
+            bits: $repr,
             unknown: Vec<String>,
         }
 
@@ -31,9 +31,9 @@ macro_rules! smuggler_flags {
             pub const NONE: Self = Self::from_bits(0);
             $( $(#[$flag_meta])* pub const $flag: Self = Self::from_bits($bit); )*
 
-            const NAMES: &'static [(u32, &'static str)] = &[ $( ($bit, $wire), )* ];
+            const NAMES: &'static [($repr, &'static str)] = &[ $( ($bit, $wire), )* ];
 
-            pub(crate) const fn from_bits(bits: u32) -> Self {
+            pub(crate) const fn from_bits(bits: $repr) -> Self {
                 Self {
                     bits,
                     unknown: Vec::new(),
@@ -41,7 +41,7 @@ macro_rules! smuggler_flags {
             }
 
             /// The C# numeric value of the known flags.
-            pub fn bits(&self) -> u32 {
+            pub fn bits(&self) -> $repr {
                 self.bits
             }
 
@@ -180,7 +180,7 @@ smuggler_flags! {
     /// assert!(types.contains(DatabaseItemType::DOCUMENTS));
     /// assert_eq!(DatabaseItemType::parse("Documents, Attachments").bits(), 1 | 1 << 14);
     /// ```
-    pub struct DatabaseItemType {
+    pub struct DatabaseItemType: u32 {
         /// `Documents`.
         DOCUMENTS = 1 << 0 => "Documents",
         /// `RevisionDocuments`.
@@ -223,8 +223,8 @@ smuggler_flags! {
 }
 
 smuggler_flags! {
-    /// Port of `DatabaseRecordItemType`, a C# `[Flags]` enum: the parts of the database
-    /// record an export or import covers when it includes
+    /// Port of `DatabaseRecordItemType`, a C# `[Flags]` enum (a `long` since RavenDB 7.2): the
+    /// parts of the database record an export or import covers when it includes
     /// [`DatabaseItemType::DATABASE_RECORD`]
     /// (`DatabaseSmugglerOptions.OperateOnDatabaseRecordTypes`).
     ///
@@ -234,7 +234,7 @@ smuggler_flags! {
     /// let types = DatabaseRecordItemType::CLIENT | DatabaseRecordItemType::SORTERS;
     /// assert_eq!(types.to_string(), "Client, Sorters");
     /// ```
-    pub struct DatabaseRecordItemType {
+    pub struct DatabaseRecordItemType: u64 {
         /// `ConflictSolverConfig`.
         CONFLICT_SOLVER_CONFIG = 1 << 0 => "ConflictSolverConfig",
         /// `Settings`.
@@ -293,6 +293,24 @@ smuggler_flags! {
         QUEUE_SINKS = 1 << 28 => "QueueSinks",
         /// `DataArchival`.
         DATA_ARCHIVAL = 1 << 29 => "DataArchival",
+        /// `SnowflakeConnectionStrings` (RavenDB 7.2).
+        SNOWFLAKE_CONNECTION_STRINGS = 1 << 30 => "SnowflakeConnectionStrings",
+        /// `SnowflakeEtls` (RavenDB 7.2).
+        SNOWFLAKE_ETLS = 1 << 31 => "SnowflakeEtls",
+        /// `EmbeddingsGenerations`: the embeddings-generation tasks (RavenDB 7.2).
+        EMBEDDINGS_GENERATIONS = 1 << 32 => "EmbeddingsGenerations",
+        /// `AiConnectionStrings` (RavenDB 7.2).
+        AI_CONNECTION_STRINGS = 1 << 33 => "AiConnectionStrings",
+        /// `GenAiEtls`: the GenAI tasks (RavenDB 7.2).
+        GEN_AI_ETLS = 1 << 34 => "GenAiEtls",
+        /// `AiAgents` (RavenDB 7.2).
+        AI_AGENTS = 1 << 35 => "AiAgents",
+        /// `RemoteAttachments`: the remote-attachments configuration (RavenDB 7.2).
+        REMOTE_ATTACHMENTS = 1 << 36 => "RemoteAttachments",
+        /// `SchemaValidation`: the schema-validation configuration (RavenDB 7.2).
+        SCHEMA_VALIDATION = 1 << 37 => "SchemaValidation",
+        /// `CdcSinks` (RavenDB 7.2).
+        CDC_SINKS = 1 << 38 => "CdcSinks",
     }
 }
 
@@ -327,13 +345,28 @@ mod tests {
         assert!(DatabaseItemType::parse("").is_empty());
         assert_eq!(DatabaseItemType::parse("None"), DatabaseItemType::NONE);
 
-        let record = DatabaseRecordItemType::parse("Client, CdcSinks");
+        let record = DatabaseRecordItemType::parse("Client, FutureSinks");
         assert!(record.contains(DatabaseRecordItemType::CLIENT));
-        assert_eq!(record.unknown_names(), ["CdcSinks"]);
-        assert_eq!(record.to_string(), "Client, CdcSinks");
-        let back: DatabaseRecordItemType = serde_json::from_str(r#""Client, CdcSinks""#).unwrap();
+        assert_eq!(record.unknown_names(), ["FutureSinks"]);
+        assert_eq!(record.to_string(), "Client, FutureSinks");
+        let back: DatabaseRecordItemType =
+            serde_json::from_str(r#""Client, FutureSinks""#).unwrap();
         assert_eq!(back, record);
-        assert!(record.contains(DatabaseRecordItemType::parse("CdcSinks")));
+        assert!(record.contains(DatabaseRecordItemType::parse("FutureSinks")));
+    }
+
+    #[test]
+    fn record_types_past_32_bits_are_known() {
+        // C# made `DatabaseRecordItemType` a `long` in 7.2 for these.
+        let record = DatabaseRecordItemType::parse("Client, CdcSinks, SnowflakeEtls");
+        assert!(record.unknown_names().is_empty());
+        assert_eq!(record.bits(), 1 << 11 | 1 << 31 | 1 << 38);
+        assert_eq!(record.to_string(), "Client, SnowflakeEtls, CdcSinks");
+        assert_eq!(DatabaseRecordItemType::REMOTE_ATTACHMENTS.bits(), 1 << 36);
+        assert_eq!(
+            DatabaseRecordItemType::EMBEDDINGS_GENERATIONS.to_string(),
+            "EmbeddingsGenerations"
+        );
     }
 
     #[test]

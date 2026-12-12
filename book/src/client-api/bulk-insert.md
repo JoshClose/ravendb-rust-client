@@ -51,11 +51,12 @@ and takes `BulkInsertOptions`:
 
 | Option | Default | |
 |---|---|---|
-| `with_compression_level` | `NoCompression` | Compresses the stream: `Optimal`, `Fastest` or `SmallestSize`. The algorithm is the conventions' `http_compression_algorithm` (gzip or zstd). |
+| `with_compression_level` | `Fastest` | Compresses the stream: `NoCompression`, `Optimal`, `Fastest` or `SmallestSize`. The algorithm is the conventions' `http_compression_algorithm` (zstd or gzip). |
 | `with_skip_overwrite_if_unchanged` | `false` | The server skips documents identical to the stored ones, so they get no new change vector, revision or replication. |
 
 Compression costs CPU on both ends and pays off on slow networks and with repetitive
-documents.
+documents. Since RavenDB 7.2, bulk inserts compress with the fastest level unless the options
+say otherwise (the 6.2 client doesn't compress by default).
 
 ## Counters, time series and attachments
 
@@ -73,7 +74,10 @@ it inserted or to documents already in the database:
   lives, it borrows the bulk insert, so nothing else can be stored. Drop it (end its scope)
   before storing anything else.
 - `attachments_for(id)` stores attachments. `store(name, bytes)` takes content in memory;
-  set the content type on the returned builder before awaiting it.
+  set the content type on the returned builder before awaiting it. With RavenDB 7.2, the
+  builder's `remote_parameters(RemoteAttachmentParameters::new(identifier, at)?)` has the
+  server upload the attachment to a remote destination of the database's
+  [remote-attachments configuration](../document-extensions/attachments.md) at that time.
 
 Large attachments don't have to be in memory: `store_stream` reads the content from a
 `StreamBody` while it is sent. Give the exact length: a stream that ends early aborts the
@@ -130,6 +134,7 @@ the last id) through the Changes API. Register it before the first store:
 | `CountersFor(id).Increment(name, delta)` | `counters_for(id)?.increment(name, delta).await?` |
 | `using (var ts = TimeSeriesFor(id, name)) ts.Append(...)` | a scope around `time_series_for(id, name)?` and `append(...)` |
 | `AttachmentsFor(id).Store(name, stream, contentType)` | `attachments_for(id)?.store(name, bytes).content_type(...)` or `store_stream(name, body, length)` |
+| `AttachmentsFor(id).Store(new StoreAttachmentParameters(name, stream) { RemoteParameters = … })` | `.remote_parameters(...)` on the `store` or `store_stream` builder |
 | `Abort()` | `abort().await?` |
 | `Dispose()` / `DisposeAsync()` | `finish().await?` |
 | `OnProgress += handler` | `on_progress(handler)` |

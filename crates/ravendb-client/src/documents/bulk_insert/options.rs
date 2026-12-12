@@ -6,17 +6,18 @@ use std::time::Duration;
 /// Port of .NET's `System.IO.Compression.CompressionLevel`: how much a bulk insert compresses
 /// its request body.
 ///
-/// The algorithm is the conventions' `http_compression_algorithm` (gzip by default, or
-/// zstd), as in C#.
+/// The algorithm is the conventions' `http_compression_algorithm` (zstd by default in
+/// RavenDB 7.2, or gzip), as in C#.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum CompressionLevel {
-    /// No compression (the default).
-    #[default]
+    /// No compression.
     NoCompression,
     /// A balance between speed and size (zlib level 6, zstd's default level).
     Optimal,
-    /// The fastest compression (zlib level 1, zstd level 1).
+    /// The fastest compression (zlib level 1, zstd level 1): the default since RavenDB 7.2
+    /// (C#'s `BulkInsertOptions.DefaultCompressionLevel`).
+    #[default]
     Fastest,
     /// The smallest output (zlib level 9, zstd level 22).
     SmallestSize,
@@ -36,8 +37,8 @@ pub enum CompressionLevel {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct BulkInsertOptions {
-    /// Port of `CompressionLevel`: how much the request body is compressed (none by
-    /// default).
+    /// Port of `CompressionLevel`: how much the request body is compressed
+    /// ([`CompressionLevel::Fastest`] by default).
     pub compression_level: CompressionLevel,
     /// Port of `SkipOverwriteIfUnchanged`: the server doesn't overwrite a document with
     /// exactly the same content and metadata.
@@ -47,7 +48,7 @@ pub struct BulkInsertOptions {
 }
 
 impl BulkInsertOptions {
-    /// The default options: no compression, documents always overwritten.
+    /// The default options: the fastest compression, documents always overwritten.
     pub fn new() -> Self {
         Self::default()
     }
@@ -82,7 +83,7 @@ mod tests {
     #[test]
     fn defaults_match_csharp() {
         let options = BulkInsertOptions::new();
-        assert_eq!(options.compression_level, CompressionLevel::NoCompression);
+        assert_eq!(options.compression_level, CompressionLevel::Fastest);
         assert!(!options.skip_overwrite_if_unchanged);
         assert_eq!(options.heartbeat_check_interval, None);
     }

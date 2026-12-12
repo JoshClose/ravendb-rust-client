@@ -17,6 +17,8 @@
 //! | `SubscriptionOpeningStrategy`, `SubscriptionMode` | [`SubscriptionOpeningStrategy`], [`SubscriptionMode`] |
 //! | `SubscriptionWorkerOptions` | [`SubscriptionWorkerOptions`] |
 //! | `SubscriptionWorker<T>`, `AbstractSubscriptionWorker` | [`SubscriptionWorker`], with [`SubscriptionRun`] for `Run`'s task |
+//! | `SubscriptionWorkerState`, `SubscriptionWorkerStatus` (7.2) | [`SubscriptionWorkerState`], [`SubscriptionWorkerStatus`] |
+//! | `PredicateSubscriptionCreationOptions` (7.2) | not ported: it's for LINQ predicates; see [`SubscriptionCreationOptions`] |
 //! | `SubscriptionBatch<T>`, `SubscriptionBatchBase<T>.Item` | [`SubscriptionBatch`], [`SubscriptionBatchItem`] |
 //! | `SubscriptionConnectionClientMessage`, `SubscriptionConnectionServerMessage` | internal |
 //! | `SubscriptionTryout`, `SubscriptionBatchBase.Initialize` for tests | not ported |
@@ -31,6 +33,7 @@ mod opening_strategy;
 mod state;
 mod worker;
 mod worker_options;
+mod worker_status;
 
 pub use batch::{CounterIncludes, SubscriptionBatch, SubscriptionBatchItem};
 pub use criteria::{Revision, SubscriptionCreationOptions, SubscriptionUpdateOptions};
@@ -44,3 +47,4 @@ pub use state::{
 };
 pub use worker::{SubscriptionRun, SubscriptionWorker};
 pub use worker_options::SubscriptionWorkerOptions;
+pub use worker_status::{SubscriptionWorkerState, SubscriptionWorkerStatus};

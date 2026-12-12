@@ -123,6 +123,11 @@ pub const REPLICATION_WITH_TIME_SERIES: i32 = 50_000;
 pub const REPLICATION_WITH_DEDUPLICATED_ATTACHMENTS: i32 = 53_001;
 /// Port of `TcpConnectionHeaderMessage.ReplicationWithRevisionTombstones`.
 pub const REPLICATION_WITH_REVISION_TOMBSTONES: i32 = 60_000;
+/// Port of `TcpConnectionHeaderMessage.ReplicationWithRemoteAttachments` (RavenDB 7.2).
+pub const REPLICATION_WITH_REMOTE_ATTACHMENTS: i32 = 72_000;
+/// Port of `TcpConnectionHeaderMessage.ReplicationWithTimeSeriesDocumentChangeVector`
+/// (RavenDB 7.2).
+pub const REPLICATION_WITH_TIME_SERIES_DOCUMENT_CHANGE_VECTOR: i32 = 72_001;
 /// Port of `TcpConnectionHeaderMessage.TcpConnectionsWithCompression`.
 pub const TCP_CONNECTIONS_WITH_COMPRESSION: i32 = 53_000;
 /// Port of `TcpConnectionHeaderMessage.SubscriptionBaseLine`.
@@ -141,7 +146,7 @@ pub const CLUSTER_TCP_VERSION: i32 = CLUSTER_WITH_TCP_COMPRESSION;
 /// Port of `TcpConnectionHeaderMessage.HeartbeatsTcpVersion`.
 pub const HEARTBEATS_TCP_VERSION: i32 = HEARTBEATS_WITH_TCP_COMPRESSION;
 /// Port of `TcpConnectionHeaderMessage.ReplicationTcpVersion`.
-pub const REPLICATION_TCP_VERSION: i32 = REPLICATION_WITH_REVISION_TOMBSTONES;
+pub const REPLICATION_TCP_VERSION: i32 = REPLICATION_WITH_TIME_SERIES_DOCUMENT_CHANGE_VECTOR;
 /// Port of `TcpConnectionHeaderMessage.SubscriptionTcpVersion`: the version a subscription
 /// worker offers first.
 pub const SUBSCRIPTION_TCP_VERSION: i32 = TCP_CONNECTIONS_WITH_COMPRESSION;
@@ -292,6 +297,10 @@ pub struct ReplicationFeatures {
     pub deduplicated_attachments: bool,
     /// Port of `RevisionTombstonesWithId`.
     pub revision_tombstones_with_id: bool,
+    /// Port of `RemoteAttachments` (RavenDB 7.2).
+    pub remote_attachments: bool,
+    /// Port of `TimeSeriesWithDocumentChangeVector` (RavenDB 7.2).
+    pub time_series_with_document_change_vector: bool,
 }
 
 impl Default for ReplicationFeatures {
@@ -308,6 +317,8 @@ impl Default for ReplicationFeatures {
             incremental_time_series: false,
             deduplicated_attachments: false,
             revision_tombstones_with_id: false,
+            remote_attachments: false,
+            time_series_with_document_change_vector: false,
         }
     }
 }
@@ -359,6 +370,8 @@ pub fn supported_protocol_versions(operation: &OperationTypes) -> Option<&'stati
             SUBSCRIPTION_BASE_LINE,
         ],
         OperationTypes::Replication => &[
+            REPLICATION_WITH_TIME_SERIES_DOCUMENT_CHANGE_VECTOR,
+            REPLICATION_WITH_REMOTE_ATTACHMENTS,
             REPLICATION_WITH_REVISION_TOMBSTONES,
             REPLICATION_WITH_DEDUPLICATED_ATTACHMENTS,
             TCP_CONNECTIONS_WITH_COMPRESSION,
@@ -539,6 +552,39 @@ fn subscription_features(protocol_version: i32) -> Option<SupportedFeatures> {
 fn replication_features(protocol_version: i32) -> Option<SupportedFeatures> {
     let base = ReplicationFeatures::default();
     let (replication, data_compression) = match protocol_version {
+        REPLICATION_WITH_TIME_SERIES_DOCUMENT_CHANGE_VECTOR => (
+            ReplicationFeatures {
+                time_series_with_document_change_vector: true,
+                remote_attachments: true,
+                revision_tombstones_with_id: true,
+                deduplicated_attachments: true,
+                missing_attachments: true,
+                counters_batch: true,
+                pull_replication: true,
+                time_series: true,
+                case_insensitive_counters: true,
+                cluster_transaction: true,
+                incremental_time_series: true,
+                ..base
+            },
+            true,
+        ),
+        REPLICATION_WITH_REMOTE_ATTACHMENTS => (
+            ReplicationFeatures {
+                remote_attachments: true,
+                revision_tombstones_with_id: true,
+                deduplicated_attachments: true,
+                missing_attachments: true,
+                counters_batch: true,
+                pull_replication: true,
+                time_series: true,
+                case_insensitive_counters: true,
+                cluster_transaction: true,
+                incremental_time_series: true,
+                ..base
+            },
+            true,
+        ),
         REPLICATION_WITH_REVISION_TOMBSTONES => (
             ReplicationFeatures {
                 revision_tombstones_with_id: true,
@@ -711,6 +757,32 @@ mod tests {
         assert_eq!(
             operation_tcp_version(&OperationTypes::Subscription, 5),
             None
+        );
+    }
+
+    #[test]
+    fn replication_features_follow_csharp_7_2() {
+        let replication = OperationTypes::Replication;
+        assert_eq!(REPLICATION_TCP_VERSION, 72_001);
+        let current = supported_features_for(&replication, 72_001).unwrap();
+        assert!(current.data_compression);
+        let features = current.replication.unwrap();
+        assert!(features.time_series_with_document_change_vector && features.remote_attachments);
+        assert!(features.revision_tombstones_with_id);
+
+        let remote = supported_features_for(&replication, 72_000)
+            .unwrap()
+            .replication
+            .unwrap();
+        assert!(remote.remote_attachments && !remote.time_series_with_document_change_vector);
+        let older = supported_features_for(&replication, 60_000)
+            .unwrap()
+            .replication
+            .unwrap();
+        assert!(!older.remote_attachments);
+        assert_eq!(
+            operation_version_supported(&replication, 71_000).unwrap(),
+            (SupportedStatus::NotSupported, 60_000)
         );
     }
 

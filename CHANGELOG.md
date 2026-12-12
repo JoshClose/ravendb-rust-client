@@ -71,3 +71,18 @@ GitHub Release notes.
   documents the session read across patches, attachments, counters, time series and forced
   revisions. As the Node.js client does, a document the session patches, or whose
   attachments or counters it changes, is checked with its new change vector afterwards.
+- Bulk insert, streaming, export/import and subscriptions (Phase 6): `store.bulk_insert()`
+  with counters, time series and attachments in the same stream; `advanced().stream()`,
+  `stream_starting_with`, `stream_query` and `load_into_stream`, with statistics before the
+  first result; `store.smuggler()` export and import (files or streams, incremental
+  imports, database-to-database); data subscriptions over RavenDB's TCP protocol (TLS
+  included) with `store.subscriptions()` (create, update, enable, disable, drop, delete,
+  state) and workers for documents and revisions, with batches tracked by sessions
+  (ADR-0011). Synced to RavenDB.Client 7.2.11, with its additions: bulk inserts compress
+  with the `Fastest` level by default, and their attachments take remote parameters;
+  streamed queries send their `tag`; the database record parts 7.2 added (Snowflake, AI,
+  GenAI, embeddings generation, remote attachments, schema validation, CDC sinks) in the
+  smuggler's flags, defaults and progress; the subscription worker's `status()` and
+  `on_state_changed` (`SubscriptionWorkerState`, `SubscriptionWorkerStatus`), with
+  `on_established` public; batch sessions with `WritesAndReads` check the batch's
+  documents; and the 7.2 replication TCP versions.

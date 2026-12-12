@@ -69,6 +69,9 @@ them before you read the stream:
 Name the index with `.index_name(name)` when the query reads one. If the index doesn't
 exist, the stream fails with `Error::IndexDoesNotExist` and that name.
 
+With RavenDB 7.2, the query's `tag` (`IndexQuery::tag`), a label of your choosing, goes to
+the server with streamed queries too, in the `tag` query-string parameter.
+
 The query builder from [Querying](../querying/querying.md) streams through `stream_query`
 too.
 
