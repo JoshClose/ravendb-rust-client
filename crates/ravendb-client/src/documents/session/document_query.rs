@@ -669,6 +669,35 @@ impl<'s, T, M> DocumentQuery<'s, T, M> {
         self.with_value(&value, |q, v| q.add_parameter(name.as_ref(), v))
     }
 
+    /// Port of `ShardContext(builder)`: on a sharded database, runs the query only on the
+    /// shards that hold the given documents or prefixes.
+    ///
+    /// ```no_run
+    /// # use ravendb_client::prelude::*;
+    /// # async fn demo(session: &mut DocumentSession) -> ravendb_client::Result<()> {
+    /// let orders = session
+    ///     .query_collection::<serde_json::Value>("Orders")
+    ///     .shard_context(|b| {
+    ///         b.by_document_id("companies/1");
+    ///     })
+    ///     .where_equals("Company", "companies/1")
+    ///     .as_projection::<serde_json::Value>()
+    ///     .await?;
+    /// # Ok(())
+    /// # }
+    /// ```
+    pub fn shard_context(
+        self,
+        builder: impl FnOnce(
+            &mut crate::documents::session::querying::sharding::QueryShardedContextBuilder,
+        ),
+    ) -> Self {
+        let mut context =
+            crate::documents::session::querying::sharding::QueryShardedContextBuilder::default();
+        builder(&mut context);
+        self.with(|q| q.shard_context(&context))
+    }
+
     // ---- group by and filter -----------------------------------------------------------
 
     /// Port of `GroupBy(fieldName, params fieldNames)`: a dynamic map-reduce query.

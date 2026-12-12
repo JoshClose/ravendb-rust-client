@@ -395,6 +395,11 @@ await Record("suggest_after_select", s =>
 await Record("suggest_after_order_by", s => Facets(s, q => q.OrderBy("Name").SuggestUsing(b => b.ByField("Name", "jhon"))));
 await Record("suggest_empty_terms", s => Facets(s, q => q.SuggestUsing(b => b.ByField("Name", Array.Empty<string>()))));
 
+// ---- shard context ----------------------------------------------------------------------
+await Record("shard_context_ids", s => Users(s).ShardContext(b => b.ByDocumentId("users/1").ByDocumentIds(new[] { "USERS/1", "users/2" })).WhereEquals("Name", "A"));
+await Record("shard_context_prefixes", s => Users(s).ShardContext(b => b.ByPrefix("users/").ByPrefixes(new[] { "Users/", "orders/" })));
+await Record("shard_context_twice", s => Users(s).ShardContext(b => b.ByDocumentId("users/1")).ShardContext(b => b.ByDocumentId("users/2")));
+
 // ---- builder errors ----------------------------------------------------------------------
 await Record("error_and_after_or", s => Users(s).WhereEquals("Name", "A").OrElse().AndAlso());
 await Record("error_or_first", s => Users(s).OrElse());

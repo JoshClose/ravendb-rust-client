@@ -557,6 +557,29 @@ impl<'s> AbstractDocumentQuery<'s> {
         Ok(())
     }
 
+    /// Port of `ShardContext`: the `__shardContext` parameter, naming the documents or
+    /// prefixes whose shards the query runs on.
+    pub(crate) fn shard_context(
+        &mut self,
+        context: &crate::documents::session::querying::sharding::QueryShardedContextBuilder,
+    ) -> Result<()> {
+        use crate::constants::documents::querying::sharding::SHARD_CONTEXT_PARAMETER_NAME;
+        if self
+            .parameters
+            .iter()
+            .any(|(name, _)| name == SHARD_CONTEXT_PARAMETER_NAME)
+        {
+            // C# adds it to a dictionary, which throws on a second call.
+            return Err(Error::invalid_argument(format!(
+                "An item with the same key has already been added. Key: {SHARD_CONTEXT_PARAMETER_NAME}"
+            )));
+        }
+        let value = crate::documents::queries::parameters::to_parameter(context)?;
+        self.parameters
+            .push((SHARD_CONTEXT_PARAMETER_NAME.to_owned(), value));
+        Ok(())
+    }
+
     // ---- group by --------------------------------------------------------------------
 
     /// Port of `GroupBy((string, GroupByMethod), params …)`.

@@ -1108,6 +1108,19 @@
   "suggest_empty_terms": {
     "error": "Value cannot be an empty collection. (Parameter 'terms')"
   },
+  "shard_context_ids": {
+    "rql": "from 'Users' where Name = $p1",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=6849636315006576886",
+    "body": "{\"Query\":\"from 'Users' where Name = $p1\",\"SkipStatistics\":true,\"QueryParameters\":{\"__shardContext\":{\"DocumentIds\":[\"users/1\",\"users/2\"],\"Prefixes\":[]},\"p1\":\"A\"}}"
+  },
+  "shard_context_prefixes": {
+    "rql": "from 'Users'",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=5142935213874820782",
+    "body": "{\"Query\":\"from 'Users'\",\"SkipStatistics\":true,\"QueryParameters\":{\"__shardContext\":{\"DocumentIds\":[],\"Prefixes\":[\"users/\",\"orders/\"]}}}"
+  },
+  "shard_context_twice": {
+    "error": "An item with the same key has already been added. Key: __shardContext"
+  },
   "error_and_after_or": {
     "error": "Cannot add AND, previous token was already an operator token."
   },

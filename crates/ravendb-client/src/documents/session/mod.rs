@@ -38,6 +38,7 @@ pub(crate) mod operations;
 mod query_fixture_tests;
 mod query_result_mode;
 mod query_statistics;
+pub mod querying;
 mod raw_document_query;
 mod session_info;
 mod session_options;

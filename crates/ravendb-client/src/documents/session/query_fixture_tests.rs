@@ -40,6 +40,8 @@ const COMPLEX_PARAMETERS: &[&str] = &[
     "suggest_default_options",
     "suggest_options_nulls",
     "suggest_object_terms",
+    "shard_context_ids",
+    "shard_context_prefixes",
 ];
 
 static CHECKED: LazyLock<Mutex<BTreeSet<String>>> = LazyLock::new(Mutex::default);
@@ -714,6 +716,30 @@ fn raw_queries() {
 }
 
 #[test]
+fn shard_context() {
+    case("shard_context_ids", |q| {
+        q.shard_context(|b| {
+            b.by_document_id("users/1")
+                .by_document_ids(["USERS/1", "users/2"]);
+        })
+        .where_equals("Name", "A")
+    });
+    case("shard_context_prefixes", |q| {
+        q.shard_context(|b| {
+            b.by_prefix("users/").by_prefixes(["Users/", "orders/"]);
+        })
+    });
+    case("shard_context_twice", |q| {
+        q.shard_context(|b| {
+            b.by_document_id("users/1");
+        })
+        .shard_context(|b| {
+            b.by_document_id("users/2");
+        })
+    });
+}
+
+#[test]
 fn builder_errors() {
     case("error_and_after_or", |q| {
         q.where_equals("Name", "A").or_else().and_also()
@@ -1081,6 +1107,7 @@ fn every_fixture_is_checked() {
     projections();
     includes_and_outputs();
     includes_of_other_kinds();
+    shard_context();
     group_by_and_filter();
     raw_queries();
     facets();
