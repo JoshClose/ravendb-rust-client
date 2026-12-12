@@ -82,7 +82,9 @@ impl IndexCreationTask for DataIndex {
                 .term_vector("Body", FieldTermVector::Yes)
                 .term_vector("WhitespaceAnalyzerField", FieldTermVector::Yes);
         }
-        builder.build()
+        // The Node.js tests ran on Lucene; Corax in RavenDB 6.2 has no boosting inside more
+        // like this.
+        builder.search_engine_type(SearchEngineType::Lucene).build()
     }
 }
 

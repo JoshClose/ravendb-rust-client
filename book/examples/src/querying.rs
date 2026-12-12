@@ -276,17 +276,31 @@ pub async fn filtered(store: &DocumentStore) -> Result<Vec<Doc<Employee>>> {
 // ANCHOR_END: filter
 
 // ANCHOR: facets
+/// The fields to aggregate on. Facet queries need a static index (RavenDB 7 also accepts
+/// collection queries).
+#[derive(Default)]
+pub struct EmployeesForFacets;
+
+impl IndexCreationTask for EmployeesForFacets {
+    fn index_name(&self) -> String {
+        "Employees/ForFacets".into()
+    }
+
+    fn create_index_definition(&self, _: &DocumentConventions) -> Result<IndexDefinition> {
+        IndexDefinition::builder(self.index_name())
+            .map("from e in docs.Employees select new { e.Title, City = e.Address.City, e.Age }")
+            .build()
+    }
+}
+
 /// The number of employees per title, and their average age per city.
 pub async fn facets(store: &DocumentStore) -> Result<()> {
     let mut session = store.open_session()?;
     let facets = session
-        .query::<Employee>()
+        .query_index_type::<EmployeesForFacets, Employee>()
+        .wait_for_non_stale_results(None)
         .aggregate_by(|f| f.by_field("Title"))
-        .and_aggregate_by(|f| {
-            f.by_field("Address.City")
-                .with_display_name("City")
-                .average_on("Age")
-        })
+        .and_aggregate_by(|f| f.by_field("City").average_on("Age"))
         .await?;
     for value in &facets["Title"].values {
         println!("{:?}: {}", value.range, value.count);
@@ -476,6 +490,7 @@ mod tests {
         assert_eq!(raw(&store).await?.len(), 3);
         let london = filtered(&store).await?;
         assert_eq!(london.len(), 2);
+        EmployeesForFacets.execute(&store).await?;
         facets(&store).await?;
         Ok(())
     }

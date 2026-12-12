@@ -788,3 +788,48 @@ async fn time_series_projections() -> TestResult {
     );
     Ok(())
 }
+
+// QueryCommand sent directly (C# QueryCommand): the raw query result carries the documents
+// and the index name. ExplainQueryCommand: port of IndexesFromClientTest.ts "can explain
+// query".
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn explain_and_query_commands() -> TestResult {
+    use ravendb_client::documents::commands::{ExplainQueryCommand, QueryCommand};
+    use ravendb_client::documents::queries::IndexQuery;
+
+    let db = database().await?;
+    let store = db.store()?;
+    store_all(
+        &store,
+        [
+            ("users/1".to_owned(), User::new("Fitzchak", 30)),
+            ("users/2".to_owned(), User::new("Arek", 5)),
+        ],
+    )
+    .await?;
+    let executor = store.request_executor(None)?;
+
+    let query = IndexQuery::new("from Users where Name = $name").with_parameter("name", "Arek")?;
+    let mut command = QueryCommand::new(query, store.conventions().global_http_client_timeout())?;
+    executor.execute(&mut command, None).await?;
+    let result = command.into_result().expect("a query result");
+    assert_eq!(result.results.len(), 1);
+    let index = result.index_name.clone().expect("an index name");
+    assert!(index.starts_with("Auto/Users"), "{index}");
+
+    // A second query creates (or extends) the auto index.
+    let mut session = store.open_session()?;
+    session
+        .query::<User>()
+        .where_greater_than("Age", 10)
+        .await?;
+
+    let mut command = ExplainQueryCommand::new(&IndexQuery::new("from Users"))?;
+    executor.execute(&mut command, None).await?;
+    let explanations = command.into_result().expect("explanations");
+    assert_eq!(explanations.len(), 1, "{explanations:?}");
+    assert!(explanations[0].index.is_some());
+    assert!(explanations[0].reason.is_some());
+    Ok(())
+}

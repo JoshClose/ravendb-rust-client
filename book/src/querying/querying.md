@@ -163,7 +163,7 @@ results the filter scans:
 
 `aggregate_by` returns the number of matches per value of a field, per range, or with
 sums, minimums, maximums and averages of other fields. `aggregate_using(id)` reads the
-facets from a `FacetSetup` document:
+facets from a `FacetSetup` document. RavenDB 6.2 runs facets only on static indexes:
 
 ```rust
 {{#include ../../examples/src/querying.rs:facets}}
