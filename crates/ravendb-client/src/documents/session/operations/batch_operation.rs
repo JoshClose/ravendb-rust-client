@@ -1,8 +1,9 @@
 //! Port of `Raven.Client/Documents/Session/Operations/BatchOperation.cs`: turns the session's
 //! changes into one `SingleNodeBatchCommand` and applies its result.
 //!
-//! Results of attachment, counter and compare-exchange commands are left to those features,
-//! which apply them to their own session state.
+//! Attachment results update the tracked document's `@attachments` metadata here; counter
+//! and compare-exchange results go to the session state of those features
+//! (`session_counters`, `cluster_transaction`).
 
 use crate::constants::documents::metadata;
 use crate::documents::commands::batches::{
@@ -123,8 +124,10 @@ impl BatchOperation {
                         handle_force_revision_creation(session, batch_result)?;
                     }
                     CommandType::Delete => handle_delete(session, batch_result)?,
-                    // Applied by the cluster-transaction session.
-                    CommandType::CompareExchangePut | CommandType::CompareExchangeDelete => {}
+                    CommandType::CompareExchangePut | CommandType::CompareExchangeDelete => {
+                        session
+                            .handle_compare_exchange_batch_result(&command_type, batch_result)?;
+                    }
                     // The session's concurrency check (7.2): nothing to apply. C# counts it
                     // to find the entities of the puts after it; the slots do that here.
                     CommandType::BatchTrackChanges => {}
@@ -141,16 +144,47 @@ impl BatchOperation {
                     CommandType::Delete => handle_delete(session, batch_result)?,
                     CommandType::Patch => handle_patch(session, batch_result, false)?,
                     CommandType::JsonPatch => handle_patch(session, batch_result, true)?,
-                    // Applied by the features that own the session state they change
-                    // (attachments, counters, time series, compare exchange, revisions).
-                    CommandType::AttachmentPut
-                    | CommandType::AttachmentDelete
-                    | CommandType::AttachmentMove
-                    | CommandType::AttachmentCopy
-                    | CommandType::CompareExchangePut
+                    CommandType::AttachmentPut => handle_attachment_put(
+                        session,
+                        batch_result,
+                        "AttachmentPUT",
+                        ("Id", "Name", "DocumentChangeVector"),
+                    )?,
+                    CommandType::AttachmentDelete => handle_attachment_delete(
+                        session,
+                        batch_result,
+                        "AttachmentDELETE",
+                        (metadata::ID, "Name", "DocumentChangeVector"),
+                    )?,
+                    CommandType::AttachmentMove => {
+                        handle_attachment_delete(
+                            session,
+                            batch_result,
+                            "AttachmentMOVE",
+                            ("Id", "Name", "DocumentChangeVector"),
+                        )?;
+                        handle_attachment_put(
+                            session,
+                            batch_result,
+                            "AttachmentMOVE",
+                            (
+                                "DestinationId",
+                                "DestinationName",
+                                "DestinationDocumentChangeVector",
+                            ),
+                        )?;
+                    }
+                    CommandType::AttachmentCopy => handle_attachment_put(
+                        session,
+                        batch_result,
+                        "AttachmentCOPY",
+                        ("Id", "Name", "DocumentChangeVector"),
+                    )?,
+                    CommandType::Counters => session.handle_counters_batch_result(batch_result)?,
+                    // Nothing to apply (C# leaves time series out of its cache: RavenDB-13474).
+                    CommandType::CompareExchangePut
                     | CommandType::CompareExchangeDelete
                     | CommandType::ForceRevisionCreation
-                    | CommandType::Counters
                     | CommandType::TimeSeries
                     | CommandType::TimeSeriesWithIncrements
                     | CommandType::TimeSeriesCopy
@@ -323,4 +357,103 @@ fn handle_patch(
     let last_modified = batch_result.get("LastModified");
     session.handle_patch_result(id, document.clone(), change_vector, last_modified);
     Ok(())
+}
+
+/// The fields of an attachment result: the document id, the attachment name and the
+/// document's new change vector.
+type AttachmentFields = (&'static str, &'static str, &'static str);
+
+/// Port of `HandleAttachmentPutInternal`: adds the attachment to the tracked document's
+/// `@attachments`.
+fn handle_attachment_put(
+    session: &mut AdvancedSessionOperations,
+    batch_result: &Map<String, Value>,
+    command_type: &str,
+    (id_field, name_field, change_vector_field): AttachmentFields,
+) -> Result<()> {
+    let id = string_field(batch_result, command_type, id_field)?;
+    let Some(info) = session.info_by_id_mut(id) else {
+        return Ok(());
+    };
+    let details = serde_json::json!({
+        "ChangeVector": string_field(batch_result, command_type, "ChangeVector")?,
+        "ContentType": string_field(batch_result, command_type, "ContentType")?,
+        "Hash": string_field(batch_result, command_type, "Hash")?,
+        "Name": string_field(batch_result, command_type, name_field)?,
+        "Size": batch_result
+            .get("Size")
+            .and_then(Value::as_i64)
+            .ok_or_else(|| missing_field(command_type, "Size"))?,
+    });
+    if let Some(change_vector) = batch_result
+        .get(change_vector_field)
+        .and_then(Value::as_str)
+    {
+        info.change_vector = Some(change_vector.to_owned());
+    }
+    let attachments = info
+        .metadata
+        .entry(metadata::ATTACHMENTS.to_owned())
+        .or_insert_with(|| Value::Array(Vec::new()));
+    if !attachments.is_array() {
+        *attachments = Value::Array(Vec::new());
+    }
+    if let Value::Array(attachments) = attachments {
+        attachments.push(details);
+    }
+    apply_metadata_modifications(info);
+    Ok(())
+}
+
+/// Port of `HandleAttachmentDeleteInternal`: removes the attachment from the tracked
+/// document's `@attachments`.
+fn handle_attachment_delete(
+    session: &mut AdvancedSessionOperations,
+    batch_result: &Map<String, Value>,
+    command_type: &str,
+    (id_field, name_field, change_vector_field): AttachmentFields,
+) -> Result<()> {
+    let id = string_field(batch_result, command_type, id_field)?;
+    let Some(info) = session.info_by_id_mut(id) else {
+        return Ok(());
+    };
+    if let Some(change_vector) = batch_result
+        .get(change_vector_field)
+        .and_then(Value::as_str)
+    {
+        info.change_vector = Some(change_vector.to_owned());
+    }
+    let has_attachments = info
+        .metadata
+        .get(metadata::ATTACHMENTS)
+        .and_then(Value::as_array)
+        .is_some_and(|attachments| !attachments.is_empty());
+    if !has_attachments {
+        return Ok(());
+    }
+    let name = string_field(batch_result, command_type, name_field)?.to_owned();
+    if let Some(Value::Array(attachments)) = info.metadata.get_mut(metadata::ATTACHMENTS) {
+        attachments.retain(|attachment| {
+            attachment.get("Name").and_then(Value::as_str) != Some(name.as_str())
+        });
+    }
+    apply_metadata_modifications(info);
+    Ok(())
+}
+
+/// Port of `ApplyMetadataModifications`: the metadata, with the document's change vector, is
+/// written into the document snapshot too, so the change doesn't count as an entity change.
+fn apply_metadata_modifications(info: &mut crate::documents::session::document_info::DocumentInfo) {
+    if let Some(change_vector) = &info.change_vector {
+        info.metadata.insert(
+            metadata::CHANGE_VECTOR.to_owned(),
+            Value::String(change_vector.clone()),
+        );
+    }
+    if let Some(Value::Object(document)) = &mut info.document {
+        document.insert(
+            metadata::KEY.to_owned(),
+            Value::Object(info.metadata.clone()),
+        );
+    }
 }

@@ -28,4 +28,6 @@ pub use get_values::{GetCompareExchangeValuesCommand, GetCompareExchangeValuesOp
 pub use put::{PutCompareExchangeValueCommand, PutCompareExchangeValueOperation};
 pub use value::{CompareExchangeResult, CompareExchangeValue};
 #[allow(unused_imports)] // For the session (cluster transactions, lazy loads).
-pub(crate) use value::{deserialize_object, get_single_value, get_value, get_values};
+pub(crate) use value::{
+    deserialize_object, get_single_value, get_value, get_values, validate_metadata_for_put,
+};

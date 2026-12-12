@@ -7,16 +7,14 @@ and the document's metadata lists them under `@attachments` (with `HasAttachment
 `@flags`). The server stores content by its hash, so identical content attached to many
 documents is stored once.
 
-This page covers the attachment operations, which work on one attachment (or a list of
-them) without a session. They live in
-`ravendb_client::documents::operations::attachments` and run through
-`store.operations()`.
+You can work with attachments in two ways:
 
-> **Status.** Storing, reading (whole, partly, several at once, from a revision), checking
-> and deleting attachments (one or several at once) work, and so do remote attachments.
-> Attachments through the session
-> (`session.advanced().attachments()`, and copy, move and rename in a batch) arrive with the
-> session in Phase 2.
+- **Through the session** (`session.advanced().attachments()`): stores, deletes, renames,
+  moves and copies wait for `save_changes` and go in its batch, with the session's other
+  changes. Reads go to the server at once. See [In the session](#in-the-session).
+- **With operations** that work on one attachment (or a list of them) without a session.
+  They live in `ravendb_client::documents::operations::attachments` and run through
+  `store.operations()`.
 
 | Operation | What it does | Result |
 |---|---|---|
@@ -149,7 +147,7 @@ take a change vector the same way.
 {{#include ../../examples/src/attachments.rs:delete}}
 ```
 
-### Several attachments in one request
+### Deleting several at once
 
 `DeleteAttachmentsOperation` takes a list of `AttachmentRequest`s, which may name
 attachments of different documents. Attachments that don't exist are skipped. An empty list
@@ -201,6 +199,53 @@ content, content type, change vector and remote parameters in one value, as C#'s
 `StoreAttachmentParameters` does. `DetailedDatabaseStatistics::count_of_remote_attachments`
 counts the attachments already uploaded.
 
+## In the session
+
+`session.advanced().attachments()` returns `AttachmentsSessionOperations`. Each method that
+takes a document id has a `_for` twin that takes a tracked entity's `Doc` handle instead.
+
+### Storing, deleting, renaming, moving and copying
+
+These calls only queue a command. Nothing is sent until `save_changes`, which sends the
+commands in its batch, together with the session's document changes:
+
+```rust
+{{#include ../../examples/src/attachments.rs:session_store}}
+```
+
+- `store` and `store_for` take bytes (`Vec<u8>`, `Bytes`, a static slice). `store_stream`
+  takes a `tokio::io::AsyncRead`. It reads the whole content into memory first, so a failed
+  `save_changes` can send it again.
+- `delete`, `rename`, `move_to` (`move` is a Rust keyword) and `copy` queue the other
+  commands. Moving or copying an attachment onto itself does nothing.
+- After `save_changes`, the batch results update the tracked documents' `@attachments`
+  metadata and change vectors. A later change to the document saves without a conflict and
+  keeps its attachments.
+
+The session refuses commands that contradict each other before anything is sent, with
+`Error::InvalidOperation`. Examples are storing an attachment twice, or deleting one that a
+pending command stores or renames. The same goes for changing the attachments of a
+document the session deletes. Deleting an attachment of such a document is the exception:
+it does nothing, since the document's attachments go with it.
+
+```rust
+{{#include ../../examples/src/attachments.rs:session_change}}
+```
+
+### Reading
+
+`names` lists a tracked entity's attachments from its `@attachments` metadata, as of its
+last load or save, without a request. `exists`, `get`, `get_range` and `get_revision` ask
+the server, like the operations above, and count against the session's request limit:
+
+```rust
+{{#include ../../examples/src/attachments.rs:session_read}}
+```
+
+`get_many` reads several attachments in one request and returns the same
+`AttachmentsEnumerator` as `GetAttachmentsOperation`. As in C#, it isn't counted as a
+session request.
+
 ## Raw commands
 
 Each operation builds a public command that you can also run with
@@ -224,3 +269,7 @@ their arguments when created (a blank document ID or name is `Error::InvalidArgu
 | `new GetAttachmentsOperation(requests, type)` | `GetAttachmentsOperation::new(requests).attachment_type(..)` |
 | `ArgumentNullException` for a blank ID or name | `Error::InvalidArgument` |
 | `InvalidAttachmentRangeException` | `Error::InvalidAttachmentRange` |
+| `session.Advanced.Attachments.Store(entity, name, stream, contentType)` | `attachments().store_for(&doc, name, bytes, content_type)`, or `store_stream` for a reader |
+| `Attachments.Move(...)` | `attachments().move_to(...)` |
+| `Attachments.GetNames(entity)` | `attachments().names(&doc)` |
+| `Attachments.GetAsync(IEnumerable<AttachmentRequest>)` | `attachments().get_many(requests)` |

@@ -20,7 +20,7 @@ use super::events::{
 use super::in_memory_document_session_operations::{DeferredCommand, DeferredKey, id_key};
 use super::loaders::LoadStartingWithBuilder;
 use super::metadata::MetadataDictionary;
-use super::tracked_entities::TrackedEntitiesHolder;
+use super::tracked_entities_holder::TrackedEntitiesHolder;
 use super::{ForceRevisionStrategy, OptimisticConcurrencyMode, SessionInfo, TransactionMode};
 use crate::DocumentStore;
 use crate::constants::documents::metadata;
@@ -79,7 +79,7 @@ pub struct AdvancedSessionOperations {
     /// Port of `_optimisticConcurrencyModeWasSet`.
     pub(crate) optimistic_concurrency_mode_was_set: bool,
     /// Port of `TrackedEntities` (7.2).
-    pub(crate) tracked_entities: TrackedEntitiesHolder,
+    pub(crate) tracked_entities_holder: TrackedEntitiesHolder,
     pub(crate) max_number_of_requests_per_session: i32,
     pub(crate) number_of_requests: i32,
     pub(crate) change_tracking: ChangeTracking,
@@ -104,6 +104,23 @@ pub struct AdvancedSessionOperations {
     pub(crate) save_changes_options: Option<BatchOptions>,
     pub(crate) events: SessionEvents,
     pub(crate) seq: u64,
+    /// Port of `PendingLazyOperations`.
+    pub(crate) pending_lazy_operations: Vec<super::operations::lazy::PendingLazyOperation>,
+    /// Identifies this session to the [`Lazy`](super::Lazy) values it hands out.
+    pub(crate) instance_id: u64,
+    /// Port of `CountersByDocId`.
+    pub(crate) counters_by_doc_id: super::session_counters::CountersByDocId,
+    /// Port of `TimeSeriesByDocId`.
+    pub(crate) time_series_by_doc_id: super::session_time_series::TimeSeriesByDocId,
+    /// Port of `IncludeRevisionsByChangeVector` and `IncludeRevisionsIdByDateTimeBefore`.
+    pub(crate) included_revisions: super::session_revisions::IncludedRevisions,
+    /// Port of the cluster-transaction session (`GetClusterSession()`).
+    pub(crate) cluster_session: super::cluster_transaction::ClusterTransactionState,
+    /// Port of `_valsCount` and `_customCount`: argument numbering of the session's patches.
+    pub(crate) patch_values_count: usize,
+    pub(crate) patch_custom_count: usize,
+    /// Port of `ExternalState`.
+    pub(crate) external_state: HashMap<String, Box<dyn std::any::Any + Send + Sync>>,
 }
 
 impl fmt::Debug for AdvancedSessionOperations {
@@ -259,7 +276,7 @@ impl AdvancedSessionOperations {
                 "Value cannot be null. (Parameter 'id')",
             ));
         }
-        self.tracked_entities
+        self.tracked_entities_holder
             .force_register(id, change_vector.map(str::to_owned));
         Ok(())
     }

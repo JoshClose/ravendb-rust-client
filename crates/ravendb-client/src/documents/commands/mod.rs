@@ -41,6 +41,7 @@ mod head_attachment;
 mod head_document;
 mod hilo_return;
 mod kill_operation;
+pub mod multi_get;
 pub(crate) mod next_hilo;
 mod next_identity_for;
 mod preview_collection;

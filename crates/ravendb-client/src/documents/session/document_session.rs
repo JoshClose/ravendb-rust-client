@@ -11,7 +11,7 @@ use super::events::{
 };
 use super::loaders::{LoadBuilder, LoadManyBuilder, MultiLoaderWithInclude};
 use super::operations::batch_operation::BatchOperation;
-use super::tracked_entities::TrackedEntitiesHolder;
+use super::tracked_entities_holder::TrackedEntitiesHolder;
 use super::{
     AdvancedSessionOperations, OptimisticConcurrencyMode, SessionInfo, SessionOptions,
     ShardedBatchBehavior,
@@ -159,12 +159,18 @@ impl DocumentStore {
                 session_info,
                 no_tracking: options.no_tracking,
                 transaction_mode: options.transaction_mode,
+                // C#'s OpenSession() and OpenSession(database) copy the convention into
+                // the options; here every session without its own value takes it.
                 disable_atomic_document_writes_in_cluster_wide_transaction: options
-                    .disable_atomic_document_writes_in_cluster_wide_transaction,
+                    .disable_atomic_document_writes_in_cluster_wide_transaction
+                    .or_else(|| {
+                        self.conventions()
+                            .disable_atomic_document_writes_in_cluster_wide_transaction()
+                    }),
                 optimistic_concurrency_mode,
                 use_optimistic_concurrency_was_set: false,
                 optimistic_concurrency_mode_was_set: options.optimistic_concurrency_mode.is_some(),
-                tracked_entities: TrackedEntitiesHolder::new(
+                tracked_entities_holder: TrackedEntitiesHolder::new(
                     optimistic_concurrency_mode == OptimisticConcurrencyMode::WritesAndReads,
                 ),
                 max_number_of_requests_per_session: conventions
@@ -184,6 +190,15 @@ impl DocumentStore {
                 save_changes_options,
                 events: self.session_events().session.copy(),
                 seq: 0,
+                pending_lazy_operations: Vec::new(),
+                instance_id: super::lazy::next_session_instance_id(),
+                counters_by_doc_id: Default::default(),
+                time_series_by_doc_id: Default::default(),
+                included_revisions: Default::default(),
+                cluster_session: Default::default(),
+                patch_values_count: 0,
+                patch_custom_count: 0,
+                external_state: HashMap::new(),
             },
         };
         for handler in self.session_events().session_created.snapshot() {
@@ -538,6 +553,43 @@ mod tests {
             .open_session_with(SessionOptions::new().database("other"))
             .expect("explicit database");
         assert_eq!(session.advanced.database, "other");
+    }
+
+    #[test]
+    fn sessions_take_the_atomic_writes_convention() {
+        let store = DocumentStore::builder()
+            .urls(["http://127.0.0.1:1"])
+            .database("db")
+            .conventions(
+                crate::DocumentConventions::builder()
+                    .disable_atomic_document_writes_in_cluster_wide_transaction(true)
+                    .build()
+                    .expect("conventions"),
+            )
+            .initialize()
+            .expect("store");
+        let disabled = |session: &DocumentSession| {
+            session
+                .advanced
+                .disable_atomic_document_writes_in_cluster_wide_transaction
+        };
+        assert_eq!(
+            disabled(&store.open_session().expect("session")),
+            Some(true)
+        );
+        let session = store
+            .open_session_with(SessionOptions::new().database("other"))
+            .expect("session");
+        assert_eq!(disabled(&session), Some(true));
+        let session = store
+            .open_session_with(
+                SessionOptions::new()
+                    .disable_atomic_document_writes_in_cluster_wide_transaction(false),
+            )
+            .expect("session");
+        assert_eq!(disabled(&session), Some(false));
+        let plain = offline_store();
+        assert_eq!(disabled(&plain.open_session().expect("session")), None);
     }
 
     // The tests below exercise the session's client-side rules: each fails before a request

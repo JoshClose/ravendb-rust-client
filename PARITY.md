@@ -7,14 +7,14 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Totals
 
-**608 of 1363 files done (44.6 %).**
+**652 of 1363 files done (47.8 %).**
 
 | Status | Files |
 |---|---:|
-| todo | 695 |
-| ported | 394 |
-| partial | 51 |
-| merged | 64 |
+| todo | 660 |
+| ported | 436 |
+| partial | 42 |
+| merged | 66 |
 | n/a | 150 |
 | deferred | 9 |
 | **total** | **1363** |
@@ -28,20 +28,20 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | Documents/AI | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Documents/Attachments | 6 | 0 | 5 | 1 | 0 | 0 | 0 | 83.3 % |
 | Documents/BulkInsert | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Documents/Changes | 20 | 0 | 19 | 1 | 0 | 0 | 0 | 95.0 % |
-| Documents/Commands | 65 | 17 | 43 | 4 | 1 | 0 | 0 | 67.7 % |
+| Documents/Changes | 20 | 0 | 20 | 0 | 0 | 0 | 0 | 100.0 % |
+| Documents/Commands | 65 | 14 | 47 | 3 | 1 | 0 | 0 | 73.8 % |
 | Documents/Conventions | 3 | 1 | 1 | 1 | 0 | 0 | 0 | 33.3 % |
 | Documents/DataArchival | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 100.0 % |
 | Documents/Identity | 7 | 0 | 6 | 0 | 0 | 1 | 0 | 100.0 % |
 | Documents/Indexes | 79 | 0 | 46 | 5 | 12 | 14 | 2 | 91.1 % |
 | Documents/Linq | 11 | 0 | 0 | 0 | 0 | 11 | 0 | 100.0 % |
-| Documents/Operations | 329 | 187 | 132 | 7 | 2 | 1 | 0 | 41.0 % |
+| Documents/Operations | 329 | 187 | 134 | 5 | 2 | 1 | 0 | 41.6 % |
 | Documents/Queries | 74 | 66 | 1 | 1 | 5 | 1 | 0 | 9.5 % |
 | Documents/Replication | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Documents/Session | 192 | 121 | 11 | 16 | 44 | 0 | 0 | 28.6 % |
+| Documents/Session | 192 | 90 | 44 | 12 | 46 | 0 | 0 | 46.9 % |
 | Documents/Smuggler | 13 | 13 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Documents/Subscriptions | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Documents/TimeSeries | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0.0 % |
+| Documents/TimeSeries | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 100.0 % |
 | Exceptions | 93 | 0 | 92 | 0 | 0 | 1 | 0 | 100.0 % |
 | Extensions | 20 | 17 | 0 | 1 | 0 | 2 | 0 | 10.0 % |
 | Http | 23 | 1 | 18 | 4 | 0 | 0 | 0 | 78.3 % |
@@ -53,7 +53,7 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | ServerWide/Operations | 88 | 78 | 8 | 2 | 0 | 0 | 0 | 9.1 % |
 | ServerWide/Sharding | 13 | 13 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | ServerWide/Tcp | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Util | 30 | 23 | 3 | 0 | 0 | 4 | 0 | 23.3 % |
+| Util | 30 | 22 | 4 | 0 | 0 | 4 | 0 | 26.7 % |
 | Sparrow | 28 | 18 | 0 | 1 | 0 | 9 | 0 | 32.1 % |
 | Sparrow/Backups | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Sparrow/Binary | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
@@ -76,11 +76,9 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 ## Partial and deferred
 
 - `src/Raven.Client/Documents/Attachments/RemoteAttachmentsS3Settings.cs` (partial): StorageClass is the S3StorageClass name as a String until S3StorageClass is ported (it is shared with 6.2)
-- `src/Raven.Client/Documents/Changes/EvictItemsFromCacheBasedOnChanges.cs` (partial): ported and unit-tested; nothing uses it until the session's aggressively_cache_for (Phase 2) calls listen_to_changes_and_update_the_cache
 - `src/Raven.Client/Documents/Commands/Batches/BatchCommand.cs` (partial): attachments are sent from memory and the multipart JSON part is not compressed (streamed uploads come with Phase 2 (session)); the cluster-wide batch is crate-private until the session uses it
 - `src/Raven.Client/Documents/Commands/Batches/ICommandData.cs` (partial): the OnBeforeSaveChanges hook comes with Phase 2 (session)
 - `src/Raven.Client/Documents/Commands/Batches/PutAttachmentCommandHelper.cs` (partial): ThrowStreamWasAlreadyUsed, PrepareStream and TryValidateStream's remote-storage case; the readable, seekable and position checks don't apply to bytes or a StreamBody, which is sent once
-- `src/Raven.Client/Documents/Commands/GetDocumentsCommand.cs` (partial): time-series includes come with Phase 2 (session)
 - `src/Raven.Client/Documents/Conventions/DocumentConventions.cs` (partial): FindIdentityProperty is #[derive(Document)]; TrySerializeEntityToJsonStream comes with bulk insert (Phase 6) and Sharding.BatchBehavior with its enum; the LINQ, Newtonsoft and HttpClient hooks (FindPropertyNameForIndexDefinition included) are n/a
 - `src/Raven.Client/Documents/DocumentStore.cs` (partial): sessions come with Phase 2 (session); subscriptions, bulk insert, smuggler and aggressive caching with Phase 6 (streaming subsystems); the AI operations with Phase 7 (ongoing tasks and integrations)
 - `src/Raven.Client/Documents/DocumentStoreBase.cs` (partial): sessions come with Phase 2 (session); subscriptions, bulk insert, smuggler and aggressive caching with Phase 6 (streaming subsystems); the AI operations with Phase 7 (ongoing tasks and integrations)
@@ -96,26 +94,19 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 - `src/Raven.Client/Documents/Operations/MaintenanceOperationExecutor.cs` (partial): ForShard comes with Phase 5 (server-wide, cluster, sharding)
 - `src/Raven.Client/Documents/Operations/OperationState.cs` (partial): results and progress of operations owned by later phases (indexes, smuggler, backups, sharding) arrive as the Other variant until those phases type them
 - `src/Raven.Client/Documents/Operations/PatchByQueryOperation.cs` (partial): the LINQ overloads are n/a; the sharded operation id comes with Phase 5 (server-wide, cluster, sharding)
-- `src/Raven.Client/Documents/Operations/TimeSeries/GetTimeSeriesOperation.cs` (partial): the typed GetTimeSeriesOperation<TValues> comes with the session's typed time series (Phase 2)
-- `src/Raven.Client/Documents/Operations/TimeSeries/TimeSeriesRangeResult.cs` (partial): the typed TimeSeriesRangeResult<TValues> and MissingIncludes come with the session's time series (Phase 2)
 - `src/Raven.Client/Documents/Queries/IndexQuery.cs` (partial): query text, parameters, tag and the wait/skip flags; the rest comes with Phase 3 (queries)
-- `src/Raven.Client/Documents/Session/AsyncDocumentSession.Includes.cs` (partial): document includes; counter, time-series, compare-exchange and revision includes come with the rest of Phase 2
 - `src/Raven.Client/Documents/Session/AsyncDocumentSession.Load.cs` (partial): LoadIntoStream and LoadStartingWithIntoStream come with streaming (Phase 6)
 - `src/Raven.Client/Documents/Session/AsyncDocumentSession.cs` (partial): lazy operations, patch helpers, attachments, counters, time series, revisions and cluster transactions in the session come with the rest of Phase 2; streams with Phase 6
 - `src/Raven.Client/Documents/Session/Events.cs` (partial): the executor's and the session's events; the query events come with Phase 3
 - `src/Raven.Client/Documents/Session/IAdvancedDocumentSessionOperations.cs` (partial): lazy operations, patch helpers, attachments, counters, time series, revisions and cluster transactions in the session come with the rest of Phase 2; streams with Phase 6
 - `src/Raven.Client/Documents/Session/IAsyncAdvancedSessionOperations.Load.cs` (partial): LoadIntoStream and LoadStartingWithIntoStream come with streaming (Phase 6)
-- `src/Raven.Client/Documents/Session/IAsyncAdvancedSessionOperations.cs` (partial): lazy operations, patch helpers, attachments, counters, time series, revisions and cluster transactions in the session come with the rest of Phase 2; streams with Phase 6
-- `src/Raven.Client/Documents/Session/IAsyncDocumentSession.Include.cs` (partial): document includes; counter, time-series, compare-exchange and revision includes come with the rest of Phase 2
+- `src/Raven.Client/Documents/Session/IAsyncAdvancedSessionOperations.cs` (partial): raw queries (AsyncRawQuery) come with Phase 3
 - `src/Raven.Client/Documents/Session/IAsyncDocumentSession.Load.cs` (partial): LoadIntoStream and LoadStartingWithIntoStream come with streaming (Phase 6)
-- `src/Raven.Client/Documents/Session/IAsyncDocumentSession.cs` (partial): lazy operations, patch helpers, attachments, counters, time series, revisions and cluster transactions in the session come with the rest of Phase 2; streams with Phase 6
 - `src/Raven.Client/Documents/Session/IMetadataDictionary.cs` (partial): a JSON map with typed getters; C#'s nested dictionaries and per-key dirty tracking are not ported
 - `src/Raven.Client/Documents/Session/InMemoryDocumentSessionOperations.cs` (partial): the counter and time-series caches, cluster transactions, lazy operations, GetTrackedEntities, ExternalState and RegisterExternalLoadedIntoTheSession come with the rest of Phase 2
-- `src/Raven.Client/Documents/Session/Loaders/IncludeBuilder.cs` (partial): document includes; counter, time-series, compare-exchange and revision includes come with the rest of Phase 2
 - `src/Raven.Client/Documents/Session/Operations/BatchOperation.cs` (partial): results of attachment, counter, time-series and compare-exchange commands are applied with the rest of Phase 2
+- `src/Raven.Client/Documents/Session/Operations/Lazy/LazyGetCompareExchangeValuesOperation.cs` (partial): the keys form; the starts-with constructor has no public caller in 6.2
 - `src/Raven.Client/Documents/Session/Operations/LoadOperation.cs` (partial): document includes; the other include kinds come with the rest of Phase 2
-- `src/Raven.Client/Documents/Session/TimeSeries/TimeSeriesEntry.cs` (partial): the plain entry; the typed entry comes with the session's time series (Phase 2)
-- `src/Raven.Client/Documents/TimeSeries/TimeSeriesOperations.cs` (partial): the typed-entry registration (RegisterAsync<TCollection, TTimeSeriesEntry>) comes with the session's typed time series (Phase 2)
 - `src/Raven.Client/Extensions/RemoteAttachmentExtensions.cs` (partial): IsRemoteStorageAttachment and IsConfigured; the conversions from the backup S3Settings and AzureSettings wait for the backup types, and GetRemoteAttachmentParameters is server-side
 - `src/Raven.Client/Http/Behaviors/AbstractCommandResponseBehavior.cs` (partial): the default response behavior is inlined; replaceable behaviors (used by sharding) come with Phase 5 (server-wide, cluster, sharding)
 - `src/Raven.Client/Http/Behaviors/DefaultCommandResponseBehavior.cs` (partial): the default response behavior is inlined; replaceable behaviors (used by sharding) come with Phase 5 (server-wide, cluster, sharding)
