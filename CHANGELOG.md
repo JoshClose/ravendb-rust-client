@@ -22,3 +22,10 @@ GitHub Release notes.
   counters and time-series indexes through the `IndexCreationTask` trait and
   `IndexCreation::create_indexes`; every index operation (put, get, delete, reset, enable,
   disable, start, stop, lock, priority, errors, statistics, performance, terms, has-changed).
+- Document operations (Phase 4): attachments (streamed put and get, get many, head),
+  compare exchange, counters, time series (get, ranges, statistics, batches, configuration,
+  policies, value names), revisions (configuration, bin cleaner, get, delete, revert,
+  enforce, adopt orphaned), expiration, refresh, data archival, transactions recording,
+  essential, detailed and collection statistics, single-document and JSON patches, and the
+  conflicts, document-size, collection-fields and preview commands. `DatabaseRecord` has
+  typed revisions, time-series, expiration, refresh and data-archival configuration.

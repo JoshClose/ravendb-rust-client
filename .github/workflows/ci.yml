@@ -89,6 +89,10 @@ jobs:
         env:
           RAVEN_Setup_Mode: None
           RAVEN_License_Eula_Accepted: "true"
+          # The developer license (PLAN.md §6): revisions limits, time-series rollups, ETL
+          # targets and other licensed features fail on an unlicensed server. Secrets don't
+          # reach pull requests from forks.
+          RAVEN_License: ${{ secrets.RAVEN_License }}
           RAVEN_Security_UnsecuredAccessAllowed: PublicNetwork
           RAVEN_ServerUrl: http://0.0.0.0:8080
           # The server reports these in its topology; the runner reaches the container on 127.0.0.1.

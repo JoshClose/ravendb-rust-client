@@ -1,0 +1,1 @@
+{"DocumentId":"users/1","TimeSeries":[{"Name":"Heartrate","NumberOfEntries":3,"StartDate":"2024-01-02T03:04:01.0000000Z","EndDate":"2024-01-02T03:04:03.0000000Z"},{"Name":"INC:Downloads","NumberOfEntries":1,"StartDate":"2024-01-02T00:00:00.0000000Z","EndDate":"2024-01-02T00:00:00.0000000Z"}]}
