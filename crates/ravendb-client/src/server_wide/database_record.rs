@@ -6,9 +6,14 @@
 //! Partial: every field is present and serialized in C#'s order (nulls written), so a record
 //! round-trips byte for byte, but the types of later phases are raw JSON
 //! ([`serde_json::Value`]) until those phases port them; each such field names its phase.
+//! The index fields are typed (`IndexHistoryEntry` is defined here, as in C#).
 //! Not ported: the server-side logic (`AddIndex`, `DeleteIndex`, `GetDestinations`,
 //! `WhoseTaskIsIt`, task-name helpers, `ReorderMembers`) and the internal sharding helpers.
 
+use crate::documents::indexes::analysis::AnalyzerDefinition;
+use crate::documents::indexes::{
+    AutoIndexDefinition, IndexDefinition, RollingIndex, RollingIndexDeployment,
+};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -165,9 +170,9 @@ pub struct DatabaseRecord {
     /// from.
     #[serde(default)]
     pub deletion_in_progress: Option<HashMap<String, DeletionInProgressStatus>>,
-    /// Port of `RollingIndexes` (`RollingIndex`, Phase 4).
+    /// Port of `RollingIndexes`: the rolling deployments in progress, by index name.
     #[serde(default)]
-    pub rolling_indexes: Option<HashMap<String, Value>>,
+    pub rolling_indexes: Option<HashMap<String, RollingIndex>>,
     /// Port of `DatabaseState`.
     #[serde(default)]
     pub database_state: DatabaseStateStatus,
@@ -192,18 +197,19 @@ pub struct DatabaseRecord {
     /// Port of `Sorters` (`SorterDefinition`, Phase 4).
     #[serde(default, deserialize_with = "null_as_default")]
     pub sorters: HashMap<String, Value>,
-    /// Port of `Analyzers` (`AnalyzerDefinition`, Phase 4).
+    /// Port of `Analyzers`: the database's custom analyzers, by name.
     #[serde(default, deserialize_with = "null_as_default")]
-    pub analyzers: HashMap<String, Value>,
-    /// Port of `Indexes` (`IndexDefinition`, Phase 4).
+    pub analyzers: HashMap<String, AnalyzerDefinition>,
+    /// Port of `Indexes`: the static indexes, by name.
     #[serde(default)]
-    pub indexes: Option<HashMap<String, Value>>,
-    /// Port of `IndexesHistory` (`IndexHistoryEntry`, Phase 4).
+    pub indexes: Option<HashMap<String, IndexDefinition>>,
+    /// Port of `IndexesHistory`: the previous definitions of each static index, newest
+    /// first.
     #[serde(default)]
-    pub indexes_history: Option<HashMap<String, Vec<Value>>>,
-    /// Port of `AutoIndexes` (`AutoIndexDefinition`, Phase 4).
+    pub indexes_history: Option<HashMap<String, Vec<IndexHistoryEntry>>>,
+    /// Port of `AutoIndexes`: the auto indexes, by name.
     #[serde(default)]
-    pub auto_indexes: Option<HashMap<String, Value>>,
+    pub auto_indexes: Option<HashMap<String, AutoIndexDefinition>>,
     /// Port of `Settings`: database-level configuration overrides.
     #[serde(default, deserialize_with = "null_as_default")]
     pub settings: HashMap<String, String>,
@@ -428,6 +434,26 @@ impl DatabaseRecord {
     pub fn supported_features(&self) -> &[String] {
         self.supported_features.as_deref().unwrap_or_default()
     }
+}
+
+/// Port of `IndexHistoryEntry`: a previous definition of a static index, from
+/// [`DatabaseRecord::indexes_history`].
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+#[non_exhaustive]
+pub struct IndexHistoryEntry {
+    /// Port of `Definition`.
+    #[serde(default)]
+    pub definition: Option<IndexDefinition>,
+    /// Port of `Source`: who put the definition (a client address, Studio, …).
+    #[serde(default)]
+    pub source: Option<String>,
+    /// Port of `CreatedAt`.
+    #[serde(with = "crate::serde::date_time")]
+    pub created_at: DateTime<Utc>,
+    /// Port of `RollingDeployment`: the state of its rolling deployment on each node.
+    #[serde(default)]
+    pub rolling_deployment: Option<HashMap<String, RollingIndexDeployment>>,
 }
 
 /// Port of `DatabaseRecordWithEtag`: a record read from the cluster, with its etag.
@@ -722,6 +748,51 @@ mod tests {
         assert!(topology.relevant_for("A"));
         assert!(!topology.relevant_for("B"));
         assert!(topology.nodes_modified_at.is_some());
+    }
+
+    #[test]
+    fn round_trips_the_csharp_record_with_indexes() {
+        let others: Value =
+            serde_json::from_str(include_str!("../../tests/fixtures/indexes/others.json")).unwrap();
+        let json = others["database_record"].as_str().unwrap();
+        let record: DatabaseRecord = serde_json::from_str(json).unwrap();
+        assert_eq!(record.indexes_count(), 2);
+        let index = &record.indexes.as_ref().unwrap()["Users/ByName"];
+        assert_eq!(
+            index.priority,
+            Some(crate::documents::indexes::IndexPriority::Normal)
+        );
+        let history = &record.indexes_history.as_ref().unwrap()["Users/ByName"][0];
+        assert_eq!(history.source.as_deref(), Some("127.0.0.1"));
+        assert_eq!(
+            record.rolling_indexes.as_ref().unwrap()["Users/ByName"].raft_command_index,
+            9
+        );
+        assert_eq!(
+            record.analyzers["MyAnalyzer"].name.as_deref(),
+            Some("MyAnalyzer")
+        );
+        // One entry per map, so the output order is C#'s.
+        assert_eq!(serde_json::to_string(&record).unwrap(), json);
+    }
+
+    #[test]
+    fn reads_a_record_with_indexes_from_the_server() {
+        let read: DatabaseRecordWithEtag = serde_json::from_str(include_str!(
+            "../../tests/fixtures/indexes/responses/database_record_with_indexes.json"
+        ))
+        .unwrap();
+        let indexes = read.indexes.as_ref().unwrap();
+        assert!(indexes.contains_key("Users/ByName"));
+        assert!(!read.auto_indexes.as_ref().unwrap().is_empty());
+        let history = read.indexes_history.as_ref().unwrap();
+        assert!(history.values().flatten().any(|entry| {
+            entry
+                .rolling_deployment
+                .as_ref()
+                .is_some_and(|d| !d.is_empty())
+        }));
+        assert!(indexes.values().all(|index| index.index_type().is_ok()));
     }
 
     #[test]

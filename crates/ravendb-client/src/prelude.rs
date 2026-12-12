@@ -2,6 +2,7 @@
 
 pub use crate::documents::DocumentStore;
 pub use crate::documents::conventions::DocumentConventions;
+pub use crate::documents::indexes::IndexCreationTask;
 pub use crate::documents::operations::{MaintenanceOperation, Operation};
 pub use crate::exceptions::{Error, Result};
 pub use crate::http::{Certificate, RavenCommand, RequestExecutor};

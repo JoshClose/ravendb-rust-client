@@ -14,6 +14,7 @@ pub mod changes;
 pub mod conventions;
 pub mod document_store;
 pub mod getting_started;
+pub mod indexes;
 pub mod operations;
 pub mod security;
 pub mod testing;

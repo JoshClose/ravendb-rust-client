@@ -118,7 +118,7 @@
 "src/Raven.Client/Documents/Conventions/DocumentConventions.cs" = { rust = ["crates/ravendb-client/src/documents/conventions/document_conventions.rs", "crates/ravendb-client/src/documents/conventions/collection_name.rs", "crates/ravendb-client/src/documents/conventions/entity.rs", "crates/ravendb-client/src/documents/conventions/casing.rs"], status = "partial", blob = "65c7c226f3bf199ad5f1287386cff3b1e1f8c1aa", note = "the session conventions (FindIdentityProperty, ShouldIgnoreEntityChanges, FindClrType, serialization hooks) come with Phase 2 (session); OperationStatusFetchMode and Sharding.BatchBehavior with Phases 5 and 6; the LINQ, Newtonsoft and HttpClient hooks (FindPropertyNameForIndexDefinition included) are n/a" }
 "src/Raven.Client/Documents/Conventions/Inflector.cs" = { rust = [], status = "todo", blob = "f106e3008c8134128da5ecef935b08c3526a62a3" }
 "src/Raven.Client/Documents/Conventions/SessionPatchBehavior.cs" = { rust = ["crates/ravendb-client/src/documents/conventions/session_patch_behavior.rs"], status = "ported", blob = "d535ce388e54d4b398030a49f3e22e5c7a988cdc" }
-"src/Raven.Client/Documents/DataArchival/ArchivedDataProcessingBehavior.cs" = { rust = [], status = "todo", blob = "fe061b32b689c8b494a3b258c604bbf263dfa8fe" }
+"src/Raven.Client/Documents/DataArchival/ArchivedDataProcessingBehavior.cs" = { rust = ["crates/ravendb-client/src/documents/data_archival.rs"], status = "ported", blob = "fe061b32b689c8b494a3b258c604bbf263dfa8fe" }
 "src/Raven.Client/Documents/DocumentStore.cs" = { rust = ["crates/ravendb-client/src/documents/document_store.rs", "crates/ravendb-client/src/documents/events.rs"], status = "partial", blob = "a9d2a8a598853a6f2b5e58662edb843a64a9898a", note = "sessions come with Phase 2 (session); ExecuteIndexes with Phase 4 (indexes); changes, subscriptions, bulk insert, smuggler and aggressive caching with Phase 6 (streaming subsystems); the AI operations with Phase 7 (ongoing tasks and integrations)" }
 "src/Raven.Client/Documents/DocumentStoreBase.cs" = { rust = ["crates/ravendb-client/src/documents/document_store.rs", "crates/ravendb-client/src/documents/events.rs"], status = "partial", blob = "46ba6c1ee5d61038f882b89ebdb62c6c4b2f6683", note = "sessions come with Phase 2 (session); ExecuteIndexes with Phase 4 (indexes); changes, subscriptions, bulk insert, smuggler and aggressive caching with Phase 6 (streaming subsystems); the AI operations with Phase 7 (ongoing tasks and integrations)" }
 "src/Raven.Client/Documents/IDocumentStore.cs" = { rust = [], status = "todo", blob = "d93a3791d3dbfa885fe430987ca93f2158dcb2fa" }
@@ -131,79 +131,79 @@
 "src/Raven.Client/Documents/Identity/IHiLoIdGenerator.cs" = { rust = ["crates/ravendb-client/src/documents/identity/multi_database_hilo_id_generator.rs"], status = "ported", blob = "8251c4cc63425674f3e40db565b3b35da7ffe11f" }
 "src/Raven.Client/Documents/Indexes/AbstractGenericIndexCreationTask.cs" = { rust = [], status = "todo", blob = "46458c5c7bec845a9a446ecfb9e5b5421eb5dc82" }
 "src/Raven.Client/Documents/Indexes/AbstractIndexCreationTask.cs" = { rust = [], status = "todo", blob = "67995439c0956579d02dbc5fecb7c665794c6e39" }
-"src/Raven.Client/Documents/Indexes/AbstractJavaScriptIndexCreationTask.cs" = { rust = [], status = "todo", blob = "e57c5406925a88b5e163fa255dcf80610ea401cc" }
-"src/Raven.Client/Documents/Indexes/AbstractMultiMapIndexCreationTask.cs" = { rust = [], status = "todo", blob = "a88d5e623ea9986758d28a62627013f224d008c6" }
-"src/Raven.Client/Documents/Indexes/AdditionalAssembly.cs" = { rust = [], status = "todo", blob = "a64e04b2a0628dda6a31603b67d84bba15176e14" }
-"src/Raven.Client/Documents/Indexes/AggregationOperation.cs" = { rust = [], status = "todo", blob = "414f7bef426582b5ef3a5bd43fa45de32b4a15d7" }
-"src/Raven.Client/Documents/Indexes/Analysis/AnalyzerDefinition.cs" = { rust = [], status = "todo", blob = "71069898b64449f79562d64a0dae8e5cda8d97ac" }
+"src/Raven.Client/Documents/Indexes/AbstractJavaScriptIndexCreationTask.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/index_creation_task.rs"], status = "merged", blob = "e57c5406925a88b5e163fa255dcf80610ea401cc", note = "one IndexCreationTask trait (ADR-0003)" }
+"src/Raven.Client/Documents/Indexes/AbstractMultiMapIndexCreationTask.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/index_creation_task.rs"], status = "merged", blob = "a88d5e623ea9986758d28a62627013f224d008c6", note = "one IndexCreationTask trait (ADR-0003)" }
+"src/Raven.Client/Documents/Indexes/AdditionalAssembly.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/additional_assembly.rs"], status = "ported", blob = "a64e04b2a0628dda6a31603b67d84bba15176e14" }
+"src/Raven.Client/Documents/Indexes/AggregationOperation.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/enums.rs"], status = "ported", blob = "414f7bef426582b5ef3a5bd43fa45de32b4a15d7" }
+"src/Raven.Client/Documents/Indexes/Analysis/AnalyzerDefinition.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/analysis.rs"], status = "ported", blob = "71069898b64449f79562d64a0dae8e5cda8d97ac" }
 "src/Raven.Client/Documents/Indexes/AutoIndexDefinition.cs" = { rust = [], status = "todo", blob = "ecc29c17f38aa49740ed1d2577f539140e7401b7" }
-"src/Raven.Client/Documents/Indexes/BoostedValue.cs" = { rust = [], status = "todo", blob = "eebbfe6fa29758ece2651342eb22de58c801dad8" }
-"src/Raven.Client/Documents/Indexes/Counters/AbstractCountersIndexCreationTask.cs" = { rust = [], status = "todo", blob = "be3097a2b0aa058ea8bfbf37d6094c279e780cc1" }
-"src/Raven.Client/Documents/Indexes/Counters/AbstractGenericCountersIndexCreationTask.cs" = { rust = [], status = "todo", blob = "9f7040bd49df953f7f6b9ada8040914e7ef9a36a" }
-"src/Raven.Client/Documents/Indexes/Counters/AbstractJavaScriptCountersIndexCreationTask.cs" = { rust = [], status = "todo", blob = "e0d773573b440881ee57f6307f4ad56da08b7d67" }
-"src/Raven.Client/Documents/Indexes/Counters/AbstractMultiMapCountersIndexCreationTask.cs" = { rust = [], status = "todo", blob = "6ac41b71a109669a1f53d21f9874cb905baf9c47" }
-"src/Raven.Client/Documents/Indexes/Counters/CounterEntry.cs" = { rust = [], status = "todo", blob = "9d6aaedc6a6c10eaa153ec8175f02c03051aaee4" }
-"src/Raven.Client/Documents/Indexes/Counters/CountersIndexDefinition.cs" = { rust = [], status = "todo", blob = "04656a32b6b5f92085901524c26d0eff746d3fbb" }
-"src/Raven.Client/Documents/Indexes/Counters/CountersIndexDefinitionBuilder.cs" = { rust = [], status = "todo", blob = "eda429c3d2249e2fecbf4e23af62c7425779795c" }
-"src/Raven.Client/Documents/Indexes/CreateFieldOptions.cs" = { rust = [], status = "todo", blob = "202590665fd7560504485d741740a6a1737c55a8" }
-"src/Raven.Client/Documents/Indexes/ExpressionOperatorPrecedence.cs" = { rust = [], status = "n/a", blob = "0c3f626bf812fd0dccc35e21a525a175ddd7ec7d", note = "turns LINQ expression trees into index definition strings; Rust index maps are strings (PLAN §4.6)" }
-"src/Raven.Client/Documents/Indexes/ExpressionOperatorPrecedenceExtension.cs" = { rust = [], status = "n/a", blob = "a44f491fe5eca311a96cd517c39fd5b7117ec9d1", note = "turns LINQ expression trees into index definition strings; Rust index maps are strings (PLAN §4.6)" }
+"src/Raven.Client/Documents/Indexes/BoostedValue.cs" = { rust = [], status = "n/a", blob = "eebbfe6fa29758ece2651342eb22de58c801dad8", note = "C# LINQ expression support; Rust index maps are strings (ADR-0003)" }
+"src/Raven.Client/Documents/Indexes/Counters/AbstractCountersIndexCreationTask.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/index_creation_task.rs"], status = "merged", blob = "be3097a2b0aa058ea8bfbf37d6094c279e780cc1", note = "one IndexCreationTask trait (ADR-0003)" }
+"src/Raven.Client/Documents/Indexes/Counters/AbstractGenericCountersIndexCreationTask.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/index_creation_task.rs"], status = "merged", blob = "9f7040bd49df953f7f6b9ada8040914e7ef9a36a", note = "one IndexCreationTask trait (ADR-0003)" }
+"src/Raven.Client/Documents/Indexes/Counters/AbstractJavaScriptCountersIndexCreationTask.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/index_creation_task.rs"], status = "merged", blob = "e0d773573b440881ee57f6307f4ad56da08b7d67", note = "one IndexCreationTask trait (ADR-0003)" }
+"src/Raven.Client/Documents/Indexes/Counters/AbstractMultiMapCountersIndexCreationTask.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/index_creation_task.rs"], status = "merged", blob = "6ac41b71a109669a1f53d21f9874cb905baf9c47", note = "one IndexCreationTask trait (ADR-0003)" }
+"src/Raven.Client/Documents/Indexes/Counters/CounterEntry.cs" = { rust = [], status = "n/a", blob = "9d6aaedc6a6c10eaa153ec8175f02c03051aaee4", note = "C# LINQ expression support; Rust index maps are strings (ADR-0003)" }
+"src/Raven.Client/Documents/Indexes/Counters/CountersIndexDefinition.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/index_definition.rs"], status = "ported", blob = "04656a32b6b5f92085901524c26d0eff746d3fbb" }
+"src/Raven.Client/Documents/Indexes/Counters/CountersIndexDefinitionBuilder.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/index_definition_builder.rs"], status = "partial", blob = "eda429c3d2249e2fecbf4e23af62c7425779795c", note = "fields are named by string; the expression-keyed overloads are n/a (ADR-0003)" }
+"src/Raven.Client/Documents/Indexes/CreateFieldOptions.cs" = { rust = [], status = "n/a", blob = "202590665fd7560504485d741740a6a1737c55a8", note = "C# LINQ expression support; Rust index maps are strings (ADR-0003)" }
+"src/Raven.Client/Documents/Indexes/ExpressionOperatorPrecedence.cs" = { rust = [], status = "n/a", blob = "0c3f626bf812fd0dccc35e21a525a175ddd7ec7d", note = "C# LINQ expression support; Rust index maps are strings (ADR-0003)" }
+"src/Raven.Client/Documents/Indexes/ExpressionOperatorPrecedenceExtension.cs" = { rust = [], status = "n/a", blob = "a44f491fe5eca311a96cd517c39fd5b7117ec9d1", note = "C# LINQ expression support; Rust index maps are strings (ADR-0003)" }
 "src/Raven.Client/Documents/Indexes/ExpressionStringBuilder.cs" = { rust = [], status = "n/a", blob = "e505403f9a7ab10db8aadf339c46fcc0ebe87f4a", note = "turns LINQ expression trees into index definition strings; Rust index maps are strings (PLAN §4.6)" }
 "src/Raven.Client/Documents/Indexes/FieldIndexing.cs" = { rust = [], status = "todo", blob = "97891b4bef458b0732cbaa4cc733414f9c949717" }
-"src/Raven.Client/Documents/Indexes/FieldStorage.cs" = { rust = [], status = "todo", blob = "03a7f09b4d7fa8a4d9cfa82333fb78465e4a4692" }
-"src/Raven.Client/Documents/Indexes/FieldTermVector.cs" = { rust = [], status = "todo", blob = "4e94b507a721ecba0f1c8a027f011b22ee8f7aa1" }
-"src/Raven.Client/Documents/Indexes/FieldUtil.cs" = { rust = [], status = "todo", blob = "b9700b81b8c2f268891fad0357245f80de1f6b4b" }
-"src/Raven.Client/Documents/Indexes/GroupByArrayBehavior.cs" = { rust = [], status = "todo", blob = "6cdc208a0f3b1af482d5d17b11105bd7f1ba250a" }
+"src/Raven.Client/Documents/Indexes/FieldStorage.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/field_options.rs"], status = "ported", blob = "03a7f09b4d7fa8a4d9cfa82333fb78465e4a4692" }
+"src/Raven.Client/Documents/Indexes/FieldTermVector.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/field_options.rs"], status = "ported", blob = "4e94b507a721ecba0f1c8a027f011b22ee8f7aa1" }
+"src/Raven.Client/Documents/Indexes/FieldUtil.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/field_util.rs"], status = "ported", blob = "b9700b81b8c2f268891fad0357245f80de1f6b4b" }
+"src/Raven.Client/Documents/Indexes/GroupByArrayBehavior.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/enums.rs"], status = "ported", blob = "6cdc208a0f3b1af482d5d17b11105bd7f1ba250a" }
 "src/Raven.Client/Documents/Indexes/IAttachmentObject.cs" = { rust = [], status = "todo", blob = "14be3ebc163b2874376c1d580d376432ea8ee1ec" }
 "src/Raven.Client/Documents/Indexes/IJsonObject.cs" = { rust = [], status = "todo", blob = "b28ac65057679df7ed7592d932a0ab04e1e32801" }
-"src/Raven.Client/Documents/Indexes/IndexConfiguration.cs" = { rust = [], status = "todo", blob = "8709036d051d7835b001b52028ae150decc20250" }
+"src/Raven.Client/Documents/Indexes/IndexConfiguration.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/index_configuration.rs"], status = "ported", blob = "8709036d051d7835b001b52028ae150decc20250" }
 "src/Raven.Client/Documents/Indexes/IndexCreation.cs" = { rust = [], status = "todo", blob = "b33464042db9f909b9df962ec67f4d350e0535b1" }
 "src/Raven.Client/Documents/Indexes/IndexDefinition.cs" = { rust = [], status = "todo", blob = "4355bd4b4a8f2ff330826da76f00b4379d4a48ba" }
-"src/Raven.Client/Documents/Indexes/IndexDefinitionBase.cs" = { rust = [], status = "todo", blob = "baf5bace48e99e68f983f87a67791fa8dbd64e1d" }
+"src/Raven.Client/Documents/Indexes/IndexDefinitionBase.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/index_definition.rs"], status = "ported", blob = "baf5bace48e99e68f983f87a67791fa8dbd64e1d" }
 "src/Raven.Client/Documents/Indexes/IndexDefinitionBuilder.cs" = { rust = [], status = "todo", blob = "af9d6871e34857d5341a2e1dea899fc72fb822b9" }
-"src/Raven.Client/Documents/Indexes/IndexDefinitionClusterState.cs" = { rust = [], status = "todo", blob = "73cfd2ce1537a96713582e199907ea47e197d258" }
+"src/Raven.Client/Documents/Indexes/IndexDefinitionClusterState.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/index_definition.rs"], status = "ported", blob = "73cfd2ce1537a96713582e199907ea47e197d258" }
 "src/Raven.Client/Documents/Indexes/IndexDefinitionHelper.cs" = { rust = [], status = "todo", blob = "b2783f21495f14261d347fbd66ab675c0c5b74ed" }
-"src/Raven.Client/Documents/Indexes/IndexErrors.cs" = { rust = [], status = "todo", blob = "6e8222ccb5a72fe515c2597822de148322f097cb" }
-"src/Raven.Client/Documents/Indexes/IndexFailureInformation.cs" = { rust = [], status = "todo", blob = "ab9e3798e62f77723bf3c76d9b3013e63bf7153c" }
+"src/Raven.Client/Documents/Indexes/IndexErrors.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/index_errors.rs"], status = "ported", blob = "6e8222ccb5a72fe515c2597822de148322f097cb" }
+"src/Raven.Client/Documents/Indexes/IndexFailureInformation.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/index_failure_information.rs"], status = "ported", blob = "ab9e3798e62f77723bf3c76d9b3013e63bf7153c" }
 "src/Raven.Client/Documents/Indexes/IndexFieldOptions.cs" = { rust = [], status = "todo", blob = "eb1c5504927611f03272d86bbe563de1a5e96468" }
-"src/Raven.Client/Documents/Indexes/IndexLockMode.cs" = { rust = [], status = "todo", blob = "6fdf8aaad510fb9701d74cae69c191e98b179511" }
-"src/Raven.Client/Documents/Indexes/IndexPerformanceStats.cs" = { rust = [], status = "todo", blob = "918a0ff7de0bd29210d1d0a5ff22814a6e01f0ae" }
-"src/Raven.Client/Documents/Indexes/IndexPriority.cs" = { rust = [], status = "todo", blob = "28429ea688d86923ad9155657125b715ee9a7557" }
-"src/Raven.Client/Documents/Indexes/IndexProgress.cs" = { rust = [], status = "todo", blob = "6e37a0322569042f70b0e2abd6f72fb3bbeac8cf" }
-"src/Raven.Client/Documents/Indexes/IndexRunningStatus.cs" = { rust = [], status = "todo", blob = "c4a9b8041421426aa6b2d237b5df2805960f4da5" }
+"src/Raven.Client/Documents/Indexes/IndexLockMode.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/enums.rs"], status = "ported", blob = "6fdf8aaad510fb9701d74cae69c191e98b179511" }
+"src/Raven.Client/Documents/Indexes/IndexPerformanceStats.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/performance.rs"], status = "ported", blob = "918a0ff7de0bd29210d1d0a5ff22814a6e01f0ae" }
+"src/Raven.Client/Documents/Indexes/IndexPriority.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/enums.rs"], status = "ported", blob = "28429ea688d86923ad9155657125b715ee9a7557" }
+"src/Raven.Client/Documents/Indexes/IndexProgress.cs" = { rust = [], status = "n/a", blob = "6e37a0322569042f70b0e2abd6f72fb3bbeac8cf", note = "server-internal types the client never receives" }
+"src/Raven.Client/Documents/Indexes/IndexRunningStatus.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/enums.rs"], status = "ported", blob = "c4a9b8041421426aa6b2d237b5df2805960f4da5" }
 "src/Raven.Client/Documents/Indexes/IndexSchemaDefinitions.cs" = { rust = [], status = "todo", blob = "438d6ca50229d796b6d863a581c7eba8fc2645be" }
-"src/Raven.Client/Documents/Indexes/IndexSourceType.cs" = { rust = [], status = "todo", blob = "85a930f1ef50f0f4b7ab3d581c1330589a60ec6f" }
-"src/Raven.Client/Documents/Indexes/IndexState.cs" = { rust = [], status = "todo", blob = "f50484676fd11435244aa29ecb3972fddc5252f3" }
-"src/Raven.Client/Documents/Indexes/IndexStats.cs" = { rust = [], status = "todo", blob = "41c1ae659873cc1ebec72b6ed974f4bc4a8f81e6" }
-"src/Raven.Client/Documents/Indexes/IndexType.cs" = { rust = [], status = "todo", blob = "b1fdb1a87cdb82b2ab09357d88e167dba01d7569" }
-"src/Raven.Client/Documents/Indexes/IndexingError.cs" = { rust = [], status = "todo", blob = "d6ad97596e504e3f9a9eb6d4f0ad655b38845bdd" }
-"src/Raven.Client/Documents/Indexes/IndexingOperation.cs" = { rust = [], status = "todo", blob = "619f217eee7c98892b6c9bcc81efb59b3324c3bd" }
-"src/Raven.Client/Documents/Indexes/IndexingPerformanceOperation.cs" = { rust = [], status = "todo", blob = "169fdc4cddb0b935130ff9d7a0ea23db2005ce3f" }
-"src/Raven.Client/Documents/Indexes/IndexingPerformanceStats.cs" = { rust = [], status = "todo", blob = "d600196a563d5e29caec2218096c10bd37978563" }
-"src/Raven.Client/Documents/Indexes/IndexingStatus.cs" = { rust = [], status = "todo", blob = "bb5c2eb2b2d65e7e74e04224434efa06304a7a49" }
-"src/Raven.Client/Documents/Indexes/JSBeautify.cs" = { rust = [], status = "todo", blob = "306a75c2012998056b2aa72a2b64abe2035daf01" }
-"src/Raven.Client/Documents/Indexes/LuceneIndexInputType.cs" = { rust = [], status = "todo", blob = "b6e77879ac8f6ae6a2172f500ed209c5f50dd617" }
-"src/Raven.Client/Documents/Indexes/LuceneMergeDetails.cs" = { rust = [], status = "todo", blob = "b028ad4af852fd143272e6056044501d790ee552" }
-"src/Raven.Client/Documents/Indexes/MapReduce/OutputReduceToCollectionReference.cs" = { rust = [], status = "todo", blob = "10afb54f034a83e8b109e342f70454e93530eefb" }
-"src/Raven.Client/Documents/Indexes/NumberUtil.cs" = { rust = [], status = "todo", blob = "e2fc154ed99065e2fb4a264e66b2a54f49327304" }
-"src/Raven.Client/Documents/Indexes/PutIndexResult.cs" = { rust = [], status = "todo", blob = "f98c4e77911e0b20110dc4ff23818db5489a738e" }
-"src/Raven.Client/Documents/Indexes/RangeType.cs" = { rust = [], status = "todo", blob = "cf1ed34aa0b70b496ecf91804561c484d8567101" }
+"src/Raven.Client/Documents/Indexes/IndexSourceType.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/enums.rs"], status = "ported", blob = "85a930f1ef50f0f4b7ab3d581c1330589a60ec6f" }
+"src/Raven.Client/Documents/Indexes/IndexState.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/enums.rs"], status = "ported", blob = "f50484676fd11435244aa29ecb3972fddc5252f3" }
+"src/Raven.Client/Documents/Indexes/IndexStats.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/index_stats.rs"], status = "ported", blob = "41c1ae659873cc1ebec72b6ed974f4bc4a8f81e6" }
+"src/Raven.Client/Documents/Indexes/IndexType.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/enums.rs"], status = "ported", blob = "b1fdb1a87cdb82b2ab09357d88e167dba01d7569" }
+"src/Raven.Client/Documents/Indexes/IndexingError.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/index_errors.rs"], status = "ported", blob = "d6ad97596e504e3f9a9eb6d4f0ad655b38845bdd" }
+"src/Raven.Client/Documents/Indexes/IndexingOperation.cs" = { rust = [], status = "n/a", blob = "619f217eee7c98892b6c9bcc81efb59b3324c3bd", note = "server-internal types the client never receives" }
+"src/Raven.Client/Documents/Indexes/IndexingPerformanceOperation.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/performance.rs"], status = "ported", blob = "169fdc4cddb0b935130ff9d7a0ea23db2005ce3f" }
+"src/Raven.Client/Documents/Indexes/IndexingPerformanceStats.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/performance.rs"], status = "ported", blob = "d600196a563d5e29caec2218096c10bd37978563" }
+"src/Raven.Client/Documents/Indexes/IndexingStatus.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/indexing_status.rs"], status = "ported", blob = "bb5c2eb2b2d65e7e74e04224434efa06304a7a49" }
+"src/Raven.Client/Documents/Indexes/JSBeautify.cs" = { rust = [], status = "n/a", blob = "306a75c2012998056b2aa72a2b64abe2035daf01", note = "C# LINQ expression support; Rust index maps are strings (ADR-0003)" }
+"src/Raven.Client/Documents/Indexes/LuceneIndexInputType.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/enums.rs"], status = "ported", blob = "b6e77879ac8f6ae6a2172f500ed209c5f50dd617" }
+"src/Raven.Client/Documents/Indexes/LuceneMergeDetails.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/performance.rs"], status = "ported", blob = "b028ad4af852fd143272e6056044501d790ee552" }
+"src/Raven.Client/Documents/Indexes/MapReduce/OutputReduceToCollectionReference.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/map_reduce.rs"], status = "ported", blob = "10afb54f034a83e8b109e342f70454e93530eefb" }
+"src/Raven.Client/Documents/Indexes/NumberUtil.cs" = { rust = [], status = "deferred", blob = "e2fc154ed99065e2fb4a264e66b2a54f49327304", note = "used by queries; ported with Phase 3 (queries)" }
+"src/Raven.Client/Documents/Indexes/PutIndexResult.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/put_index_result.rs"], status = "ported", blob = "f98c4e77911e0b20110dc4ff23818db5489a738e" }
+"src/Raven.Client/Documents/Indexes/RangeType.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/enums.rs"], status = "ported", blob = "cf1ed34aa0b70b496ecf91804561c484d8567101" }
 "src/Raven.Client/Documents/Indexes/RavenIndexMetadataAttribute.cs" = { rust = [], status = "todo", blob = "f016fad27e3ca21e4c235dd93174b9c9d7c4d0df" }
-"src/Raven.Client/Documents/Indexes/RavenMethodAttribute.cs" = { rust = [], status = "todo", blob = "67abcd6a18cee25b107c18fe788bedc431921355" }
-"src/Raven.Client/Documents/Indexes/ReduceRunDetails.cs" = { rust = [], status = "todo", blob = "6ea2f6aa4c018be746e0116d03626f842f45ab82" }
-"src/Raven.Client/Documents/Indexes/RollingIndex.cs" = { rust = [], status = "todo", blob = "24c576f52802edb203a40bf6770a451b026790d6" }
-"src/Raven.Client/Documents/Indexes/SearchEngineType.cs" = { rust = [], status = "todo", blob = "5381a7d88c1e2cfc0463ab65c2378628545296f9" }
+"src/Raven.Client/Documents/Indexes/RavenMethodAttribute.cs" = { rust = [], status = "n/a", blob = "67abcd6a18cee25b107c18fe788bedc431921355", note = "C# LINQ expression support; Rust index maps are strings (ADR-0003)" }
+"src/Raven.Client/Documents/Indexes/ReduceRunDetails.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/performance.rs"], status = "ported", blob = "6ea2f6aa4c018be746e0116d03626f842f45ab82" }
+"src/Raven.Client/Documents/Indexes/RollingIndex.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/rolling_index.rs"], status = "ported", blob = "24c576f52802edb203a40bf6770a451b026790d6" }
+"src/Raven.Client/Documents/Indexes/SearchEngineType.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/enums.rs"], status = "ported", blob = "5381a7d88c1e2cfc0463ab65c2378628545296f9" }
 "src/Raven.Client/Documents/Indexes/Spatial/SpatialOptions.cs" = { rust = [], status = "todo", blob = "564cf15f41341631a6d39551f20a51d52a764715" }
-"src/Raven.Client/Documents/Indexes/Spatial/SpatialOptionsFactory.cs" = { rust = [], status = "todo", blob = "b2f0120146a84efc141aa4af66e9efb10436fce9" }
-"src/Raven.Client/Documents/Indexes/StorageCommitDetails.cs" = { rust = [], status = "todo", blob = "902df9fe06404ddc5de2d1bd1d0ae656ac574368" }
-"src/Raven.Client/Documents/Indexes/Suggestions/SuggestionOptions.cs" = { rust = [], status = "todo", blob = "49c50f32dc5b29491480398c8dca4dd477e4e097" }
-"src/Raven.Client/Documents/Indexes/TimeSeries/AbstractGenericTimeSeriesIndexCreationTask.cs" = { rust = [], status = "todo", blob = "fdc068b01cff4d86c5b5bcc2ca823b2ee2e8fb54" }
-"src/Raven.Client/Documents/Indexes/TimeSeries/AbstractJavaScriptTimeSeriesIndexCreationTask.cs" = { rust = [], status = "todo", blob = "959933de0f235a570596dd439738d4e85cab0270" }
-"src/Raven.Client/Documents/Indexes/TimeSeries/AbstractMultiMapTimeSeriesIndexCreationTask.cs" = { rust = [], status = "todo", blob = "82a06c83f6d61ac7ff7b2006810f106610477cc9" }
-"src/Raven.Client/Documents/Indexes/TimeSeries/AbstractTimeSeriesIndexCreationTask.cs" = { rust = [], status = "todo", blob = "471d435bdceb470768bb2820547d86223ec4158e" }
-"src/Raven.Client/Documents/Indexes/TimeSeries/TimeSeriesIndexDefinition.cs" = { rust = [], status = "todo", blob = "78ab2fd564dba43525717f87d872c33594cc54d3" }
-"src/Raven.Client/Documents/Indexes/TimeSeries/TimeSeriesIndexDefinitionBuilder.cs" = { rust = [], status = "todo", blob = "5a6bda287af7c75ab64d177cd4b642685a2f12cd" }
-"src/Raven.Client/Documents/Indexes/TimeSeries/TimeSeriesSegment.cs" = { rust = [], status = "todo", blob = "cea6dbca18644e9ae184a13ca6f19fae501b1dfb" }
+"src/Raven.Client/Documents/Indexes/Spatial/SpatialOptionsFactory.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/spatial.rs"], status = "ported", blob = "b2f0120146a84efc141aa4af66e9efb10436fce9" }
+"src/Raven.Client/Documents/Indexes/StorageCommitDetails.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/performance.rs"], status = "ported", blob = "902df9fe06404ddc5de2d1bd1d0ae656ac574368" }
+"src/Raven.Client/Documents/Indexes/Suggestions/SuggestionOptions.cs" = { rust = [], status = "deferred", blob = "49c50f32dc5b29491480398c8dca4dd477e4e097", note = "used by queries; ported with Phase 3 (queries)" }
+"src/Raven.Client/Documents/Indexes/TimeSeries/AbstractGenericTimeSeriesIndexCreationTask.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/index_creation_task.rs"], status = "merged", blob = "fdc068b01cff4d86c5b5bcc2ca823b2ee2e8fb54", note = "one IndexCreationTask trait (ADR-0003)" }
+"src/Raven.Client/Documents/Indexes/TimeSeries/AbstractJavaScriptTimeSeriesIndexCreationTask.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/index_creation_task.rs"], status = "merged", blob = "959933de0f235a570596dd439738d4e85cab0270", note = "one IndexCreationTask trait (ADR-0003)" }
+"src/Raven.Client/Documents/Indexes/TimeSeries/AbstractMultiMapTimeSeriesIndexCreationTask.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/index_creation_task.rs"], status = "merged", blob = "82a06c83f6d61ac7ff7b2006810f106610477cc9", note = "one IndexCreationTask trait (ADR-0003)" }
+"src/Raven.Client/Documents/Indexes/TimeSeries/AbstractTimeSeriesIndexCreationTask.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/index_creation_task.rs"], status = "merged", blob = "471d435bdceb470768bb2820547d86223ec4158e", note = "one IndexCreationTask trait (ADR-0003)" }
+"src/Raven.Client/Documents/Indexes/TimeSeries/TimeSeriesIndexDefinition.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/index_definition.rs"], status = "ported", blob = "78ab2fd564dba43525717f87d872c33594cc54d3" }
+"src/Raven.Client/Documents/Indexes/TimeSeries/TimeSeriesIndexDefinitionBuilder.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/index_definition_builder.rs"], status = "partial", blob = "5a6bda287af7c75ab64d177cd4b642685a2f12cd", note = "fields are named by string; the expression-keyed overloads are n/a (ADR-0003)" }
+"src/Raven.Client/Documents/Indexes/TimeSeries/TimeSeriesSegment.cs" = { rust = [], status = "n/a", blob = "cea6dbca18644e9ae184a13ca6f19fae501b1dfb", note = "C# LINQ expression support; Rust index maps are strings (ADR-0003)" }
 "src/Raven.Client/Documents/Indexes/Vector/AutoVectorOptions.cs" = { rust = [], status = "todo", blob = "d7d1be7e1eeff1af27df70ed4a2f32350f0db11c" }
 "src/Raven.Client/Documents/Indexes/Vector/VectorEmbeddingType.cs" = { rust = [], status = "todo", blob = "f162b308f28a0f09821a04974d6f1a819bb3c1cd" }
 "src/Raven.Client/Documents/Indexes/Vector/VectorOptions.cs" = { rust = [], status = "todo", blob = "20a28692a8d6afbc258a6b8079c6535c2a139ea8" }
@@ -377,7 +377,7 @@
 "src/Raven.Client/Documents/Operations/DataArchival/ConfigureDataArchivalOperationResult.cs" = { rust = [], status = "todo", blob = "5296170cf8fe1a55a1f99bee6120d7f59c891003" }
 "src/Raven.Client/Documents/Operations/DataArchival/DataArchivalConfiguration.cs" = { rust = [], status = "todo", blob = "bc103fbdac15241439164f96e535ce8cdcc7282c" }
 "src/Raven.Client/Documents/Operations/DatabaseHealthCheckOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/database_health_check.rs"], status = "ported", blob = "4f121401cea9045b83cd5ff86cdc9b9414c48bc0" }
-"src/Raven.Client/Documents/Operations/DatabaseStatistics.cs" = { rust = ["crates/ravendb-client/src/documents/operations/statistics.rs"], status = "partial", blob = "bc399de5c635bc3efbd178a2895d946765ab7503", note = "index states, types and priorities are strings until Phase 4 (indexes) adds their enums" }
+"src/Raven.Client/Documents/Operations/DatabaseStatistics.cs" = { rust = ["crates/ravendb-client/src/documents/operations/statistics.rs"], status = "ported", blob = "bc399de5c635bc3efbd178a2895d946765ab7503", note = "index states, types and priorities are strings until Phase 4 (indexes) adds their enums" }
 "src/Raven.Client/Documents/Operations/DeleteByQueryOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/by_query.rs"], status = "partial", blob = "677477b32fa22e6e1cb6723b5618a000fe85dd6f", note = "the LINQ overloads are n/a; the sharded operation id comes with Phase 5 (server-wide, cluster, sharding)" }
 "src/Raven.Client/Documents/Operations/DetailedDatabaseStatistics.cs" = { rust = [], status = "todo", blob = "298017fc535a118975e130687730113e0ea362ec" }
 "src/Raven.Client/Documents/Operations/ETL/AddEtlOperation.cs" = { rust = [], status = "todo", blob = "672117a839cbed57d87d40518a6e601fb6009903" }
@@ -421,36 +421,36 @@
 "src/Raven.Client/Documents/Operations/GetDetailedStatisticsOperation.cs" = { rust = [], status = "todo", blob = "aeafa2dc222f63f9f5aa9951ba9980310b92b49f" }
 "src/Raven.Client/Documents/Operations/GetEssentialStatisticsOperation.cs" = { rust = [], status = "todo", blob = "bd32e452214347d7bc393f44a9ce41c099ec2b50" }
 "src/Raven.Client/Documents/Operations/GetOperationStateOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/get_operation_state.rs"], status = "ported", blob = "21a4984be5058be9c967ec0a63dd00cc9fcd5f6f" }
-"src/Raven.Client/Documents/Operations/GetStatisticsOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/statistics.rs"], status = "partial", blob = "71e5e697267ba06a3b1e0aa3bc6a15be6d8dcfb2", note = "index states, types and priorities are strings until Phase 4 (indexes and maintenance operations)" }
+"src/Raven.Client/Documents/Operations/GetStatisticsOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/statistics.rs"], status = "ported", blob = "71e5e697267ba06a3b1e0aa3bc6a15be6d8dcfb2", note = "index states, types and priorities are strings until Phase 4 (indexes and maintenance operations)" }
 "src/Raven.Client/Documents/Operations/IMaintenanceOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/mod.rs"], status = "ported", blob = "8c3a16ca4911b7e41b96f3cdd7ed6ccf92ea2cf0" }
 "src/Raven.Client/Documents/Operations/IOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/mod.rs"], status = "ported", blob = "6b912fa7c1a34e11aee8597bea138b328139f6cb" }
 "src/Raven.Client/Documents/Operations/IOperationProgress.cs" = { rust = ["crates/ravendb-client/src/documents/operations/operation_state.rs"], status = "partial", blob = "2facba76d46cbdba83731629520824eb14d5ec46", note = "results and progress of operations owned by later phases (indexes, smuggler, backups, sharding) arrive as the Other variant until those phases type them" }
 "src/Raven.Client/Documents/Operations/Identities/GetIdentitiesOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/identities/get_identities.rs", "crates/ravendb-client/src/documents/operations/identities/next_identity_for.rs", "crates/ravendb-client/src/documents/operations/identities/seed_identity_for.rs"], status = "ported", blob = "d4dd7fccc46a07f4d4179d4dbedeac9ec14f2687" }
 "src/Raven.Client/Documents/Operations/Identities/NextIdentityForOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/identities/get_identities.rs", "crates/ravendb-client/src/documents/operations/identities/next_identity_for.rs", "crates/ravendb-client/src/documents/operations/identities/seed_identity_for.rs"], status = "ported", blob = "ea8f23aefab63607d5dea90e8bfd498895c048ce" }
 "src/Raven.Client/Documents/Operations/Identities/SeedIdentityForOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/identities/get_identities.rs", "crates/ravendb-client/src/documents/operations/identities/next_identity_for.rs", "crates/ravendb-client/src/documents/operations/identities/seed_identity_for.rs"], status = "ported", blob = "a8bdab8c5a46de37291e020f01b5f57d9cfabc97" }
-"src/Raven.Client/Documents/Operations/IndexInformation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/statistics.rs"], status = "partial", blob = "b2551256c66e32130eef041f1c7d9a8a7c148857", note = "index states, types and priorities are strings until Phase 4 (indexes) adds their enums" }
-"src/Raven.Client/Documents/Operations/Indexes/DeleteIndexErrorsOperation.cs" = { rust = [], status = "todo", blob = "d9c7552eaeea4060bf1b104f5f352d7ed92da992" }
-"src/Raven.Client/Documents/Operations/Indexes/DeleteIndexOperation.cs" = { rust = [], status = "todo", blob = "21fde4a154dfa60eea19fb0f2b51ff755c206e74" }
-"src/Raven.Client/Documents/Operations/Indexes/DisableIndexOperation.cs" = { rust = [], status = "todo", blob = "2e61171d2516c617739d240402aa8fcd5f36b2de" }
-"src/Raven.Client/Documents/Operations/Indexes/EnableIndexOperation.cs" = { rust = [], status = "todo", blob = "ffe53cf45475b7f0366b3c1eac57fc7f4032290e" }
-"src/Raven.Client/Documents/Operations/Indexes/GetIndexErrorsOperation.cs" = { rust = [], status = "todo", blob = "b2de9d8afdf7d2d62bc68df92440c315e63a7a46" }
-"src/Raven.Client/Documents/Operations/Indexes/GetIndexNamesOperation.cs" = { rust = [], status = "todo", blob = "e23d3afa768073dffe2f9f00b005d37b88040c68" }
-"src/Raven.Client/Documents/Operations/Indexes/GetIndexOperation.cs" = { rust = [], status = "todo", blob = "c01071e92460e10d7f472eba3aeb21b8dadb42e6" }
-"src/Raven.Client/Documents/Operations/Indexes/GetIndexPerformanceStatisticsOperation.cs" = { rust = [], status = "todo", blob = "f73478ba1f7c729964d774ba466f5cf42ff1ecd3" }
-"src/Raven.Client/Documents/Operations/Indexes/GetIndexStatisticsOperation.cs" = { rust = [], status = "todo", blob = "f15048e72c2707761d594e5d98a70e65a57c9079" }
-"src/Raven.Client/Documents/Operations/Indexes/GetIndexesOperation.cs" = { rust = [], status = "todo", blob = "97af6878cc012a82da4a616f1bd4c8f06a7171ca" }
-"src/Raven.Client/Documents/Operations/Indexes/GetIndexesStatisticsOperation.cs" = { rust = [], status = "todo", blob = "4070183c1887fce1e71d1716b9b987cd76197c51" }
-"src/Raven.Client/Documents/Operations/Indexes/GetIndexingStatusOperation.cs" = { rust = [], status = "todo", blob = "a79167a89d31bb0cda7a8e960755e52c457d9f23" }
-"src/Raven.Client/Documents/Operations/Indexes/GetTermsOperation.cs" = { rust = [], status = "todo", blob = "0b922d69f652321a095211f13c6e1ebd81f36121" }
-"src/Raven.Client/Documents/Operations/Indexes/IndexHasChangedOperation.cs" = { rust = [], status = "todo", blob = "1a5135216d22915cc686e20638158fb814dd7a20" }
-"src/Raven.Client/Documents/Operations/Indexes/PutIndexesOperation.cs" = { rust = [], status = "todo", blob = "8a59938087e3a4f5b7ef866d4fa9077de035aff1" }
-"src/Raven.Client/Documents/Operations/Indexes/ResetIndexOperation.cs" = { rust = [], status = "todo", blob = "f6fa4b9a9c1719ce4a2fabad6982df4dd7c32974" }
-"src/Raven.Client/Documents/Operations/Indexes/SetIndexesLockOperation.cs" = { rust = [], status = "todo", blob = "07f829db14c05cae25f3954e7fa81bde66d7890c" }
-"src/Raven.Client/Documents/Operations/Indexes/SetIndexesPriorityOperation.cs" = { rust = [], status = "todo", blob = "51d90a249700e5129935336ceaf06e1ab0262df2" }
-"src/Raven.Client/Documents/Operations/Indexes/StartIndexOperation.cs" = { rust = [], status = "todo", blob = "0a14a727a5d63f06072ec2066157f8c33576b834" }
-"src/Raven.Client/Documents/Operations/Indexes/StartIndexingOperation.cs" = { rust = [], status = "todo", blob = "594584647040131ab700d7284a295907d58b3860" }
-"src/Raven.Client/Documents/Operations/Indexes/StopIndexOperation.cs" = { rust = [], status = "todo", blob = "86481971bfee90183c02441e73fc7a9561ad4b1f" }
-"src/Raven.Client/Documents/Operations/Indexes/StopIndexingOperation.cs" = { rust = [], status = "todo", blob = "0716d237e7e95195d642b19186b9bab1f650e9e3" }
+"src/Raven.Client/Documents/Operations/IndexInformation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/statistics.rs"], status = "ported", blob = "b2551256c66e32130eef041f1c7d9a8a7c148857", note = "index states, types and priorities are strings until Phase 4 (indexes) adds their enums" }
+"src/Raven.Client/Documents/Operations/Indexes/DeleteIndexErrorsOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/indexes/errors.rs"], status = "ported", blob = "d9c7552eaeea4060bf1b104f5f352d7ed92da992" }
+"src/Raven.Client/Documents/Operations/Indexes/DeleteIndexOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/indexes/delete.rs"], status = "ported", blob = "21fde4a154dfa60eea19fb0f2b51ff755c206e74" }
+"src/Raven.Client/Documents/Operations/Indexes/DisableIndexOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/indexes/enable_disable.rs"], status = "ported", blob = "2e61171d2516c617739d240402aa8fcd5f36b2de" }
+"src/Raven.Client/Documents/Operations/Indexes/EnableIndexOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/indexes/enable_disable.rs"], status = "ported", blob = "ffe53cf45475b7f0366b3c1eac57fc7f4032290e" }
+"src/Raven.Client/Documents/Operations/Indexes/GetIndexErrorsOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/indexes/errors.rs"], status = "ported", blob = "b2de9d8afdf7d2d62bc68df92440c315e63a7a46" }
+"src/Raven.Client/Documents/Operations/Indexes/GetIndexNamesOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/indexes/get.rs"], status = "ported", blob = "e23d3afa768073dffe2f9f00b005d37b88040c68" }
+"src/Raven.Client/Documents/Operations/Indexes/GetIndexOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/indexes/get.rs"], status = "ported", blob = "c01071e92460e10d7f472eba3aeb21b8dadb42e6" }
+"src/Raven.Client/Documents/Operations/Indexes/GetIndexPerformanceStatisticsOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/indexes/statistics.rs"], status = "ported", blob = "f73478ba1f7c729964d774ba466f5cf42ff1ecd3" }
+"src/Raven.Client/Documents/Operations/Indexes/GetIndexStatisticsOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/indexes/statistics.rs"], status = "ported", blob = "f15048e72c2707761d594e5d98a70e65a57c9079" }
+"src/Raven.Client/Documents/Operations/Indexes/GetIndexesOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/indexes/get.rs"], status = "ported", blob = "97af6878cc012a82da4a616f1bd4c8f06a7171ca" }
+"src/Raven.Client/Documents/Operations/Indexes/GetIndexesStatisticsOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/indexes/statistics.rs"], status = "ported", blob = "4070183c1887fce1e71d1716b9b987cd76197c51" }
+"src/Raven.Client/Documents/Operations/Indexes/GetIndexingStatusOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/indexes/statistics.rs"], status = "ported", blob = "a79167a89d31bb0cda7a8e960755e52c457d9f23" }
+"src/Raven.Client/Documents/Operations/Indexes/GetTermsOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/indexes/terms.rs"], status = "ported", blob = "0b922d69f652321a095211f13c6e1ebd81f36121" }
+"src/Raven.Client/Documents/Operations/Indexes/IndexHasChangedOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/indexes/has_changed.rs"], status = "ported", blob = "1a5135216d22915cc686e20638158fb814dd7a20" }
+"src/Raven.Client/Documents/Operations/Indexes/PutIndexesOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/indexes/put.rs"], status = "ported", blob = "8a59938087e3a4f5b7ef866d4fa9077de035aff1" }
+"src/Raven.Client/Documents/Operations/Indexes/ResetIndexOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/indexes/reset.rs"], status = "ported", blob = "f6fa4b9a9c1719ce4a2fabad6982df4dd7c32974" }
+"src/Raven.Client/Documents/Operations/Indexes/SetIndexesLockOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/indexes/lock.rs"], status = "ported", blob = "07f829db14c05cae25f3954e7fa81bde66d7890c" }
+"src/Raven.Client/Documents/Operations/Indexes/SetIndexesPriorityOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/indexes/priority.rs"], status = "ported", blob = "51d90a249700e5129935336ceaf06e1ab0262df2" }
+"src/Raven.Client/Documents/Operations/Indexes/StartIndexOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/indexes/start_stop.rs"], status = "ported", blob = "0a14a727a5d63f06072ec2066157f8c33576b834" }
+"src/Raven.Client/Documents/Operations/Indexes/StartIndexingOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/indexes/start_stop.rs"], status = "ported", blob = "594584647040131ab700d7284a295907d58b3860" }
+"src/Raven.Client/Documents/Operations/Indexes/StopIndexOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/indexes/start_stop.rs"], status = "ported", blob = "86481971bfee90183c02441e73fc7a9561ad4b1f" }
+"src/Raven.Client/Documents/Operations/Indexes/StopIndexingOperation.cs" = { rust = ["crates/ravendb-client/src/documents/operations/indexes/start_stop.rs"], status = "ported", blob = "0716d237e7e95195d642b19186b9bab1f650e9e3" }
 "src/Raven.Client/Documents/Operations/Integrations/PostgreSQL/ConfigurePostgreSqlOperation.cs" = { rust = [], status = "todo", blob = "da84023d3319f568240036befdbf5bfb2e52fbf4" }
 "src/Raven.Client/Documents/Operations/Integrations/PostgreSQL/ConfigurePostgreSqlOperationResult.cs" = { rust = [], status = "todo", blob = "399ae6f1a2fe6c3ca17e591577788ffd34063bb9" }
 "src/Raven.Client/Documents/Operations/JsonPatchOperation.cs" = { rust = [], status = "todo", blob = "f7e8b2758b5cfce3c7b3c87516670d32f87c6014" }

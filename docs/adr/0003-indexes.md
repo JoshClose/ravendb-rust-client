@@ -79,6 +79,21 @@ no reflection on type names that is stable enough to rely on.
   help users check maps before deploying.
 - Vector fields in index definitions are 7.2 only and are added on `v7.2`.
 
+## Refinements made while building Phase 4
+
+- `create_index_definition(&self, conventions: &DocumentConventions)` takes the conventions,
+  as C#'s task reads its `Conventions` property; tasks that ignore them just don't use the
+  argument.
+- `execute_index` and `IndexCreation::create_indexes` are request builders (`.database(…)`,
+  `.conventions(…)`) that implement `IntoFuture`, in place of C#'s overloads.
+- Index fields, maps, additional sources and configuration use `indexmap::IndexMap`/`IndexSet`,
+  so a definition serializes in insertion order, byte for byte as C# does. `indexmap` 2.x is
+  stable, and `serde_json` uses it to preserve order too. Like the `http` types in ADR-0007, it
+  is an accepted public dependency: the crate re-exports it as `ravendb_client::indexmap`, and
+  `documents::indexes` re-exports the two types.
+- A failed `create_indexes` returns `Error::Aggregate` with the server's errors as they are
+  (for example `IndexCompilation`), not C#'s re-wrapped "Failed to compile index" messages.
+
 ## Validation
 
 - Unit tests compare serialized `IndexDefinition` JSON with what the C# client sends for the

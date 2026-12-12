@@ -81,6 +81,18 @@ pub enum Error {
         message: String,
     },
 
+    /// Several operations failed (C#'s `AggregateException`), for example when
+    /// [`IndexCreation::create_indexes`](crate::documents::indexes::IndexCreation::create_indexes)
+    /// can't create some of the indexes. Each failure is in `inner`.
+    #[error("{message}")]
+    #[non_exhaustive]
+    Aggregate {
+        /// The summary, as C# words it.
+        message: String,
+        /// The errors, in the order they happened.
+        inner: Vec<Error>,
+    },
+
     /// The operation isn't supported (C#'s `NotSupportedException`).
     #[error("{message}")]
     #[non_exhaustive]
@@ -1166,10 +1178,11 @@ impl Error {
 
     /// Whether C# would throw this as a `RavenException` (or a subclass), the type most C#
     /// code catches. False for the client-side errors ([`Error::InvalidArgument`],
-    /// [`Error::InvalidOperation`], [`Error::NotSupported`], [`Error::Serialization`],
-    /// [`Error::InvalidData`], [`Error::Transport`], [`Error::Timeout`]) and for the
-    /// `Raven.Client` exceptions that derive from `System.Exception` directly
-    /// ([`Error::AllTopologyNodesDown`], [`Error::InvalidNetworkTopology`],
+    /// [`Error::InvalidOperation`], [`Error::Aggregate`], [`Error::NotSupported`],
+    /// [`Error::Serialization`], [`Error::InvalidData`], [`Error::Transport`],
+    /// [`Error::Timeout`]) and for the `Raven.Client` exceptions that derive from
+    /// `System.Exception` directly ([`Error::AllTopologyNodesDown`],
+    /// [`Error::InvalidNetworkTopology`],
     /// [`Error::LegacyReplicationViolation`], [`Error::RequestedNodeUnavailable`],
     /// [`Error::UnsuccessfulRequest`]).
     pub fn is_raven(&self) -> bool {
@@ -1177,6 +1190,7 @@ impl Error {
             self,
             Error::InvalidArgument { .. }
                 | Error::InvalidOperation { .. }
+                | Error::Aggregate { .. }
                 | Error::NotSupported { .. }
                 | Error::Serialization { .. }
                 | Error::InvalidData { .. }
