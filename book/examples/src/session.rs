@@ -327,6 +327,109 @@ pub async fn store_and_wait(store: &DocumentStore, order: Order) -> Result<()> {
 }
 // ANCHOR_END: options
 
+// ANCHOR: lazy
+/// Loads an order and its company with one request: both loads are lazy, and the first
+/// value asked for sends them together.
+pub async fn order_with_company(
+    store: &DocumentStore,
+    order_id: &str,
+    company_id: &str,
+) -> Result<(Option<Doc<Order>>, Option<Doc<Company>>)> {
+    let mut session = store.open_session()?;
+    let order = session.advanced().lazily().load::<Order>(order_id);
+    let company = session.advanced().lazily().load::<Company>(company_id);
+    // One multi-get request for both:
+    let order = order.value(&mut session).await?;
+    let company = company.value(&mut session).await?;
+    assert_eq!(session.advanced().number_of_requests(), 1);
+    Ok((order, company))
+}
+// ANCHOR_END: lazy
+
+// ANCHOR: includes
+/// Loads an order with its company, its `Views` counter and its time series, in one
+/// request.
+pub async fn order_with_includes(store: &DocumentStore, order_id: &str) -> Result<i32> {
+    let mut session = store.open_session()?;
+    let order = session
+        .load::<Order>(order_id)
+        .include("Company")
+        .include_counter("Views")
+        .include_all_time_series(None, None)
+        .await?;
+    if let Some(order) = order {
+        let company_id = order.read().company.clone();
+        // Included: no second request.
+        session.load::<Company>(&company_id).await?;
+    }
+    Ok(session.advanced().number_of_requests())
+}
+// ANCHOR_END: includes
+
+// ANCHOR: patch
+/// Changes an order without loading it: the patches run on the server at `save_changes`.
+/// The new company goes in a JSON patch; the increment and the new line (an object) go in
+/// one JavaScript patch.
+pub async fn patch_order(store: &DocumentStore, order_id: &str) -> Result<()> {
+    let mut session = store.open_session()?;
+    let advanced = session.advanced();
+    advanced.patch(order_id, "Company", "companies/2-A")?;
+    advanced.increment(order_id, "Freight", &10.5)?;
+    advanced.patch_array(order_id, "Lines", |lines| {
+        lines.push(&OrderLine {
+            product: "products/7".into(),
+            quantity: 1,
+        })
+    })?;
+    session.save_changes().await
+}
+
+/// Increments a counter document, creating it when it doesn't exist.
+pub async fn count_visit(store: &DocumentStore) -> Result<()> {
+    let mut session = store.open_session()?;
+    let first = Company {
+        id: None,
+        name: "Visits".into(),
+    };
+    session
+        .advanced()
+        .add_or_patch("companies/visits", &first, "Name", "Visits (seen)")?;
+    session.save_changes().await
+}
+// ANCHOR_END: patch
+
+// ANCHOR: aggressive_caching
+/// Loads with aggressive caching: inside `run`, a load answered before is served from the
+/// cache without asking the server, until the document changes.
+pub async fn cached_company(store: &DocumentStore, id: &str) -> Result<Option<String>> {
+    store
+        .aggressively_cache_for(std::time::Duration::from_secs(300))
+        .run(async {
+            let mut session = store.open_session()?;
+            let company = session.load::<Company>(id).await?;
+            Ok(company.map(|company| company.read().name.clone()))
+        })
+        .await
+}
+// ANCHOR_END: aggressive_caching
+
+// ANCHOR: tracked_entities
+/// The ids the session tracks, with whether each is deleted.
+pub async fn tracked_ids(store: &DocumentStore, order_id: &str) -> Result<Vec<(String, bool)>> {
+    let mut session = store.open_session()?;
+    session.load::<Order>(order_id).await?;
+    session.delete_by_id("orders/404")?;
+    let mut tracked: Vec<(String, bool)> = session
+        .advanced()
+        .tracked_entities()
+        .into_values()
+        .map(|info| (info.id, info.is_deleted))
+        .collect();
+    tracked.sort();
+    Ok(tracked)
+}
+// ANCHOR_END: tracked_entities
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -338,6 +441,45 @@ mod tests {
         assert_eq!(descriptor.identity_property, Some("Key"));
         assert!(!descriptor.preserve_unknown_fields);
         assert_eq!(Order::DESCRIPTOR.identity_property, Some("Id"));
+    }
+
+    #[tokio::test]
+    #[ignore = "requires a RavenDB server"]
+    async fn the_feature_samples_run() -> std::result::Result<(), Box<dyn std::error::Error>> {
+        let db = ravendb_test_driver::database().await?;
+        let store = db.store()?;
+        let company_id = first_steps(&store).await?;
+        let order_id = "orders/1-A";
+
+        let (order, company) = order_with_company(&store, order_id, &company_id).await?;
+        assert!(order.is_some() && company.is_some());
+        assert_eq!(order_with_includes(&store, order_id).await?, 1);
+
+        patch_order(&store, order_id).await?;
+        let mut session = store.open_session()?;
+        let order = session.load::<Order>(order_id).await?.expect("order");
+        assert_eq!(order.read().company, "companies/2-A");
+        assert_eq!(order.read().lines.len(), 2);
+        count_visit(&store).await?;
+        count_visit(&store).await?;
+        let visits = session
+            .load::<Company>("companies/visits")
+            .await?
+            .expect("created");
+        assert_eq!(visits.read().name, "Visits (seen)");
+
+        assert_eq!(
+            cached_company(&store, &company_id).await?.as_deref(),
+            Some("Acme")
+        );
+        assert_eq!(
+            tracked_ids(&store, order_id).await?,
+            [
+                ("orders/1-A".to_owned(), false),
+                ("orders/404".to_owned(), true)
+            ]
+        );
+        Ok(())
     }
 
     #[tokio::test]

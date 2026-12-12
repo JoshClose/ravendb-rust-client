@@ -4,5 +4,7 @@
 //! result (synchronously again), so no entity is locked across an `.await`.
 
 pub(crate) mod batch_operation;
+pub(crate) mod lazy;
 pub(crate) mod load_operation;
 pub(crate) mod load_starting_with_operation;
+pub(crate) mod multi_get_operation;

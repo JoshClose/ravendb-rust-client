@@ -7,8 +7,9 @@ use crate::documents::operations::MaintenanceOperationExecutor;
 use crate::documents::operations::time_series::{
     ConfigureRawTimeSeriesPolicyOperation, ConfigureTimeSeriesPolicyOperation,
     ConfigureTimeSeriesValueNamesOperation, ConfigureTimeSeriesValueNamesParameters,
-    RawTimeSeriesPolicy, RemoveTimeSeriesPolicyOperation, TimeSeriesPolicy,
+    RawTimeSeriesPolicy, RemoveTimeSeriesPolicyOperation, TimeSeriesPolicy, TimeSeriesValues,
 };
+use crate::documents::session::Document;
 use crate::exceptions::{Error, Result};
 use crate::util::TimeValue;
 use std::any::Any;
@@ -24,7 +25,8 @@ impl DocumentStore {
 /// Port of `TimeSeriesOperations` (`Raven.Client/Documents/TimeSeries/TimeSeriesOperations.cs`):
 /// shortcuts for the time-series maintenance operations of one database. The `…_for`
 /// methods take the collection of an entity type (C#'s `<TCollection>` overloads), named by
-/// the store's conventions.
+/// the store's conventions; [`register_type`](Self::register_type) takes the value names
+/// from a [`TimeSeriesValues`] type.
 ///
 /// ```no_run
 /// use ravendb_client::util::TimeValue;
@@ -38,10 +40,6 @@ impl DocumentStore {
 /// # Ok(())
 /// # }
 /// ```
-///
-/// `RegisterAsync<TCollection, TTimeSeriesEntry>`, which reads the value names from the
-/// attributes of a typed entry, isn't ported yet; pass the names to
-/// [`register`](Self::register).
 #[derive(Debug, Clone)]
 pub struct TimeSeriesOperations {
     store: DocumentStore,
@@ -112,6 +110,55 @@ impl TimeSeriesOperations {
     ) -> Result<()> {
         let collection = self.collection_of::<T>()?;
         self.register(&collection, name, value_names).await
+    }
+
+    /// Port of `RegisterAsync<TCollection, TTimeSeriesEntry>(name)`: names the values of the
+    /// time series `name` of the collection of `C` after the fields of `V` (its
+    /// [`TimeSeriesValues::value_names`]). `name` defaults to the collection name the
+    /// conventions give `V` (`StockPrice` → `StockPrices`), the name
+    /// [`DocumentSession::typed_time_series_for`](crate::DocumentSession::typed_time_series_for)
+    /// uses.
+    ///
+    /// ```no_run
+    /// use ravendb_client::{Document, TimeSeriesValues};
+    /// # use serde::{Deserialize, Serialize};
+    ///
+    /// # #[derive(Serialize, Deserialize, Document)]
+    /// # struct Company { id: Option<String> }
+    /// #[derive(Default, TimeSeriesValues)]
+    /// struct StockPrice {
+    ///     #[time_series_value(0)]
+    ///     open: f64,
+    ///     #[time_series_value(1)]
+    ///     close: f64,
+    /// }
+    ///
+    /// # async fn demo(store: ravendb_client::DocumentStore) -> ravendb_client::Result<()> {
+    /// // Companies/StockPrices: ["Open", "Close"]
+    /// store.time_series().register_type::<Company, StockPrice>(None).await?;
+    /// # Ok(())
+    /// # }
+    /// ```
+    pub async fn register_type<C: Document, V: TimeSeriesValues + 'static>(
+        &self,
+        name: Option<&str>,
+    ) -> Result<()> {
+        let name = match name {
+            Some(name) => name.to_owned(),
+            None => self.collection_of::<V>()?,
+        };
+        let collection = self
+            .store
+            .conventions()
+            .collection_name(
+                &EntityType::of::<C>()
+                    .with_document(C::DESCRIPTOR.collection, C::DESCRIPTOR.type_name),
+            )?
+            .ok_or_else(|| {
+                Error::invalid_argument("Value cannot be null. (Parameter 'collection')")
+            })?;
+        self.register(&collection, &name, V::value_names().iter().copied())
+            .await
     }
 
     /// Port of `SetPolicyAsync(collection, name, aggregation, retention)`: adds the rollup

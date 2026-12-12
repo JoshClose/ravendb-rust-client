@@ -38,6 +38,7 @@ pub mod server_wide;
 pub mod util;
 
 pub use crate::documents::conventions::DocumentConventions;
+pub use crate::documents::operations::time_series::TimeSeriesValues;
 pub use crate::documents::session::{Doc, Document, DocumentSession};
 pub use crate::documents::{DocumentStore, DocumentStoreBuilder};
 pub use crate::exceptions::{Error, Result};
@@ -45,6 +46,9 @@ pub use crate::http::{Certificate, RavenCommand, RequestExecutor};
 /// `#[derive(Document)]`: implements [`Document`] for a struct or enum. See the trait for
 /// the attributes.
 pub use ravendb_client_derive::Document;
+/// `#[derive(TimeSeriesValues)]`: implements [`TimeSeriesValues`] for a struct whose `f64`
+/// fields are the values of a time-series entry. See the trait for the attributes.
+pub use ravendb_client_derive::TimeSeriesValues;
 
 // Lets `#[derive(Document)]` (which names `::ravendb_client`) work inside this crate's tests.
 extern crate self as ravendb_client;

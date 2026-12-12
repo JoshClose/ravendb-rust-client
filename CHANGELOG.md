@@ -53,3 +53,21 @@ GitHub Release notes.
   `BatchTrackChanges` command; not with no tracking or cluster-wide transactions), the
   session's boolean `use_optimistic_concurrency` deprecated in its favor, and
   `register_for_concurrency_check`.
+- Session features (Phase 2): lazy operations (`advanced().lazily()`, every queued load in
+  one multi-get, `eagerly()`); counter, time-series, compare-exchange and revision includes
+  (`IncludeBuilder`); the patch helpers in `advanced()` (`patch`, `increment`,
+  `add_or_patch`, arrays and dictionaries); aggressive caching
+  (`store.aggressively_cache_for`, task-local scopes, invalidation through the Changes API);
+  attachments and revisions in the session (`advanced().attachments()`,
+  `advanced().revisions()`); `session.counters_for(id)`; `session.time_series_for(id, name)`
+  with typed values (`#[derive(TimeSeriesValues)]`), rollups and incremental time series;
+  cluster-wide transactions with compare-exchange values
+  (`advanced().cluster_transaction()`); `tracked_entities()` and `external_state()`.
+  Sessions take the conventions' `disable_atomic_document_writes_in_cluster_wide_transaction`.
+  Synced to RavenDB.Client 7.2.11, with its additions: the patch helpers send JSON Patch
+  commands where they fit (`session_patch_behavior`, JSON Patch by default) and quote
+  dictionary keys in JavaScript patches; `attachments().store_with_parameters` with
+  `StoreAttachmentParameters` (remote parameters); and `WritesAndReads` keeps checking the
+  documents the session read across patches, attachments, counters, time series and forced
+  revisions. As the Node.js client does, a document the session patches, or whose
+  attachments or counters it changes, is checked with its new change vector afterwards.

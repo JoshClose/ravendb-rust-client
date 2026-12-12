@@ -24,7 +24,7 @@
 //! | `DefaultRavenHttpClientFactory`, `HttpClientCacheKey` | crate-private (`http_client_factory`) |
 //! | `DatabaseTopologyLocalCache`, `ClusterTopologyLocalCache` | crate-private (`topology_local_cache`) |
 
-mod aggressive_cache;
+pub(crate) mod aggressive_cache;
 pub(crate) mod certificate;
 mod cluster_request_executor;
 pub(crate) mod cluster_topology;

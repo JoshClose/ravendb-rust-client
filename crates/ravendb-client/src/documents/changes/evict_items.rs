@@ -7,6 +7,10 @@
 //! C#'s `AggressivelyCacheFor` calls in `TrackChanges` mode. Every relevant change, and every
 //! connection error (which may have hidden changes), bumps the request executor's cache
 //! generation, so cached responses are revalidated with the server.
+//!
+//! Unlike C#, the generation is also bumped once the subscriptions are confirmed: responses
+//! cached before the store listened may predate changes it never heard of, so they are
+//! revalidated once instead of being served until they expire.
 
 use super::change_notification::AggressiveCacheChange;
 use super::database_changes::DatabaseChanges;
@@ -86,6 +90,8 @@ async fn run(
     let subscribed = subscribe(&changes).await;
     let (documents, indexes, aggressive) = match subscribed {
         Ok(subscriptions) => {
+            // Not in C#: what was cached before now may be stale (see the module docs).
+            executor.cache().increment_generation();
             report.send_replace(Some(Ok(())));
             subscriptions
         }

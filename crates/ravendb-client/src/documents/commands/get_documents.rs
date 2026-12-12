@@ -1,11 +1,8 @@
 //! Port of `Raven.Client/Documents/Commands/GetDocumentsCommand.cs` and
 //! `GetDocumentsResult.cs`.
-//!
-//! Time-series includes (`AbstractTimeSeriesRange`) are not ported yet: their range types
-//! (`TimeSeriesRange`, `TimeSeriesTimeRange`, `TimeSeriesCountRange`, `TimeValue`) arrive with
-//! the time-series work.
 
 use crate::constants;
+use crate::documents::operations::time_series::AbstractTimeSeriesRange;
 use crate::documents::session::TransactionMode;
 use crate::exceptions::{Error, Result};
 use crate::http::{RavenCommand, RavenRequest, RequestBody, ServerNode};
@@ -91,6 +88,7 @@ pub struct GetDocumentsCommand {
     metadata_only: bool,
     counters: Vec<String>,
     include_all_counters: bool,
+    time_series_includes: Vec<AbstractTimeSeriesRange>,
     revisions_include_by_change_vector: Vec<String>,
     revisions_include_by_date_time: Option<DateTime<Utc>>,
     compare_exchange_value_includes: Vec<String>,
@@ -108,6 +106,7 @@ impl GetDocumentsCommand {
             metadata_only: false,
             counters: Vec::new(),
             include_all_counters: false,
+            time_series_includes: Vec::new(),
             revisions_include_by_change_vector: Vec::new(),
             revisions_include_by_date_time: None,
             compare_exchange_value_includes: Vec::new(),
@@ -218,6 +217,15 @@ impl GetDocumentsCommand {
     /// precedence over [`counter_includes`](Self::counter_includes).
     pub fn include_all_counters(mut self, include_all_counters: bool) -> Self {
         self.include_all_counters = include_all_counters;
+        self
+    }
+
+    /// Includes these time-series ranges of the loaded documents (C#'s `timeSeriesIncludes`).
+    pub fn time_series_includes<I>(mut self, ranges: I) -> Self
+    where
+        I: IntoIterator<Item = AbstractTimeSeriesRange>,
+    {
+        self.time_series_includes = ranges.into_iter().collect();
         self
     }
 
@@ -369,6 +377,10 @@ impl RavenCommand for GetDocumentsCommand {
             }
         }
 
+        for range in &self.time_series_includes {
+            write_time_series_include(&mut url, range);
+        }
+
         for change_vector in &self.revisions_include_by_change_vector {
             url.push_str("&revisions=");
             url.push_str(&escape_data_string(change_vector));
@@ -409,6 +421,41 @@ impl RavenCommand for GetDocumentsCommand {
 
     fn into_result(self) -> Option<GetDocumentsResult> {
         self.result
+    }
+}
+
+/// Port of the time-series include part of `CreateRequest` (dates are written unescaped, as
+/// C# writes them).
+fn write_time_series_include(url: &mut String, range: &AbstractTimeSeriesRange) {
+    match range {
+        AbstractTimeSeriesRange::Range(range) => {
+            url.push_str("&timeseries=");
+            url.push_str(&escape_data_string(&range.name));
+            url.push_str("&from=");
+            if let Some(from) = &range.from {
+                url.push_str(&crate::serde::format_date_time(from));
+            }
+            url.push_str("&to=");
+            if let Some(to) = &range.to {
+                url.push_str(&crate::serde::format_date_time(to));
+            }
+        }
+        AbstractTimeSeriesRange::Time(range) => {
+            url.push_str("&timeseriestime=");
+            url.push_str(&escape_data_string(&range.name));
+            url.push_str("&timeType=");
+            url.push_str(&escape_data_string(range.range_type.as_str()));
+            let _ = write!(url, "&timeValue={}", range.time.value());
+            url.push_str("&timeUnit=");
+            url.push_str(&escape_data_string(range.time.unit().as_str()));
+        }
+        AbstractTimeSeriesRange::Count(range) => {
+            url.push_str("&timeseriescount=");
+            url.push_str(&escape_data_string(&range.name));
+            url.push_str("&countType=");
+            url.push_str(&escape_data_string(range.range_type.as_str()));
+            let _ = write!(url, "&countValue={}", range.count);
+        }
     }
 }
 
@@ -515,6 +562,36 @@ mod tests {
         assert_eq!(
             all.create_request(&node()).unwrap().url,
             "http://127.0.0.1:8080/databases/db/docs?&counter=%40all_counters&id=users%2F1"
+        );
+    }
+
+    #[test]
+    fn writes_time_series_includes_as_csharp_does() {
+        use crate::documents::operations::time_series::{
+            TimeSeriesCountRange, TimeSeriesRange, TimeSeriesRangeType, TimeSeriesTimeRange,
+        };
+        use crate::util::TimeValue;
+        let from: DateTime<Utc> = "2024-01-02T03:04:05Z".parse().unwrap();
+        let command = GetDocumentsCommand::new("users/1")
+            .counter_includes(["likes"])
+            .time_series_includes([
+                TimeSeriesRange::new("Heart Rate").from(from).into(),
+                AbstractTimeSeriesRange::Time(TimeSeriesTimeRange::new(
+                    "BP",
+                    TimeValue::from_minutes(10),
+                    TimeSeriesRangeType::Last,
+                )),
+                AbstractTimeSeriesRange::Count(TimeSeriesCountRange::new(
+                    "@all_timeseries",
+                    3,
+                    TimeSeriesRangeType::Last,
+                )),
+            ])
+            .revisions_include_by_change_vector(["cv"]);
+        let request = command.create_request(&node()).unwrap();
+        assert_eq!(
+            request.url,
+            "http://127.0.0.1:8080/databases/db/docs?&counter=likes&timeseries=Heart%20Rate&from=2024-01-02T03:04:05.0000000Z&to=&timeseriestime=BP&timeType=Last&timeValue=600&timeUnit=Second&timeseriescount=%40all_timeseries&countType=Last&countValue=3&revisions=cv&id=users%2F1"
         );
     }
 

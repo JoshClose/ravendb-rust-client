@@ -13,11 +13,7 @@ a message, a job) and drop it when the work is done; sessions are cheap.
 takes [`SessionOptions`](#session-options): another database, no tracking, no caching, a
 change-tracking mode.
 
-> **Phase 2 status.** Loading (with includes, by prefix, conditionally), storing,
-> deleting, change tracking, `save_changes`, optimistic concurrency, deferred commands,
-> events and the advanced operations work. Queries arrive in Phase 3; lazy operations,
-> cluster-wide transactions in the session, attachments, counters, time series and
-> revisions through the session come later in Phase 2.
+> **Phase 2 status.** Everything on this page works. Queries arrive in Phase 3.
 
 ## Document types
 
@@ -196,8 +192,8 @@ Other ways to control what gets saved, all in `advanced()`:
 - `clear()`: forget everything (entities, includes, deletions, deferred commands).
 - `refresh(&doc)`: reload the entity from the server, in place, discarding unsaved changes.
 - `metadata_for(&doc)`: the document's `@metadata`; changes to it are saved.
-  `change_vector_for`, `last_modified_for`, `counters_for` and `get_document_id` read
-  single values.
+  `change_vector_for`, `last_modified_for`, `counters_for` (the names of its counters, as
+  of the last load or save) and `get_document_id` read single values.
 
 ## Deleting
 
@@ -294,3 +290,124 @@ borrows the entity, so they must not use its handle.
 - `advanced().wait_for_indexes_after_save_changes(…)` and
   `wait_for_replication_after_save_changes(…)`: each `save_changes` waits until the indexes
   processed the batch, or until it reached other nodes.
+
+## Includes
+
+A load can bring related data along in the same request, so reading it afterwards needs no
+request. Chain the includes on the load:
+
+```rust
+{{#include ../../examples/src/session.rs:includes}}
+```
+
+- `include(path)`: documents whose ids the loaded document holds at `path` (`Company`,
+  `Lines[].Product`).
+- `include_counter(name)`, `include_counters(names)`, `include_all_counters()`: counters (see
+  [Counters](../document-extensions/counters.md)).
+- `include_time_series(name)`, `include_time_series_range(name, from, to)`,
+  `include_time_series_by_time(name, TimeSeriesRangeType::Last, time)`,
+  `include_time_series_by_count(…)`, `include_all_time_series(…)`: time-series entries.
+- `include_compare_exchange_value(path)`: compare-exchange values whose keys the document
+  holds at `path`.
+- `include_revisions(path)`, `include_revisions_before(date)`: revisions.
+
+The same includes can be built separately with
+`ravendb_client::documents::session::IncludeBuilder` and passed with
+`with_includes(builder)`. Invalid combinations (all counters and named counters, for one)
+fail the load with `Error::InvalidOperation`.
+
+## Lazy operations
+
+A lazy load doesn't run when it is created. The session queues it, and the first time a
+queued value is asked for, every queued operation is sent in one multi-get request:
+
+```rust
+{{#include ../../examples/src/session.rs:lazy}}
+```
+
+`advanced().lazily()` has `load`, `load_many`, `include(path).load(…)`,
+`load_starting_with(prefix)…lazily()` and `conditional_load(id, change_vector)`; the
+`load_with`/`load_many_with` variants take a callback that runs with the result when the
+operations execute. `Lazy::value(&mut session)` takes the session that created the value,
+because the `Lazy` can't borrow it while you keep using the session.
+`advanced().eagerly().execute_all_pending_lazy_operations()` runs the queue now and returns
+the server and client durations. Documents the session already has are returned without a
+request, and the multi-get uses the HTTP cache: responses that haven't changed come back as
+`304`, and with aggressive caching a fully cached multi-get sends nothing.
+
+## Patching from the session
+
+Patches change documents on the server without loading them. They are sent with the next
+`save_changes`. The patches of a document are merged, into one JSON patch command and one
+JavaScript patch command at most:
+
+```rust
+{{#include ../../examples/src/session.rs:patch}}
+```
+
+Paths are JavaScript property paths (`Address.City`, `Lines[0].Quantity`) and values are
+anything `Serialize`. `patch_array` and `add_or_patch_array` take a closure over a
+`JavaScriptArray` (`push`, `push_many`, `remove_at`, `remove_all(param, condition)`), and
+`patch_dictionary` one over a `JavaScriptDictionary` (`add`, `remove`). The `_entity`
+variants take a tracked handle instead of an id. `add_or_patch` and `add_or_increment`
+create the document from the given entity when it doesn't exist.
+
+Since RavenDB 7.2 the session sends a JSON Patch (RFC 6902) command when one can express
+the change, and a JavaScript patch otherwise. The conventions'
+[`session_patch_behavior`](conventions.md) controls this, and JSON Patch is the default.
+A JSON patch is used for:
+
+- setting a value that serializes to null, a boolean, a number or a string, at a path made
+  of property names and array indexes;
+- `push`, `push_many` and `remove_at` on an array;
+- `add` and `remove` on a map whose keys aren't blank.
+
+Everything else is a JavaScript patch: object or array values, other paths, `remove_all`,
+`increment`, and the `add_or_*` methods. Once a document has a JavaScript patch waiting for
+`save_changes`, its later patches are JavaScript too. A JavaScript patch writes a map key as
+a quoted string (`this.Scores["Wins"]`), so any key works.
+
+## Document extensions and compare exchange
+
+The session also reaches a document's extensions and, in a cluster-wide session, compare
+exchange entries. Changes made through them wait for `save_changes` and go in the same batch
+as the documents:
+
+| Call | What | Page |
+|---|---|---|
+| `session.advanced().attachments()` | store, read, rename, move, copy and delete attachments | [Attachments](../document-extensions/attachments.md#in-the-session) |
+| `session.counters_for(id)`, `counters_for_entity(&doc)` | increment, delete and read counters | [Counters](../document-extensions/counters.md#in-the-session) |
+| `session.time_series_for(id, name)` and its typed and incremental variants | append, delete, increment and read time-series entries | [Time series](../document-extensions/time-series.md#in-the-session) |
+| `session.advanced().revisions()` | read revisions, force a revision on the next save | [Revisions](../document-extensions/revisions.md#in-the-session) |
+| `session.advanced().cluster_transaction()` | create, read and delete compare exchange values (cluster-wide sessions only) | [Compare exchange](../compare-exchange.md#cluster-wide-transactions-in-the-session) |
+
+## Aggressive caching
+
+With aggressive caching, a response in the HTTP cache is used without asking the server
+while it is younger than a duration. By default the store listens to the database's changes
+and stops serving responses for documents and indexes that changed; responses cached before
+it started listening are checked with the server once:
+
+```rust
+{{#include ../../examples/src/session.rs:aggressive_caching}}
+```
+
+- `store.aggressively_cache_for(duration)` and `store.aggressively_cache()` (the conventions'
+  duration, a day by default) return a scope; `.mode(AggressiveCacheMode::DoNotTrackChanges)`
+  skips the change tracking, `.for_database(name)` picks another database.
+- `scope.run(future)` applies it to the requests that future makes, and to nothing else.
+  Tasks spawned inside it don't inherit it.
+- `scope.await` returns a guard that applies it to every request of the store's executor
+  until it is dropped.
+- `store.disable_aggressive_caching()` turns it off, for example for one load inside a
+  cached scope.
+
+## Tracked entities and external state
+
+```rust
+{{#include ../../examples/src/session.rs:tracked_entities}}
+```
+
+`advanced().tracked_entities()` lists the documents the session tracks and the ids it knows
+are deleted or missing. `advanced().external_state()` is a map for your own values (for
+event handlers or extensions); the session never reads it.

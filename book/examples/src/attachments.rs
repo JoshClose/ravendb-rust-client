@@ -237,6 +237,105 @@ pub async fn store_scan_for_archiving(
 }
 // ANCHOR_END: remote_put
 
+// ANCHOR: remote_session
+use ravendb_client::documents::operations::attachments::StoreAttachmentParameters;
+
+/// The same in a session: the scan is stored with the next `save_changes`, together with the
+/// session's other changes.
+pub async fn store_scan_for_archiving_in_session(
+    store: &DocumentStore,
+    contract_id: &str,
+    pdf: Vec<u8>,
+) -> Result<()> {
+    let in_30_days = SystemTime::now() + Duration::from_secs(30 * 24 * 60 * 60);
+    let parameters = StoreAttachmentParameters::new("scan.pdf", pdf)?
+        .content_type("application/pdf")
+        .remote_parameters(RemoteAttachmentParameters::new(
+            "archive",
+            in_30_days.into(),
+        )?);
+    let mut session = store.open_session()?;
+    session
+        .advanced()
+        .attachments()
+        .store_with_parameters(contract_id, parameters)
+        .await?;
+    session.save_changes().await
+}
+// ANCHOR_END: remote_session
+
+// ANCHOR: session_store
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, Document)]
+#[serde(rename_all = "PascalCase")]
+pub struct Employee {
+    #[serde(default)]
+    pub id: Option<String>,
+    pub name: String,
+}
+
+/// Stores an employee with a picture and a CV, in one `save_changes`.
+pub async fn hire(
+    store: &DocumentStore,
+    name: &str,
+    photo: Vec<u8>,
+    cv: &'static [u8],
+) -> Result<String> {
+    let mut session = store.open_session()?;
+    let employee = session
+        .store(Employee {
+            id: None,
+            name: name.to_owned(),
+        })
+        .await?;
+    let mut attachments = session.advanced().attachments();
+    // By tracked entity...
+    attachments.store_for(&employee, "photo.png", photo, Some("image/png"))?;
+    // ...or by document id. A reader is read into memory first.
+    let id = employee.id().expect("store assigned an id");
+    attachments
+        .store_stream(&id, "cv.pdf", cv, Some("application/pdf"))
+        .await?;
+    session.save_changes().await?;
+
+    // The session updated the document's `@attachments` from the batch results.
+    let names = session.advanced().attachments().names(&employee)?;
+    assert_eq!(names.len(), 2);
+    Ok(id)
+}
+// ANCHOR_END: session_store
+
+// ANCHOR: session_read
+/// The size of an employee's picture, if there is one, read through the session.
+pub async fn photo_size(store: &DocumentStore, employee_id: &str) -> Result<Option<usize>> {
+    let mut session = store.open_session()?;
+    let mut attachments = session.advanced().attachments();
+    if !attachments.exists(employee_id, "photo.png").await? {
+        return Ok(None);
+    }
+    let Some(photo) = attachments.get(employee_id, "photo.png").await? else {
+        return Ok(None);
+    };
+    Ok(Some(photo.stream.bytes().await?.len()))
+}
+// ANCHOR_END: session_read
+
+// ANCHOR: session_change
+/// Renames the CV, moves the picture to the archived copy of the employee, and copies it
+/// back, all in one batch.
+pub async fn archive(store: &DocumentStore, employee_id: &str, archive_id: &str) -> Result<()> {
+    let mut session = store.open_session()?;
+    let mut attachments = session.advanced().attachments();
+    attachments.rename(employee_id, "cv.pdf", "cv-old.pdf")?;
+    attachments.move_to(employee_id, "photo.png", archive_id, "photo.png")?;
+    attachments.copy(archive_id, "photo.png", employee_id, "thumbnail.png")?;
+    // A second command for an attachment with a pending one fails before anything is sent.
+    assert!(attachments.delete(employee_id, "cv.pdf").is_err());
+    session.save_changes().await
+}
+// ANCHOR_END: session_change
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -315,6 +414,44 @@ mod tests {
             .expect("the scan");
         let remote = scan.details.remote_parameters.expect("remote parameters");
         assert_eq!(remote.identifier, "archive");
+
+        store_scan_for_archiving_in_session(&store, "users/2", b"%PDF-2".to_vec()).await?;
+        let scan = store
+            .operations()
+            .send(GetAttachmentOperation::new("users/2", "scan.pdf"))
+            .await?
+            .expect("the scan");
+        assert_eq!(scan.details.size, 6);
+        let remote = scan.details.remote_parameters.expect("remote parameters");
+        assert_eq!(remote.identifier, "archive");
+        Ok(())
+    }
+
+    #[tokio::test]
+    #[ignore = "requires a RavenDB server"]
+    async fn the_session_samples_run() -> std::result::Result<(), Box<dyn std::error::Error>> {
+        let db = ravendb_test_driver::database().await?;
+        let store = db.store()?;
+        let id = hire(&store, "Jane", vec![1, 2, 3], b"%PDF-1.7").await?;
+        assert_eq!(photo_size(&store, &id).await?, Some(3));
+        let archive_id = {
+            let mut session = store.open_session()?;
+            let archived = session
+                .store(Employee {
+                    id: None,
+                    name: "Jane (archived)".to_owned(),
+                })
+                .await?;
+            session.save_changes().await?;
+            archived.id().expect("an id")
+        };
+        archive(&store, &id, &archive_id).await?;
+        assert_eq!(photo_size(&store, &id).await?, None);
+        assert_eq!(photo_size(&store, &archive_id).await?, Some(3));
+        let mut session = store.open_session()?;
+        let mut attachments = session.advanced().attachments();
+        assert!(attachments.exists(&id, "thumbnail.png").await?);
+        assert!(attachments.exists(&id, "cv-old.pdf").await?);
         Ok(())
     }
 }

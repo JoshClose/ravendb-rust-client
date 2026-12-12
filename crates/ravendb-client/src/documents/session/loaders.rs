@@ -1,20 +1,136 @@
 //! The session's load requests (porting guide: overloads become builders that implement
 //! `IntoFuture`). Ports `AsyncDocumentSession.Load.cs` (`LoadAsync`, `LoadStartingWithAsync`),
-//! `Loaders/AsyncMultiLoaderWithInclude.cs` and the document part of
-//! `Loaders/IncludeBuilder.cs`.
+//! `Loaders/AsyncMultiLoaderWithInclude.cs` and the load side of `Loaders/IncludeBuilder.cs`
+//! (`LoadAsync(id, includes => …)`).
 
 use super::document::Document;
 use super::operations::load_operation::LoadOperation;
 use super::operations::load_starting_with_operation::LoadStartingWithOperation;
-use super::{AdvancedSessionOperations, Doc};
+use super::{AdvancedSessionOperations, Doc, IncludeBuilder};
+use crate::documents::operations::time_series::TimeSeriesRangeType;
 use crate::exceptions::Result;
 use crate::http::RavenCommand;
+use crate::util::TimeValue;
+use chrono::{DateTime, Utc};
 use futures_util::future::BoxFuture;
 use std::collections::HashMap;
 use std::fmt;
 use std::future::IntoFuture;
 use std::marker::PhantomData;
 use std::sync::Arc;
+
+/// The [`IncludeBuilder`] methods of the load builders (C#'s `LoadAsync(id, includes => …)`).
+macro_rules! include_methods {
+    () => {
+        /// Port of `LoadAsync(id, includes)`: adds the includes of `builder` (counters, time
+        /// series, compare-exchange values, revisions and documents).
+        pub fn with_includes(mut self, builder: IncludeBuilder) -> Self {
+            self.includes = merge_includes(self.includes, builder);
+            self
+        }
+
+        /// Port of `IncludeCounter(name)`: the counter comes with the document, so reading
+        /// it afterwards needs no request.
+        pub fn include_counter(mut self, name: impl Into<String>) -> Self {
+            self.includes = self.includes.include_counter(name);
+            self
+        }
+
+        /// Port of `IncludeCounters(names)`.
+        pub fn include_counters<I, S>(mut self, names: I) -> Self
+        where
+            I: IntoIterator<Item = S>,
+            S: Into<String>,
+        {
+            self.includes = self.includes.include_counters(names);
+            self
+        }
+
+        /// Port of `IncludeAllCounters()`.
+        pub fn include_all_counters(mut self) -> Self {
+            self.includes = self.includes.include_all_counters();
+            self
+        }
+
+        /// Port of `IncludeTimeSeries(name)`: every entry of the time series.
+        pub fn include_time_series(mut self, name: impl Into<String>) -> Self {
+            self.includes = self.includes.include_time_series(name);
+            self
+        }
+
+        /// Port of `IncludeTimeSeries(name, from, to)`.
+        pub fn include_time_series_range(
+            mut self,
+            name: impl Into<String>,
+            from: Option<DateTime<Utc>>,
+            to: Option<DateTime<Utc>>,
+        ) -> Self {
+            self.includes = self.includes.include_time_series_range(name, from, to);
+            self
+        }
+
+        /// Port of `IncludeTimeSeries(name, type, time)`.
+        pub fn include_time_series_by_time(
+            mut self,
+            name: impl Into<String>,
+            range_type: TimeSeriesRangeType,
+            time: TimeValue,
+        ) -> Self {
+            self.includes = self
+                .includes
+                .include_time_series_by_time(name, range_type, time);
+            self
+        }
+
+        /// Port of `IncludeTimeSeries(name, type, count)`.
+        pub fn include_time_series_by_count(
+            mut self,
+            name: impl Into<String>,
+            range_type: TimeSeriesRangeType,
+            count: i32,
+        ) -> Self {
+            self.includes = self
+                .includes
+                .include_time_series_by_count(name, range_type, count);
+            self
+        }
+
+        /// Port of `IncludeAllTimeSeries(from, to)`.
+        pub fn include_all_time_series(
+            mut self,
+            from: Option<DateTime<Utc>>,
+            to: Option<DateTime<Utc>>,
+        ) -> Self {
+            self.includes = self.includes.include_all_time_series(from, to);
+            self
+        }
+
+        /// Port of `IncludeCompareExchangeValue(path)`.
+        pub fn include_compare_exchange_value(mut self, path: impl Into<String>) -> Self {
+            self.includes = self.includes.include_compare_exchange_value(path);
+            self
+        }
+
+        /// Port of `IncludeRevisions(path)`: the revisions whose change vectors the
+        /// document holds at `path`.
+        pub fn include_revisions(mut self, path: impl Into<String>) -> Self {
+            self.includes = self.includes.include_revisions(path);
+            self
+        }
+
+        /// Port of `IncludeRevisions(before)`.
+        pub fn include_revisions_before(mut self, before: DateTime<Utc>) -> Self {
+            self.includes = self.includes.include_revisions_before(before);
+            self
+        }
+    };
+}
+
+/// Adds the includes of `extra` to `base` (document paths, counters, time series,
+/// compare-exchange values, revisions), replaying them so the builder's checks apply.
+fn merge_includes(base: IncludeBuilder, extra: IncludeBuilder) -> IncludeBuilder {
+    base.merge(extra)
+}
 
 impl AdvancedSessionOperations {
     /// Port of `LoadAsyncInternal`: runs a load operation (one request at most).
@@ -23,7 +139,21 @@ impl AdvancedSessionOperations {
         ids: Vec<String>,
         includes: Vec<String>,
     ) -> Result<LoadOperation> {
-        let mut operation = LoadOperation::new(self, ids, includes)?;
+        self.load_documents_with(ids, includes, IncludeBuilder::new())
+            .await
+    }
+
+    /// Port of `LoadAsyncInternal(ids, includes, counterIncludes, …)`: a load with the
+    /// includes of an [`IncludeBuilder`].
+    pub(crate) async fn load_documents_with(
+        &mut self,
+        ids: Vec<String>,
+        includes: Vec<String>,
+        mut builder: IncludeBuilder,
+    ) -> Result<LoadOperation> {
+        builder.validate()?;
+        let mut operation =
+            LoadOperation::new(self, ids, includes)?.with_include_builder(self, &builder)?;
         if let Some(mut command) = operation.create_request(self)? {
             let executor = Arc::clone(&self.request_executor);
             executor
@@ -40,7 +170,7 @@ impl AdvancedSessionOperations {
 pub struct LoadBuilder<'s, T> {
     session: &'s mut AdvancedSessionOperations,
     id: String,
-    includes: Vec<String>,
+    includes: IncludeBuilder,
     _type: PhantomData<fn() -> T>,
 }
 
@@ -53,7 +183,9 @@ impl<'s, T: Document> LoadBuilder<'s, T> {
         Self {
             session,
             id,
-            includes,
+            includes: includes
+                .into_iter()
+                .fold(IncludeBuilder::new(), IncludeBuilder::include_documents),
             _type: PhantomData,
         }
     }
@@ -62,9 +194,11 @@ impl<'s, T: Document> LoadBuilder<'s, T> {
     /// at `path` (`CompanyId`, `Lines[].ProductId`, `Supplier(suppliers/)`), in the same
     /// request. Loading them afterwards needs no request.
     pub fn include(mut self, path: impl Into<String>) -> Self {
-        self.includes.push(path.into());
+        self.includes = self.includes.include_documents(path);
         self
     }
+
+    include_methods!();
 }
 
 impl<T> fmt::Debug for LoadBuilder<'_, T> {
@@ -91,7 +225,9 @@ impl<'s, T: Document> IntoFuture for LoadBuilder<'s, T> {
             if id.trim().is_empty() {
                 return Ok(None);
             }
-            let operation = session.load_documents(vec![id], includes).await?;
+            let operation = session
+                .load_documents_with(vec![id], Vec::new(), includes)
+                .await?;
             operation.get_document(session)
         })
     }
@@ -103,7 +239,7 @@ impl<'s, T: Document> IntoFuture for LoadBuilder<'s, T> {
 pub struct LoadManyBuilder<'s, T> {
     session: &'s mut AdvancedSessionOperations,
     ids: Vec<String>,
-    includes: Vec<String>,
+    includes: IncludeBuilder,
     _type: PhantomData<fn() -> T>,
 }
 
@@ -116,16 +252,20 @@ impl<'s, T: Document> LoadManyBuilder<'s, T> {
         Self {
             session,
             ids,
-            includes,
+            includes: includes
+                .into_iter()
+                .fold(IncludeBuilder::new(), IncludeBuilder::include_documents),
             _type: PhantomData,
         }
     }
 
     /// Port of `Include(path)`; see [`LoadBuilder::include`].
     pub fn include(mut self, path: impl Into<String>) -> Self {
-        self.includes.push(path.into());
+        self.includes = self.includes.include_documents(path);
         self
     }
+
+    include_methods!();
 }
 
 impl<T> fmt::Debug for LoadManyBuilder<'_, T> {
@@ -149,7 +289,9 @@ impl<'s, T: Document> IntoFuture for LoadManyBuilder<'s, T> {
                 includes,
                 ..
             } = self;
-            let operation = session.load_documents(ids, includes).await?;
+            let operation = session
+                .load_documents_with(ids, Vec::new(), includes)
+                .await?;
             operation.get_documents(session)
         })
     }

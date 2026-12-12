@@ -286,6 +286,105 @@ pub async fn print_revision_counts(store: &DocumentStore) -> Result<i64> {
 }
 // ANCHOR_END: collection_stats
 
+// ANCHOR: session_read
+use ravendb_client::documents::session::ForceRevisionStrategy;
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, Document)]
+#[serde(rename_all = "PascalCase")]
+pub struct Order {
+    #[serde(default)]
+    pub id: Option<String>,
+    pub name: String,
+}
+
+/// The names an order had, newest first, read through the session.
+pub async fn order_names(store: &DocumentStore, id: &str) -> Result<Vec<String>> {
+    let mut session = store.open_session()?;
+    let count = session.advanced().revisions().get_count_for(id).await?;
+    let revisions = session
+        .advanced()
+        .revisions()
+        .get_for::<Order>(id)
+        .page_size(count.clamp(1, 1024) as i32)
+        .await?;
+    // Revisions are read-only snapshots: the session never saves changes made to them.
+    Ok(revisions
+        .iter()
+        .map(|order| order.read().name.clone())
+        .collect())
+}
+
+/// The order as it was at `when`, and the change vector of that revision.
+pub async fn order_as_of(
+    store: &DocumentStore,
+    id: &str,
+    when: &str,
+) -> Result<Option<(String, String)>> {
+    let mut session = store.open_session()?;
+    let Some(order) = session
+        .advanced()
+        .revisions()
+        .get_before::<Order>(id, parse_date_time(when)?)
+        .await?
+    else {
+        return Ok(None);
+    };
+    let change_vector = session
+        .advanced()
+        .change_vector_for(&order)?
+        .unwrap_or_default();
+    let name = order.read().name.clone();
+    Ok(Some((name, change_vector)))
+}
+// ANCHOR_END: session_read
+
+// ANCHOR: session_force
+/// Renames an order, keeping a revision of it as it was before, even in a collection
+/// without revisions configured.
+pub async fn rename_with_snapshot(store: &DocumentStore, id: &str, name: &str) -> Result<()> {
+    let mut session = store.open_session()?;
+    let order = session.load::<Order>(id).await?.expect("the order exists");
+    session
+        .advanced()
+        .revisions()
+        .force_revision_creation_for(&order, ForceRevisionStrategy::Before)?;
+    order.write().name = name.to_owned();
+    session.save_changes().await
+}
+// ANCHOR_END: session_force
+
+// ANCHOR: session_lazy
+/// The revisions of two orders and the metadata of a third, in one request.
+pub async fn three_histories(
+    store: &DocumentStore,
+    ids: [&str; 3],
+) -> Result<(usize, usize, usize)> {
+    let mut session = store.open_session()?;
+    let first = session
+        .advanced()
+        .revisions()
+        .lazily()
+        .get_for::<Order>(ids[0]);
+    let second = session
+        .advanced()
+        .revisions()
+        .lazily()
+        .get_for::<Order>(ids[1]);
+    let third = session
+        .advanced()
+        .revisions()
+        .lazily()
+        .get_metadata_for(ids[2]);
+    // The first value runs all three.
+    let first = first.value(&mut session).await?;
+    let second = second.value(&mut session).await?;
+    let third = third.value(&mut session).await?;
+    assert_eq!(session.advanced().number_of_requests(), 1);
+    Ok((first.len(), second.len(), third.len()))
+}
+// ANCHOR_END: session_lazy
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -378,6 +477,39 @@ mod tests {
 
         store.close().await;
         db.delete().await?;
+        Ok(())
+    }
+
+    #[tokio::test]
+    #[ignore = "requires a RavenDB server"]
+    async fn the_session_samples_run() -> std::result::Result<(), Box<dyn std::error::Error>> {
+        let db = ravendb_test_driver::database().await?;
+        let store = db.store()?;
+        {
+            let mut session = store.open_session()?;
+            for id in ["orders/1", "orders/2", "orders/3"] {
+                session.store_with_id(
+                    Order {
+                        id: None,
+                        name: "first".to_owned(),
+                    },
+                    id,
+                )?;
+            }
+            session.save_changes().await?;
+        }
+        // No revisions are configured: forcing one still creates it.
+        rename_with_snapshot(&store, "orders/1", "second").await?;
+        assert_eq!(order_names(&store, "orders/1").await?, ["first"]);
+        let (name, change_vector) = order_as_of(&store, "orders/1", "2100-01-01T00:00:00Z")
+            .await?
+            .expect("a revision");
+        assert_eq!(name, "first");
+        assert!(!change_vector.is_empty());
+        assert_eq!(
+            three_histories(&store, ["orders/1", "orders/2", "orders/3"]).await?,
+            (1, 0, 0)
+        );
         Ok(())
     }
 }

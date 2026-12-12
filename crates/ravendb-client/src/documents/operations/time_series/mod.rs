@@ -17,6 +17,11 @@
 //! | `TimeSeriesRange`, `TimeSeriesTimeRange`, `TimeSeriesCountRange`, `AbstractTimeSeriesRange`, `TimeSeriesRangeType` | same names ([`AbstractTimeSeriesRange`] is an enum) |
 //! | `TimeSeriesRangeResult`, `TimeSeriesDetails`, `TimeSeriesStatistics`, `TimeSeriesItemDetail` | same names |
 //! | `Session.TimeSeries.TimeSeriesEntry` (the plain one) | [`TimeSeriesEntry`] |
+//! | `Session.TimeSeries.TimeSeriesEntry<T>` | [`TypedTimeSeriesEntry`] |
+//! | `Session.TimeSeries.TimeSeriesRollupEntry<TValues>` | [`TimeSeriesRollupEntry`] |
+//! | `TimeSeriesValueAttribute`, `TimeSeriesValuesHelper` | [`TimeSeriesValues`] and `#[derive(TimeSeriesValues)]` (ADR-0010) |
+//! | `TimeSeriesRangeResult<TValues>` | [`TypedTimeSeriesRangeResult`] |
+//! | `GetTimeSeriesOperation<TValues>` | [`GetTimeSeriesOperation::typed`] ([`TypedGetTimeSeriesOperation`]) |
 //!
 //! The store-level helpers (`store.TimeSeries` in C#) are
 //! [`TimeSeriesOperations`](crate::documents::time_series::TimeSeriesOperations), and the
@@ -40,6 +45,7 @@ mod time_series_operation;
 mod time_series_range;
 mod time_series_range_result;
 mod time_series_statistics;
+mod typed;
 
 pub use configure_time_series::{
     ConfigureTimeSeriesCommand, ConfigureTimeSeriesOperation, ConfigureTimeSeriesOperationResult,
@@ -58,7 +64,10 @@ pub use get_multiple_time_series::{GetMultipleTimeSeriesCommand, GetMultipleTime
 pub use get_multiple_time_series_ranges::{
     GetMultipleTimeSeriesRangesCommand, GetMultipleTimeSeriesRangesResponse,
 };
-pub use get_time_series::{GetTimeSeriesCommand, GetTimeSeriesOperation};
+pub use get_time_series::{
+    GetTimeSeriesCommand, GetTimeSeriesOperation, TypedGetTimeSeriesCommand,
+    TypedGetTimeSeriesOperation,
+};
 pub use get_time_series_statistics::{
     GetTimeSeriesStatisticsCommand, GetTimeSeriesStatisticsOperation,
 };
@@ -76,4 +85,9 @@ pub use time_series_range::{
     TimeSeriesTimeRange,
 };
 pub use time_series_range_result::TimeSeriesRangeResult;
+pub(crate) use time_series_range_result::{date_time_max_value, date_time_min_value};
 pub use time_series_statistics::{TimeSeriesItemDetail, TimeSeriesStatistics};
+pub use typed::{
+    TimeSeriesEntryType, TimeSeriesRollupEntry, TimeSeriesValues, TypedTimeSeriesEntry,
+    TypedTimeSeriesRangeResult,
+};

@@ -44,7 +44,8 @@ Phase 2):
 - `use_optimistic_concurrency` is the older form, deprecated as in C#: `true` means
   `Writes`. A builder that sets both fails in `build`.
 - `session_patch_behavior` decides whether the session's `patch` methods send JSON Patch
-  (the default) or JavaScript patches.
+  where it fits (`SessionPatchBehavior::JsonPatch`, the default) or always JavaScript
+  patches (`JavaScript`). See [patching from the session](session.md#patching-from-the-session).
 
 ## Collection names
 

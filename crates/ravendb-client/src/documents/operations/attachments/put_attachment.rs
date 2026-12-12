@@ -241,7 +241,7 @@ impl PutAttachmentCommand {
 }
 
 /// Port of `PutAttachmentCommandHelper.ThrowStreamWasAlreadyUsed`, plus why it happens here.
-fn stream_was_already_used() -> Error {
+pub(crate) fn stream_was_already_used() -> Error {
     Error::invalid_operation(
         "It is forbidden to re-use the same stream for more than one attachment. Use a unique \
          stream per put attachment command. A stream is sent only once, so a put from a stream \

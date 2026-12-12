@@ -2,21 +2,18 @@
 //! `OptimisticConcurrencyMode::WritesAndReads` (RavenDB 7.2) checks the documents the session
 //! read, not only the ones it writes.
 //!
-//! Not ported yet:
-//! - the session actions through `advanced.patch`, `attachments`, `timeSeriesFor`,
-//!   `countersFor` and `revisions.forceRevisionCreationFor`, and
-//!   shouldNotThrowConcurrencyException_whenSavingAgainAfterPatchingLoadedEntity: those session
-//!   APIs come with the rest of Phase 2 (the scenarios below run with the plain modification);
+//! Not ported here:
 //! - the `registerExternalLoadedIntoTheSession` cases (shouldRemoveFromIncluded_…,
 //!   shouldTrackExternalEntity_…, shouldNotThrowConcurrencyException_whenExternallyTracked…,
 //!   shouldThrowException_whenRegisteringExternalEntity…, shouldAllowReregistering…,
-//!   shouldTrackMultipleExternalEntities_…, shouldNotTrackExternalEntity_…): this client has
-//!   no API for it;
+//!   shouldTrackMultipleExternalEntities_…, shouldNotTrackExternalEntity_…): as in C#, the
+//!   method is internal to the client (subscription batches use it), so these are tested
+//!   with subscriptions;
 //! - the `prepareForSaveChanges` cases are unit tests in
 //!   `src/documents/session/document_session.rs`.
 
 use super::common::*;
-use ravendb_client::documents::session::OptimisticConcurrencyMode;
+use ravendb_client::documents::session::{ForceRevisionStrategy, OptimisticConcurrencyMode};
 use ravendb_client::prelude::*;
 use serde::{Deserialize, Serialize};
 
@@ -317,36 +314,39 @@ async fn a_missing_include_is_checked() -> TestResult {
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn an_included_document_edited_in_the_background_fails_the_save() -> TestResult {
-    // shouldThrowConcurrencyException_whenNonExistsEntityIncludedBySessionButThenWasEditedInBackgroundSession
+    // shouldThrowConcurrencyException_whenTrackedEntityIncludedBySessionButThenWasEditedInBackgroundSession
     let db = database().await?;
     let store = db.store()?;
-    store_jerry_with_stored_address(&store).await?;
+    for action in SessionAction::ALL {
+        store_jerry_with_stored_address(&store).await?;
 
-    let mut session = writes_and_reads(&store)?;
-    session
-        .include("Address.Id")
-        .load::<Employee>(JERRY)
-        .await?;
-    let requests = session.advanced().number_of_requests();
-    let address = session.load::<Address>(ADDRESS).await?.expect("included");
-    assert_eq!(session.advanced().number_of_requests(), requests);
-    let expected = session.advanced().change_vector_for(&address)?;
-    modify_egor_in_session(&mut session).await?;
+        let mut session = writes_and_reads(&store)?;
+        session
+            .include("Address.Id")
+            .load::<Employee>(JERRY)
+            .await?;
+        let requests = session.advanced().number_of_requests();
+        let address = session.load::<Address>(ADDRESS).await?.expect("included");
+        assert_eq!(session.advanced().number_of_requests(), requests);
+        action.run(&mut session).await?;
+        let expected = session.advanced().change_vector_for(&address)?;
+        assert!(expected.as_deref().is_some_and(|cv| !cv.is_empty()));
 
-    modify_address_in_background(&store, "Hadera").await?;
+        modify_address_in_background(&store, "Hadera").await?;
 
-    let error = save_changes_concurrency_error(&mut session).await;
-    assert!(
-        error
-            .message
-            .contains("Document 'addresses/1-A' has been modified"),
-        "{}",
-        error.message
-    );
-    assert_eq!(error.id.as_deref(), Some(ADDRESS));
-    assert_eq!(error.expected, expected);
-    assert_egor_street(&store, "Ahad Ha'am").await?;
-    assert_eq!(address_city(&store).await?.as_deref(), Some("Hadera"));
+        let error = save_changes_concurrency_error(&mut session).await;
+        assert!(
+            error
+                .message
+                .contains("Document 'addresses/1-A' has been modified"),
+            "{action:?}: {}",
+            error.message
+        );
+        assert_eq!(error.id.as_deref(), Some(ADDRESS), "{action:?}");
+        assert_eq!(error.expected, expected, "{action:?}");
+        assert_egor_street(&store, "Ahad Ha'am").await?;
+        assert_eq!(address_city(&store).await?.as_deref(), Some("Hadera"));
+    }
 
     // shouldThrowConcurrencyException_whenEntityIncludedByIdInSessionButThenWasEditedInBackgroundSession:
     // included but never loaded from the session.
@@ -389,29 +389,66 @@ async fn an_evicted_include_is_not_checked() -> TestResult {
     Ok(())
 }
 
-/// The session actions of the Node.js test this client has (the others are listed in the
-/// module docs), each followed by a background change to Jerry, whom the session only read.
+/// The session actions of the Node.js test, each followed by a background change to Jerry,
+/// whom the session only read.
 #[derive(Debug, Clone, Copy)]
 enum SessionAction {
     Modify,
+    PatchAfterLoad,
+    PatchNoLoad,
     StoreOverwriteAfterLoadAndEvict,
     StoreOverwriteWithoutLoad,
     LoadAndDeleteById,
     LoadAndDeleteByEntity,
+    MultiplePatches,
+    ReplaceAddress,
+    AttachmentWithLoad,
+    AttachmentNoLoad,
+    TimeSeriesNoLoad,
+    TimeSeriesWithLoad,
+    CounterWithLoad,
+    CounterNoLoad,
+    RevisionNoLoad,
+    RevisionWithLoad,
 }
 
 impl SessionAction {
-    const ALL: [SessionAction; 5] = [
+    const ALL: [SessionAction; 17] = [
         SessionAction::Modify,
+        SessionAction::PatchAfterLoad,
+        SessionAction::PatchNoLoad,
         SessionAction::StoreOverwriteAfterLoadAndEvict,
         SessionAction::StoreOverwriteWithoutLoad,
         SessionAction::LoadAndDeleteById,
         SessionAction::LoadAndDeleteByEntity,
+        SessionAction::MultiplePatches,
+        SessionAction::ReplaceAddress,
+        SessionAction::AttachmentWithLoad,
+        SessionAction::AttachmentNoLoad,
+        SessionAction::TimeSeriesNoLoad,
+        SessionAction::TimeSeriesWithLoad,
+        SessionAction::CounterWithLoad,
+        SessionAction::CounterNoLoad,
+        SessionAction::RevisionNoLoad,
+        SessionAction::RevisionWithLoad,
     ];
 
     async fn run(self, session: &mut DocumentSession) -> R<()> {
+        const IMAGE: &[u8] = b"image data";
+        const LIKES: &str = "profile-picture-likes";
         match self {
             SessionAction::Modify => modify_egor_in_session(session).await?,
+            SessionAction::PatchAfterLoad => {
+                let egor = session.load::<Employee>(EGOR).await?.expect("exists");
+                session
+                    .advanced()
+                    .patch_entity(&egor, "Address.Street", "Mul HaHof Village")?;
+            }
+            SessionAction::PatchNoLoad => {
+                session
+                    .advanced()
+                    .patch(EGOR, "Address.Street", "Mul HaHof Village")?;
+            }
             SessionAction::StoreOverwriteAfterLoadAndEvict => {
                 let egor = session.load::<Employee>(EGOR).await?.expect("exists");
                 session.advanced().evict(&egor);
@@ -427,6 +464,70 @@ impl SessionAction {
             SessionAction::LoadAndDeleteByEntity => {
                 let egor = session.load::<Employee>(EGOR).await?.expect("exists");
                 session.delete(&egor)?;
+            }
+            SessionAction::MultiplePatches => {
+                let advanced = session.advanced();
+                advanced.patch(EGOR, "Address.Street", "Mul HaHof Village")?;
+                advanced.patch(EGOR, "FirstName", "Egor")?;
+            }
+            SessionAction::ReplaceAddress => {
+                let egor = session.load::<Employee>(EGOR).await?.expect("exists");
+                let address = Address {
+                    street: Some("Mul HaHof Village".into()),
+                    city: Some("Hadera".into()),
+                    ..Address::default()
+                };
+                session
+                    .advanced()
+                    .patch_entity(&egor, "Address", &address)?;
+            }
+            SessionAction::AttachmentWithLoad => {
+                let egor = session.load::<Employee>(EGOR).await?.expect("exists");
+                session.advanced().attachments().store_for(
+                    &egor,
+                    "profile-picture",
+                    IMAGE,
+                    None,
+                )?;
+            }
+            SessionAction::AttachmentNoLoad => {
+                session
+                    .advanced()
+                    .attachments()
+                    .store(EGOR, "profile-picture", IMAGE, None)?;
+            }
+            SessionAction::TimeSeriesNoLoad => {
+                session.time_series_for(EGOR, LIKES)?.append_with_tag(
+                    chrono::Utc::now(),
+                    [322.0],
+                    "super-like",
+                )?;
+            }
+            SessionAction::TimeSeriesWithLoad => {
+                let egor = session.load::<Employee>(EGOR).await?.expect("exists");
+                session
+                    .time_series_for_entity(&egor, LIKES)?
+                    .append_with_tag(chrono::Utc::now(), [322.0], "super-like")?;
+            }
+            SessionAction::CounterWithLoad => {
+                let egor = session.load::<Employee>(EGOR).await?.expect("exists");
+                session.counters_for_entity(&egor).increment(LIKES, 1)?;
+            }
+            SessionAction::CounterNoLoad => {
+                session.counters_for(EGOR).increment(LIKES, 1)?;
+            }
+            SessionAction::RevisionNoLoad => {
+                session
+                    .advanced()
+                    .revisions()
+                    .force_revision_creation_for_id(EGOR, ForceRevisionStrategy::Before)?;
+            }
+            SessionAction::RevisionWithLoad => {
+                let egor = session.load::<Employee>(EGOR).await?.expect("exists");
+                session
+                    .advanced()
+                    .revisions()
+                    .force_revision_creation_for(&egor, ForceRevisionStrategy::Before)?;
             }
         }
         Ok(())
@@ -538,6 +639,63 @@ async fn reads_are_checked_by_every_save_of_the_session() -> TestResult {
     assert_eq!(error.expected, expected);
     assert_egor_street(&store, "Mul HaHof Village").await?;
     assert_jerry_city(&store, "Hadera").await?;
+    store.close().await;
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn the_sessions_own_changes_dont_fail_the_next_save() -> TestResult {
+    // shouldNotThrowConcurrencyException_whenSavingAgainAfterPatchingLoadedEntity, and the
+    // same after a JavaScript patch, an attachment and a counter (the batch result gives the
+    // read document a new change vector, which the next read check must send).
+    let db = database().await?;
+    let store = db.store()?;
+    for change in ["json patch", "javascript patch", "attachment", "counter"] {
+        store_employees(&store, vec![(JERRY, jerry()), (EGOR, egor())]).await?;
+
+        let mut session = writes_and_reads(&store)?;
+        let loaded_jerry = session.load::<Employee>(JERRY).await?.expect("exists");
+        let loaded_egor = session.load::<Employee>(EGOR).await?.expect("exists");
+        match change {
+            "json patch" => session.advanced().patch_entity(
+                &loaded_egor,
+                "Address.Street",
+                "Mul HaHof Village",
+            )?,
+            "javascript patch" => {
+                // A waiting JavaScript patch keeps the document's patches JavaScript.
+                let advanced = session.advanced();
+                advanced.increment_entity(&loaded_egor, "Visits", &1)?;
+                advanced.patch_entity(&loaded_egor, "Address.Street", "Mul HaHof Village")?;
+            }
+            "attachment" => {
+                session.advanced().attachments().store_for(
+                    &loaded_egor,
+                    "profile-picture",
+                    &b"image data"[..],
+                    None,
+                )?;
+                loaded_egor.modify(|e| e.address = street("Mul HaHof Village"));
+            }
+            _ => {
+                session
+                    .counters_for_entity(&loaded_egor)
+                    .increment("profile-picture-likes", 1)?;
+                loaded_egor.modify(|e| e.address = street("Mul HaHof Village"));
+            }
+        }
+        session.save_changes().await?;
+
+        loaded_jerry.modify(|j| j.address = city("Tel Aviv"));
+        session
+            .save_changes()
+            .await
+            .unwrap_or_else(|e| panic!("{change}: {e}"));
+
+        assert_egor_street(&store, "Mul HaHof Village").await?;
+        assert_jerry_city(&store, "Tel Aviv").await?;
+    }
     store.close().await;
     Ok(())
 }

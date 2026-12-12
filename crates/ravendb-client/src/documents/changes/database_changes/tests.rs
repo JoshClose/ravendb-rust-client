@@ -814,6 +814,7 @@ async fn aggressive_caching_changes_bump_the_cache_generation() {
     let mut server = FakeServer::start().await;
     let store = server.store();
     let executor = store.request_executor(None).unwrap();
+    let before_listening = executor.cache().generation();
     let listening = {
         let store = store.clone();
         tokio::spawn(async move { store.listen_to_changes_and_update_the_cache("db").await })
@@ -827,11 +828,14 @@ async fn aggressive_caching_changes_bump_the_cache_generation() {
         .unwrap()
         .unwrap()
         .unwrap();
+    // Responses cached before listening are revalidated once.
+    assert_eq!(executor.cache().generation(), before_listening + 1);
     // Listening again reuses the connection.
     store
         .listen_to_changes_and_update_the_cache("DB")
         .await
         .unwrap();
+    assert_eq!(executor.cache().generation(), before_listening + 1);
 
     let generation = executor.cache().generation();
     socket
