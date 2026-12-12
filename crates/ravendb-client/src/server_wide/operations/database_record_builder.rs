@@ -4,10 +4,11 @@
 //! lock mode, document compression and settings. The configurations of later phases
 //! (sorters, analyzers, indexes, revisions, client and studio configuration, refresh,
 //! expiration and time series in Phase 4; ETL, backups, replication and connection strings in
-//! Phase 7) and `ConfigureIntegrations` are not ported yet; set those fields on the
-//! [`DatabaseRecord`] directly.
+//! Phase 7) are not ported yet; set those fields on the [`DatabaseRecord`] directly.
 
 use crate::exceptions::{Error, Result};
+use crate::server_wide::operations::integrations::IntegrationConfigurations;
+use crate::server_wide::operations::integrations::postgresql::PostgreSqlConfiguration;
 use crate::server_wide::sharding::{
     OrchestratorConfiguration, OrchestratorTopology, ShardingConfiguration,
 };
@@ -137,6 +138,16 @@ impl DatabaseRecordBuilder {
         configuration: DocumentsCompressionConfiguration,
     ) -> Self {
         self.record.documents_compression = Some(configuration);
+        self
+    }
+
+    /// Port of `WithIntegrations(builder => builder.ConfigurePostgreSql(configuration))`: the
+    /// PostgreSQL protocol configuration.
+    pub fn with_postgresql(mut self, configuration: PostgreSqlConfiguration) -> Self {
+        self.record
+            .integrations
+            .get_or_insert_with(IntegrationConfigurations::default)
+            .postgre_sql = Some(configuration);
         self
     }
 
@@ -283,8 +294,10 @@ mod tests {
             .encrypted()
             .with_lock_mode(DatabaseLockMode::PreventDeletesError)
             .with_settings([("a", "b")])
+            .with_postgresql(PostgreSqlConfiguration::new([]))
             .disabled()
             .to_database_record();
+        assert!(record.integrations.unwrap().postgre_sql.is_some());
         let topology = record.topology.as_ref().unwrap();
         assert_eq!(topology.members, ["A", "B"]);
         assert!(topology.dynamic_nodes_distribution);

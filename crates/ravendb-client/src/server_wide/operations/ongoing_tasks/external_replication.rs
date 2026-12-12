@@ -3,8 +3,8 @@
 //! `GetServerWideExternalReplicationsOperation.cs` and
 //! `PutServerWideExternalReplicationOperation.cs`.
 
-use super::tasks::{is_excluded, parse_single_task, parse_tasks, tasks_url};
-use super::{OngoingTaskType, ServerWideTaskResponse};
+use super::tasks::{parse_single_task, parse_tasks, tasks_url};
+use super::{OngoingTaskType, ServerWideTask, ServerWideTaskResponse};
 use crate::documents::conventions::DocumentConventions;
 use crate::exceptions::Result;
 use crate::http::raven_command::take_result;
@@ -75,11 +75,11 @@ impl ServerWideExternalReplication {
                 .join(",")
         )
     }
+}
 
-    /// Port of `ServerWideExtensions.IsExcluded`: whether the database doesn't get the task
-    /// (case-insensitive).
-    pub fn is_excluded(&self, database_name: &str) -> bool {
-        is_excluded(self.excluded_databases.as_deref(), database_name)
+impl ServerWideTask for ServerWideExternalReplication {
+    fn excluded_databases(&self) -> Option<&[String]> {
+        self.excluded_databases.as_deref()
     }
 }
 

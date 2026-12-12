@@ -15,10 +15,10 @@ pub use external_replication::{
     ServerWideExternalReplication,
 };
 pub use tasks::{
-    DeleteServerWideTaskCommand, DeleteServerWideTaskOperation, OngoingTaskType,
+    DeleteServerWideTaskCommand, DeleteServerWideTaskOperation, OngoingTaskType, ServerWideTask,
     ServerWideTaskResponse, ToggleServerWideTaskStateCommand, ToggleServerWideTaskStateOperation,
 };
-pub(crate) use tasks::{is_excluded, parse_single_task, parse_tasks, tasks_url};
+pub(crate) use tasks::{parse_single_task, parse_tasks, tasks_url};
 
 /// Port of `ServerWideExternalReplicationResponse`.
 pub type ServerWideExternalReplicationResponse = ServerWideTaskResponse;

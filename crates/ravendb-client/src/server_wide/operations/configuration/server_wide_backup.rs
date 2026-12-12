@@ -16,7 +16,8 @@ use crate::http::raven_command::take_result;
 use crate::http::{RavenCommand, RavenRequest, RequestBody, ServerNode};
 use crate::server_wide::operations::ServerOperation;
 use crate::server_wide::operations::ongoing_tasks::{
-    OngoingTaskType, ServerWideTaskResponse, is_excluded, parse_single_task, parse_tasks, tasks_url,
+    OngoingTaskType, ServerWideTask, ServerWideTaskResponse, parse_single_task, parse_tasks,
+    tasks_url,
 };
 use crate::server_wide::support::parse;
 use crate::util::RaftIdGenerator;
@@ -92,11 +93,11 @@ impl ServerWideBackupConfiguration {
             .and_then(Value::as_bool)
             .unwrap_or_default()
     }
+}
 
-    /// Port of `ServerWideExtensions.IsExcluded`: whether the database doesn't get the backup
-    /// (case-insensitive).
-    pub fn is_excluded(&self, database_name: &str) -> bool {
-        is_excluded(self.excluded_databases.as_deref(), database_name)
+impl ServerWideTask for ServerWideBackupConfiguration {
+    fn excluded_databases(&self) -> Option<&[String]> {
+        self.excluded_databases.as_deref()
     }
 }
 

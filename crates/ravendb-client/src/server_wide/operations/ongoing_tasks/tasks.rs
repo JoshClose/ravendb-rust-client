@@ -62,6 +62,19 @@ pub(crate) fn is_excluded(excluded_databases: Option<&[String]>, database_name: 
         .any(|d| d.to_lowercase() == database_name.to_lowercase())
 }
 
+/// Port of `IServerWideTask`: a task defined once for every database of the server, except
+/// the excluded ones.
+pub trait ServerWideTask {
+    /// Port of `ExcludedDatabases`: the databases that don't get the task.
+    fn excluded_databases(&self) -> Option<&[String]>;
+
+    /// Port of the internal `ServerWideExtensions.IsExcluded`: whether the database doesn't
+    /// get the task (case-insensitive).
+    fn is_excluded(&self, database_name: &str) -> bool {
+        is_excluded(self.excluded_databases(), database_name)
+    }
+}
+
 /// The URL of `GET /admin/configuration/server-wide/tasks?type=…&name=…`.
 pub(crate) fn tasks_url(
     node: &ServerNode,
