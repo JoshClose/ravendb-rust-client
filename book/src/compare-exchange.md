@@ -10,9 +10,9 @@ state.
 Values are any type serde can write and read. Keys are case-insensitive strings up to 512
 bytes.
 
-> **Phase 4 status.** The compare exchange operations below work. Cluster-wide
-> transactions in the session, which read and write entries together with documents (and
-> atomic guards), arrive with the session.
+The operations below read and write one entry at a time. A
+[cluster-wide session](#cluster-wide-transactions-in-the-session) reads and writes entries
+together with documents, in one transaction.
 
 ## Creating and reading entries
 
@@ -61,6 +61,64 @@ an `@expires` that is `null` or not a string before sending:
 
 Read entries have the metadata in `metadata`.
 
+## Cluster-wide transactions in the session
+
+A session opened with `TransactionMode::ClusterWide` saves through the cluster: its
+documents and the compare exchange entries it touches are written in one transaction that
+succeeds or fails as a whole. `session.advanced().cluster_transaction()` creates, reads and
+deletes entries in it:
+
+```rust
+{{#include ../examples/src/compare_exchange.rs:session}}
+```
+
+`create_compare_exchange_value` creates the entry with index `0`, so the transaction fails
+with `Error::ClusterTransactionConcurrency` if the key exists. Its `concurrency_violations`
+say which keys (and documents) failed their checks.
+
+Entries read through the session are tracked like documents. Reading a key again returns
+the same `CompareExchangeSessionValue` handle without a request, and `save_changes` stores
+the entries whose value or metadata changed, checking the index the session read. Delete an
+entry with `delete_compare_exchange_value(key, index)` or
+`delete_tracked_compare_exchange_value(&value)`:
+
+```rust
+{{#include ../examples/src/compare_exchange.rs:session_change}}
+```
+
+The handle works like a document's `Doc<T>`: borrow the value (an `Option<T>`, since an
+entry can hold `null`) with `with`, `modify`, `read` or `write`, and the metadata with
+`metadata` and `modify_metadata`. Don't hold a `read()` or `write()` guard across an
+`.await`: `save_changes` fails with `Error::EntityLocked` instead of waiting for it.
+
+A load can include the entries whose keys are in the document; reading them afterwards needs
+no request:
+
+```rust
+{{#include ../examples/src/compare_exchange.rs:session_include}}
+```
+
+`get_compare_exchange_values(keys)` reads several keys in one request (only the ones the
+session doesn't track), and `get_compare_exchange_values_starting_with(prefix)` reads by
+prefix, with `start` and `page_size`. `cluster_transaction().lazily()` defers single and
+multi-key reads to the session's next batch of lazy operations.
+
+### Atomic guards
+
+In a cluster-wide session, each document the session writes has an *atomic guard*: a
+compare exchange entry named `rvn-atomic/<document id>` that the server checks and updates
+with the document, and deletes with it. Two cluster-wide sessions that change the same document can't both
+succeed: the second fails with `Error::ClusterTransactionConcurrency`. The session doesn't
+let you read or write atomic guards (it fails with `Error::InvalidOperation`); the
+compare exchange operations can.
+
+When a load finds a document's atomic guard but not the document (it was deleted outside a
+cluster-wide transaction), the session remembers the guard, and a new document stored with
+that id is checked against it.
+
+`SessionOptions::disable_atomic_document_writes_in_cluster_wide_transaction(true)` turns
+the guards off for a session; documents are then written without that check.
+
 ## Coming from C#
 
 | C# | Rust |
@@ -71,3 +129,10 @@ Read entries have the metadata in `metadata`.
 | `new GetCompareExchangeValuesOperation<T>(startWith, start, pageSize)` | `GetCompareExchangeValuesOperation::<T>::starts_with(prefix).start(n).page_size(n)` |
 | `IMetadataDictionary` | `serde_json::Map<String, Value>` |
 | `Dictionary<string, CompareExchangeValue<T>>` (case-insensitive keys) | `HashMap<String, CompareExchangeValue<T>>` keyed as the server sent them |
+| `session.Advanced.ClusterTransaction` | `session.advanced().cluster_transaction()`; each call fails if the session isn't cluster-wide |
+| `CompareExchangeValue<T>` from the session | `CompareExchangeSessionValue<T>`, a shared handle (`with`, `modify`, `metadata`, `modify_metadata`) |
+| `GetCompareExchangeValueAsync<T>(key)` | `get_compare_exchange_value::<T>(key).await` |
+| `GetCompareExchangeValuesAsync<T>(keys)` | `get_compare_exchange_values::<T, _, _>(keys).await`, keyed by the keys you passed |
+| `GetCompareExchangeValuesAsync<T>(startsWith, start, pageSize)` | `get_compare_exchange_values_starting_with::<T>(prefix).start(n).page_size(n).await` |
+| `DeleteCompareExchangeValue(item)` | `delete_tracked_compare_exchange_value(&value)` |
+| `ClusterTransaction.Lazily.GetCompareExchangeValue(s)Async` | `cluster_transaction().lazily().get_compare_exchange_value(s)`, with `_with` for `onEval` |

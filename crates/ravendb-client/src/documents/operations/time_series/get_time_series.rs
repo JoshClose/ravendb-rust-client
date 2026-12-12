@@ -1,8 +1,8 @@
-//! Port of `Raven.Client/Documents/Operations/TimeSeries/GetTimeSeriesOperation.cs` (the
-//! plain `GetTimeSeriesOperation`; the typed `GetTimeSeriesOperation<TValues>` belongs to the
-//! session).
+//! Port of `Raven.Client/Documents/Operations/TimeSeries/GetTimeSeriesOperation.cs`: the
+//! plain `GetTimeSeriesOperation` and the typed `GetTimeSeriesOperation<TValues>`
+//! ([`GetTimeSeriesOperation::typed`]).
 
-use super::TimeSeriesRangeResult;
+use super::{TimeSeriesEntryType, TimeSeriesRangeResult, TypedTimeSeriesRangeResult};
 use crate::documents::DocumentStore;
 use crate::documents::conventions::DocumentConventions;
 use crate::documents::operations::Operation;
@@ -123,6 +123,109 @@ impl GetTimeSeriesOperation {
     pub fn include_tags(mut self) -> Self {
         self.command.includes.tags = true;
         self
+    }
+
+    /// Port of `GetTimeSeriesOperation<TValues>`: the same read, with the entries as `E`
+    /// ([`TypedTimeSeriesEntry<V>`](super::TypedTimeSeriesEntry) for a type implementing
+    /// [`TimeSeriesValues`](super::TimeSeriesValues), or
+    /// [`TimeSeriesRollupEntry<V>`](super::TimeSeriesRollupEntry) for a rollup series).
+    ///
+    /// ```no_run
+    /// use ravendb_client::TimeSeriesValues;
+    /// use ravendb_client::documents::operations::time_series::{
+    ///     GetTimeSeriesOperation, TypedTimeSeriesEntry,
+    /// };
+    ///
+    /// #[derive(Default, TimeSeriesValues)]
+    /// struct HeartRate {
+    ///     #[time_series_value(0)]
+    ///     bpm: f64,
+    /// }
+    ///
+    /// # async fn demo(store: ravendb_client::DocumentStore) -> ravendb_client::Result<()> {
+    /// let operation = GetTimeSeriesOperation::new("users/1", "HeartRate")?
+    ///     .typed::<TypedTimeSeriesEntry<HeartRate>>();
+    /// if let Some(range) = store.operations().send(operation).await? {
+    ///     for entry in &range.entries {
+    ///         println!("{}: {}", entry.timestamp, entry.value.bpm);
+    ///     }
+    /// }
+    /// # Ok(())
+    /// # }
+    /// ```
+    pub fn typed<E: TimeSeriesEntryType>(self) -> TypedGetTimeSeriesOperation<E> {
+        TypedGetTimeSeriesOperation {
+            command: self.command,
+            _entry: std::marker::PhantomData,
+        }
+    }
+}
+
+/// Port of `GetTimeSeriesOperation<TValues>`: [`GetTimeSeriesOperation`] with the entries
+/// read as `E`. Made by [`GetTimeSeriesOperation::typed`].
+#[derive(Debug)]
+pub struct TypedGetTimeSeriesOperation<E> {
+    command: GetTimeSeriesCommand,
+    _entry: std::marker::PhantomData<fn() -> E>,
+}
+
+impl<E> Clone for TypedGetTimeSeriesOperation<E> {
+    fn clone(&self) -> Self {
+        Self {
+            command: self.command.clone(),
+            _entry: std::marker::PhantomData,
+        }
+    }
+}
+
+impl<E: TimeSeriesEntryType + Send + 'static> Operation for TypedGetTimeSeriesOperation<E> {
+    type Command = TypedGetTimeSeriesCommand<E>;
+
+    fn get_command(
+        &self,
+        _store: &DocumentStore,
+        _conventions: &DocumentConventions,
+        _cache: &HttpCache,
+    ) -> Result<TypedGetTimeSeriesCommand<E>> {
+        Ok(TypedGetTimeSeriesCommand {
+            command: self.command.clone(),
+            result: None,
+        })
+    }
+}
+
+/// [`GetTimeSeriesCommand`] with the entries read as `E` (the command of
+/// [`TypedGetTimeSeriesOperation`]).
+#[derive(Debug)]
+pub struct TypedGetTimeSeriesCommand<E> {
+    command: GetTimeSeriesCommand,
+    result: Option<TypedTimeSeriesRangeResult<E>>,
+}
+
+impl<E: TimeSeriesEntryType + Send> RavenCommand for TypedGetTimeSeriesCommand<E> {
+    type Result = Option<TypedTimeSeriesRangeResult<E>>;
+
+    fn is_read_request(&self) -> bool {
+        true
+    }
+
+    fn create_request(&self, node: &ServerNode) -> Result<RavenRequest> {
+        self.command.create_request(node)
+    }
+
+    fn set_response(&mut self, response: Option<&[u8]>, from_cache: bool) -> Result<()> {
+        self.command.set_response(response, from_cache)?;
+        self.result = self
+            .command
+            .result
+            .take()
+            .map(TypedTimeSeriesRangeResult::from_untyped)
+            .transpose()?;
+        Ok(())
+    }
+
+    fn into_result(self) -> Self::Result {
+        self.result
     }
 }
 

@@ -6,12 +6,17 @@
 //! finds by reflection: the identity property (`DocumentConventions.FindIdentityProperty`,
 //! `GenerateEntityIdOnTheClient`), the collection and the type name written to the metadata.
 //! See the trait's documentation for the attributes.
+//!
+//! `#[derive(TimeSeriesValues)]` maps a struct's fields to the values of a time-series entry
+//! (C#'s `TimeSeriesValueAttribute`, ADR-0010).
 
 use proc_macro::TokenStream;
 use proc_macro2::{Span, TokenStream as TokenStream2};
 use quote::quote;
 use syn::spanned::Spanned;
 use syn::{Data, DeriveInput, Fields, Ident, LitBool, LitStr, parse_macro_input};
+
+mod time_series_values;
 
 /// Implements `ravendb_client::documents::session::Document` for a type.
 ///
@@ -23,6 +28,22 @@ use syn::{Data, DeriveInput, Fields, Ident, LitBool, LitStr, parse_macro_input};
 pub fn derive_document(input: TokenStream) -> TokenStream {
     let input = parse_macro_input!(input as DeriveInput);
     match expand(&input) {
+        Ok(tokens) => tokens.into(),
+        Err(error) => error.to_compile_error().into(),
+    }
+}
+
+/// Implements `ravendb_client::documents::operations::time_series::TimeSeriesValues` for a
+/// struct with named fields (C#'s `TimeSeriesValueAttribute`, ADR-0010).
+///
+/// Field attribute: `#[time_series_value(index)]` maps an `f64` field to the value at `index`
+/// (indexes are consecutive from 0); `#[time_series_value(index, name = "…")]` also names the
+/// value (by default the field name in PascalCase). Unmarked fields are filled from
+/// `Default` when an entry is read.
+#[proc_macro_derive(TimeSeriesValues, attributes(time_series_value))]
+pub fn derive_time_series_values(input: TokenStream) -> TokenStream {
+    let input = parse_macro_input!(input as DeriveInput);
+    match time_series_values::expand(&input) {
         Ok(tokens) => tokens.into(),
         Err(error) => error.to_compile_error().into(),
     }

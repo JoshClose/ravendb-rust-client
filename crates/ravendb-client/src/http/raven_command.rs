@@ -64,6 +64,19 @@ pub trait RavenCommand: Send {
     /// as C# builds it; it is also the HTTP cache key.
     fn create_request(&self, node: &ServerNode) -> Result<RavenRequest>;
 
+    /// Port of a `CreateRequest` that returns `null` (as `MultiGetCommand`'s does when every
+    /// response is aggressively cached): called before each attempt on `node`, ahead of
+    /// [`create_request`](Self::create_request). Returning `true` means the command already
+    /// has its result and no request is sent. The default returns `false`.
+    fn try_complete_without_request(
+        &mut self,
+        node: &ServerNode,
+        cache: &HttpCache,
+    ) -> Result<bool> {
+        let _ = (node, cache);
+        Ok(false)
+    }
+
     /// Port of `SetResponse`, for [`ResponseType::Object`] commands. `response` is `None` for
     /// a 404 and for an empty body. `from_cache` is true when the body was replayed from the
     /// HTTP cache.

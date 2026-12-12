@@ -11,9 +11,9 @@
 //! Not ported: `ForTestingPurposes`, `ForgetAbout`, `ConfigureHttpMessageHandler`,
 //! `UpdateConnectionLimit` (.NET's `ServicePointManager`), the static
 //! `RemoteCertificateValidationCallback` (use [`Certificate::with_trusted_ca`]), and
-//! `ThrowIfClientException` (.NET handler exceptions). `AggressiveCaching` is kept on the
-//! executor for `try_get_from_cache`; scoping it per async flow comes with the store's
-//! `aggressively_cache_for` (Phase 6).
+//! `ThrowIfClientException` (.NET handler exceptions). `AggressiveCaching` (an `AsyncLocal`
+//! in C#) is [`RequestExecutor::aggressive_caching`]: the innermost task-local scope for the
+//! executor, else an executor-wide value (ADR-0009).
 
 use crate::constants::{self, headers};
 use crate::documents::changes::ChangesFactory;
@@ -407,6 +407,33 @@ impl RequestExecutor {
     /// Port of `Cache`.
     pub fn cache(&self) -> &HttpCache {
         &self.cache
+    }
+
+    /// Port of `AggressiveCaching.Value`: the aggressive-caching options in effect for the
+    /// caller. Inside an aggressive-caching scope for this executor (C#'s `AsyncLocal`, see
+    /// [`AggressiveCacheScope::run`](crate::documents::AggressiveCacheScope::run)) the
+    /// innermost scope's options win; otherwise those of a live
+    /// [`AggressiveCachingGuard`](crate::documents::AggressiveCachingGuard), if any.
+    pub fn aggressive_caching(&self) -> Option<AggressiveCacheOptions> {
+        match crate::http::aggressive_cache::scoped_options(self.scope_key()) {
+            Some(options) => options,
+            None => *lock(&self.aggressive_caching),
+        }
+    }
+
+    /// Sets the executor-wide aggressive-caching options (an aggressive-caching guard) and
+    /// returns the previous ones.
+    pub(crate) fn set_aggressive_caching(
+        &self,
+        options: Option<AggressiveCacheOptions>,
+    ) -> Option<AggressiveCacheOptions> {
+        std::mem::replace(&mut *lock(&self.aggressive_caching), options)
+    }
+
+    /// The key of this executor in aggressive-caching scopes: its address, stable while it
+    /// lives in its `Arc`.
+    pub(crate) fn scope_key(&self) -> usize {
+        std::ptr::from_ref(self).addr()
     }
 
     /// Port of `Certificate`.
@@ -1171,6 +1198,11 @@ impl RequestExecutor {
                     .map_or(INITIAL_TOPOLOGY_ETAG, |s| s.topology().etag);
             }
 
+            // C#'s CreateRequest returning null: the command needs no request.
+            if command.try_complete_without_request(node, &self.cache)? {
+                return Ok(());
+            }
+
             let (mut request, url) = self.create_request(node, command, state)?;
 
             let cached_item = self.get_from_cache(command, session_info, &url);
@@ -1721,7 +1753,7 @@ impl RequestExecutor {
         command: &mut C,
         cached_item: &ReleaseCacheItem,
     ) -> Result<bool> {
-        let Some(options) = *lock(&self.aggressive_caching) else {
+        let Some(options) = self.aggressive_caching() else {
             return Ok(false);
         };
         if cached_item.age() < options.duration
@@ -1820,7 +1852,7 @@ impl RequestExecutor {
         match status.as_u16() {
             404 => {
                 self.cache
-                    .set_not_found(url, lock(&self.aggressive_caching).is_some());
+                    .set_not_found(url, self.aggressive_caching().is_some());
                 // Port of DefaultCommandResponseBehavior.TryHandleNotFoundAsync.
                 match command.response_type() {
                     ResponseType::Empty => {}

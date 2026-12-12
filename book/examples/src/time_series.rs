@@ -179,6 +179,146 @@ pub async fn name_heart_rate_value(store: &DocumentStore) -> Result<()> {
 }
 // ANCHOR_END: value_names
 
+// ANCHOR: session_append
+/// Records heart rates of `users/1` through the session, then deletes the second one: the
+/// changes are sent with the next `save_changes`, in one command per time series.
+pub async fn record_in_session(store: &DocumentStore) -> Result<()> {
+    let start = parse_date_time("2024-05-02T08:00:00Z")?;
+    let mut session = store.open_session()?;
+    let mut heart_rate = session.time_series_for("users/1", "HeartRate")?;
+    for (minute, bpm) in [70.0, 73.0, 76.0].into_iter().enumerate() {
+        let at = start + Duration::from_secs(60 * minute as u64);
+        heart_rate.append_with_tag(at, [bpm], "watches/fitbit")?;
+    }
+    session.save_changes().await?;
+
+    // The server applies a time series' deletes before its appends, so this deletion goes
+    // in a later save_changes than the append it undoes.
+    session
+        .time_series_for("users/1", "HeartRate")?
+        .delete_at(start + Duration::from_secs(60))?;
+    session.save_changes().await?;
+    Ok(())
+}
+// ANCHOR_END: session_append
+
+// ANCHOR: session_read
+/// Reads the heart rates of `users/1` on 2 May, then the first two of them again: the
+/// second read is served from the session's cache.
+pub async fn read_in_session(store: &DocumentStore) -> Result<(usize, usize, i32)> {
+    let from = parse_date_time("2024-05-02T00:00:00Z")?;
+    let to = parse_date_time("2024-05-03T00:00:00Z")?;
+    let mut session = store.open_session()?;
+    let mut heart_rate = session.time_series_for("users/1", "HeartRate")?;
+    let day = heart_rate
+        .get()
+        .from(from)
+        .to(to)
+        .await?
+        .unwrap_or_default();
+    let first_two = heart_rate
+        .get()
+        .from(from)
+        .to(to)
+        .page_size(2)
+        .await?
+        .unwrap_or_default();
+    Ok((
+        day.len(),
+        first_two.len(),
+        session.advanced().number_of_requests(),
+    ))
+}
+// ANCHOR_END: session_read
+
+// ANCHOR: session_include
+/// Loads `users/1` with its heart rates of 2 May: reading them afterwards needs no request.
+pub async fn load_with_heart_rates(store: &DocumentStore) -> Result<usize> {
+    let from = parse_date_time("2024-05-02T00:00:00Z")?;
+    let to = parse_date_time("2024-05-03T00:00:00Z")?;
+    let mut session = store.open_session()?;
+    let user = session
+        .load::<serde_json::Value>("users/1")
+        .include_time_series_range("HeartRate", Some(from), Some(to))
+        .await?;
+    assert!(user.is_some());
+    let entries = session
+        .time_series_for("users/1", "HeartRate")?
+        .get()
+        .from(from)
+        .to(to)
+        .await?
+        .unwrap_or_default();
+    assert_eq!(session.advanced().number_of_requests(), 1);
+    Ok(entries.len())
+}
+// ANCHOR_END: session_include
+
+// ANCHOR: typed
+use ravendb_client::TimeSeriesValues;
+
+/// The values of a blood-pressure entry: value 0 is the systolic pressure, value 1 the
+/// diastolic one.
+#[derive(Debug, Default, Clone, PartialEq, TimeSeriesValues)]
+pub struct BloodPressure {
+    #[time_series_value(0)]
+    pub systolic: f64,
+    #[time_series_value(1)]
+    pub diastolic: f64,
+}
+
+/// Names the values of the `BloodPressures` time series of users after the fields, then
+/// writes and reads an entry as a `BloodPressure`.
+pub async fn typed_blood_pressure(store: &DocumentStore) -> Result<Option<BloodPressure>> {
+    // Users/BloodPressures: ["Systolic", "Diastolic"]
+    store
+        .time_series()
+        .register_type::<User, BloodPressure>(None)
+        .await?;
+
+    let at = parse_date_time("2024-05-02T09:00:00Z")?;
+    let mut session = store.open_session()?;
+    // The name defaults to the collection name of the type: "BloodPressures".
+    session
+        .typed_time_series_for::<BloodPressure>("users/1", None)?
+        .append(
+            at,
+            &BloodPressure {
+                systolic: 120.0,
+                diastolic: 80.0,
+            },
+        )?;
+    session.save_changes().await?;
+
+    let mut session = store.open_session()?;
+    let mut blood_pressure = session.typed_time_series_for::<BloodPressure>("users/1", None)?;
+    let entries = blood_pressure
+        .get()
+        .from(at)
+        .to(at)
+        .await?
+        .unwrap_or_default();
+    Ok(entries.into_iter().next().map(|entry| entry.value))
+}
+
+/// The entity type whose collection (`Users`) the values are registered for.
+#[derive(Debug, Default, serde::Serialize, serde::Deserialize, ravendb_client::Document)]
+pub struct User {
+    pub id: Option<String>,
+}
+// ANCHOR_END: typed
+
+// ANCHOR: rollup
+/// The highest systolic pressure of each hour of 2 May, from the `ByHour` rollup of the
+/// `BloodPressures` time series (`BloodPressures@ByHour`).
+pub async fn hourly_maximums(store: &DocumentStore) -> Result<Vec<f64>> {
+    let mut session = store.open_session()?;
+    let mut by_hour = session.time_series_rollup_for::<BloodPressure>("users/1", "ByHour", None)?;
+    let entries = by_hour.get().await?.unwrap_or_default();
+    Ok(entries.iter().map(|entry| entry.max().systolic).collect())
+}
+// ANCHOR_END: rollup
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -240,6 +380,37 @@ mod tests {
         }
         configure_time_series(&store).await?;
         name_heart_rate_value(&store).await?;
+        Ok(())
+    }
+
+    #[tokio::test]
+    #[ignore = "requires a RavenDB server"]
+    async fn the_session_samples_run() -> std::result::Result<(), Box<dyn std::error::Error>> {
+        let db = ravendb_test_driver::database().await?;
+        let store = db.store()?;
+        let mut put = PutDocumentCommand::new(
+            "users/1",
+            None,
+            &json!({"Name": "Ann", "@metadata": {"@collection": "Users"}}),
+        )?;
+        store
+            .request_executor(None)?
+            .execute(&mut put, None)
+            .await?;
+
+        record_in_session(&store).await?;
+        // two entries, the second read from the cache: one request
+        assert_eq!(read_in_session(&store).await?, (2, 2, 1));
+        assert_eq!(load_with_heart_rates(&store).await?, 2);
+        assert_eq!(
+            typed_blood_pressure(&store).await?,
+            Some(BloodPressure {
+                systolic: 120.0,
+                diastolic: 80.0
+            })
+        );
+        // no rollup policy: no rollup entries
+        assert!(hourly_maximums(&store).await?.is_empty());
         Ok(())
     }
 }
