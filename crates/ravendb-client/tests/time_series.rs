@@ -107,11 +107,10 @@ async fn read_configuration(
         .send(GetDatabaseRecordOperation::new(database))
         .await?
         .ok_or("no database record")?;
-    let time_series = record
+    Ok(record
         .time_series
         .clone()
-        .ok_or("no time-series configuration")?;
-    Ok(serde_json::from_value(time_series)?)
+        .ok_or("no time-series configuration")?)
 }
 
 /// `Ok(false)` after a note when the server's license doesn't cover the feature (the

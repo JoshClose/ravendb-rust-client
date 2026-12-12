@@ -86,12 +86,10 @@ async fn configures_expiration() -> TestResult {
         .send(GetDatabaseRecordOperation::new(db.name()))
         .await?
         .expect("the database record");
-    let configuration: ExpirationConfiguration = serde_json::from_value(
-        record
-            .expiration
-            .clone()
-            .expect("an expiration configuration"),
-    )?;
+    let configuration: ExpirationConfiguration = record
+        .expiration
+        .clone()
+        .expect("an expiration configuration");
     assert_eq!(
         configuration,
         ExpirationConfiguration::new()
@@ -166,7 +164,7 @@ async fn refreshes_documents() -> TestResult {
         .await?
         .expect("the database record");
     let configuration: RefreshConfiguration =
-        serde_json::from_value(record.refresh.clone().expect("a refresh configuration"))?;
+        record.refresh.clone().expect("a refresh configuration");
     assert_eq!(configuration.refresh_frequency_in_sec, Some(1));
     assert!(!configuration.disabled);
     Ok(())
@@ -198,12 +196,10 @@ async fn configures_data_archival() -> TestResult {
         .send(GetDatabaseRecordOperation::new(db.name()))
         .await?
         .expect("the database record");
-    let configuration: DataArchivalConfiguration = serde_json::from_value(
-        record
-            .data_archival
-            .clone()
-            .expect("a data archival configuration"),
-    )?;
+    let configuration: DataArchivalConfiguration = record
+        .data_archival
+        .clone()
+        .expect("a data archival configuration");
     assert!(configuration.disabled);
     assert_eq!(configuration.archive_frequency_in_sec, Some(5));
     Ok(())
