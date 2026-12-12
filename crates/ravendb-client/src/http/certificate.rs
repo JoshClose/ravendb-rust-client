@@ -114,6 +114,22 @@ impl Certificate {
         reqwest::Identity::from_pem(&self.pem).map_err(|e| unreadable(&e))
     }
 
+    /// The certificate chain and private key for TLS client authentication on connections
+    /// reqwest doesn't make (the subscription TCP connection, ADR-0011).
+    pub(crate) fn client_auth(
+        &self,
+    ) -> Result<(
+        Vec<CertificateDer<'static>>,
+        rustls::pki_types::PrivateKeyDer<'static>,
+    )> {
+        let chain = CertificateDer::pem_slice_iter(&self.pem)
+            .collect::<std::result::Result<Vec<_>, _>>()
+            .map_err(|e| unreadable(&e))?;
+        let key = rustls::pki_types::PrivateKeyDer::from_pem_slice(&self.pem)
+            .map_err(|e| unreadable(&e))?;
+        Ok((chain, key))
+    }
+
     /// The CA certificates to trust, if any were given.
     pub(crate) fn trusted_ca_certificates(&self) -> Result<Vec<reqwest::Certificate>> {
         match &self.trusted_ca_pem {

@@ -11,6 +11,7 @@
 //!   `#[ignore = "requires a RavenDB server"]`; samples that don't run normally.
 
 pub mod attachments;
+pub mod bulk_insert;
 pub mod changes;
 pub mod compare_exchange;
 pub mod conventions;
@@ -23,5 +24,8 @@ pub mod operations;
 pub mod revisions;
 pub mod security;
 pub mod session;
+pub mod smuggler;
+pub mod streaming;
+pub mod subscriptions;
 pub mod testing;
 pub mod time_series;

@@ -311,7 +311,7 @@ impl AdvancedSessionOperations {
         self.change_tracking == ChangeTracking::DirtyFlags
     }
 
-    fn next_seq(&mut self) -> u64 {
+    pub(crate) fn next_seq(&mut self) -> u64 {
         self.seq += 1;
         self.seq
     }
@@ -627,7 +627,7 @@ impl AdvancedSessionOperations {
 
     /// The fields of `document` that `T` doesn't have, when the conventions and the type ask
     /// for them to be preserved.
-    fn unknown_fields_of<T: Document>(
+    pub(crate) fn unknown_fields_of<T: Document>(
         &self,
         document: &Value,
         entity: &T,

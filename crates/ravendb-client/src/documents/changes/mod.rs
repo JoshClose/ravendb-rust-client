@@ -94,10 +94,12 @@ impl fmt::Debug for ChangesFactory {
 }
 
 /// A copy of an error for one more receiver: one connection error is delivered to every
-/// subscription, and [`Error`] can't be cloned (it may hold a boxed source).
+/// subscription, a subscription worker's failure is both its status and its run's result,
+/// and [`Error`] can't be cloned (it may hold a boxed source).
 ///
-/// Every variant the Changes API produces is copied exactly; errors the dispatcher creates
-/// from a message are re-created with their message; sources become their text.
+/// Every variant the Changes API and the subscription workers produce is copied exactly;
+/// errors the dispatcher creates from a message are re-created with their message; sources
+/// become their text.
 pub(crate) fn replicate(error: &Error) -> Error {
     match error {
         Error::InvalidArgument { message } => Error::InvalidArgument {
@@ -160,6 +162,34 @@ pub(crate) fn replicate(error: &Error) -> Error {
             message: message.clone(),
             failed_topology: failed_topology.clone(),
             inner: inner.iter().map(replicate).collect(),
+        },
+        Error::Aggregate { message, inner } => Error::Aggregate {
+            message: message.clone(),
+            inner: inner.iter().map(replicate).collect(),
+        },
+        Error::SubscriberError { message, source } => Error::SubscriberError {
+            message: message.clone(),
+            source: source.as_ref().map(|s| -> crate::exceptions::BoxError {
+                Box::new(std::io::Error::other(s.to_string()))
+            }),
+        },
+        Error::SubscriptionClosed {
+            message,
+            can_reconnect,
+            no_docs_left,
+        } => Error::SubscriptionClosed {
+            message: message.clone(),
+            can_reconnect: *can_reconnect,
+            no_docs_left: *no_docs_left,
+        },
+        Error::SubscriptionDoesNotBelongToNode {
+            message,
+            appropriate_node,
+            reasons,
+        } => Error::SubscriptionDoesNotBelongToNode {
+            message: message.clone(),
+            appropriate_node: appropriate_node.clone(),
+            reasons: reasons.clone(),
         },
         other => {
             // The dispatcher's errors are created from a message, which is what they display.
@@ -239,6 +269,42 @@ mod tests {
         assert!(matches!(
             replicate(&nested),
             Error::UnsuccessfulRequest { source: Some(inner), .. } if matches!(*inner, Error::Timeout { .. })
+        ));
+    }
+
+    #[test]
+    fn subscription_errors_are_replicated_with_their_fields() {
+        let closed = Error::SubscriptionClosed {
+            message: "closed".to_owned(),
+            can_reconnect: true,
+            no_docs_left: true,
+        };
+        assert!(matches!(
+            replicate(&closed),
+            Error::SubscriptionClosed { message, can_reconnect: true, no_docs_left: true } if message == "closed"
+        ));
+        let missing = Error::SubscriptionDoesNotExist {
+            message: "gone".to_owned(),
+        };
+        assert!(
+            matches!(replicate(&missing), Error::SubscriptionDoesNotExist { message } if message == "gone")
+        );
+        let subscriber = Error::SubscriberError {
+            message: "Subscriber threw".to_owned(),
+            source: Some("boom".into()),
+        };
+        assert!(matches!(
+            replicate(&subscriber),
+            Error::SubscriberError { source: Some(source), .. } if source.to_string() == "boom"
+        ));
+        let aggregate = Error::Aggregate {
+            message: "One or more errors occurred.".to_owned(),
+            inner: vec![missing, closed],
+        };
+        assert!(matches!(
+            replicate(&aggregate),
+            Error::Aggregate { inner, .. } if inner.len() == 2
+                && matches!(inner[1], Error::SubscriptionClosed { can_reconnect: true, .. })
         ));
     }
 

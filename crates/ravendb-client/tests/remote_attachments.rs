@@ -1,6 +1,7 @@
 //! The attachment features RavenDB 7.2 added, against a live server: the remote-attachments
 //! configuration, puts with remote parameters (and `StoreAttachmentParameters`, also through
-//! the session), and deleting attachments of several documents in one request.
+//! the session and bulk insert), and deleting attachments of several documents in one
+//! request.
 //!
 //! Ported from the Node.js client's tests (MIT): `test/Ported/Attachments/
 //! RemoteAttachmentsBasicTests.ts`, the server half of `test/Ported/Attachments/
@@ -541,6 +542,62 @@ async fn the_session_stores_attachments_with_parameters() -> TestResult {
             content_type,
             "{name}"
         );
+        match &attachment.details.remote_parameters {
+            Some(parameters) if remote => {
+                assert_eq!(parameters.identifier, identifier);
+                assert_eq!(parameters.at, at);
+            }
+            None if !remote => {}
+            other => panic!("{name}: {other:?}"),
+        }
+        assert_eq!(&attachment.stream.bytes().await?[..], content, "{name}");
+    }
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn bulk_insert_stores_attachments_with_remote_parameters() -> TestResult {
+    let db = ravendb_test_driver::database().await?;
+    let store = db.store()?;
+    let identifier = "S3-Test";
+    if !configure(
+        &store,
+        RemoteAttachmentsConfiguration::new()
+            .with_destination(identifier, s3_destination("test-bucket")),
+    )
+    .await?
+    {
+        return Ok(());
+    }
+    put_user(&store, "users/1").await?;
+    let at = an_hour_ahead();
+
+    let mut bulk_insert = store.bulk_insert()?;
+    let mut attachments = bulk_insert.attachments_for("users/1")?;
+    attachments
+        .store("remote.bin", vec![1, 2, 3])
+        .content_type("application/octet-stream")
+        .remote_parameters(RemoteAttachmentParameters::new(identifier, at)?)
+        .await?;
+    let stream = ravendb_client::http::StreamBody::from_reader(&b"\x04\x05"[..]);
+    attachments
+        .store_stream("streamed.bin", stream, 2)
+        .remote_parameters(RemoteAttachmentParameters::new(identifier, at)?)
+        .await?;
+    attachments.store("local.bin", vec![6]).await?;
+    bulk_insert.finish().await?;
+
+    for (name, content, remote) in [
+        ("remote.bin", &[1u8, 2, 3][..], true),
+        ("streamed.bin", &[4, 5][..], true),
+        ("local.bin", &[6][..], false),
+    ] {
+        let attachment = store
+            .operations()
+            .send(GetAttachmentOperation::new("users/1", name))
+            .await?
+            .expect("the attachment");
         match &attachment.details.remote_parameters {
             Some(parameters) if remote => {
                 assert_eq!(parameters.identifier, identifier);

@@ -10,6 +10,8 @@
 mod raft_id_generator;
 mod resource_name_validator;
 mod size;
+pub(crate) mod tcp_json_stream;
+pub(crate) mod tcp_utils;
 mod time_value;
 mod url_encoding;
 

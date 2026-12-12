@@ -21,6 +21,7 @@ mod document_session;
 mod documents_changes;
 mod entity_to_json;
 pub(crate) mod events;
+mod external_loaded;
 pub(crate) mod in_memory_document_session_operations;
 mod include_builder;
 mod includes_util;
@@ -36,6 +37,8 @@ mod session_options;
 mod session_patch;
 pub(crate) mod session_revisions;
 pub(crate) mod session_time_series;
+mod stream;
+mod stream_query_statistics;
 mod tracked_entities;
 mod tracked_entities_holder;
 
@@ -81,4 +84,9 @@ pub use session_time_series::{
     SessionDocumentTimeSeries, SessionDocumentTypedIncrementalTimeSeries,
     SessionDocumentTypedTimeSeries, TimeSeriesGetBuilder,
 };
+pub use stream::{
+    LoadStartingWithIntoStreamBuilder, StreamIntoBuilder, StreamQueryBuilder, StreamResults,
+    StreamStartsWithBuilder,
+};
+pub use stream_query_statistics::StreamQueryStatistics;
 pub use tracked_entities::EntityInfo;

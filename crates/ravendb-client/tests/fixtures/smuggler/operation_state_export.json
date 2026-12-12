@@ -1,0 +1,181 @@
+{
+  "$type": "Raven.Client.Documents.Operations.OperationState, Raven.Client",
+  "Progress": null,
+  "Result": {
+    "$type": "Raven.Client.Documents.Smuggler.SmugglerResult, Raven.Client",
+    "DatabaseRecord": {
+      "StartTime": "2026-12-12T01:38:32.8505097Z",
+      "Processed": true,
+      "ReadCount": 1,
+      "Skipped": false,
+      "ErroredCount": 0,
+      "SizeInBytes": 0
+    },
+    "Documents": {
+      "StartTime": "2026-12-12T01:38:32.8555781Z",
+      "Processed": true,
+      "ReadCount": 3,
+      "Skipped": false,
+      "ErroredCount": 0,
+      "SizeInBytes": 157,
+      "LastEtag": 8,
+      "Attachments": {
+        "StartTime": null,
+        "Processed": true,
+        "ReadCount": 0,
+        "Skipped": false,
+        "ErroredCount": 0,
+        "SizeInBytes": 0
+      },
+      "SkippedCount": 0
+    },
+    "RevisionDocuments": {
+      "StartTime": "2026-12-12T01:38:32.8618416Z",
+      "Processed": true,
+      "ReadCount": 0,
+      "Skipped": false,
+      "ErroredCount": 0,
+      "SizeInBytes": 0,
+      "LastEtag": 0,
+      "Attachments": {
+        "StartTime": null,
+        "Processed": true,
+        "ReadCount": 0,
+        "Skipped": false,
+        "ErroredCount": 0,
+        "SizeInBytes": 0
+      },
+      "SkippedCount": 0
+    },
+    "Tombstones": {
+      "StartTime": null,
+      "Processed": true,
+      "ReadCount": 0,
+      "Skipped": true,
+      "ErroredCount": 0,
+      "SizeInBytes": 0,
+      "LastEtag": 0
+    },
+    "Conflicts": {
+      "StartTime": "2026-12-12T01:38:32.8662302Z",
+      "Processed": true,
+      "ReadCount": 0,
+      "Skipped": false,
+      "ErroredCount": 0,
+      "SizeInBytes": 0,
+      "LastEtag": 0
+    },
+    "Identities": {
+      "StartTime": "2026-12-12T01:38:32.8735983Z",
+      "Processed": true,
+      "ReadCount": 0,
+      "Skipped": false,
+      "ErroredCount": 0,
+      "SizeInBytes": 0,
+      "LastEtag": 0
+    },
+    "Indexes": {
+      "StartTime": "2026-12-12T01:38:32.8689202Z",
+      "Processed": true,
+      "ReadCount": 1,
+      "Skipped": false,
+      "ErroredCount": 0,
+      "SizeInBytes": 0
+    },
+    "CompareExchange": {
+      "StartTime": "2026-12-12T01:38:32.8796876Z",
+      "Processed": true,
+      "ReadCount": 0,
+      "Skipped": false,
+      "ErroredCount": 0,
+      "SizeInBytes": 0,
+      "LastEtag": 0
+    },
+    "Subscriptions": {
+      "StartTime": "2026-12-12T01:38:32.8904127Z",
+      "Processed": true,
+      "ReadCount": 0,
+      "Skipped": false,
+      "ErroredCount": 0,
+      "SizeInBytes": 0
+    },
+    "Counters": {
+      "StartTime": "2026-12-12T01:38:32.8867494Z",
+      "Processed": true,
+      "ReadCount": 1,
+      "Skipped": false,
+      "ErroredCount": 0,
+      "SizeInBytes": 0,
+      "LastEtag": 5,
+      "SkippedCount": 0
+    },
+    "CompareExchangeTombstones": {
+      "StartTime": null,
+      "Processed": true,
+      "ReadCount": 0,
+      "Skipped": true,
+      "ErroredCount": 0,
+      "SizeInBytes": 0
+    },
+    "TimeSeries": {
+      "StartTime": "2026-12-12T01:38:32.9030550Z",
+      "Processed": true,
+      "ReadCount": 1,
+      "Skipped": false,
+      "ErroredCount": 0,
+      "SizeInBytes": 86,
+      "LastEtag": 7,
+      "SkippedCount": 0
+    },
+    "ReplicationHubCertificates": {
+      "StartTime": "2026-12-12T01:38:32.9113858Z",
+      "Processed": true,
+      "ReadCount": 0,
+      "Skipped": false,
+      "ErroredCount": 0,
+      "SizeInBytes": 0
+    },
+    "TimeSeriesDeletedRanges": {
+      "StartTime": "2026-12-12T01:38:32.8952987Z",
+      "Processed": true,
+      "ReadCount": 0,
+      "Skipped": false,
+      "ErroredCount": 0,
+      "SizeInBytes": 0,
+      "LastEtag": 0,
+      "SkippedCount": 0
+    },
+    "Messages": [
+      "[01:38:32 INFO] Started processing DatabaseRecord.",
+      "[01:38:32 INFO] Finished processing DatabaseRecord. ",
+      "[01:38:32 INFO] Started processing Documents.",
+      "[01:38:32 INFO] Finished processing Documents. Read: 3. Size: 157 Bytes.",
+      "[01:38:32 INFO] Started processing RevisionDocuments.",
+      "[01:38:32 INFO] Finished processing RevisionDocuments. Read: 0.",
+      "[01:38:32 INFO] Skipping 'Tombstones' processing.",
+      "[01:38:32 INFO] Skipped 'Tombstones' processing.",
+      "[01:38:32 INFO] Started processing Conflicts.",
+      "[01:38:32 INFO] Finished processing Conflicts. Read: 0.",
+      "[01:38:32 INFO] Started processing Indexes.",
+      "[01:38:32 INFO] Finished processing Indexes. Read: 1.",
+      "[01:38:32 INFO] Started processing Identities.",
+      "[01:38:32 INFO] Finished processing Identities. Read: 0.",
+      "[01:38:32 INFO] Started processing CompareExchange.",
+      "[01:38:32 INFO] Finished processing CompareExchange. Read: 0.",
+      "[01:38:32 INFO] Skipping 'CompareExchangeTombstones' processing.",
+      "[01:38:32 INFO] Skipped 'CompareExchangeTombstones' processing.",
+      "[01:38:32 INFO] Started processing CounterGroups.",
+      "[01:38:32 INFO] Finished processing CounterGroups. Skipped: 0. Read: 1.",
+      "[01:38:32 INFO] Started processing Subscriptions.",
+      "[01:38:32 INFO] Finished processing Subscriptions. Read: 0.",
+      "[01:38:32 INFO] Started processing TimeSeriesDeletedRanges.",
+      "[01:38:32 INFO] Finished processing TimeSeriesDeletedRanges. Skipped: 0. Read: 0.",
+      "[01:38:32 INFO] Started processing TimeSeries.",
+      "[01:38:32 INFO] Finished processing TimeSeries. Skipped: 0. Read: 1. Size: 86 Bytes.",
+      "[01:38:32 INFO] Started processing ReplicationHubCertificates.",
+      "[01:38:32 INFO] Finished processing ReplicationHubCertificates. Read: 0."
+    ],
+    "Elapsed": "00:00:00.0728608"
+  },
+  "Status": "Completed"
+}

@@ -145,6 +145,7 @@ pub use index_creation::{CreateIndexes, ExecuteIndexes, IndexCreation};
 pub use index_creation_task::{ExecuteIndex, IndexCreationTask, index_name_for_type};
 pub use index_definition::{IndexDefinition, IndexDefinitionCompareDifferences};
 pub use index_definition_builder::IndexDefinitionBuilder;
+pub(crate) use index_definition_helper::escape_string;
 pub use index_definition_helper::{
     detect_static_index_source_type, detect_static_index_type, query_source,
 };
