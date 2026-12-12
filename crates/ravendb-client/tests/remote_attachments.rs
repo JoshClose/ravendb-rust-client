@@ -1,6 +1,6 @@
 //! The attachment features RavenDB 7.2 added, against a live server: the remote-attachments
-//! configuration, puts with remote parameters (and `StoreAttachmentParameters`), and deleting
-//! attachments of several documents in one request.
+//! configuration, puts with remote parameters (and `StoreAttachmentParameters`, also through
+//! the session), and deleting attachments of several documents in one request.
 //!
 //! Ported from the Node.js client's tests (MIT): `test/Ported/Attachments/
 //! RemoteAttachmentsBasicTests.ts`, the server half of `test/Ported/Attachments/
@@ -474,6 +474,83 @@ async fn puts_attachments_with_remote_parameters() -> TestResult {
         .await?;
     assert_eq!(stats.count_of_attachments, 3);
     assert_eq!(stats.count_of_remote_attachments, 0);
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn the_session_stores_attachments_with_parameters() -> TestResult {
+    let db = ravendb_test_driver::database().await?;
+    let store = db.store()?;
+    let identifier = "S3-Test";
+    if !configure(
+        &store,
+        RemoteAttachmentsConfiguration::new()
+            .with_destination(identifier, s3_destination("test-bucket")),
+    )
+    .await?
+    {
+        return Ok(());
+    }
+    put_user(&store, "users/1").await?;
+    let at = an_hour_ahead();
+
+    let mut session = store.open_session()?;
+    let mut attachments = session.advanced().attachments();
+    attachments
+        .store_with_parameters(
+            "users/1",
+            StoreAttachmentParameters::new("doc.pdf", vec![4, 5, 6])?
+                .content_type("application/pdf")
+                .remote_parameters(RemoteAttachmentParameters::new(identifier, at)?),
+        )
+        .await?;
+    // Content from a stream is read when it is stored.
+    let stream = ravendb_client::http::StreamBody::from_reader(&b"\x07\x08"[..]);
+    attachments
+        .store_with_parameters(
+            "users/1",
+            StoreAttachmentParameters::new("local.bin", stream.clone())?,
+        )
+        .await?;
+    let reused = attachments
+        .store_with_parameters(
+            "users/1",
+            StoreAttachmentParameters::new("again.bin", stream)?,
+        )
+        .await
+        .unwrap_err();
+    assert!(matches!(reused, Error::InvalidOperation { .. }), "{reused}");
+    session.save_changes().await?;
+
+    for (name, content, content_type, remote) in [
+        ("doc.pdf", &[4u8, 5, 6][..], "application/pdf", true),
+        ("local.bin", &[7, 8][..], "", false),
+    ] {
+        let attachment = store
+            .operations()
+            .send(GetAttachmentOperation::new("users/1", name))
+            .await?
+            .expect("the attachment");
+        assert_eq!(
+            attachment
+                .details
+                .content_type
+                .as_deref()
+                .unwrap_or_default(),
+            content_type,
+            "{name}"
+        );
+        match &attachment.details.remote_parameters {
+            Some(parameters) if remote => {
+                assert_eq!(parameters.identifier, identifier);
+                assert_eq!(parameters.at, at);
+            }
+            None if !remote => {}
+            other => panic!("{name}: {other:?}"),
+        }
+        assert_eq!(&attachment.stream.bytes().await?[..], content, "{name}");
+    }
     Ok(())
 }
 

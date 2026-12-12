@@ -196,8 +196,15 @@ the attachment returns the same parameters in `AttachmentDetails::remote_paramet
 
 `PutAttachmentOperation::from_parameters(id, StoreAttachmentParameters)` takes the name,
 content, content type, change vector and remote parameters in one value, as C#'s
-`StoreAttachmentParameters` does. `DetailedDatabaseStatistics::count_of_remote_attachments`
-counts the attachments already uploaded.
+`StoreAttachmentParameters` does. In a session, `store_with_parameters` takes the same value
+and stores the attachment with the next `save_changes`:
+
+```rust
+{{#include ../../examples/src/attachments.rs:remote_session}}
+```
+
+`DetailedDatabaseStatistics::count_of_remote_attachments` counts the attachments already
+uploaded.
 
 ## In the session
 
@@ -216,6 +223,9 @@ commands in its batch, together with the session's document changes:
 - `store` and `store_for` take bytes (`Vec<u8>`, `Bytes`, a static slice). `store_stream`
   takes a `tokio::io::AsyncRead`. It reads the whole content into memory first, so a failed
   `save_changes` can send it again.
+- `store_with_parameters` (RavenDB 7.2) takes a `StoreAttachmentParameters`, such as one
+  with remote parameters (see [remote attachments](#remote-attachments)). As in C#, the
+  session ignores its change vector.
 - `delete`, `rename`, `move_to` (`move` is a Rust keyword) and `copy` queue the other
   commands. Moving or copying an attachment onto itself does nothing.
 - After `save_changes`, the batch results update the tracked documents' `@attachments`
@@ -270,6 +280,7 @@ their arguments when created (a blank document ID or name is `Error::InvalidArgu
 | `ArgumentNullException` for a blank ID or name | `Error::InvalidArgument` |
 | `InvalidAttachmentRangeException` | `Error::InvalidAttachmentRange` |
 | `session.Advanced.Attachments.Store(entity, name, stream, contentType)` | `attachments().store_for(&doc, name, bytes, content_type)`, or `store_stream` for a reader |
+| `session.Advanced.Attachments.Store(id, StoreAttachmentParameters)` | `attachments().store_with_parameters(id, parameters).await` |
 | `Attachments.Move(...)` | `attachments().move_to(...)` |
 | `Attachments.GetNames(entity)` | `attachments().names(&doc)` |
 | `Attachments.GetAsync(IEnumerable<AttachmentRequest>)` | `attachments().get_many(requests)` |

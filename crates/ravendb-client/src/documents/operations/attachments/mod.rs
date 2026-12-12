@@ -46,6 +46,7 @@ pub use get_attachments::{
     AttachmentEnumeratorResult, AttachmentsEnumerator, GetAttachmentsCommand,
     GetAttachmentsOperation,
 };
+pub(crate) use put_attachment::stream_was_already_used;
 pub use put_attachment::{AttachmentContent, PutAttachmentCommand, PutAttachmentOperation};
 pub use remote_attachment_parameters::RemoteAttachmentParameters;
 pub use store_attachment_parameters::StoreAttachmentParameters;

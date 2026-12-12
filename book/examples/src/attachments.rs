@@ -237,6 +237,33 @@ pub async fn store_scan_for_archiving(
 }
 // ANCHOR_END: remote_put
 
+// ANCHOR: remote_session
+use ravendb_client::documents::operations::attachments::StoreAttachmentParameters;
+
+/// The same in a session: the scan is stored with the next `save_changes`, together with the
+/// session's other changes.
+pub async fn store_scan_for_archiving_in_session(
+    store: &DocumentStore,
+    contract_id: &str,
+    pdf: Vec<u8>,
+) -> Result<()> {
+    let in_30_days = SystemTime::now() + Duration::from_secs(30 * 24 * 60 * 60);
+    let parameters = StoreAttachmentParameters::new("scan.pdf", pdf)?
+        .content_type("application/pdf")
+        .remote_parameters(RemoteAttachmentParameters::new(
+            "archive",
+            in_30_days.into(),
+        )?);
+    let mut session = store.open_session()?;
+    session
+        .advanced()
+        .attachments()
+        .store_with_parameters(contract_id, parameters)
+        .await?;
+    session.save_changes().await
+}
+// ANCHOR_END: remote_session
+
 // ANCHOR: session_store
 use serde::{Deserialize, Serialize};
 
@@ -385,6 +412,16 @@ mod tests {
             .send(GetAttachmentOperation::new("users/1", "scan.pdf"))
             .await?
             .expect("the scan");
+        let remote = scan.details.remote_parameters.expect("remote parameters");
+        assert_eq!(remote.identifier, "archive");
+
+        store_scan_for_archiving_in_session(&store, "users/2", b"%PDF-2".to_vec()).await?;
+        let scan = store
+            .operations()
+            .send(GetAttachmentOperation::new("users/2", "scan.pdf"))
+            .await?
+            .expect("the scan");
+        assert_eq!(scan.details.size, 6);
         let remote = scan.details.remote_parameters.expect("remote parameters");
         assert_eq!(remote.identifier, "archive");
         Ok(())

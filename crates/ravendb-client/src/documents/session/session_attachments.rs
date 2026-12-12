@@ -19,8 +19,9 @@ use crate::documents::commands::batches::{
     PutAttachmentCommandData,
 };
 use crate::documents::operations::attachments::{
-    AttachmentName, AttachmentRequest, AttachmentResult, AttachmentsEnumerator,
-    GetAttachmentCommand, GetAttachmentsCommand,
+    AttachmentContent, AttachmentName, AttachmentRequest, AttachmentResult, AttachmentsEnumerator,
+    GetAttachmentCommand, GetAttachmentsCommand, RemoteAttachmentParameters,
+    StoreAttachmentParameters, stream_was_already_used,
 };
 use crate::exceptions::{Error, Result};
 use crate::http::{RavenCommand, StreamBody};
@@ -174,6 +175,67 @@ impl AttachmentsSessionOperations<'_> {
         content: impl Into<Bytes>,
         content_type: Option<&str>,
     ) -> Result<()> {
+        self.store_internal(document_id, name, content.into(), content_type, None)
+    }
+
+    /// Port of `Store(documentId, StoreAttachmentParameters)` (RavenDB 7.2): [`store`](Self::store)
+    /// with the attachment's options, such as
+    /// [`remote_parameters`](StoreAttachmentParameters::remote_parameters) to have the server
+    /// upload it to remote storage later. Content given as a stream is read to the end now,
+    /// as [`store_stream`](Self::store_stream) does. As in C#, the parameters'
+    /// `change_vector` isn't used.
+    ///
+    /// ```no_run
+    /// # async fn demo(store: ravendb_client::DocumentStore) -> ravendb_client::Result<()> {
+    /// use ravendb_client::documents::operations::attachments::{
+    ///     RemoteAttachmentParameters, StoreAttachmentParameters,
+    /// };
+    ///
+    /// let mut session = store.open_session()?;
+    /// let upload_at = chrono::Utc::now() + chrono::Duration::days(30);
+    /// let parameters = StoreAttachmentParameters::new("scan.pdf", b"%PDF")?
+    ///     .content_type("application/pdf")
+    ///     .remote_parameters(RemoteAttachmentParameters::new("archive", upload_at)?);
+    /// session
+    ///     .advanced()
+    ///     .attachments()
+    ///     .store_with_parameters("orders/1", parameters)
+    ///     .await?;
+    /// session.save_changes().await?;
+    /// # Ok(()) }
+    /// ```
+    pub async fn store_with_parameters(
+        &mut self,
+        document_id: &str,
+        parameters: StoreAttachmentParameters,
+    ) -> Result<()> {
+        let content = match parameters.content {
+            AttachmentContent::Bytes(bytes) => bytes,
+            AttachmentContent::Stream(stream) => {
+                let Some(stream) = stream.take() else {
+                    return Err(stream_was_already_used());
+                };
+                read_stream(stream).await?
+            }
+        };
+        self.store_internal(
+            document_id,
+            &parameters.name,
+            content,
+            parameters.content_type.as_deref(),
+            parameters.remote_parameters,
+        )
+    }
+
+    /// Port of the internal `Store(documentId, name, stream, contentType, remoteParameters)`.
+    fn store_internal(
+        &mut self,
+        document_id: &str,
+        name: &str,
+        content: Bytes,
+        content_type: Option<&str>,
+        remote_parameters: Option<RemoteAttachmentParameters>,
+    ) -> Result<()> {
         require(document_id, "documentId")?;
         require(name, "name")?;
         if self.has_deferred(document_id, CommandType::Delete, None) {
@@ -197,8 +259,11 @@ impl AttachmentsSessionOperations<'_> {
                 document_id,
             ));
         }
-        let command =
+        let mut command =
             PutAttachmentCommandData::new(document_id, name, content, content_type, None)?;
+        if let Some(remote_parameters) = remote_parameters {
+            command = command.with_remote_parameters(remote_parameters);
+        }
         self.session.defer(command);
         Ok(())
     }
@@ -584,9 +649,17 @@ impl AttachmentsSessionOperations<'_> {
 /// Reads `reader` to the end.
 async fn read_all<R: AsyncRead + Send + 'static>(reader: R) -> Result<Bytes> {
     let body = StreamBody::from_reader(reader);
-    let Some(mut stream) = body.take() else {
+    let Some(stream) = body.take() else {
         return Ok(Bytes::new());
     };
+    read_stream(stream).await
+}
+
+/// Reads a body stream to the end.
+async fn read_stream<S>(mut stream: S) -> Result<Bytes>
+where
+    S: futures_util::Stream<Item = std::io::Result<Bytes>> + Unpin,
+{
     let mut content = BytesMut::new();
     while let Some(chunk) = stream.next().await {
         let chunk = chunk.map_err(|e| {

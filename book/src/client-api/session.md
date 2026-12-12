@@ -338,7 +338,8 @@ request, and the multi-get uses the HTTP cache: responses that haven't changed c
 ## Patching from the session
 
 Patches change documents on the server without loading them. They are sent with the next
-`save_changes`, and patches of the same document are merged into one command:
+`save_changes`. The patches of a document are merged, into one JSON patch command and one
+JavaScript patch command at most:
 
 ```rust
 {{#include ../../examples/src/session.rs:patch}}
@@ -350,6 +351,21 @@ anything `Serialize`. `patch_array` and `add_or_patch_array` take a closure over
 `patch_dictionary` one over a `JavaScriptDictionary` (`add`, `remove`). The `_entity`
 variants take a tracked handle instead of an id. `add_or_patch` and `add_or_increment`
 create the document from the given entity when it doesn't exist.
+
+Since RavenDB 7.2 the session sends a JSON Patch (RFC 6902) command when one can express
+the change, and a JavaScript patch otherwise. The conventions'
+[`session_patch_behavior`](conventions.md) controls this, and JSON Patch is the default.
+A JSON patch is used for:
+
+- setting a value that serializes to null, a boolean, a number or a string, at a path made
+  of property names and array indexes;
+- `push`, `push_many` and `remove_at` on an array;
+- `add` and `remove` on a map whose keys aren't blank.
+
+Everything else is a JavaScript patch: object or array values, other paths, `remove_all`,
+`increment`, and the `add_or_*` methods. Once a document has a JavaScript patch waiting for
+`save_changes`, its later patches are JavaScript too. A JavaScript patch writes a map key as
+a quoted string (`this.Scores["Wins"]`), so any key works.
 
 ## Document extensions and compare exchange
 

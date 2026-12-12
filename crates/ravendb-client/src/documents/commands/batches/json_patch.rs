@@ -190,6 +190,13 @@ impl JsonPatchDocument {
     pub fn operations(&self) -> &[JsonPatchOperation] {
         &self.operations
     }
+
+    /// These operations, then `other`'s (how the session merges its JSON patches of one
+    /// document: C#'s `TryMergeJsonPatches`).
+    pub(crate) fn append(mut self, other: JsonPatchDocument) -> Self {
+        self.operations.extend(other.operations);
+        self
+    }
 }
 
 /// `{"value":…,"path":…,"op":…,"from":…}` in Newtonsoft's order for the ASP.NET Core type.

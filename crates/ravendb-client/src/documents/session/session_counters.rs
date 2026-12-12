@@ -318,9 +318,8 @@ impl AdvancedSessionOperations {
         if let Some(change_vector) = batch_result
             .get("DocumentChangeVector")
             .and_then(Value::as_str)
-            && let Some(info) = self.info_by_id_mut(doc_id)
         {
-            info.change_vector = Some(change_vector.to_owned());
+            self.update_change_vector(doc_id, Some(change_vector));
         }
         let cache = self.counters_by_doc_id.entry(id_key(doc_id)).or_default();
         for counter in counters {

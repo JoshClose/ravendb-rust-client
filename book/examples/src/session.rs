@@ -367,8 +367,9 @@ pub async fn order_with_includes(store: &DocumentStore, order_id: &str) -> Resul
 // ANCHOR_END: includes
 
 // ANCHOR: patch
-/// Changes an order without loading it: the patches run on the server at `save_changes`,
-/// merged into one patch command.
+/// Changes an order without loading it: the patches run on the server at `save_changes`.
+/// The new company goes in a JSON patch; the increment and the new line (an object) go in
+/// one JavaScript patch.
 pub async fn patch_order(store: &DocumentStore, order_id: &str) -> Result<()> {
     let mut session = store.open_session()?;
     let advanced = session.advanced();

@@ -7,16 +7,28 @@
 //! ([`JavaScriptArray`], [`JavaScriptDictionary`]) record the operations C#'s
 //! `JavaScriptArray<U>`/`JavaScriptDictionary<TKey, TValue>` expressions stand for.
 //!
+//! With [`SessionPatchBehavior::JsonPatch`] (the conventions' default, RavenDB 7.2), a patch
+//! that fits is sent as an RFC 6902 JSON patch: setting a value that serializes to null, a
+//! boolean, a number or a string at a path of property names and array indexes
+//! (`"Address.City"`, `"Lines[0].Quantity"`), adding to or removing from an array, and adding
+//! or removing keys of a map. The rest (objects and arrays as values, other paths,
+//! `remove_all`, increments, `add_or_*`) stays JavaScript, as does every patch of a document
+//! that already has a JavaScript patch waiting for `save_changes`.
+//!
 //! Patches of the same document made before `save_changes` are merged into one patch
-//! command (C#'s `TryMergePatches`).
+//! command (C#'s `TryMergePatches` and `TryMergeJsonPatches`).
 
 use super::document::Document;
 use super::entity_to_json::{to_document_body, with_metadata};
-use super::in_memory_document_session_operations::{DeferredCommand, identity_property};
+use super::in_memory_document_session_operations::{
+    DeferredCommand, DeferredKey, identity_property,
+};
 use super::{AdvancedSessionOperations, Doc};
 use crate::constants::documents::metadata;
-use crate::documents::commands::batches::{CommandData, CommandType, PatchCommandData};
-use crate::documents::conventions::EntityRef;
+use crate::documents::commands::batches::{
+    CommandData, CommandType, JsonPatchCommandData, JsonPatchDocument, PatchCommandData,
+};
+use crate::documents::conventions::{EntityRef, SessionPatchBehavior};
 use crate::documents::operations::PatchRequest;
 use crate::exceptions::{Error, Result};
 use serde::Serialize;
@@ -96,6 +108,36 @@ impl JavaScriptArray {
         self
     }
 
+    /// Port of `TryCreateArrayJsonPatch`: the JSON patch for these operations, or `None` when
+    /// one of them needs JavaScript (`remove_all`, a value that is an object or an array) or
+    /// the path isn't a JSON pointer.
+    fn json_patch(&self, path: &str) -> Result<Option<JsonPatchDocument>> {
+        if self.error.is_some() || self.operations.is_empty() {
+            return Ok(None);
+        }
+        let Some((pointer, _)) = json_pointer(path) else {
+            return Ok(None);
+        };
+        let mut patch = JsonPatchDocument::new();
+        for operation in &self.operations {
+            match operation {
+                ArrayOperation::Push(values) => {
+                    for value in values {
+                        if !fits_json_patch(value) {
+                            return Ok(None);
+                        }
+                        patch = patch.add(format!("{pointer}/-"), value)?;
+                    }
+                }
+                ArrayOperation::RemoveAt(index) => {
+                    patch = patch.remove(format!("{pointer}/{index}"));
+                }
+                ArrayOperation::RemoveAll { .. } => return Ok(None),
+            }
+        }
+        Ok(Some(patch))
+    }
+
     /// The script and its arguments (C#'s `CreatePatchRequest`, with the arguments named
     /// as C#'s `CustomMethods` names them: `arg_{n}_{suffix}`).
     fn into_patch(self, path: &str, suffix: usize) -> Result<PatchRequest> {
@@ -144,8 +186,7 @@ impl JavaScriptArray {
 
 /// Port of `JavaScriptDictionary<TKey, TValue>`: what
 /// [`patch_dictionary`](AdvancedSessionOperations::patch_dictionary) does to the object at
-/// the path. Keys are written into the script as they are (as C# writes them), so they must
-/// be valid JavaScript property names.
+/// the path. Any string is a key: a JSON patch escapes it, a JavaScript patch quotes it.
 #[derive(Debug, Default)]
 pub struct JavaScriptDictionary {
     operations: Vec<DictionaryOperation>,
@@ -159,6 +200,34 @@ enum DictionaryOperation {
 }
 
 impl JavaScriptDictionary {
+    /// The JSON patch for these operations, or `None` when one of them needs JavaScript (a
+    /// blank key, a value that is an object or an array) or the path isn't a JSON pointer.
+    fn json_patch(&self, path: &str) -> Result<Option<JsonPatchDocument>> {
+        let Some((pointer, _)) = json_pointer(path) else {
+            return Ok(None);
+        };
+        let mut patch = JsonPatchDocument::new();
+        for operation in &self.operations {
+            match operation {
+                DictionaryOperation::Add(key, value) => {
+                    if !is_valid_json_pointer_segment(key) || !fits_json_patch(value) {
+                        return Ok(None);
+                    }
+                    let key = escape_json_pointer_segment(key);
+                    patch = patch.add(format!("{pointer}/{key}"), value)?;
+                }
+                DictionaryOperation::Remove(key) => {
+                    if !is_valid_json_pointer_segment(key) {
+                        return Ok(None);
+                    }
+                    let key = escape_json_pointer_segment(key);
+                    patch = patch.remove(format!("{pointer}/{key}"));
+                }
+            }
+        }
+        Ok(Some(patch))
+    }
+
     /// Port of `Add(key, value)`: sets `key` to `value`.
     pub fn add<T: Serialize + ?Sized>(mut self, key: impl Into<String>, value: &T) -> Self {
         match serde_json::to_value(value) {
@@ -205,6 +274,20 @@ impl AdvancedSessionOperations {
     ) -> Result<()> {
         let id = id.into();
         let value = to_value(value)?;
+        if self.uses_json_patch(&id)
+            && fits_json_patch(&value)
+            && let Some((pointer, named_member)) = json_pointer(path)
+        {
+            // As `this.x = value` does: a named member is created or replaced ("add"), an
+            // array element is overwritten in place ("replace"; "add" would insert).
+            let patch = if named_member {
+                JsonPatchDocument::new().add(pointer, &value)?
+            } else {
+                JsonPatchDocument::new().replace(pointer, &value)?
+            };
+            self.defer_json_patch(id, patch);
+            return Ok(());
+        }
         let name = self.next_patch_value_name();
         let request =
             PatchRequest::new(format!("this.{path} = args.{name};")).with_value(name, value);
@@ -316,8 +399,15 @@ impl AdvancedSessionOperations {
         F: FnOnce(JavaScriptArray) -> JavaScriptArray,
     {
         let id = id.into();
+        let array = adder(JavaScriptArray::default());
+        if self.uses_json_patch(&id)
+            && let Some(patch) = array.json_patch(path)?
+        {
+            self.defer_json_patch(id, patch);
+            return Ok(());
+        }
         let suffix = self.next_patch_custom_suffix();
-        let request = adder(JavaScriptArray::default()).into_patch(path, suffix)?;
+        let request = array.into_patch(path, suffix)?;
         self.defer_patch(id, request);
         Ok(())
     }
@@ -347,17 +437,25 @@ impl AdvancedSessionOperations {
                 "The dictionary adder must do something: call add or remove.",
             ));
         }
+        if self.uses_json_patch(&id)
+            && let Some(patch) = dictionary.json_patch(path)?
+        {
+            self.defer_json_patch(id, patch);
+            return Ok(());
+        }
         let mut request = PatchRequest::new("");
         let mut lines = Vec::with_capacity(dictionary.operations.len());
         for operation in dictionary.operations {
             match operation {
                 DictionaryOperation::Add(key, value) => {
                     let name = self.next_patch_value_name();
-                    lines.push(format!("this.{path}.{key} = args.{name};"));
+                    let key = js_string_literal(&key);
+                    lines.push(format!("this.{path}[{key}] = args.{name};"));
                     request.set_value(name, value);
                 }
                 DictionaryOperation::Remove(key) => {
-                    lines.push(format!("delete this.{path}.{key};"));
+                    let key = js_string_literal(&key);
+                    lines.push(format!("delete this.{path}[{key}];"));
                 }
             }
         }
@@ -451,39 +549,50 @@ impl AdvancedSessionOperations {
         Ok(with_metadata(body, &meta))
     }
 
-    /// Port of `TryMergePatches` and the `Defer` that follows: a patch of a document that
-    /// already has a deferred patch is merged into it (and moves to the end, as in C#).
-    fn defer_patch(&mut self, id: String, request: PatchRequest) {
-        let key = (id.clone(), CommandType::Patch, None);
-        let existing = self
+    /// Whether a patch of `id` may be a JSON patch: the conventions ask for them
+    /// (C#'s `UseJsonPatchInSessionPatchMethods`) and no JavaScript patch of the document
+    /// waits for `save_changes` (`HasExistingJavaScriptPatch`).
+    fn uses_json_patch(&self, id: &str) -> bool {
+        self.conventions.session_patch_behavior() == SessionPatchBehavior::JsonPatch
+            && !self.deferred_commands_dictionary.contains_key(&(
+                id.to_owned(),
+                CommandType::Patch,
+                None,
+            ))
+    }
+
+    /// Takes the deferred command at `key` out of the deferred commands when `wanted` says
+    /// it is the right kind (C#'s `DeferredCommands.Remove(command)`).
+    fn take_deferred(
+        &mut self,
+        key: &DeferredKey,
+        wanted: fn(&DeferredCommand) -> bool,
+    ) -> Option<DeferredCommand> {
+        let index = self
             .deferred_commands_dictionary
-            .get(&key)
+            .get(key)
             .copied()
-            .filter(|&index| {
-                matches!(
-                    self.deferred_commands.get(index),
-                    Some(DeferredCommand::Patch(_))
-                )
-            });
-        let Some(index) = existing else {
-            self.defer(PatchCommandData::new(id, None, request));
-            return;
-        };
-        let old = match self.deferred_commands.remove(index) {
-            DeferredCommand::Patch(old) => old,
-            other => {
-                // Not a patch after all: put it back and defer the new one.
-                self.deferred_commands.insert(index, other);
-                self.defer(PatchCommandData::new(id, None, request));
-                return;
-            }
-        };
+            .filter(|&index| self.deferred_commands.get(index).is_some_and(wanted))?;
+        let taken = self.deferred_commands.remove(index);
         // The dictionary holds indexes: rebuild it for the commands that moved.
         let commands = std::mem::take(&mut self.deferred_commands);
         self.deferred_commands_dictionary.clear();
         for command in commands {
             self.defer_command(command);
         }
+        Some(taken)
+    }
+
+    /// Port of `TryMergePatches` and the `Defer` that follows: a patch of a document that
+    /// already has a deferred patch is merged into it (and moves to the end, as in C#).
+    fn defer_patch(&mut self, id: String, request: PatchRequest) {
+        let key = (id.clone(), CommandType::Patch, None);
+        let Some(DeferredCommand::Patch(old)) =
+            self.take_deferred(&key, |command| matches!(command, DeferredCommand::Patch(_)))
+        else {
+            self.defer(PatchCommandData::new(id, None, request));
+            return;
+        };
         let old_patch = old.patch();
         let mut merged = PatchRequest::new(format!("{}\n{}", old_patch.script, request.script));
         for (name, value) in old_patch.values() {
@@ -495,6 +604,79 @@ impl AdvancedSessionOperations {
         let id = old.id().map(str::to_owned).unwrap_or(id);
         self.defer(PatchCommandData::new(id, None, merged));
     }
+
+    /// Port of `DeferJsonPatchIfNotMerged`: a JSON patch of a document that already has a
+    /// deferred JSON patch is appended to it (which moves to the end, as in C#).
+    fn defer_json_patch(&mut self, id: String, patch: JsonPatchDocument) {
+        let key = (id.clone(), CommandType::JsonPatch, None);
+        let Some(DeferredCommand::JsonPatch(old)) = self.take_deferred(&key, |command| {
+            matches!(command, DeferredCommand::JsonPatch(_))
+        }) else {
+            self.defer(JsonPatchCommandData::new(id, patch));
+            return;
+        };
+        let merged = old.json_patch().clone().append(patch);
+        let id = old.id().map(str::to_owned).unwrap_or(id);
+        self.defer(JsonPatchCommandData::new(id, merged));
+    }
+}
+
+/// Port of `ShouldUseJsonPatch`: a value that serializes to null, a boolean, a number or a
+/// string goes in a JSON patch; objects and arrays stay JavaScript (C# sends a JSON patch for
+/// the values of .NET value types and strings).
+fn fits_json_patch(value: &Value) -> bool {
+    !matches!(value, Value::Object(_) | Value::Array(_))
+}
+
+/// Port of `TryBuildJsonPointer` and `IsNamedMemberAccess` for a JavaScript path: property
+/// names joined by dots, each followed by any number of array indexes (`"Address.City"` is
+/// `/Address/City`, `"Lines[0].Quantity"` is `/Lines/0/Quantity`). Also returns whether the
+/// path ends with a property name rather than an index. Any other path is `None`.
+fn json_pointer(path: &str) -> Option<(String, bool)> {
+    let mut pointer = String::with_capacity(path.len() + 1);
+    let mut named_member = false;
+    for part in path.split('.') {
+        let (name, mut indexes) = part.split_at(part.find('[').unwrap_or(part.len()));
+        let mut chars = name.chars();
+        let first = chars.next()?;
+        if !(first.is_alphabetic() || first == '_' || first == '$')
+            || !chars.all(|c| c.is_alphanumeric() || c == '_' || c == '$')
+        {
+            return None;
+        }
+        pointer.push('/');
+        pointer.push_str(&escape_json_pointer_segment(name));
+        named_member = true;
+        while !indexes.is_empty() {
+            let rest = indexes.strip_prefix('[')?;
+            let end = rest.find(']')?;
+            let index = &rest[..end];
+            if index.is_empty() || !index.bytes().all(|b| b.is_ascii_digit()) {
+                return None;
+            }
+            pointer.push('/');
+            pointer.push_str(index);
+            named_member = false;
+            indexes = &rest[end + 1..];
+        }
+    }
+    Some((pointer, named_member))
+}
+
+/// Port of `EscapeJsonPointerSegment` (RFC 6901: `~` is `~0`, `/` is `~1`).
+fn escape_json_pointer_segment(segment: &str) -> String {
+    segment.replace('~', "~0").replace('/', "~1")
+}
+
+/// Port of `IsValidJsonPointerSegment`: the server rejects blank segments, so blank keys
+/// stay JavaScript.
+fn is_valid_json_pointer_segment(segment: &str) -> bool {
+    !segment.trim().is_empty()
+}
+
+/// Port of `FormatKeyForJavaScript`: the key as a JavaScript string literal.
+fn js_string_literal(key: &str) -> String {
+    Value::String(key.to_owned()).to_string()
 }
 
 fn to_value<V: Serialize + ?Sized>(value: &V) -> Result<Value> {
@@ -506,13 +688,23 @@ mod tests {
     use super::*;
     use crate::DocumentStore;
 
-    fn session() -> crate::documents::session::DocumentSession {
+    fn session_with(behavior: SessionPatchBehavior) -> crate::documents::session::DocumentSession {
+        let conventions = crate::documents::conventions::DocumentConventions::builder()
+            .session_patch_behavior(behavior)
+            .build()
+            .unwrap();
         let store = DocumentStore::builder()
             .urls(["http://127.0.0.1:1"])
             .database("db")
+            .conventions(conventions)
             .initialize()
             .unwrap();
         store.open_session().unwrap()
+    }
+
+    /// A session that sends JavaScript patches only.
+    fn session() -> crate::documents::session::DocumentSession {
+        session_with(SessionPatchBehavior::JavaScript)
     }
 
     fn patches(session: &mut crate::documents::session::DocumentSession) -> Vec<Value> {
@@ -585,12 +777,152 @@ mod tests {
         );
         assert_eq!(
             patches[2]["Patch"]["Script"],
-            "this.Stats.Wins = args.val_0;\ndelete this.Stats.Losses;"
+            "this.Stats[\"Wins\"] = args.val_0;\ndelete this.Stats[\"Losses\"];"
         );
         let error = session
             .advanced()
             .patch_array("users/1", "Tags", |tags| tags)
             .unwrap_err();
         assert!(matches!(error, Error::InvalidArgument { .. }), "{error}");
+    }
+
+    #[test]
+    fn json_pointers_of_javascript_paths() {
+        assert_eq!(json_pointer("Name"), Some(("/Name".to_owned(), true)));
+        assert_eq!(
+            json_pointer("Address.City"),
+            Some(("/Address/City".to_owned(), true))
+        );
+        assert_eq!(
+            json_pointer("Lines[0].Quantity"),
+            Some(("/Lines/0/Quantity".to_owned(), true))
+        );
+        assert_eq!(
+            json_pointer("Grid[1][2]"),
+            Some(("/Grid/1/2".to_owned(), false))
+        );
+        for path in [
+            "",
+            "Address.",
+            ".City",
+            "Lines[i]",
+            "Lines[-1]",
+            "Lines[]",
+            "Lines[0",
+            "Stats['Wins']",
+            "Name.length + 1",
+            "0Name",
+        ] {
+            assert_eq!(json_pointer(path), None, "{path}");
+        }
+        assert_eq!(escape_json_pointer_segment("a~b/c"), "a~0b~1c");
+        assert_eq!(js_string_literal("it's \"x\""), "\"it's \\\"x\\\"\"");
+    }
+
+    #[test]
+    fn sends_json_patches_where_they_fit() {
+        let mut session = session_with(SessionPatchBehavior::JsonPatch);
+        let advanced = session.advanced();
+        advanced.patch("users/1", "Name", "Jane").unwrap();
+        advanced.patch("users/1", "Lines[0].Quantity", &3).unwrap();
+        advanced.patch("users/1", "Lines[1]", &None::<i32>).unwrap();
+        advanced
+            .patch_array("users/1", "Tags", |tags| {
+                tags.push("a").push_many(["b", "c"]).remove_at(0)
+            })
+            .unwrap();
+        advanced
+            .patch_dictionary("users/1", "Stats", |stats| {
+                stats.add("a/b", &3).remove("Losses")
+            })
+            .unwrap();
+        let patches = patches(&mut session);
+        assert_eq!(patches.len(), 1, "{patches:?}");
+        assert_eq!(patches[0]["Type"], "JsonPatch");
+        assert_eq!(patches[0]["Id"], "users/1");
+        assert_eq!(
+            patches[0]["JsonPatch"]["Operations"],
+            serde_json::json!([
+                {"value": "Jane", "path": "/Name", "op": "add"},
+                {"value": 3, "path": "/Lines/0/Quantity", "op": "add"},
+                {"value": null, "path": "/Lines/1", "op": "replace"},
+                {"value": "a", "path": "/Tags/-", "op": "add"},
+                {"value": "b", "path": "/Tags/-", "op": "add"},
+                {"value": "c", "path": "/Tags/-", "op": "add"},
+                {"path": "/Tags/0", "op": "remove"},
+                {"value": 3, "path": "/Stats/a~1b", "op": "add"},
+                {"path": "/Stats/Losses", "op": "remove"},
+            ])
+        );
+        // No JavaScript argument was used.
+        assert_eq!(session.advanced().patch_values_count, 0);
+    }
+
+    #[test]
+    fn falls_back_to_javascript_where_json_patches_dont_fit() {
+        let mut session = session_with(SessionPatchBehavior::JsonPatch);
+        let advanced = session.advanced();
+        // An object value.
+        advanced
+            .patch("users/1", "Address", &serde_json::json!({"City": "Paris"}))
+            .unwrap();
+        // A path that isn't a JSON pointer.
+        advanced.patch("users/2", "Stats['Wins']", &1).unwrap();
+        // remove_all, and an array value.
+        advanced
+            .patch_array("users/3", "Lines", |lines| {
+                lines.remove_all("x", "x.Qty == 0")
+            })
+            .unwrap();
+        advanced
+            .patch_array("users/4", "Lines", |lines| lines.push(&[1, 2]))
+            .unwrap();
+        // A blank key.
+        advanced
+            .patch_dictionary("users/5", "Stats", |stats| stats.add(" ", &1))
+            .unwrap();
+        let patches = patches(&mut session);
+        let types: Vec<&str> = patches
+            .iter()
+            .map(|p| p["Type"].as_str().unwrap())
+            .collect();
+        assert_eq!(types, ["PATCH"; 5], "{patches:?}");
+        assert_eq!(
+            patches[1]["Patch"]["Script"],
+            "this.Stats['Wins'] = args.val_1;"
+        );
+        assert_eq!(
+            patches[4]["Patch"]["Script"],
+            "this.Stats[\" \"] = args.val_2;"
+        );
+    }
+
+    #[test]
+    fn a_waiting_javascript_patch_keeps_the_document_on_javascript() {
+        let mut session = session_with(SessionPatchBehavior::JsonPatch);
+        let advanced = session.advanced();
+        advanced.patch("users/1", "Name", "Jane").unwrap();
+        advanced.increment("users/1", "Visits", &1).unwrap();
+        advanced.patch("users/1", "Name", "Joan").unwrap();
+        advanced.patch("users/2", "Name", "Jim").unwrap();
+        advanced.patch("users/2", "Age", &30).unwrap();
+        let patches = patches(&mut session);
+        assert_eq!(patches.len(), 3, "{patches:?}");
+        assert_eq!(patches[0]["Type"], "JsonPatch");
+        assert_eq!(patches[0]["JsonPatch"]["Operations"][0]["value"], "Jane");
+        assert_eq!(patches[1]["Type"], "PATCH");
+        assert_eq!(
+            patches[1]["Patch"]["Script"],
+            "this.Visits = this.Visits ? this.Visits + args.val_0 : args.val_0;\nthis.Name = args.val_1;"
+        );
+        assert_eq!(patches[2]["Type"], "JsonPatch");
+        assert_eq!(patches[2]["Id"], "users/2");
+        assert_eq!(
+            patches[2]["JsonPatch"]["Operations"]
+                .as_array()
+                .unwrap()
+                .len(),
+            2
+        );
     }
 }

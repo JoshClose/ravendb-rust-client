@@ -387,6 +387,29 @@ impl AdvancedSessionOperations {
         self.documents_by_entity.get_mut(&key)
     }
 
+    /// The tracked document `id` after a command of the batch gave it a new change vector
+    /// (an attachment or a counter command): sets it on the document info and, as the
+    /// Node.js client does, on the change vector the read check of
+    /// [`WritesAndReads`](OptimisticConcurrencyMode::WritesAndReads) sends (C# 7.2 sets only
+    /// the document info, so the next save's check would fail on the session's own change).
+    /// `None` when the session doesn't track the document.
+    pub(crate) fn update_change_vector(
+        &mut self,
+        id: &str,
+        change_vector: Option<&str>,
+    ) -> Option<&mut DocumentInfo> {
+        let key = self.tracked_key(id)?;
+        if let Some(change_vector) = change_vector {
+            self.tracked_entities_holder
+                .try_update(id, Some(change_vector));
+        }
+        let info = self.documents_by_entity.get_mut(&key)?;
+        if let Some(change_vector) = change_vector {
+            info.change_vector = Some(change_vector.to_owned());
+        }
+        Some(info)
+    }
+
     /// Port of `IsDeleted`: the id is known to be missing or deleted in this session.
     pub(crate) fn is_deleted(&self, id: &str) -> bool {
         self.known_missing_ids.contains(&id_key(id))

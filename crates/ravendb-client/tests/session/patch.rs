@@ -1,8 +1,11 @@
 //! Patches built by the session (`patch`, `increment`, `add_or_patch`, …). Ported from the
 //! Node.js client's test/Ported/FirstClassPatchTest.ts and
-//! test/Ported/Session/AddOrPatchTest.ts (MIT).
+//! test/Ported/Session/AddOrPatchTest.ts (MIT). The tests run with the conventions' default
+//! `SessionPatchBehavior::JsonPatch`;
+//! `both_patch_behaviors_change_documents_the_same_way` compares it with JavaScript patches.
 
 use super::common::*;
+use ravendb_client::documents::conventions::SessionPatchBehavior;
 use ravendb_client::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -447,6 +450,86 @@ async fn can_patch_a_dictionary() -> TestResult {
         loaded.read().scores,
         BTreeMap::from([("Draws".to_owned(), 1), ("Wins".to_owned(), 3)])
     );
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn both_patch_behaviors_change_documents_the_same_way() -> TestResult {
+    let db = database().await?;
+    let mut results = Vec::new();
+    for behavior in [
+        SessionPatchBehavior::JsonPatch,
+        SessionPatchBehavior::JavaScript,
+    ] {
+        let store = store_with(&db, |c| c.session_patch_behavior(behavior))?;
+        store_user(
+            &store,
+            User {
+                numbers: vec![1, 2, 3],
+                stuff: vec![stuff(6), stuff(7)],
+                scores: BTreeMap::from([("Losses".to_owned(), 2)]),
+                ..User::default()
+            },
+        )
+        .await?;
+        let mut session = store.open_session()?;
+        let user = session.load::<User>(DOC_ID).await?.expect("users/1-A");
+        let advanced = session.advanced();
+        advanced.patch_entity(&user, "FirstName", "Jane")?;
+        advanced.patch_entity(&user, "LastName", &None::<String>)?;
+        advanced.patch_entity(&user, "Numbers[1]", &20)?;
+        advanced.patch_entity(&user, "Stuff[1].Phone", "555")?;
+        advanced.patch_array_entity(&user, "Numbers", |numbers| {
+            numbers.remove_at(0).push_many([4, 5])
+        })?;
+        advanced.patch_dictionary_entity(&user, "Scores", |scores| {
+            scores.add("Wins/Draws", &3).remove("Losses")
+        })?;
+        // An object value: JavaScript whatever the conventions say.
+        advanced.patch_entity(
+            &user,
+            "Stuff[0]",
+            &Stuff {
+                key: 60,
+                phone: None,
+            },
+        )?;
+        session.save_changes().await?;
+        // The patched document flows into the tracked entity.
+        assert_eq!(
+            user.read().first_name.as_deref(),
+            Some("Jane"),
+            "{behavior}"
+        );
+        let user = load_user(&store).await?;
+        let user = user.read().clone();
+        assert_eq!(user.first_name.as_deref(), Some("Jane"), "{behavior}");
+        assert_eq!(user.last_name, None, "{behavior}");
+        assert_eq!(user.numbers, [20, 3, 4, 5], "{behavior}");
+        assert_eq!(
+            user.stuff,
+            [
+                Some(Stuff {
+                    key: 60,
+                    phone: None
+                }),
+                Some(Stuff {
+                    key: 7,
+                    phone: Some("555".to_owned())
+                }),
+            ],
+            "{behavior}"
+        );
+        assert_eq!(
+            user.scores,
+            BTreeMap::from([("Wins/Draws".to_owned(), 3)]),
+            "{behavior}"
+        );
+        results.push(user.numbers);
+        store.close().await;
+    }
+    assert_eq!(results[0], results[1]);
     Ok(())
 }
 

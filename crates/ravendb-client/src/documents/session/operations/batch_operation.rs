@@ -372,7 +372,10 @@ fn handle_attachment_put(
     (id_field, name_field, change_vector_field): AttachmentFields,
 ) -> Result<()> {
     let id = string_field(batch_result, command_type, id_field)?;
-    let Some(info) = session.info_by_id_mut(id) else {
+    let change_vector = batch_result
+        .get(change_vector_field)
+        .and_then(Value::as_str);
+    let Some(info) = session.update_change_vector(id, change_vector) else {
         return Ok(());
     };
     let details = serde_json::json!({
@@ -385,12 +388,6 @@ fn handle_attachment_put(
             .and_then(Value::as_i64)
             .ok_or_else(|| missing_field(command_type, "Size"))?,
     });
-    if let Some(change_vector) = batch_result
-        .get(change_vector_field)
-        .and_then(Value::as_str)
-    {
-        info.change_vector = Some(change_vector.to_owned());
-    }
     let attachments = info
         .metadata
         .entry(metadata::ATTACHMENTS.to_owned())
@@ -414,15 +411,12 @@ fn handle_attachment_delete(
     (id_field, name_field, change_vector_field): AttachmentFields,
 ) -> Result<()> {
     let id = string_field(batch_result, command_type, id_field)?;
-    let Some(info) = session.info_by_id_mut(id) else {
+    let change_vector = batch_result
+        .get(change_vector_field)
+        .and_then(Value::as_str);
+    let Some(info) = session.update_change_vector(id, change_vector) else {
         return Ok(());
     };
-    if let Some(change_vector) = batch_result
-        .get(change_vector_field)
-        .and_then(Value::as_str)
-    {
-        info.change_vector = Some(change_vector.to_owned());
-    }
     let has_attachments = info
         .metadata
         .get(metadata::ATTACHMENTS)
