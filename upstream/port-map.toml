@@ -8,8 +8,8 @@
 # blob:   git blob SHA this entry was last synced against
 
 "src/Raven.Client/Constants.cs" = { rust = ["crates/ravendb-client/src/constants.rs"], status = "ported", blob = "fc2bf5e28c4b595c103f92bf8765afa7b15f129d" }
-"src/Raven.Client/Conventions.cs" = { rust = [], status = "todo", blob = "765624d1f66c331a99a83a0275984f63628c5d45" }
-"src/Raven.Client/DocumentationUrls.cs" = { rust = [], status = "todo", blob = "77090d9522968a0456ef7650550946b871d21a65" }
+"src/Raven.Client/Conventions.cs" = { rust = [], status = "n/a", blob = "765624d1f66c331a99a83a0275984f63628c5d45", note = "an empty abstract base class of DocumentConventions; nothing to port" }
+"src/Raven.Client/DocumentationUrls.cs" = { rust = [], status = "n/a", blob = "77090d9522968a0456ef7650550946b871d21a65", note = "internal constants that link C# XML doc comments to ravendb.net; the guide covers the topics" }
 "src/Raven.Client/Documents/Attachments/AttachmentType.cs" = { rust = ["crates/ravendb-client/src/documents/attachments/mod.rs"], status = "ported", blob = "22bc08e299b4b71755c943592cc4659418e9d3aa" }
 "src/Raven.Client/Documents/BulkInsert/BulkInsertOperation.cs" = { rust = ["crates/ravendb-client/src/documents/bulk_insert/operation.rs", "crates/ravendb-client/src/documents/bulk_insert/writer.rs", "crates/ravendb-client/src/documents/bulk_insert/command.rs", "crates/ravendb-client/src/documents/bulk_insert/json.rs"], status = "partial", blob = "6e76e0c410927293d2cebff86f9ca0dc33509a60", note = "the typed TimeSeriesFor<TValues> writer is not ported yet; the untyped one is" }
 "src/Raven.Client/Documents/BulkInsert/BulkInsertOperationBase.cs" = { rust = ["crates/ravendb-client/src/documents/bulk_insert/operation.rs"], status = "merged", blob = "0bbb47b233a2d9212681cb2db33143e086ce4b00", note = "folded into BulkInsertOperation" }
@@ -57,7 +57,7 @@
 "src/Raven.Client/Documents/Commands/Batches/PutResult.cs" = { rust = ["crates/ravendb-client/src/documents/commands/batches/put_result.rs"], status = "ported", blob = "9c99722bae4e71cf71a77a6aba80523dd5de0b88" }
 "src/Raven.Client/Documents/Commands/Batches/RevisionsCommandData.cs" = { rust = ["crates/ravendb-client/src/documents/commands/batches/force_revision.rs"], status = "ported", blob = "c50c2fa43fdd8e2f2b0b6737506585eeb0f24d45" }
 "src/Raven.Client/Documents/Commands/Batches/TimeSeriesBatchCommandData.cs" = { rust = ["crates/ravendb-client/src/documents/commands/batches/time_series.rs"], status = "ported", blob = "8d4db630eeef7a31fe3bbd9e9086eed715ac9567" }
-"src/Raven.Client/Documents/Commands/ClaimDomainResult.cs" = { rust = [], status = "todo", blob = "c8db413a481b2d5e69b7586a11d312977594bd6d" }
+"src/Raven.Client/Documents/Commands/ClaimDomainResult.cs" = { rust = [], status = "n/a", blob = "c8db413a481b2d5e69b7586a11d312977594bd6d", note = "Let's Encrypt domain-claim DTOs with no client caller (only the deserializer table references them)" }
 "src/Raven.Client/Documents/Commands/ConditionalGetDocumentsCommand.cs" = { rust = ["crates/ravendb-client/src/documents/commands/conditional_get_documents.rs"], status = "ported", blob = "c5446745cd8543d7cb4483184f3dd2fdf2a8b555" }
 "src/Raven.Client/Documents/Commands/CreateSubscriptionCommand.cs" = { rust = ["crates/ravendb-client/src/documents/commands/create_subscription.rs"], status = "ported", blob = "9a177c6a31bfe88cf77fafbd95f815e633ee0696" }
 "src/Raven.Client/Documents/Commands/DeleteDocumentCommand.cs" = { rust = ["crates/ravendb-client/src/documents/commands/delete_document.rs"], status = "ported", blob = "6192c3e20c7bdfe089e3a3715a728478f75d821d" }
@@ -101,11 +101,11 @@
 "src/Raven.Client/Documents/Commands/StreamResult.cs" = { rust = ["crates/ravendb-client/src/documents/commands/stream.rs"], status = "ported", blob = "65d09909cd2e8b5b8dbb3c3ef5837f3825b76a5b" }
 "src/Raven.Client/Documents/Commands/UpdateSubscriptionCommand.cs" = { rust = ["crates/ravendb-client/src/documents/commands/update_subscription.rs"], status = "ported", blob = "2e3087baf788c2a8e626f32b8e209111d57f4f9d" }
 "src/Raven.Client/Documents/Conventions/DocumentConventions.cs" = { rust = ["crates/ravendb-client/src/documents/conventions/document_conventions.rs", "crates/ravendb-client/src/documents/conventions/collection_name.rs", "crates/ravendb-client/src/documents/conventions/entity.rs", "crates/ravendb-client/src/documents/conventions/casing.rs", "crates/ravendb-client/src/documents/conventions/change_tracking.rs"], status = "partial", blob = "f2b64429ec03d77d099bc3a80a0e6858c783ef3b", note = "FindIdentityProperty is #[derive(Document)]; TrySerializeEntityToJsonStream comes with bulk insert (Phase 6) and Sharding.BatchBehavior with its enum; the LINQ, Newtonsoft and HttpClient hooks are n/a" }
-"src/Raven.Client/Documents/Conventions/Inflector.cs" = { rust = [], status = "todo", blob = "f106e3008c8134128da5ecef935b08c3526a62a3" }
+"src/Raven.Client/Documents/Conventions/Inflector.cs" = { rust = ["crates/ravendb-client/src/documents/conventions/inflector.rs"], status = "ported", blob = "f106e3008c8134128da5ecef935b08c3526a62a3" }
 "src/Raven.Client/Documents/DataArchival/ArchivedDataProcessingBehavior.cs" = { rust = ["crates/ravendb-client/src/documents/data_archival.rs"], status = "ported", blob = "fe061b32b689c8b494a3b258c604bbf263dfa8fe" }
 "src/Raven.Client/Documents/DocumentStore.cs" = { rust = ["crates/ravendb-client/src/documents/document_store.rs", "crates/ravendb-client/src/documents/events.rs", "crates/ravendb-client/src/documents/aggressive_caching.rs", "crates/ravendb-client/src/documents/session/document_session.rs"], status = "partial", blob = "4260e839e429e79c076883d1a51a12ea35238691", note = "subscriptions, bulk insert and smuggler come with Phase 6 (streaming subsystems)" }
 "src/Raven.Client/Documents/DocumentStoreBase.cs" = { rust = ["crates/ravendb-client/src/documents/document_store.rs", "crates/ravendb-client/src/documents/events.rs", "crates/ravendb-client/src/documents/aggressive_caching.rs"], status = "partial", blob = "dc637c5704910051ddcb6c1f47a4aa11e19004a7", note = "subscriptions, bulk insert and smuggler come with Phase 6 (streaming subsystems)" }
-"src/Raven.Client/Documents/IDocumentStore.cs" = { rust = [], status = "todo", blob = "f215e5347b9c3511ae1d62e58733688bb3c35459" }
+"src/Raven.Client/Documents/IDocumentStore.cs" = { rust = ["crates/ravendb-client/src/documents/document_store.rs"], status = "merged", blob = "f215e5347b9c3511ae1d62e58733688bb3c35459", note = "the store's interface; DocumentStore implements its members directly (no trait)" }
 "src/Raven.Client/Documents/Identity/AsyncDocumentIdGeneration.cs" = { rust = [], status = "n/a", blob = "de92e2ef8723ffe92f66fdf53e65f4fea218bd0a", note = "the async store generates the id before it returns, so the delegate type isn't needed" }
 "src/Raven.Client/Documents/Identity/AsyncHiLoIdGenerator.cs" = { rust = ["crates/ravendb-client/src/documents/identity/hilo_id_generator.rs"], status = "ported", blob = "e3d22d79a68eee9da3de86eab4a3a9b8e24efd73" }
 "src/Raven.Client/Documents/Identity/AsyncMultiDatabaseHiLoIdGenerator.cs" = { rust = ["crates/ravendb-client/src/documents/identity/multi_database_hilo_id_generator.rs"], status = "ported", blob = "6dc2cd68c93f1a6acc399cf448448664d2b734fa" }
@@ -447,7 +447,7 @@
 "src/Raven.Client/Documents/Queries/Highlighting/Highlightings.cs" = { rust = ["crates/ravendb-client/src/documents/queries/highlighting/mod.rs"], status = "ported", blob = "8aadf39cf85c01952a0d8f41284f7065b31ebf41" }
 "src/Raven.Client/Documents/Queries/Highlighting/LinqQueryHighlightings.cs" = { rust = [], status = "n/a", blob = "650d22729f99e8cad582c26873bfd1beea462802", note = "highlighting helper for LINQ queries only; the query builder covers highlighting (PLAN §4.6)" }
 "src/Raven.Client/Documents/Queries/Highlighting/QueryHighlightings.cs" = { rust = ["crates/ravendb-client/src/documents/queries/highlighting/mod.rs"], status = "ported", blob = "bc9fc4c7ae46cb1ce6bd0d40099819919b26d1dc" }
-"src/Raven.Client/Documents/Queries/IndexPatchOptions.cs" = { rust = [], status = "todo", blob = "ab2fa2d363d3739f81386fec4aae3b707fe50846" }
+"src/Raven.Client/Documents/Queries/IndexPatchOptions.cs" = { rust = ["crates/ravendb-client/src/documents/queries/mod.rs"], status = "ported", blob = "ab2fa2d363d3739f81386fec4aae3b707fe50846" }
 "src/Raven.Client/Documents/Queries/IndexQuery.cs" = { rust = ["crates/ravendb-client/src/documents/queries/mod.rs"], status = "ported", blob = "8f14c62a51337aaa96b443b3acfa9de4596dced5" }
 "src/Raven.Client/Documents/Queries/MoreLikeThis/MoreLikeThisBase.cs" = { rust = ["crates/ravendb-client/src/documents/queries/more_like_this/mod.rs"], status = "ported", blob = "1361a62fad773c14652c79b63e9b129e1ba32fe2", note = "MoreLikeThisUsingDocumentForQuery is LINQ (n/a)" }
 "src/Raven.Client/Documents/Queries/MoreLikeThis/MoreLikeThisFactory.cs" = { rust = ["crates/ravendb-client/src/documents/queries/more_like_this/mod.rs"], status = "ported", blob = "b6377994feea48317af8d239924413a33a3cfc62" }
@@ -481,7 +481,7 @@
 "src/Raven.Client/Documents/Queries/Suggestions/SuggestionQuery.cs" = { rust = ["crates/ravendb-client/src/documents/session/abstract_document_query/suggestions.rs"], status = "ported", blob = "b8bf4db390a35ead8e3e1bbffff5612d700905cc", note = "SuggestionQuery<T> is the LINQ entry point (n/a)" }
 "src/Raven.Client/Documents/Queries/Suggestions/SuggestionResult.cs" = { rust = ["crates/ravendb-client/src/documents/queries/suggestions/mod.rs"], status = "ported", blob = "105cb8ca15c65adff8f44f20a9f1aeda12e150f6" }
 "src/Raven.Client/Documents/Queries/Suggestions/SuggestionSortMode.cs" = { rust = ["crates/ravendb-client/src/documents/queries/suggestions/mod.rs"], status = "ported", blob = "7e48a406573ed45c56f8daafdd2270ef0e93414d" }
-"src/Raven.Client/Documents/Queries/TermsQueryResult.cs" = { rust = [], status = "todo", blob = "b2c469a2f630dbaa25cc4a3cdcdfce3467290ac0" }
+"src/Raven.Client/Documents/Queries/TermsQueryResult.cs" = { rust = ["crates/ravendb-client/src/documents/operations/indexes/terms.rs"], status = "ported", blob = "b2c469a2f630dbaa25cc4a3cdcdfce3467290ac0" }
 "src/Raven.Client/Documents/Queries/TimeSeries/TimeSeriesAggregation.cs" = { rust = ["crates/ravendb-client/src/documents/queries/time_series/mod.rs"], status = "ported", blob = "75bd699bb66362ca863e88354b6255a2c099ece7" }
 "src/Raven.Client/Documents/Queries/TimeSeries/TimeSeriesAggregationOptions.cs" = { rust = ["crates/ravendb-client/src/documents/queries/time_series/mod.rs"], status = "ported", blob = "f9b67d9cd398146caf893621e7961a131b2428ef" }
 "src/Raven.Client/Documents/Queries/TimeSeries/TimeSeriesQueryBuilder.cs" = { rust = [], status = "n/a", blob = "03ebfe6935e2b54fc85a7f95b585ccfe7afb837e", note = "LINQ time-series query translation; DocumentQuery::select_time_series takes the RQL that ITimeSeriesQueryBuilder.Raw takes" }
@@ -500,7 +500,7 @@
 "src/Raven.Client/Documents/Replication/ReplicationPerformance.cs" = { rust = ["crates/ravendb-client/src/documents/replication/performance.rs"], status = "ported", blob = "391061df97d331bece042509859965db98576d6e" }
 "src/Raven.Client/Documents/Replication/ReplicationPerformanceOperation.cs" = { rust = ["crates/ravendb-client/src/documents/replication/performance.rs"], status = "ported", blob = "c618e46657c1976895614aa8445ae8ec798a14bd" }
 "src/Raven.Client/Documents/Replication/StraightforwardConflictResolution.cs" = { rust = [], status = "n/a", blob = "364092e92a2235e337d8acf032d5f92c12589593", note = "no client type or operation uses it (a server-side conflict setting)" }
-"src/Raven.Client/Documents/SearchOptions.cs" = { rust = [], status = "todo", blob = "2c46cb28e30946f4d9757bb7087f71bf62491c33" }
+"src/Raven.Client/Documents/SearchOptions.cs" = { rust = [], status = "n/a", blob = "2c46cb28e30946f4d9757bb7087f71bf62491c33", note = "the LINQ provider's Search() flags (PLAN §4.6); the query builder has search() with SearchOperator plus or_else(), not() and and_also()" }
 "src/Raven.Client/Documents/Session/AbstractDocumentQuery.Customize.cs" = { rust = ["crates/ravendb-client/src/documents/session/abstract_document_query/mod.rs", "crates/ravendb-client/src/documents/session/document_query_customization.rs"], status = "ported", blob = "c9eb55d1e8dafe27d9597576e58d59d6f3437a4f" }
 "src/Raven.Client/Documents/Session/AbstractDocumentQuery.Explanations.cs" = { rust = ["crates/ravendb-client/src/documents/session/abstract_document_query/mod.rs", "crates/ravendb-client/src/documents/session/abstract_document_query/build.rs"], status = "ported", blob = "247f28f63d1de09a9f807569b6919202cbfcd7ee" }
 "src/Raven.Client/Documents/Session/AbstractDocumentQuery.Facets.cs" = { rust = ["crates/ravendb-client/src/documents/session/abstract_document_query/facets.rs"], status = "ported", blob = "6dcea55469ff157195909837a255cfb4acc0b4af" }
@@ -619,7 +619,7 @@
 "src/Raven.Client/Documents/Session/InMemoryDocumentSessionOperations.Patch.cs" = { rust = ["crates/ravendb-client/src/documents/session/session_patch.rs"], status = "ported", blob = "a03b8398bd22a4ff3841cea9f2d417a795c48585", note = "paths are JavaScript property paths given as strings; the LINQ expression overloads are n/a" }
 "src/Raven.Client/Documents/Session/InMemoryDocumentSessionOperations.cs" = { rust = ["crates/ravendb-client/src/documents/session/in_memory_document_session_operations.rs", "crates/ravendb-client/src/documents/session/advanced.rs", "crates/ravendb-client/src/documents/session/tracked_entities.rs", "crates/ravendb-client/src/documents/session/session_counters.rs", "crates/ravendb-client/src/documents/session/session_time_series.rs", "crates/ravendb-client/src/documents/session/cluster_transaction.rs"], status = "ported", blob = "2025f3fc55f023edb1e0c8d261919a54587428cb", note = "the counter and time-series caches, cluster transactions, lazy operations, GetTrackedEntities and ExternalState come with the rest of Phase 2" }
 "src/Raven.Client/Documents/Session/IncludesUtil.cs" = { rust = ["crates/ravendb-client/src/documents/session/includes_util.rs"], status = "ported", blob = "09dfd8348902b353e5dcad402e7f543e40678365" }
-"src/Raven.Client/Documents/Session/IndexMetadataCache.cs" = { rust = [], status = "todo", blob = "b6753d26b3e0a441863a8ba21034a38b832012bc" }
+"src/Raven.Client/Documents/Session/IndexMetadataCache.cs" = { rust = ["crates/ravendb-client/src/documents/session/session_query.rs"], status = "merged", blob = "b6753d26b3e0a441863a8ba21034a38b832012bc", note = "a static per-type cache of an index task's name and map-reduce flag; query_index_type reads them from the task itself (no global state)" }
 "src/Raven.Client/Documents/Session/Loaders/AsyncMultiLoaderWithInclude.cs" = { rust = ["crates/ravendb-client/src/documents/session/loaders.rs"], status = "ported", blob = "b9070a8b46a0e7b46b54c70a80f06731143f183f" }
 "src/Raven.Client/Documents/Session/Loaders/IAsyncLoaderWithInclude.cs" = { rust = ["crates/ravendb-client/src/documents/session/loaders.rs"], status = "merged", blob = "b549061eea9b8223d9c294a685ebc40e8134dae5", note = "its members are on the AsyncMultiLoaderWithInclude port" }
 "src/Raven.Client/Documents/Session/Loaders/ILazyLoaderWithInclude.cs" = { rust = ["crates/ravendb-client/src/documents/session/lazy.rs"], status = "ported", blob = "3b36d052481932fd860590a3448128418fc35179" }
@@ -691,7 +691,7 @@
 "src/Raven.Client/Documents/Session/Tokens/TrueToken.cs" = { rust = ["crates/ravendb-client/src/documents/session/tokens/mod.rs"], status = "ported", blob = "b20e4b7944503b5307817a9ba0ae1c27fe2b19f3" }
 "src/Raven.Client/Documents/Session/Tokens/WhereOperator.cs" = { rust = ["crates/ravendb-client/src/documents/session/tokens/where_token.rs"], status = "ported", blob = "2c942526633b4099a2a01b991df62c062dc2aabe" }
 "src/Raven.Client/Documents/Session/Tokens/WhereToken.cs" = { rust = ["crates/ravendb-client/src/documents/session/tokens/where_token.rs"], status = "ported", blob = "756cbe1df24969e0b247dbf4fb85e997cbe83c14" }
-"src/Raven.Client/Documents/Session/WhereEqualsParams.cs" = { rust = [], status = "todo", blob = "8651ed0627e4a93034362e927068ef2e1ce4ec94" }
+"src/Raven.Client/Documents/Session/WhereEqualsParams.cs" = { rust = ["crates/ravendb-client/src/documents/session/abstract_document_query/mod.rs"], status = "ported", blob = "8651ed0627e4a93034362e927068ef2e1ce4ec94" }
 "src/Raven.Client/Documents/Smuggler/BackupUtils.cs" = { rust = ["crates/ravendb-client/src/documents/smuggler/backup_utils.rs"], status = "ported", blob = "d56e7e1b70de90fa4f04cea23c46adeaa459ea4e", note = "crate-private, used by DatabaseSmuggler::import_incremental" }
 "src/Raven.Client/Documents/Smuggler/DatabaseItemType.cs" = { rust = ["crates/ravendb-client/src/documents/smuggler/database_item_type.rs"], status = "ported", blob = "3c32ec219900fed910d56bff6f4bfd8e401f0660" }
 "src/Raven.Client/Documents/Smuggler/DatabaseSmuggler.cs" = { rust = ["crates/ravendb-client/src/documents/smuggler/database_smuggler.rs"], status = "ported", blob = "2bf4ddc9357d1c3c6d61e2bf9f56935ec9fbb21e" }
@@ -810,28 +810,28 @@
 "src/Raven.Client/Exceptions/Sharding/ShardedPatchBehaviorViolationException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "510f617952fb6b3db209423af2c28895f036999d" }
 "src/Raven.Client/Exceptions/UnsuccessfulFileAccessException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "n/a", blob = "7707abfa2f58044979e34625a04feec2e27a5ccb", note = "internal to the .NET topology file cache; the Rust cache reports I/O errors directly" }
 "src/Raven.Client/Exceptions/UnsuccessfulRequestException.cs" = { rust = ["crates/ravendb-client/src/exceptions/mod.rs", "crates/ravendb-client/src/exceptions/commercial.rs"], status = "ported", blob = "ec6854f8755a5736c20f1c64c2913de9cf215a92" }
-"src/Raven.Client/Extensions/BlittableJsonExtensions.cs" = { rust = [], status = "todo", blob = "4b7d1881dd0720ce74137979f4472201be87c2ed" }
-"src/Raven.Client/Extensions/BlittableJsonTextWriterExtensions.cs" = { rust = [], status = "todo", blob = "4b38319d71c66e7ab424736705943d7965bc6abc" }
-"src/Raven.Client/Extensions/CharExtensions.cs" = { rust = [], status = "todo", blob = "8836ff68f8e5fc8ac145419ef62bfc80a5d8970c" }
-"src/Raven.Client/Extensions/DictionaryExtensions.cs" = { rust = [], status = "todo", blob = "002831077757104aba23ad1cedaa5ee8642511da" }
-"src/Raven.Client/Extensions/DocumentStoreExtensions.cs" = { rust = [], status = "todo", blob = "8b834b97609a271172b72fbad0829ebde88d21b3" }
-"src/Raven.Client/Extensions/EnumerableExtension.cs" = { rust = [], status = "todo", blob = "9f6babdd0d2235eeb2f49f4695560ae4bc43bf85" }
-"src/Raven.Client/Extensions/ExceptionExtensions.cs" = { rust = [], status = "todo", blob = "a4f0f732a2869b63ac755583d4f7714b510d3ad7" }
+"src/Raven.Client/Extensions/BlittableJsonExtensions.cs" = { rust = ["crates/ravendb-client/src/documents/session/entity_to_json.rs"], status = "merged", blob = "4b7d1881dd0720ce74137979f4472201be87c2ed", note = "the @metadata accessors (id, change vector, projection flag) read serde_json values in entity_to_json.rs" }
+"src/Raven.Client/Extensions/BlittableJsonTextWriterExtensions.cs" = { rust = ["crates/ravendb-client/src/documents/queries/mod.rs", "crates/ravendb-client/src/documents/subscriptions/criteria.rs"], status = "ported", blob = "4b38319d71c66e7ab424736705943d7965bc6abc" }
+"src/Raven.Client/Extensions/CharExtensions.cs" = { rust = [], status = "n/a", blob = "8836ff68f8e5fc8ac145419ef62bfc80a5d8970c", note = ".NET culture-invariant formatting; Rust formatting is culture-independent" }
+"src/Raven.Client/Extensions/DictionaryExtensions.cs" = { rust = [], status = "n/a", blob = "002831077757104aba23ad1cedaa5ee8642511da", note = ".NET collection helpers; the Rust standard library covers them" }
+"src/Raven.Client/Extensions/DocumentStoreExtensions.cs" = { rust = ["crates/ravendb-client/src/documents/document_store.rs"], status = "merged", blob = "8b834b97609a271172b72fbad0829ebde88d21b3", note = "GetDatabase is DocumentStore::get_database" }
+"src/Raven.Client/Extensions/EnumerableExtension.cs" = { rust = [], status = "n/a", blob = "9f6babdd0d2235eeb2f49f4695560ae4bc43bf85", note = ".NET collection helpers; the Rust standard library covers them" }
+"src/Raven.Client/Extensions/ExceptionExtensions.cs" = { rust = ["crates/ravendb-client/src/http/request_executor.rs"], status = "ported", blob = "a4f0f732a2869b63ac755583d4f7714b510d3ad7", note = "AllInnerMessages; the AggregateException unwrapping helpers are .NET-only (Rust errors carry their source chain)" }
 "src/Raven.Client/Extensions/ExpressionExtensions.cs" = { rust = [], status = "n/a", blob = "4c467c96ac24d50d9642bf7ba0b7926fd22b0f79", note = "expression-tree helpers for LINQ; Rust has no expression trees (PLAN §4.6)" }
-"src/Raven.Client/Extensions/HttpExtensions.cs" = { rust = [], status = "todo", blob = "ddadf49e5d3c715c755ebca320f2974b006f29b3" }
-"src/Raven.Client/Extensions/JsonSerializationExtensions.cs" = { rust = [], status = "todo", blob = "f5ddf4948cd4fa91b90f3f15d786b3c89e0c685f" }
-"src/Raven.Client/Extensions/ListExtensions.cs" = { rust = [], status = "todo", blob = "3ef6457884ebe4c73d8dd3c118ce3708d2f95100" }
-"src/Raven.Client/Extensions/MemberInfoExtensions.cs" = { rust = [], status = "todo", blob = "e4fdce27db308cae13c44ab5cd7894724fe96d4d" }
+"src/Raven.Client/Extensions/HttpExtensions.cs" = { rust = ["crates/ravendb-client/src/http/response.rs", "crates/ravendb-client/src/documents/commands/head_document.rs", "crates/ravendb-client/src/documents/commands/head_attachment.rs"], status = "ported", blob = "ddadf49e5d3c715c755ebca320f2974b006f29b3" }
+"src/Raven.Client/Extensions/JsonSerializationExtensions.cs" = { rust = [], status = "n/a", blob = "f5ddf4948cd4fa91b90f3f15d786b3c89e0c685f", note = "DynamicJsonValue conversions for blittable JSON; replaced by serde (PLAN §4.6)" }
+"src/Raven.Client/Extensions/ListExtensions.cs" = { rust = [], status = "n/a", blob = "3ef6457884ebe4c73d8dd3c118ce3708d2f95100", note = ".NET collection helpers; the Rust standard library covers them" }
+"src/Raven.Client/Extensions/MemberInfoExtensions.cs" = { rust = [], status = "n/a", blob = "e4fdce27db308cae13c44ab5cd7894724fe96d4d", note = "reflection helpers; #[derive(Document)] supplies identity, collection and type name at compile time (ADR-0004)" }
 "src/Raven.Client/Extensions/PropertyNameConventionJavaScriptCompilationExtension.cs" = { rust = [], status = "n/a", blob = "6cef9872b94f75f1cb3dec525a14f8b047e431f1", note = "Lambda2Js expression-to-JavaScript translation; Rust uses JavaScript patch scripts (PLAN §4.6)" }
-"src/Raven.Client/Extensions/ReflectionExtensions.cs" = { rust = [], status = "todo", blob = "48af715571658ca472200c7bc5805e3a1f10d549" }
+"src/Raven.Client/Extensions/ReflectionExtensions.cs" = { rust = [], status = "n/a", blob = "48af715571658ca472200c7bc5805e3a1f10d549", note = "reflection helpers; #[derive(Document)] supplies identity, collection and type name at compile time (ADR-0004)" }
 "src/Raven.Client/Extensions/Streams/BufferSharedPools.cs" = { rust = [], status = "n/a", blob = "1500fe6a4e96983df90195221dd47d6672d6013a", note = ".NET buffer pools and Stream helpers; tokio's AsyncRead/AsyncWrite cover them" }
 "src/Raven.Client/Extensions/Streams/StreamExtensions.cs" = { rust = [], status = "n/a", blob = "923fa1f58d4e06b2dd1318704e778bade3995e1a", note = ".NET buffer pools and Stream helpers; tokio's AsyncRead/AsyncWrite cover them" }
-"src/Raven.Client/Extensions/StringExtensions.cs" = { rust = [], status = "todo", blob = "fe414cdf534367aaa203854a2748e16686d32a61" }
-"src/Raven.Client/Extensions/TaskExtensions.cs" = { rust = [], status = "todo", blob = "ccef42ad2ccf08bc24c4d9b8f69c67bffd996cf9" }
-"src/Raven.Client/Extensions/WhoIsLocking.cs" = { rust = [], status = "todo", blob = "46efc91061f5b6d72a37a1aee1d248858857f1dc" }
+"src/Raven.Client/Extensions/StringExtensions.cs" = { rust = ["crates/ravendb-client/src/documents/indexes/index_definition_helper.rs"], status = "ported", blob = "fe414cdf534367aaa203854a2748e16686d32a61", note = "IsIdentifier and EscapeString; ToInvariantString is .NET culture handling (Rust formatting is culture-independent) and ToWebSocketPath isn't needed: the Changes API upgrades an HTTP request (ADR-0008)" }
+"src/Raven.Client/Extensions/TaskExtensions.cs" = { rust = [], status = "n/a", blob = "ccef42ad2ccf08bc24c4d9b8f69c67bffd996cf9", note = ".NET Task combinators and sync-over-async; futures and tokio cover them (one async API, ADR-0005)" }
+"src/Raven.Client/Extensions/WhoIsLocking.cs" = { rust = [], status = "n/a", blob = "46efc91061f5b6d72a37a1aee1d248858857f1dc", note = "Windows Restart Manager P/Invoke that names the process locking a file; not part of a Rust client" }
 "src/Raven.Client/Http/AggressiveCacheMode.cs" = { rust = ["crates/ravendb-client/src/http/aggressive_cache.rs"], status = "ported", blob = "9689681c390136ea0f7f91006ce9795baa53dbb4" }
 "src/Raven.Client/Http/AggressiveCacheOptions.cs" = { rust = ["crates/ravendb-client/src/http/aggressive_cache.rs"], status = "ported", blob = "5d732d2b03670a60db9b7dec30531f16eeebb90b" }
-"src/Raven.Client/Http/AttachmentStreamContent.cs" = { rust = [], status = "todo", blob = "d124a4ca6167cd444e8c7ac9af4db7341eec1495" }
+"src/Raven.Client/Http/AttachmentStreamContent.cs" = { rust = ["crates/ravendb-client/src/http/request.rs"], status = "merged", blob = "d124a4ca6167cd444e8c7ac9af4db7341eec1495", note = "a stream request body the client doesn't dispose; RequestBody::Stream with StreamBody, sent once" }
 "src/Raven.Client/Http/Behaviors/AbstractCommandResponseBehavior.cs" = { rust = ["crates/ravendb-client/src/http/request_executor.rs"], status = "partial", blob = "96949aebf57bdd86f52533390e84579b5d1f37cd", note = "the default response behavior is inlined; replaceable behaviors (used by sharding) come with Phase 5 (server-wide, cluster, sharding)" }
 "src/Raven.Client/Http/Behaviors/DefaultCommandResponseBehavior.cs" = { rust = ["crates/ravendb-client/src/http/request_executor.rs"], status = "partial", blob = "7ff4364e61db6214ac80b544ee8c093cbd1c0f67", note = "the default response behavior is inlined; replaceable behaviors (used by sharding) come with Phase 5 (server-wide, cluster, sharding)" }
 "src/Raven.Client/Http/ClusterRequestExecutor.cs" = { rust = ["crates/ravendb-client/src/http/cluster_request_executor.rs", "crates/ravendb-client/src/http/request_executor.rs"], status = "ported", blob = "d5ec4cfc18a5c8d1812bb9f8a86f2b3609ac7c43" }
@@ -853,20 +853,20 @@
 "src/Raven.Client/Http/Topology.cs" = { rust = ["crates/ravendb-client/src/http/topology.rs"], status = "ported", blob = "24d6146fe600d96de0fef9f5f28712cfcde071d1" }
 "src/Raven.Client/Http/TopologyHash.cs" = { rust = ["crates/ravendb-client/src/http/topology.rs"], status = "ported", blob = "2949d3c098ff499434478acdb5ff5b143fa22c38" }
 "src/Raven.Client/Json/BlittableArrayResult.cs" = { rust = ["crates/ravendb-client/src/documents/commands/get_revisions.rs", "crates/ravendb-client/src/documents/commands/batches/batch_command.rs"], status = "ported", blob = "9d00349d7830170721ae1be9734f3051c1e76d8b" }
-"src/Raven.Client/Json/BlittableExtensions.cs" = { rust = [], status = "todo", blob = "68f4bc0928d17df6cf5f0d6aa1de284fdfbee89f" }
-"src/Raven.Client/Json/BlittableJsonContent.cs" = { rust = [], status = "todo", blob = "35bb4f8e26d3b60c7e35e9a8a1ca9b3a1fc26a9a" }
+"src/Raven.Client/Json/BlittableExtensions.cs" = { rust = ["crates/ravendb-client/src/documents/session/includes_util.rs"], status = "merged", blob = "68f4bc0928d17df6cf5f0d6aa1de284fdfbee89f", note = "include-path selection (SelectTokenWithRavenSyntaxReturningFlatStructure over BlittablePath) is includes_util.rs's select_tokens on serde_json values" }
+"src/Raven.Client/Json/BlittableJsonContent.cs" = { rust = ["crates/ravendb-client/src/http/request.rs", "crates/ravendb-client/src/http/request_executor.rs"], status = "merged", blob = "35bb4f8e26d3b60c7e35e9a8a1ca9b3a1fc26a9a", note = "JSON request bodies, compressed by the request executor as the conventions say" }
 "src/Raven.Client/Json/BlittableOperation.cs" = { rust = ["crates/ravendb-client/src/documents/session/blittable_operation.rs"], status = "ported", blob = "d1881a855790b4946314d3ede84333ea2558c929" }
-"src/Raven.Client/Json/BlittablePath.cs" = { rust = [], status = "todo", blob = "a5b4add3e04607f4724c6711402d8d7488194ad8" }
-"src/Raven.Client/Json/ExpressionHelper.cs" = { rust = [], status = "todo", blob = "aa3ddd1ae779db5e05e7a482650482f7f9f60a6c" }
+"src/Raven.Client/Json/BlittablePath.cs" = { rust = ["crates/ravendb-client/src/documents/session/includes_util.rs"], status = "merged", blob = "a5b4add3e04607f4724c6711402d8d7488194ad8", note = "include-path selection (SelectTokenWithRavenSyntaxReturningFlatStructure over BlittablePath) is includes_util.rs's select_tokens on serde_json values" }
+"src/Raven.Client/Json/ExpressionHelper.cs" = { rust = [], status = "n/a", blob = "aa3ddd1ae779db5e05e7a482650482f7f9f60a6c", note = "compiles expression trees into field setters; Rust has no expression trees (PLAN §4.6)" }
 "src/Raven.Client/Json/MetadataAsDictionary.cs" = { rust = ["crates/ravendb-client/src/documents/session/metadata.rs"], status = "partial", blob = "81f037c78b3caf6a91d3b334962f2983b71bd501", note = "a JSON map with typed getters; C#'s nested dictionaries and per-key dirty tracking are not ported" }
-"src/Raven.Client/Json/Serialization/CreateDeserializerOptions.cs" = { rust = [], status = "todo", blob = "fb59c2d9af80b9b6c42b4b4ec5be39d5e0fb26e4" }
-"src/Raven.Client/Json/Serialization/CreateSerializerOptions.cs" = { rust = [], status = "todo", blob = "91dfdc748715082d3ca1b3ea1986cdbb0c42c2b9" }
-"src/Raven.Client/Json/Serialization/IBlittableJsonConverter.cs" = { rust = [], status = "todo", blob = "d22ca246fc6153610d255eeb25b4230a073572c8" }
-"src/Raven.Client/Json/Serialization/IJsonReader.cs" = { rust = [], status = "todo", blob = "223edb45a7cc5d585c7a27491d5032b730b57397" }
-"src/Raven.Client/Json/Serialization/IJsonSerializer.cs" = { rust = [], status = "todo", blob = "b061307eed722d2cea5ea6bcbaa76d00732d63c0" }
-"src/Raven.Client/Json/Serialization/IJsonWriter.cs" = { rust = [], status = "todo", blob = "20f3a44aac1814d437243c39532d7e018dd0c6d8" }
-"src/Raven.Client/Json/Serialization/ISerializationConventions.cs" = { rust = [], status = "todo", blob = "5432bd63f468ee370542dce1d617e16751ad0aa7" }
-"src/Raven.Client/Json/Serialization/JsonDeserializationClient.cs" = { rust = [], status = "todo", blob = "d7b87650037dab14a50968a057ed5b7b4ebfb415" }
+"src/Raven.Client/Json/Serialization/CreateDeserializerOptions.cs" = { rust = [], status = "n/a", blob = "fb59c2d9af80b9b6c42b4b4ec5be39d5e0fb26e4", note = "the pluggable serializer abstraction over Newtonsoft.Json; replaced by serde (PLAN §4.6)" }
+"src/Raven.Client/Json/Serialization/CreateSerializerOptions.cs" = { rust = [], status = "n/a", blob = "91dfdc748715082d3ca1b3ea1986cdbb0c42c2b9", note = "the pluggable serializer abstraction over Newtonsoft.Json; replaced by serde (PLAN §4.6)" }
+"src/Raven.Client/Json/Serialization/IBlittableJsonConverter.cs" = { rust = [], status = "n/a", blob = "d22ca246fc6153610d255eeb25b4230a073572c8", note = "the pluggable serializer abstraction over Newtonsoft.Json; replaced by serde (PLAN §4.6)" }
+"src/Raven.Client/Json/Serialization/IJsonReader.cs" = { rust = [], status = "n/a", blob = "223edb45a7cc5d585c7a27491d5032b730b57397", note = "the pluggable serializer abstraction over Newtonsoft.Json; replaced by serde (PLAN §4.6)" }
+"src/Raven.Client/Json/Serialization/IJsonSerializer.cs" = { rust = [], status = "n/a", blob = "b061307eed722d2cea5ea6bcbaa76d00732d63c0", note = "the pluggable serializer abstraction over Newtonsoft.Json; replaced by serde (PLAN §4.6)" }
+"src/Raven.Client/Json/Serialization/IJsonWriter.cs" = { rust = [], status = "n/a", blob = "20f3a44aac1814d437243c39532d7e018dd0c6d8", note = "the pluggable serializer abstraction over Newtonsoft.Json; replaced by serde (PLAN §4.6)" }
+"src/Raven.Client/Json/Serialization/ISerializationConventions.cs" = { rust = [], status = "n/a", blob = "5432bd63f468ee370542dce1d617e16751ad0aa7", note = "the pluggable serializer abstraction over Newtonsoft.Json; replaced by serde (PLAN §4.6)" }
+"src/Raven.Client/Json/Serialization/JsonDeserializationClient.cs" = { rust = [], status = "n/a", blob = "d7b87650037dab14a50968a057ed5b7b4ebfb415", note = "Sparrow's table of deserialization routines; each Rust DTO derives Deserialize (PLAN §4.6)" }
 "src/Raven.Client/Json/Serialization/NewtonsoftJson/DefaultRavenContractResolver.cs" = { rust = [], status = "n/a", blob = "c5d3760e45bf6acf59e6d94dfe2d8ebad119aabc", note = "Newtonsoft.Json serialization glue; replaced by serde (PLAN §4.6)" }
 "src/Raven.Client/Json/Serialization/NewtonsoftJson/DefaultRavenSerializationBinder.cs" = { rust = [], status = "n/a", blob = "6183001668bbf4d4cb399743751670f29145f6c9", note = "Newtonsoft.Json serialization glue; replaced by serde (PLAN §4.6)" }
 "src/Raven.Client/Json/Serialization/NewtonsoftJson/Internal/BlittableJsonConverter.cs" = { rust = [], status = "n/a", blob = "312abbde0603e831f67edcf92e34446d690bba81", note = "Newtonsoft.Json serialization glue; replaced by serde (PLAN §4.6)" }
@@ -892,9 +892,9 @@
 "src/Raven.Client/Json/Serialization/NewtonsoftJson/Internal/SessionBlittableJsonConverter.cs" = { rust = [], status = "n/a", blob = "2641577745ebf06d7894a51f5704bb60b3ab4a69", note = "Newtonsoft.Json serialization glue; replaced by serde (PLAN §4.6)" }
 "src/Raven.Client/Json/Serialization/NewtonsoftJson/Internal/SubscriptionBlittableJsonConverter.cs" = { rust = [], status = "n/a", blob = "19899e9b800d34a2bf5cd3bfcf908c2d0224cf45", note = "Newtonsoft.Json serialization glue; replaced by serde (PLAN §4.6)" }
 "src/Raven.Client/Json/Serialization/NewtonsoftJson/NewtonsoftJsonSerializationConventions.cs" = { rust = [], status = "n/a", blob = "56d68967bae65101bc8c95ec17f051d691a6152f", note = "Newtonsoft.Json serialization glue; replaced by serde (PLAN §4.6)" }
-"src/Raven.Client/Json/Serialization/TypeNameHandling.cs" = { rust = [], status = "todo", blob = "14b27b83e3d452e4b93c44746a2479983eae7118" }
-"src/Raven.Client/Json/TypeConverter.cs" = { rust = [], status = "todo", blob = "5abe6f6bd145bfa94b9037e4106d5b0b22e042b8" }
-"src/Raven.Client/Parameters.cs" = { rust = [], status = "todo", blob = "01f51af16de82993c3ace0756d6287be7cbffd91" }
+"src/Raven.Client/Json/Serialization/TypeNameHandling.cs" = { rust = [], status = "n/a", blob = "14b27b83e3d452e4b93c44746a2479983eae7118", note = "the pluggable serializer abstraction over Newtonsoft.Json; replaced by serde (PLAN §4.6)" }
+"src/Raven.Client/Json/TypeConverter.cs" = { rust = [], status = "n/a", blob = "5abe6f6bd145bfa94b9037e4106d5b0b22e042b8", note = "converts .NET values to blittable-supported types; serde serializes values such as patch arguments" }
+"src/Raven.Client/Parameters.cs" = { rust = ["crates/ravendb-client/src/documents/queries/mod.rs"], status = "merged", blob = "01f51af16de82993c3ace0756d6287be7cbffd91", note = "query parameters are IndexQuery::query_parameters, a Vec<(String, Value)>" }
 "src/Raven.Client/Properties/AssemblyInfo.Linux.cs" = { rust = [], status = "n/a", blob = "09a918707741c714ba88b34d08c263e2097882a6", note = "assembly attributes (InternalsVisibleTo, platform); nothing to port" }
 "src/Raven.Client/Properties/AssemblyInfo.Windows.cs" = { rust = [], status = "n/a", blob = "172b168e0ffde497817b3af13afd38a304135058", note = "assembly attributes (InternalsVisibleTo, platform); nothing to port" }
 "src/Raven.Client/Properties/VersionInfo.cs" = { rust = [], status = "n/a", blob = "e00b49a062c2487eb07abcb6a135076243c7fa71", note = "assembly version attributes; replaced by RAVENDB_CLIENT_VERSION, set by `upstream bump`" }
@@ -1020,33 +1020,33 @@
 "src/Raven.Client/ServerWide/Tcp/TcpConnectionHeader.cs" = { rust = ["crates/ravendb-client/src/server_wide/tcp/connection_header.rs"], status = "partial", blob = "5dd34b16b40f889ed384b37ef0186408a00889a4", note = "DetailedReplicationHubAccess (replication only) is not modelled" }
 "src/Raven.Client/ServerWide/Tcp/TcpConnectionHeaderResponse.cs" = { rust = ["crates/ravendb-client/src/server_wide/tcp/connection_header_response.rs"], status = "ported", blob = "08cfe12674f403ee591f2f5dceb8ca48815d9bb1" }
 "src/Raven.Client/ServerWide/Tcp/TcpNegotiation.cs" = { rust = ["crates/ravendb-client/src/server_wide/tcp/negotiation.rs"], status = "ported", blob = "629288e72f89b413e6e3155d62e566c558872e6b" }
-"src/Raven.Client/Util/AsyncHelpers.cs" = { rust = [], status = "todo", blob = "b94932794da91d06e9ab58473db8566dcd8e0802" }
-"src/Raven.Client/Util/CSharpClassName.cs" = { rust = [], status = "todo", blob = "6a0d4eccc33c26ff798100e47438094986388b9e" }
-"src/Raven.Client/Util/CertificateLoaderUtil.cs" = { rust = [], status = "todo", blob = "b6f074ca263a8720cd70952f287f169c9d704a1f" }
+"src/Raven.Client/Util/AsyncHelpers.cs" = { rust = [], status = "n/a", blob = "b94932794da91d06e9ab58473db8566dcd8e0802", note = ".NET Task combinators and sync-over-async; futures and tokio cover them (one async API, ADR-0005)" }
+"src/Raven.Client/Util/CSharpClassName.cs" = { rust = [], status = "n/a", blob = "6a0d4eccc33c26ff798100e47438094986388b9e", note = "reflection helpers; #[derive(Document)] supplies identity, collection and type name at compile time (ADR-0004)" }
+"src/Raven.Client/Util/CertificateLoaderUtil.cs" = { rust = [], status = "n/a", blob = "b6f074ca263a8720cd70952f287f169c9d704a1f", note = ".NET X509Certificate2 loading and key-pinning helpers; certificates are PEM loaded with rustls (http/certificate.rs)" }
 "src/Raven.Client/Util/ClientShardHelper.cs" = { rust = ["crates/ravendb-client/src/server_wide/sharding/shard_helper.rs"], status = "ported", blob = "6eb6f5886c73df939f3b8129d32277fdce26ea44", note = "internal in C#; GetShardNumberFor and GetShardNumberFromDatabaseName are not separate functions (bucket_for with find_bucket_shard, and shard_number_and_database_name, cover them)" }
 "src/Raven.Client/Util/ClusterWideTransactionHelper.cs" = { rust = ["crates/ravendb-client/src/documents/session/cluster_transaction.rs"], status = "ported", blob = "e728de1de0616659e32c4714f02d5cb1056f2c0d" }
-"src/Raven.Client/Util/DisposableAction.cs" = { rust = [], status = "todo", blob = "7354f8ba3ec610ea417f5fb1c74aee7deed13bfe" }
-"src/Raven.Client/Util/HttpClientHandlerHelper.cs" = { rust = [], status = "todo", blob = "ea83a480bf1bbe9db54aef021064ff21ba59b6e2" }
-"src/Raven.Client/Util/HttpMethods.cs" = { rust = [], status = "todo", blob = "4ad68bafe55a40cf74204c0bcd6469ae76e57ced" }
-"src/Raven.Client/Util/IDisposalNotification.cs" = { rust = [], status = "todo", blob = "2de1c7b7845b4b98056702e61955ec4180813ee5" }
+"src/Raven.Client/Util/DisposableAction.cs" = { rust = [], status = "n/a", blob = "7354f8ba3ec610ea417f5fb1c74aee7deed13bfe", note = ".NET disposal, finalizer and reference-equality plumbing; Rust uses Drop and Arc" }
+"src/Raven.Client/Util/HttpClientHandlerHelper.cs" = { rust = ["crates/ravendb-client/src/http/http_client_factory.rs"], status = "partial", blob = "ea83a480bf1bbe9db54aef021064ff21ba59b6e2", note = "the pooled-connection idle timeout; reqwest has no pooled-connection lifetime setting (not possible with reqwest)" }
+"src/Raven.Client/Util/HttpMethods.cs" = { rust = ["crates/ravendb-client/src/server_wide/operations/traffic_watch.rs"], status = "ported", blob = "4ad68bafe55a40cf74204c0bcd6469ae76e57ced" }
+"src/Raven.Client/Util/IDisposalNotification.cs" = { rust = [], status = "n/a", blob = "2de1c7b7845b4b98056702e61955ec4180813ee5", note = ".NET disposal, finalizer and reference-equality plumbing; Rust uses Drop and Arc" }
 "src/Raven.Client/Util/JavascriptConversionExtensions.cs" = { rust = [], status = "n/a", blob = "dc78674e365457c36000ff6542974d12215a514c", note = "Lambda2Js expression-to-JavaScript translation; Rust uses JavaScript patch scripts (PLAN §4.6)" }
-"src/Raven.Client/Util/Metrics/AtomicLong.cs" = { rust = [], status = "todo", blob = "98a2d9137c7af60f302fe07cd7c5da37222977fa" }
-"src/Raven.Client/Util/Metrics/EWMA.cs" = { rust = [], status = "todo", blob = "dd428c888bab45462857fe5dc4c73f76e7fd552b" }
-"src/Raven.Client/Util/Metrics/TimeUnit.cs" = { rust = [], status = "todo", blob = "8f288494e48354c8af9a438dc8048fa2c5b8131c" }
-"src/Raven.Client/Util/Metrics/VolatileDouble.cs" = { rust = [], status = "todo", blob = "39846585f3a72319631910f880d16b2fdd31b99e" }
-"src/Raven.Client/Util/ObjectReferenceEqualityComparer.cs" = { rust = [], status = "todo", blob = "e5eb8f837890ea61bbc59d9e8bf97f80cf6f5ec0" }
-"src/Raven.Client/Util/PublicKeyPinningHashHelpers.cs" = { rust = [], status = "todo", blob = "f68a6722de9aca7d61edc17d97e3fb1c20593206" }
+"src/Raven.Client/Util/Metrics/AtomicLong.cs" = { rust = [], status = "n/a", blob = "98a2d9137c7af60f302fe07cd7c5da37222977fa", note = "metrics primitives with no caller in Raven.Client" }
+"src/Raven.Client/Util/Metrics/EWMA.cs" = { rust = [], status = "n/a", blob = "dd428c888bab45462857fe5dc4c73f76e7fd552b", note = "metrics primitives with no caller in Raven.Client" }
+"src/Raven.Client/Util/Metrics/TimeUnit.cs" = { rust = [], status = "n/a", blob = "8f288494e48354c8af9a438dc8048fa2c5b8131c", note = "metrics primitives with no caller in Raven.Client" }
+"src/Raven.Client/Util/Metrics/VolatileDouble.cs" = { rust = [], status = "n/a", blob = "39846585f3a72319631910f880d16b2fdd31b99e", note = "metrics primitives with no caller in Raven.Client" }
+"src/Raven.Client/Util/ObjectReferenceEqualityComparer.cs" = { rust = [], status = "n/a", blob = "e5eb8f837890ea61bbc59d9e8bf97f80cf6f5ec0", note = ".NET disposal, finalizer and reference-equality plumbing; Rust uses Drop and Arc" }
+"src/Raven.Client/Util/PublicKeyPinningHashHelpers.cs" = { rust = [], status = "n/a", blob = "f68a6722de9aca7d61edc17d97e3fb1c20593206", note = ".NET X509Certificate2 loading and key-pinning helpers; certificates are PEM loaded with rustls (http/certificate.rs)" }
 "src/Raven.Client/Util/RaftIdGenerator.cs" = { rust = ["crates/ravendb-client/src/util/raft_id_generator.rs"], status = "ported", blob = "f1ebc2a0c4ea733787f0ee48cc47d49c17322093" }
-"src/Raven.Client/Util/ReflectionUtil.cs" = { rust = [], status = "todo", blob = "f86f8be7c15a0b25de2843b2ed5dcbaf2bb0a000" }
+"src/Raven.Client/Util/ReflectionUtil.cs" = { rust = [], status = "n/a", blob = "f86f8be7c15a0b25de2843b2ed5dcbaf2bb0a000", note = "reflection helpers; #[derive(Document)] supplies identity, collection and type name at compile time (ADR-0004)" }
 "src/Raven.Client/Util/ResourceNameValidator.cs" = { rust = ["crates/ravendb-client/src/util/resource_name_validator.rs"], status = "ported", blob = "5fc91f39dd5e5cf74279f508cd3993041b3aa53a" }
-"src/Raven.Client/Util/RunningOn.cs" = { rust = [], status = "todo", blob = "c114583fc5e5831a091ffffc2cf92d038e5183d4" }
+"src/Raven.Client/Util/RunningOn.cs" = { rust = [], status = "n/a", blob = "c114583fc5e5831a091ffffc2cf92d038e5183d4", note = ".NET disposal, finalizer and reference-equality plumbing; Rust uses Drop and Arc" }
 "src/Raven.Client/Util/Size.cs" = { rust = ["crates/ravendb-client/src/util/size.rs"], status = "ported", blob = "b6b0f38934582adb9a98d189c59b9c7fa15ae1b0" }
 "src/Raven.Client/Util/StreamExposerContent.cs" = { rust = ["crates/ravendb-client/src/documents/bulk_insert/command.rs"], status = "merged", blob = "30c26547e1a411be24018da7fb636c3bdadf95b2", note = "the bulk insert command streams its body directly" }
-"src/Raven.Client/Util/StreamWithTimeout.cs" = { rust = [], status = "todo", blob = "af8b2d0aa8bb5578b889eb704dea82c88308c759" }
-"src/Raven.Client/Util/SystemTime.cs" = { rust = [], status = "todo", blob = "403f3f33cfce0035e1c67715837004ecf3b260d6" }
+"src/Raven.Client/Util/StreamWithTimeout.cs" = { rust = ["crates/ravendb-client/src/util/tcp_json_stream.rs"], status = "partial", blob = "af8b2d0aa8bb5578b889eb704dea82c88308c759", note = "the subscription TCP connection's read and write timeouts; HTTP response streams (query streams, attachments) rely on the request timeout and tokio::time::timeout instead, a deliberate difference (not scheduled)" }
+"src/Raven.Client/Util/SystemTime.cs" = { rust = [], status = "n/a", blob = "403f3f33cfce0035e1c67715837004ecf3b260d6", note = "a test hook around DateTime.UtcNow; the client calls chrono::Utc::now" }
 "src/Raven.Client/Util/TcpUtils.cs" = { rust = ["crates/ravendb-client/src/util/tcp_utils.rs", "crates/ravendb-client/src/util/tcp_json_stream.rs"], status = "partial", blob = "b3078d8b946b81c3565474be49ed169382392e62", note = "the subscription connection only; the replication helpers are server-side uses" }
-"src/Raven.Client/Util/WeakReferencingTimer.cs" = { rust = [], status = "todo", blob = "adb739345cb72eb5729611cad38799435ef19468" }
-"src/Raven.Client/Util/WebSocketStream.cs" = { rust = [], status = "todo", blob = "e735c22233f01513df5463d57ba638a88083287d" }
+"src/Raven.Client/Util/WeakReferencingTimer.cs" = { rust = [], status = "n/a", blob = "adb739345cb72eb5729611cad38799435ef19468", note = "a timer that doesn't keep its owner alive; the request executor's and bulk insert's timers are tokio tasks holding Weak references" }
+"src/Raven.Client/Util/WebSocketStream.cs" = { rust = [], status = "n/a", blob = "e735c22233f01513df5463d57ba638a88083287d", note = "a Stream over a .NET WebSocket; replaced by tokio-tungstenite (documents/changes/connection.rs)" }
 "src/Raven.Embedded/DatabaseOptions.cs" = { rust = [], status = "deferred", blob = "c27d294c6dd37a22197c08c20af66981d0973f5c", note = "Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)" }
 "src/Raven.Embedded/EmbeddedServer.cs" = { rust = [], status = "deferred", blob = "d7aa587068f9337955d6432e2671189cfb69a7de", note = "Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)" }
 "src/Raven.Embedded/ProcessHelper.cs" = { rust = [], status = "deferred", blob = "160da2a785bfb62882752414f4855ff49bcc2b17", note = "Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)" }
@@ -1062,38 +1062,38 @@
 "src/Raven.TestDriver/RavenTestDriver.cs" = { rust = [], status = "todo", blob = "620579bb09cda240fd55934d0d73ed251f2c3bdb" }
 "src/Raven.TestDriver/TestServerOptions.cs" = { rust = [], status = "todo", blob = "210502d4df736e090a4bf3e1ffc25a45df1fbfff" }
 "src/Sparrow/AdvInstructionSet.cs" = { rust = [], status = "n/a", blob = "b7ec28dfb33bbbf2febc67d7ccecff2f5301bec3", note = "unmanaged-memory, SIMD and native-library primitives of the .NET runtime; Rust manages memory itself" }
-"src/Sparrow/Backups/BackupCompressionAlgorithm.cs" = { rust = [], status = "todo", blob = "625cdc9632f89088f151dd2b0f9407f1d937f30e" }
-"src/Sparrow/Backups/SnapshotBackupCompressionAlgorithm.cs" = { rust = [], status = "todo", blob = "de5d421f9f2f002b02c6063fd73215059a90a4ae" }
-"src/Sparrow/Binary/BitVector.cs" = { rust = [], status = "todo", blob = "cee99606162e0089054a3e452cd8055409d8f9be" }
-"src/Sparrow/Binary/Bits.cs" = { rust = [], status = "todo", blob = "100c8aba211bf5b009d8b95a1640ba7b7540c9cf" }
-"src/Sparrow/Binary/Numbers.cs" = { rust = [], status = "todo", blob = "1da71acfca260d4688c4de0bbf603ff43410cead" }
-"src/Sparrow/Binary/PtrBitVector.cs" = { rust = [], status = "todo", blob = "f60ce208ec981c3f838f939233ba8e175950c84e" }
-"src/Sparrow/Branchless.cs" = { rust = [], status = "todo", blob = "8670ac0635fae1f893f20e6e3ffafac99443b5d9" }
-"src/Sparrow/Collections/ConcurrentSet.cs" = { rust = [], status = "todo", blob = "fd281c3bcbfd1353c9bb76fcc572c70f34965db5" }
-"src/Sparrow/Collections/FastList.cs" = { rust = [], status = "todo", blob = "9af49c30bba2a303a44e9d65c61c7066fe738537" }
-"src/Sparrow/Collections/FastStack.cs" = { rust = [], status = "todo", blob = "2d7df3bc23a86fb07d0a4ced6a2bf2e662018fd3" }
-"src/Sparrow/Collections/LimitedConcurrentSet.cs" = { rust = [], status = "todo", blob = "f4c12594a0ae9b939f70f8cebb56a171c94d9e93" }
-"src/Sparrow/Comparers.cs" = { rust = [], status = "todo", blob = "74eaa124acd0ba47cde301c4ab0c5f649c320978" }
-"src/Sparrow/Compression/LZ4.cs" = { rust = [], status = "todo", blob = "aa74f1becd43027abd67f51fea8b2276d0407166" }
-"src/Sparrow/Compression/SmallStringCompression.cs" = { rust = [], status = "todo", blob = "30177348b606dc0ee6be15005c1af7741f9c7570" }
-"src/Sparrow/Compression/VariableSizeEncoding.cs" = { rust = [], status = "todo", blob = "f505f60ae7870d78dc8a392fa60fce99c4ebd97f" }
-"src/Sparrow/Compression/ZigZagEncoding.cs" = { rust = [], status = "todo", blob = "5020d98a3620725538504d75b70e1d575fa4084f" }
-"src/Sparrow/Constants.cs" = { rust = [], status = "todo", blob = "c3b1871a893e3da3da0aeed55f0e769a1ec26168" }
-"src/Sparrow/Debugging/DebugStuff.cs" = { rust = [], status = "todo", blob = "d69a3885297c76f37202f31a7f97fc8595d99b72" }
-"src/Sparrow/DefaultFormat.cs" = { rust = [], status = "todo", blob = "ca14feb583fd9bd2a6e73de05613ac60b76b3ee6" }
-"src/Sparrow/Encodings.cs" = { rust = [], status = "todo", blob = "c2fd4c080d1b7cee5becd9ee3f415610f9ce70da" }
-"src/Sparrow/EnumerableExtensions.cs" = { rust = [], status = "todo", blob = "aba36911df666abf5901018b421529f45d63b15c" }
-"src/Sparrow/Exceptions/InvalidStartOfObjectException.cs" = { rust = [], status = "todo", blob = "7e991d23ae0e9927a27d7b09a6034a5ac9e38887" }
-"src/Sparrow/Exceptions/MemoryInfoException.cs" = { rust = [], status = "todo", blob = "6af4a5a1d077224beab0b9c60e98c339c68c2508" }
-"src/Sparrow/Extensions/EncodingsExtensions.cs" = { rust = [], status = "todo", blob = "6614aa7136a98de3802b934c24f7e16d593f9a19" }
-"src/Sparrow/Extensions/NumberExtensions.cs" = { rust = [], status = "todo", blob = "0ff54c4d430aa434b528d79475cfb4fdd6a79d9b" }
-"src/Sparrow/Extensions/RavenDateTimeExtensions.cs" = { rust = [], status = "todo", blob = "11e66d0948eeedc67669b2c740eb761fd58c9e57" }
-"src/Sparrow/Extensions/StreamExtensions.cs" = { rust = [], status = "todo", blob = "01d69d6d745b13adf7d117627a7453f06579ce04" }
-"src/Sparrow/Extensions/StringExtensions.cs" = { rust = [], status = "todo", blob = "bbccf764359bc97c5db4c8d4a90c4d12408f9746" }
-"src/Sparrow/Extensions/TypeExtensions.cs" = { rust = [], status = "todo", blob = "baa0c8e9854a3f883e195b1267a2cd40a2602ddf" }
-"src/Sparrow/Extensions/WebSocketExtensions.cs" = { rust = [], status = "todo", blob = "2f783fc86b4990b132774515979d26fe2cf01a81" }
-"src/Sparrow/Hashing.Streamed.cs" = { rust = [], status = "todo", blob = "48beeb2acc1999e8f4c6cfa4d7b583c0f78d5625" }
-"src/Sparrow/Hashing.cs" = { rust = [], status = "todo", blob = "48e6efe482fbbae8f78c4150063fedebd6f1ae8a" }
+"src/Sparrow/Backups/BackupCompressionAlgorithm.cs" = { rust = [], status = "n/a", blob = "625cdc9632f89088f151dd2b0f9407f1d937f30e", note = "the server's backup file compression setting; no client type uses it in 6.2" }
+"src/Sparrow/Backups/SnapshotBackupCompressionAlgorithm.cs" = { rust = ["crates/ravendb-client/src/documents/operations/backups/snapshot_settings.rs"], status = "ported", blob = "de5d421f9f2f002b02c6063fd73215059a90a4ae" }
+"src/Sparrow/Binary/BitVector.cs" = { rust = [], status = "n/a", blob = "cee99606162e0089054a3e452cd8055409d8f9be", note = "bit, sorting, numeric and type helpers for .NET code; the Rust standard library covers them" }
+"src/Sparrow/Binary/Bits.cs" = { rust = [], status = "n/a", blob = "100c8aba211bf5b009d8b95a1640ba7b7540c9cf", note = "bit, sorting, numeric and type helpers for .NET code; the Rust standard library covers them" }
+"src/Sparrow/Binary/Numbers.cs" = { rust = [], status = "n/a", blob = "1da71acfca260d4688c4de0bbf603ff43410cead", note = "bit, sorting, numeric and type helpers for .NET code; the Rust standard library covers them" }
+"src/Sparrow/Binary/PtrBitVector.cs" = { rust = [], status = "n/a", blob = "f60ce208ec981c3f838f939233ba8e175950c84e", note = "bit, sorting, numeric and type helpers for .NET code; the Rust standard library covers them" }
+"src/Sparrow/Branchless.cs" = { rust = [], status = "n/a", blob = "8670ac0635fae1f893f20e6e3ffafac99443b5d9", note = "bit, sorting, numeric and type helpers for .NET code; the Rust standard library covers them" }
+"src/Sparrow/Collections/ConcurrentSet.cs" = { rust = [], status = "n/a", blob = "fd281c3bcbfd1353c9bb76fcc572c70f34965db5", note = ".NET collections and object pools; the Rust standard library covers them" }
+"src/Sparrow/Collections/FastList.cs" = { rust = [], status = "n/a", blob = "9af49c30bba2a303a44e9d65c61c7066fe738537", note = ".NET collections and object pools; the Rust standard library covers them" }
+"src/Sparrow/Collections/FastStack.cs" = { rust = [], status = "n/a", blob = "2d7df3bc23a86fb07d0a4ced6a2bf2e662018fd3", note = ".NET collections and object pools; the Rust standard library covers them" }
+"src/Sparrow/Collections/LimitedConcurrentSet.cs" = { rust = [], status = "n/a", blob = "f4c12594a0ae9b939f70f8cebb56a171c94d9e93", note = ".NET collections and object pools; the Rust standard library covers them" }
+"src/Sparrow/Comparers.cs" = { rust = [], status = "n/a", blob = "74eaa124acd0ba47cde301c4ab0c5f649c320978", note = "bit, sorting, numeric and type helpers for .NET code; the Rust standard library covers them" }
+"src/Sparrow/Compression/LZ4.cs" = { rust = [], status = "n/a", blob = "aa74f1becd43027abd67f51fea8b2276d0407166", note = "encodings for blittable JSON and server storage; not on the client's wire" }
+"src/Sparrow/Compression/SmallStringCompression.cs" = { rust = [], status = "n/a", blob = "30177348b606dc0ee6be15005c1af7741f9c7570", note = "encodings for blittable JSON and server storage; not on the client's wire" }
+"src/Sparrow/Compression/VariableSizeEncoding.cs" = { rust = [], status = "n/a", blob = "f505f60ae7870d78dc8a392fa60fce99c4ebd97f", note = "encodings for blittable JSON and server storage; not on the client's wire" }
+"src/Sparrow/Compression/ZigZagEncoding.cs" = { rust = [], status = "n/a", blob = "5020d98a3620725538504d75b70e1d575fa4084f", note = "encodings for blittable JSON and server storage; not on the client's wire" }
+"src/Sparrow/Constants.cs" = { rust = [], status = "n/a", blob = "c3b1871a893e3da3da0aeed55f0e769a1ec26168", note = "Sparrow's size-with-unit value and constants; the client's sizes are byte counts (max_http_cache_size), and MaxContextSizeToKeep sizes the JSON context pool serde doesn't need" }
+"src/Sparrow/Debugging/DebugStuff.cs" = { rust = [], status = "n/a", blob = "d69a3885297c76f37202f31a7f97fc8595d99b72", note = "platform detection, memory diagnostics and development markers of the .NET runtime; not part of a Rust client" }
+"src/Sparrow/DefaultFormat.cs" = { rust = ["crates/ravendb-client/src/serde/format.rs"], status = "merged", blob = "ca14feb583fd9bd2a6e73de05613ac60b76b3ee6", note = "the date formats written and read are serde/format.rs's" }
+"src/Sparrow/Encodings.cs" = { rust = [], status = "n/a", blob = "c2fd4c080d1b7cee5becd9ee3f415610f9ce70da", note = ".NET string, span and encoding helpers; Rust strings are UTF-8" }
+"src/Sparrow/EnumerableExtensions.cs" = { rust = [], status = "n/a", blob = "aba36911df666abf5901018b421529f45d63b15c", note = "bit, sorting, numeric and type helpers for .NET code; the Rust standard library covers them" }
+"src/Sparrow/Exceptions/InvalidStartOfObjectException.cs" = { rust = [], status = "n/a", blob = "7e991d23ae0e9927a27d7b09a6034a5ac9e38887", note = "Sparrow blittable JSON format and JSON context machinery; replaced by serde (PLAN §4.6)" }
+"src/Sparrow/Exceptions/MemoryInfoException.cs" = { rust = [], status = "n/a", blob = "6af4a5a1d077224beab0b9c60e98c339c68c2508", note = "platform detection, memory diagnostics and development markers of the .NET runtime; not part of a Rust client" }
+"src/Sparrow/Extensions/EncodingsExtensions.cs" = { rust = [], status = "n/a", blob = "6614aa7136a98de3802b934c24f7e16d593f9a19", note = ".NET string, span and encoding helpers; Rust strings are UTF-8" }
+"src/Sparrow/Extensions/NumberExtensions.cs" = { rust = ["crates/ravendb-client/src/documents/session/tokens/where_token.rs"], status = "ported", blob = "0ff54c4d430aa434b528d79475cfb4fdd6a79d9b", note = "AlmostEquals for doubles, which the spatial where token uses; the float overload has no client caller" }
+"src/Sparrow/Extensions/RavenDateTimeExtensions.cs" = { rust = ["crates/ravendb-client/src/serde/format.rs"], status = "ported", blob = "11e66d0948eeedc67669b2c740eb761fd58c9e57", note = "GetDefaultRavenFormat (7 fractional digits, Z for UTC); the parsing helpers are chrono's" }
+"src/Sparrow/Extensions/StreamExtensions.cs" = { rust = [], status = "n/a", blob = "01d69d6d745b13adf7d117627a7453f06579ce04", note = ".NET Stream and WebSocket helpers; tokio's AsyncRead/AsyncWrite and tokio-tungstenite cover them" }
+"src/Sparrow/Extensions/StringExtensions.cs" = { rust = [], status = "n/a", blob = "bbccf764359bc97c5db4c8d4a90c4d12408f9746", note = ".NET string, span and encoding helpers; Rust strings are UTF-8" }
+"src/Sparrow/Extensions/TypeExtensions.cs" = { rust = [], status = "n/a", blob = "baa0c8e9854a3f883e195b1267a2cd40a2602ddf", note = "bit, sorting, numeric and type helpers for .NET code; the Rust standard library covers them" }
+"src/Sparrow/Extensions/WebSocketExtensions.cs" = { rust = [], status = "n/a", blob = "2f783fc86b4990b132774515979d26fe2cf01a81", note = ".NET Stream and WebSocket helpers; tokio's AsyncRead/AsyncWrite and tokio-tungstenite cover them" }
+"src/Sparrow/Hashing.Streamed.cs" = { rust = [], status = "n/a", blob = "48beeb2acc1999e8f4c6cfa4d7b583c0f78d5625", note = "replaced by the xxhash-rust crate where the client hashes (XXHash64 for query, topology and shard hashes, XXHash32 for the session context); JumpConsistentHash, Mix and Combine serve server-side task assignment" }
+"src/Sparrow/Hashing.cs" = { rust = [], status = "n/a", blob = "48e6efe482fbbae8f78c4150063fedebd6f1ae8a", note = "replaced by the xxhash-rust crate where the client hashes (XXHash64 for query, topology and shard hashes, XXHash32 for the session context); JumpConsistentHash, Mix and Combine serve server-side task assignment" }
 "src/Sparrow/Json/AbstractBlittableJsonDocumentBuilder.cs" = { rust = [], status = "n/a", blob = "e85f5a6cf833dd37b30938cd95aaf873630521be", note = "Sparrow blittable JSON format and JSON context machinery; replaced by serde (PLAN §4.6)" }
 "src/Sparrow/Json/AbstractBlittableJsonTextWriter.cs" = { rust = [], status = "n/a", blob = "4fc488d4236f0c0518d42a2a64e502562d2984b7", note = "Sparrow blittable JSON format and JSON context machinery; replaced by serde (PLAN §4.6)" }
 "src/Sparrow/Json/ArenaMemoryAllocator.cs" = { rust = [], status = "n/a", blob = "add00992f88e530fcf9ade728536201e0be41624", note = "Sparrow blittable JSON format and JSON context machinery; replaced by serde (PLAN §4.6)" }
@@ -1149,61 +1149,61 @@
 "src/Sparrow/LowMemory/LowMemorySeverity.cs" = { rust = [], status = "n/a", blob = "697b03b02d384bb570796e99ce98403c27f55fd8", note = "process low-memory monitoring for the server; not part of a Rust client" }
 "src/Sparrow/LowMemory/MemoryInfoResult.cs" = { rust = [], status = "n/a", blob = "c96cd9091f88f9bfdd8300315ba5ea1a5ef48c7f", note = "process low-memory monitoring for the server; not part of a Rust client" }
 "src/Sparrow/Memory.cs" = { rust = [], status = "n/a", blob = "883eecfe7a3e105720b375f03473352821e0d781", note = "unmanaged-memory, SIMD and native-library primitives of the .NET runtime; Rust manages memory itself" }
-"src/Sparrow/ObjectPool.cs" = { rust = [], status = "todo", blob = "32561e8f6b5bfcb83a843c47779a896be3701357" }
-"src/Sparrow/PeepingTomStream.cs" = { rust = [], status = "todo", blob = "6885336467a272a92555bf397ee8b368ab2394d7" }
-"src/Sparrow/Platform/PlatformDetails.cs" = { rust = [], status = "todo", blob = "6d9f32d3a483f5e67feda24f40fae4a077f1ec08" }
+"src/Sparrow/ObjectPool.cs" = { rust = [], status = "n/a", blob = "32561e8f6b5bfcb83a843c47779a896be3701357", note = ".NET collections and object pools; the Rust standard library covers them" }
+"src/Sparrow/PeepingTomStream.cs" = { rust = [], status = "n/a", blob = "6885336467a272a92555bf397ee8b368ab2394d7", note = ".NET Stream and WebSocket helpers; tokio's AsyncRead/AsyncWrite and tokio-tungstenite cover them" }
+"src/Sparrow/Platform/PlatformDetails.cs" = { rust = [], status = "n/a", blob = "6d9f32d3a483f5e67feda24f40fae4a077f1ec08", note = "platform detection, memory diagnostics and development markers of the .NET runtime; not part of a Rust client" }
 "src/Sparrow/Platform/Sodium.Additional.cs" = { rust = [], status = "n/a", blob = "a398e4612ff15e814914f38ed824988aaca63e52", note = "libsodium P/Invoke bindings used by the server; not part of a Rust client" }
 "src/Sparrow/Platform/Sodium.cs" = { rust = [], status = "n/a", blob = "32553ee2b6f15a5eac5064869daa3938607cf915", note = "libsodium P/Invoke bindings used by the server; not part of a Rust client" }
 "src/Sparrow/Properties/AssemblyInfo.Linux.cs" = { rust = [], status = "n/a", blob = "57175e76276e5b3483f1236d4472c6a92e5db70c", note = "assembly attributes (InternalsVisibleTo, platform); nothing to port" }
 "src/Sparrow/Properties/AssemblyInfo.Windows.cs" = { rust = [], status = "n/a", blob = "04be978795d6970ce4338192cae49e47c0a05df6", note = "assembly attributes (InternalsVisibleTo, platform); nothing to port" }
-"src/Sparrow/RecyclableMemoryStreamFactory.cs" = { rust = [], status = "todo", blob = "60ab8d81a3f6ad6d0789b230b76891bd777acf30" }
-"src/Sparrow/Size.cs" = { rust = [], status = "todo", blob = "674ac65bad0c5278691495f1ffcdbc12a90608f0" }
-"src/Sparrow/Sorter.cs" = { rust = [], status = "todo", blob = "443e0ae56bac1f840161631eb3be1ca9988a2fd6" }
-"src/Sparrow/SpanEnumerators.cs" = { rust = [], status = "todo", blob = "6da4d4b510af4cc9acda2c503dd5cc270dca47a5" }
+"src/Sparrow/RecyclableMemoryStreamFactory.cs" = { rust = [], status = "n/a", blob = "60ab8d81a3f6ad6d0789b230b76891bd777acf30", note = ".NET collections and object pools; the Rust standard library covers them" }
+"src/Sparrow/Size.cs" = { rust = [], status = "n/a", blob = "674ac65bad0c5278691495f1ffcdbc12a90608f0", note = "Sparrow's size-with-unit value and constants; the client's sizes are byte counts (max_http_cache_size), and MaxContextSizeToKeep sizes the JSON context pool serde doesn't need" }
+"src/Sparrow/Sorter.cs" = { rust = [], status = "n/a", blob = "443e0ae56bac1f840161631eb3be1ca9988a2fd6", note = "bit, sorting, numeric and type helpers for .NET code; the Rust standard library covers them" }
+"src/Sparrow/SpanEnumerators.cs" = { rust = [], status = "n/a", blob = "6da4d4b510af4cc9acda2c503dd5cc270dca47a5", note = "bit, sorting, numeric and type helpers for .NET code; the Rust standard library covers them" }
 "src/Sparrow/Sparrow.csproj" = { rust = [], status = "n/a", blob = "e68df15ad649dfd2e7e5a03fbe5a62d7847ac62e", note = "MSBuild/NuGet packaging file; nothing to port (check changes for new dependencies)" }
-"src/Sparrow/StringComparer.cs" = { rust = [], status = "todo", blob = "336aff8c1d1a94eaf5389f3394c26be63caf8bf6" }
-"src/Sparrow/StringSegment.cs" = { rust = [], status = "todo", blob = "285de9d8551433e1e0748105782590618b4b6ebf" }
-"src/Sparrow/StringSegmentComparer.cs" = { rust = [], status = "todo", blob = "9ef7d2458609e3eebe1c3286f70313548797c4c6" }
-"src/Sparrow/Threading/DisposeOnce.cs" = { rust = [], status = "todo", blob = "6d1ddff716a772514f2c08a7797180611917ab01" }
-"src/Sparrow/Threading/LightWeightThreadLocal.cs" = { rust = [], status = "todo", blob = "0c142ad63dfac14993199fd9f0cdc96cf604ac72" }
-"src/Sparrow/Threading/MultipleUseFlag.cs" = { rust = [], status = "todo", blob = "ba39702bd277d92fbcb206c40dcd63d045830dd0" }
-"src/Sparrow/Threading/SharedMultipleUseFlag.cs" = { rust = [], status = "todo", blob = "03d5a4609922c5a3301171da6ae44df7de492354" }
-"src/Sparrow/Threading/SingleUseFlag.cs" = { rust = [], status = "todo", blob = "fae4db191bbe7ae60468919d1f2f116ed9c141b5" }
+"src/Sparrow/StringComparer.cs" = { rust = [], status = "n/a", blob = "336aff8c1d1a94eaf5389f3394c26be63caf8bf6", note = ".NET string, span and encoding helpers; Rust strings are UTF-8" }
+"src/Sparrow/StringSegment.cs" = { rust = [], status = "n/a", blob = "285de9d8551433e1e0748105782590618b4b6ebf", note = ".NET string, span and encoding helpers; Rust strings are UTF-8" }
+"src/Sparrow/StringSegmentComparer.cs" = { rust = [], status = "n/a", blob = "9ef7d2458609e3eebe1c3286f70313548797c4c6", note = ".NET string, span and encoding helpers; Rust strings are UTF-8" }
+"src/Sparrow/Threading/DisposeOnce.cs" = { rust = [], status = "n/a", blob = "6d1ddff716a772514f2c08a7797180611917ab01", note = ".NET threading, disposal and timeout primitives; tokio, atomics and Drop cover them" }
+"src/Sparrow/Threading/LightWeightThreadLocal.cs" = { rust = [], status = "n/a", blob = "0c142ad63dfac14993199fd9f0cdc96cf604ac72", note = ".NET threading, disposal and timeout primitives; tokio, atomics and Drop cover them" }
+"src/Sparrow/Threading/MultipleUseFlag.cs" = { rust = [], status = "n/a", blob = "ba39702bd277d92fbcb206c40dcd63d045830dd0", note = ".NET threading, disposal and timeout primitives; tokio, atomics and Drop cover them" }
+"src/Sparrow/Threading/SharedMultipleUseFlag.cs" = { rust = [], status = "n/a", blob = "03d5a4609922c5a3301171da6ae44df7de492354", note = ".NET threading, disposal and timeout primitives; tokio, atomics and Drop cover them" }
+"src/Sparrow/Threading/SingleUseFlag.cs" = { rust = [], status = "n/a", blob = "fae4db191bbe7ae60468919d1f2f116ed9c141b5", note = ".NET threading, disposal and timeout primitives; tokio, atomics and Drop cover them" }
 "src/Sparrow/TimeValue.cs" = { rust = ["crates/ravendb-client/src/util/time_value.rs"], status = "partial", blob = "2bf3925bdc0952efb7ed1d56efce63d1173e56df", note = "what the client serializes; the server-side arithmetic helpers are not ported" }
-"src/Sparrow/TypesHelper.cs" = { rust = [], status = "todo", blob = "b0c45efebd5e68134f963154d9de444009ebb14d" }
+"src/Sparrow/TypesHelper.cs" = { rust = [], status = "n/a", blob = "b0c45efebd5e68134f963154d9de444009ebb14d", note = "bit, sorting, numeric and type helpers for .NET code; the Rust standard library covers them" }
 "src/Sparrow/UnmanagedMemory.cs" = { rust = [], status = "n/a", blob = "f38cef1d5616e264de72da718405018551e73732", note = "unmanaged-memory, SIMD and native-library primitives of the .NET runtime; Rust manages memory itself" }
 "src/Sparrow/UnmanagedPointer.cs" = { rust = [], status = "n/a", blob = "6b836e765d2ec63fce8ac6e1e7ab95197ff49107", note = "unmanaged-memory, SIMD and native-library primitives of the .NET runtime; Rust manages memory itself" }
-"src/Sparrow/Utils/CancellationTokenSourceExtensions.cs" = { rust = [], status = "todo", blob = "180871ddd92790bb91f7b2e4c578a7b6d1b2788b" }
+"src/Sparrow/Utils/CancellationTokenSourceExtensions.cs" = { rust = [], status = "n/a", blob = "180871ddd92790bb91f7b2e4c578a7b6d1b2788b", note = ".NET threading, disposal and timeout primitives; tokio, atomics and Drop cover them" }
 "src/Sparrow/Utils/ClientChangeVectorUtils.cs" = { rust = [], status = "todo", blob = "2bbf8a6897485805214f27034165a1966e464e4b" }
-"src/Sparrow/Utils/CommandLineArgumentEscaper.cs" = { rust = [], status = "todo", blob = "c3ed6381fd9cbe53f965f572347e070ef40c33dd" }
-"src/Sparrow/Utils/ConcatStream.cs" = { rust = [], status = "todo", blob = "886ac86299b2a1776de5b68914586683c95b6244" }
-"src/Sparrow/Utils/CountingConcurrentStack.cs" = { rust = [], status = "todo", blob = "39b1cf062ed390d4900e85ca75f377925add0bcc" }
-"src/Sparrow/Utils/CurrentProcessorIdHelper.cs" = { rust = [], status = "todo", blob = "f622b9dda841802e935721c9566925b29000f8eb" }
-"src/Sparrow/Utils/DecimalHelper.cs" = { rust = [], status = "todo", blob = "0ac6764a975a8c4a4a7af459e2df443804b903ce" }
-"src/Sparrow/Utils/DevelopmentHelper.cs" = { rust = [], status = "todo", blob = "4ddc54732e0ead9b41dc9589f2bda153241b29b7" }
-"src/Sparrow/Utils/DisposeLock.cs" = { rust = [], status = "todo", blob = "600ce51b6a424781efa01f4043250b2711ea2754" }
+"src/Sparrow/Utils/CommandLineArgumentEscaper.cs" = { rust = [], status = "n/a", blob = "c3ed6381fd9cbe53f965f572347e070ef40c33dd", note = "platform detection, memory diagnostics and development markers of the .NET runtime; not part of a Rust client" }
+"src/Sparrow/Utils/ConcatStream.cs" = { rust = [], status = "n/a", blob = "886ac86299b2a1776de5b68914586683c95b6244", note = ".NET Stream and WebSocket helpers; tokio's AsyncRead/AsyncWrite and tokio-tungstenite cover them" }
+"src/Sparrow/Utils/CountingConcurrentStack.cs" = { rust = [], status = "n/a", blob = "39b1cf062ed390d4900e85ca75f377925add0bcc", note = ".NET collections and object pools; the Rust standard library covers them" }
+"src/Sparrow/Utils/CurrentProcessorIdHelper.cs" = { rust = [], status = "n/a", blob = "f622b9dda841802e935721c9566925b29000f8eb", note = ".NET threading, disposal and timeout primitives; tokio, atomics and Drop cover them" }
+"src/Sparrow/Utils/DecimalHelper.cs" = { rust = [], status = "n/a", blob = "0ac6764a975a8c4a4a7af459e2df443804b903ce", note = "bit, sorting, numeric and type helpers for .NET code; the Rust standard library covers them" }
+"src/Sparrow/Utils/DevelopmentHelper.cs" = { rust = [], status = "n/a", blob = "4ddc54732e0ead9b41dc9589f2bda153241b29b7", note = "platform detection, memory diagnostics and development markers of the .NET runtime; not part of a Rust client" }
+"src/Sparrow/Utils/DisposeLock.cs" = { rust = [], status = "n/a", blob = "600ce51b6a424781efa01f4043250b2711ea2754", note = ".NET threading, disposal and timeout primitives; tokio, atomics and Drop cover them" }
 "src/Sparrow/Utils/DynamicNativeLibraryResolver.cs" = { rust = [], status = "n/a", blob = "d9a4df45bc1a19b8e765dba81abe235cfa009cd0", note = "unmanaged-memory, SIMD and native-library primitives of the .NET runtime; Rust manages memory itself" }
-"src/Sparrow/Utils/FifoSemaphore.cs" = { rust = [], status = "todo", blob = "d47e1d231f8eef02dfb489ad48593e239018b1fd" }
-"src/Sparrow/Utils/IncorrectDllException.cs" = { rust = [], status = "todo", blob = "20af556e2083b236b5bc332c03a44c441edd7382" }
-"src/Sparrow/Utils/LazyWithExceptionRetry.cs" = { rust = [], status = "todo", blob = "f8839107c1923f3e0a2834164c179dd394939b42" }
-"src/Sparrow/Utils/MemoryUtils.cs" = { rust = [], status = "todo", blob = "df0896ea97eaaa00c7ffaef7867c189b4a0dcea2" }
+"src/Sparrow/Utils/FifoSemaphore.cs" = { rust = [], status = "n/a", blob = "d47e1d231f8eef02dfb489ad48593e239018b1fd", note = ".NET threading, disposal and timeout primitives; tokio, atomics and Drop cover them" }
+"src/Sparrow/Utils/IncorrectDllException.cs" = { rust = [], status = "n/a", blob = "20af556e2083b236b5bc332c03a44c441edd7382", note = "platform detection, memory diagnostics and development markers of the .NET runtime; not part of a Rust client" }
+"src/Sparrow/Utils/LazyWithExceptionRetry.cs" = { rust = [], status = "n/a", blob = "f8839107c1923f3e0a2834164c179dd394939b42", note = ".NET threading, disposal and timeout primitives; tokio, atomics and Drop cover them" }
+"src/Sparrow/Utils/MemoryUtils.cs" = { rust = [], status = "n/a", blob = "df0896ea97eaaa00c7ffaef7867c189b4a0dcea2", note = "platform detection, memory diagnostics and development markers of the .NET runtime; not part of a Rust client" }
 "src/Sparrow/Utils/NativeMemory.cs" = { rust = [], status = "n/a", blob = "08b5b04316ccd08c9b2f131cd802d65ead461019", note = "unmanaged-memory, SIMD and native-library primitives of the .NET runtime; Rust manages memory itself" }
 "src/Sparrow/Utils/NativeMemoryCleaner.cs" = { rust = [], status = "n/a", blob = "2bc2f63541d6b1b076e619d9bde9a2879d181f63", note = "unmanaged-memory, SIMD and native-library primitives of the .NET runtime; Rust manages memory itself" }
-"src/Sparrow/Utils/PooledItem.cs" = { rust = [], status = "todo", blob = "736e01ab0232d3f2f54d146edfe93435459578f8" }
-"src/Sparrow/Utils/ProcessorInfo.cs" = { rust = [], status = "todo", blob = "eb528295edfa702cedc83739e078acbba89f610e" }
-"src/Sparrow/Utils/ReadWriteCompressedStream.cs" = { rust = [], status = "todo", blob = "e012baf0781501e578144573cd463a89c06e4e4a" }
-"src/Sparrow/Utils/ReferenceEqualityComparer.cs" = { rust = [], status = "todo", blob = "0cf9b292ec7dc2a7837d684c04cf978868620c02" }
-"src/Sparrow/Utils/SafeFileStream.cs" = { rust = [], status = "todo", blob = "3d98371cfade65c3085c40cd95511519122358d9" }
-"src/Sparrow/Utils/Sizes.cs" = { rust = [], status = "todo", blob = "a68227700cd25b80718b0817a7fd177e524c662b" }
-"src/Sparrow/Utils/StackHeader.cs" = { rust = [], status = "todo", blob = "2a53a7eeb60506fb1bf40f913d077773ef9a58a3" }
-"src/Sparrow/Utils/StackNode.cs" = { rust = [], status = "todo", blob = "6d005b8d06b37b8e27a672727038d9b799bf13b7" }
-"src/Sparrow/Utils/StringUtils.Net8.cs" = { rust = [], status = "todo", blob = "56c82f052492df7d3614984bb8c70c80fca4259e" }
-"src/Sparrow/Utils/StringUtils.cs" = { rust = [], status = "todo", blob = "eeb2352c2f78c7d56abe0ac0d45ea86e10e2b399" }
-"src/Sparrow/Utils/ThreadLocalCleanup.cs" = { rust = [], status = "todo", blob = "66c3fd90e77e8ba82147ee11c023bdf873621e6d" }
-"src/Sparrow/Utils/ThreadingHelper.cs" = { rust = [], status = "todo", blob = "c21da5c340a1ca8accc7682cb8c85497ac2e4b4e" }
-"src/Sparrow/Utils/TimeoutManager.cs" = { rust = [], status = "todo", blob = "271b789d3f3e501891770d9ad997432d6ff14e71" }
-"src/Sparrow/Utils/TypeCache.cs" = { rust = [], status = "todo", blob = "e0d3ca574096d6457b5aaa44f70fc9ccc09ed17a" }
-"src/Sparrow/Utils/TypeUtils.cs" = { rust = [], status = "todo", blob = "411b08555d95f19eab05685d6fcb6ee74d67bea8" }
-"src/Sparrow/Utils/WhoIsLocking.cs" = { rust = [], status = "todo", blob = "a7b8ce0f01c8ad8c46bd57c8b8acca0fc4ba344a" }
-"src/Sparrow/Utils/ZstdLib.cs" = { rust = [], status = "todo", blob = "c55c179ccf1a157ed1eca4443235239f99c7cd7a" }
-"src/Sparrow/Utils/ZstdStream.cs" = { rust = [], status = "todo", blob = "ed3f38f55f012fc93cdc48298fd4f3455b9ac3bd" }
+"src/Sparrow/Utils/PooledItem.cs" = { rust = [], status = "n/a", blob = "736e01ab0232d3f2f54d146edfe93435459578f8", note = ".NET collections and object pools; the Rust standard library covers them" }
+"src/Sparrow/Utils/ProcessorInfo.cs" = { rust = [], status = "n/a", blob = "eb528295edfa702cedc83739e078acbba89f610e", note = ".NET threading, disposal and timeout primitives; tokio, atomics and Drop cover them" }
+"src/Sparrow/Utils/ReadWriteCompressedStream.cs" = { rust = ["crates/ravendb-client/src/util/tcp_json_stream.rs"], status = "merged", blob = "e012baf0781501e578144573cd463a89c06e4e4a", note = "the subscription connection's zstd streams (one per direction) are in tcp_json_stream.rs" }
+"src/Sparrow/Utils/ReferenceEqualityComparer.cs" = { rust = [], status = "n/a", blob = "0cf9b292ec7dc2a7837d684c04cf978868620c02", note = ".NET collections and object pools; the Rust standard library covers them" }
+"src/Sparrow/Utils/SafeFileStream.cs" = { rust = [], status = "n/a", blob = "3d98371cfade65c3085c40cd95511519122358d9", note = ".NET Stream and WebSocket helpers; tokio's AsyncRead/AsyncWrite and tokio-tungstenite cover them" }
+"src/Sparrow/Utils/Sizes.cs" = { rust = [], status = "n/a", blob = "a68227700cd25b80718b0817a7fd177e524c662b", note = "Sparrow's size-with-unit value and constants; the client's sizes are byte counts (max_http_cache_size), and MaxContextSizeToKeep sizes the JSON context pool serde doesn't need" }
+"src/Sparrow/Utils/StackHeader.cs" = { rust = [], status = "n/a", blob = "2a53a7eeb60506fb1bf40f913d077773ef9a58a3", note = ".NET collections and object pools; the Rust standard library covers them" }
+"src/Sparrow/Utils/StackNode.cs" = { rust = [], status = "n/a", blob = "6d005b8d06b37b8e27a672727038d9b799bf13b7", note = ".NET collections and object pools; the Rust standard library covers them" }
+"src/Sparrow/Utils/StringUtils.Net8.cs" = { rust = [], status = "n/a", blob = "56c82f052492df7d3614984bb8c70c80fca4259e", note = ".NET string, span and encoding helpers; Rust strings are UTF-8" }
+"src/Sparrow/Utils/StringUtils.cs" = { rust = [], status = "n/a", blob = "eeb2352c2f78c7d56abe0ac0d45ea86e10e2b399", note = ".NET string, span and encoding helpers; Rust strings are UTF-8" }
+"src/Sparrow/Utils/ThreadLocalCleanup.cs" = { rust = [], status = "n/a", blob = "66c3fd90e77e8ba82147ee11c023bdf873621e6d", note = ".NET threading, disposal and timeout primitives; tokio, atomics and Drop cover them" }
+"src/Sparrow/Utils/ThreadingHelper.cs" = { rust = [], status = "n/a", blob = "c21da5c340a1ca8accc7682cb8c85497ac2e4b4e", note = ".NET threading, disposal and timeout primitives; tokio, atomics and Drop cover them" }
+"src/Sparrow/Utils/TimeoutManager.cs" = { rust = [], status = "n/a", blob = "271b789d3f3e501891770d9ad997432d6ff14e71", note = ".NET threading, disposal and timeout primitives; tokio, atomics and Drop cover them" }
+"src/Sparrow/Utils/TypeCache.cs" = { rust = [], status = "n/a", blob = "e0d3ca574096d6457b5aaa44f70fc9ccc09ed17a", note = "bit, sorting, numeric and type helpers for .NET code; the Rust standard library covers them" }
+"src/Sparrow/Utils/TypeUtils.cs" = { rust = [], status = "n/a", blob = "411b08555d95f19eab05685d6fcb6ee74d67bea8", note = "bit, sorting, numeric and type helpers for .NET code; the Rust standard library covers them" }
+"src/Sparrow/Utils/WhoIsLocking.cs" = { rust = [], status = "n/a", blob = "a7b8ce0f01c8ad8c46bd57c8b8acca0fc4ba344a", note = "Windows Restart Manager P/Invoke that names the process locking a file; not part of a Rust client" }
+"src/Sparrow/Utils/ZstdLib.cs" = { rust = [], status = "n/a", blob = "c55c179ccf1a157ed1eca4443235239f99c7cd7a", note = "zstd P/Invoke bindings and stream; replaced by the zstd crate (bulk insert, HTTP and TCP compression)" }
+"src/Sparrow/Utils/ZstdStream.cs" = { rust = [], status = "n/a", blob = "ed3f38f55f012fc93cdc48298fd4f3455b9ac3bd", note = "zstd P/Invoke bindings and stream; replaced by the zstd crate (bulk insert, HTTP and TCP compression)" }

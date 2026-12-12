@@ -7,15 +7,15 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Totals
 
-**1010 of 1200 files done (84.2 %).**
+**1146 of 1200 files done (95.5 %).**
 
 | Status | Files |
 |---|---:|
-| todo | 145 |
-| ported | 787 |
-| partial | 38 |
-| merged | 71 |
-| n/a | 152 |
+| todo | 7 |
+| ported | 799 |
+| partial | 40 |
+| merged | 82 |
+| n/a | 265 |
 | deferred | 7 |
 | **total** | **1200** |
 
@@ -23,50 +23,50 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 | Area | Files | todo | ported | partial | merged | n/a | deferred | Done |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| (root) | 5 | 3 | 1 | 0 | 0 | 1 | 0 | 40.0 % |
-| Documents | 5 | 2 | 0 | 2 | 0 | 1 | 0 | 20.0 % |
+| (root) | 5 | 0 | 1 | 0 | 1 | 3 | 0 | 100.0 % |
+| Documents | 5 | 0 | 0 | 2 | 1 | 2 | 0 | 60.0 % |
 | Documents/Attachments | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 100.0 % |
 | Documents/BulkInsert | 5 | 0 | 2 | 1 | 2 | 0 | 0 | 80.0 % |
 | Documents/Changes | 20 | 0 | 20 | 0 | 0 | 0 | 0 | 100.0 % |
-| Documents/Commands | 64 | 2 | 59 | 2 | 1 | 0 | 0 | 93.8 % |
-| Documents/Conventions | 2 | 1 | 0 | 1 | 0 | 0 | 0 | 0.0 % |
+| Documents/Commands | 64 | 1 | 59 | 2 | 1 | 1 | 0 | 95.3 % |
+| Documents/Conventions | 2 | 0 | 1 | 1 | 0 | 0 | 0 | 50.0 % |
 | Documents/DataArchival | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 100.0 % |
 | Documents/Identity | 7 | 0 | 6 | 0 | 0 | 1 | 0 | 100.0 % |
 | Documents/Indexes | 73 | 0 | 43 | 5 | 12 | 13 | 0 | 93.2 % |
 | Documents/Linq | 11 | 0 | 0 | 0 | 0 | 11 | 0 | 100.0 % |
 | Documents/Operations | 221 | 0 | 209 | 7 | 2 | 3 | 0 | 96.8 % |
-| Documents/Queries | 71 | 2 | 55 | 0 | 5 | 9 | 0 | 97.2 % |
+| Documents/Queries | 71 | 0 | 57 | 0 | 5 | 9 | 0 | 100.0 % |
 | Documents/Replication | 10 | 0 | 6 | 0 | 0 | 4 | 0 | 100.0 % |
-| Documents/Session | 191 | 2 | 131 | 7 | 48 | 3 | 0 | 95.3 % |
+| Documents/Session | 191 | 0 | 132 | 7 | 49 | 3 | 0 | 96.3 % |
 | Documents/Smuggler | 13 | 0 | 13 | 0 | 0 | 0 | 0 | 100.0 % |
 | Documents/Subscriptions | 13 | 0 | 7 | 6 | 0 | 0 | 0 | 53.8 % |
 | Documents/TimeSeries | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 100.0 % |
 | Exceptions | 91 | 0 | 90 | 0 | 0 | 1 | 0 | 100.0 % |
-| Extensions | 19 | 15 | 0 | 0 | 0 | 4 | 0 | 21.1 % |
-| Http | 23 | 1 | 19 | 3 | 0 | 0 | 0 | 82.6 % |
-| Json | 42 | 14 | 2 | 1 | 0 | 25 | 0 | 64.3 % |
+| Extensions | 19 | 0 | 4 | 0 | 2 | 13 | 0 | 100.0 % |
+| Http | 23 | 0 | 19 | 3 | 1 | 0 | 0 | 87.0 % |
+| Json | 42 | 0 | 2 | 1 | 3 | 36 | 0 | 97.6 % |
 | Properties | 3 | 0 | 0 | 0 | 0 | 3 | 0 | 100.0 % |
 | ServerWide | 6 | 0 | 5 | 0 | 0 | 1 | 0 | 100.0 % |
 | ServerWide/Commands | 14 | 0 | 14 | 0 | 0 | 0 | 0 | 100.0 % |
 | ServerWide/Operations | 84 | 2 | 81 | 0 | 0 | 1 | 0 | 97.6 % |
 | ServerWide/Sharding | 13 | 0 | 13 | 0 | 0 | 0 | 0 | 100.0 % |
 | ServerWide/Tcp | 4 | 0 | 3 | 1 | 0 | 0 | 0 | 75.0 % |
-| Util | 27 | 19 | 5 | 1 | 1 | 1 | 0 | 25.9 % |
-| Sparrow | 24 | 18 | 0 | 1 | 0 | 5 | 0 | 20.8 % |
-| Sparrow/Backups | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Sparrow/Binary | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Sparrow/Collections | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Sparrow/Compression | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Sparrow/Debugging | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Sparrow/Exceptions | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Sparrow/Extensions | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
+| Util | 27 | 0 | 6 | 3 | 1 | 17 | 0 | 88.9 % |
+| Sparrow | 24 | 0 | 0 | 1 | 1 | 22 | 0 | 95.8 % |
+| Sparrow/Backups | 2 | 0 | 1 | 0 | 0 | 1 | 0 | 100.0 % |
+| Sparrow/Binary | 4 | 0 | 0 | 0 | 0 | 4 | 0 | 100.0 % |
+| Sparrow/Collections | 4 | 0 | 0 | 0 | 0 | 4 | 0 | 100.0 % |
+| Sparrow/Compression | 4 | 0 | 0 | 0 | 0 | 4 | 0 | 100.0 % |
+| Sparrow/Debugging | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 100.0 % |
+| Sparrow/Exceptions | 2 | 0 | 0 | 0 | 0 | 2 | 0 | 100.0 % |
+| Sparrow/Extensions | 7 | 0 | 2 | 0 | 0 | 5 | 0 | 100.0 % |
 | Sparrow/Json | 40 | 0 | 0 | 0 | 0 | 40 | 0 | 100.0 % |
 | Sparrow/Logging | 6 | 0 | 0 | 0 | 0 | 6 | 0 | 100.0 % |
 | Sparrow/LowMemory | 8 | 0 | 0 | 0 | 0 | 8 | 0 | 100.0 % |
-| Sparrow/Platform | 3 | 1 | 0 | 0 | 0 | 2 | 0 | 66.7 % |
+| Sparrow/Platform | 3 | 0 | 0 | 0 | 0 | 3 | 0 | 100.0 % |
 | Sparrow/Properties | 2 | 0 | 0 | 0 | 0 | 2 | 0 | 100.0 % |
-| Sparrow/Threading | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Sparrow/Utils | 34 | 31 | 0 | 0 | 0 | 3 | 0 | 8.8 % |
+| Sparrow/Threading | 5 | 0 | 0 | 0 | 0 | 5 | 0 | 100.0 % |
+| Sparrow/Utils | 34 | 1 | 0 | 0 | 1 | 32 | 0 | 97.1 % |
 | Raven.TestDriver | 4 | 3 | 0 | 0 | 0 | 1 | 0 | 25.0 % |
 | Raven.Embedded | 10 | 0 | 0 | 0 | 0 | 3 | 7 | 30.0 % |
 
@@ -108,6 +108,8 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 - `src/Raven.Client/Http/IRavenHttpClientFactory.cs` (partial): the factory is built in; a user-supplied factory (C#'s HttpClientFactory convention) can follow in Phase 8
 - `src/Raven.Client/Json/MetadataAsDictionary.cs` (partial): a JSON map with typed getters; C#'s nested dictionaries and per-key dirty tracking are not ported
 - `src/Raven.Client/ServerWide/Tcp/TcpConnectionHeader.cs` (partial): DetailedReplicationHubAccess (replication only) is not modelled
+- `src/Raven.Client/Util/HttpClientHandlerHelper.cs` (partial): the pooled-connection idle timeout; reqwest has no pooled-connection lifetime setting (not possible with reqwest)
+- `src/Raven.Client/Util/StreamWithTimeout.cs` (partial): the subscription TCP connection's read and write timeouts; HTTP response streams (query streams, attachments) rely on the request timeout and tokio::time::timeout instead, a deliberate difference (not scheduled)
 - `src/Raven.Client/Util/TcpUtils.cs` (partial): the subscription connection only; the replication helpers are server-side uses
 - `src/Raven.Embedded/DatabaseOptions.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)
 - `src/Raven.Embedded/EmbeddedServer.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)
