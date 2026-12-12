@@ -19,6 +19,8 @@
 //! | `GetRevisionsBinEntryCommand` | [`GetRevisionsBinEntryCommand`] |
 //! | `DeleteRevisionsCommand` | [`DeleteRevisionsCommand`] |
 //! | `RevertRevisionsByIdCommand` | [`RevertRevisionsByIdCommand`] |
+//! | `StreamCommand`, `StreamResult`, `StreamResult<T>` | [`StreamCommand`], [`StreamResultResponse`], [`StreamResult`] |
+//! | `QueryStreamCommand` | [`QueryStreamCommand`] |
 //! | `Batches.*` | [`batches`] |
 //! | `CreateSubscriptionCommand`, `UpdateSubscriptionCommand`, `DeleteSubscriptionCommand`, `DropSubscriptionConnectionCommand`, `GetSubscriptionsCommand`, `GetSubscriptionStateCommand` | [`CreateSubscriptionCommand`], [`UpdateSubscriptionCommand`], [`DeleteSubscriptionCommand`], [`DropSubscriptionConnectionCommand`], [`GetSubscriptionsCommand`], [`GetSubscriptionStateCommand`] |
 //! | `GetTcpInfoForRemoteTaskCommand`, `GetRemoteTaskTopologyCommand` (internal in C#) | [`GetTcpInfoForRemoteTaskCommand`], [`GetRemoteTaskTopologyCommand`] |
@@ -54,8 +56,10 @@ pub(crate) mod next_hilo;
 mod next_identity_for;
 mod preview_collection;
 mod put_document;
+mod query_stream;
 mod revert_revisions_by_id;
 mod seed_identity_for;
+mod stream;
 mod update_subscription;
 
 pub use conditional_get_documents::{ConditionalGetDocumentsCommand, ConditionalGetResult};
@@ -85,6 +89,8 @@ pub use next_hilo::NextHiLoCommand;
 pub use next_identity_for::NextIdentityForCommand;
 pub use preview_collection::PreviewCollectionCommand;
 pub use put_document::PutDocumentCommand;
+pub use query_stream::QueryStreamCommand;
 pub use revert_revisions_by_id::RevertRevisionsByIdCommand;
 pub use seed_identity_for::SeedIdentityForCommand;
+pub use stream::{StreamCommand, StreamResult, StreamResultResponse};
 pub use update_subscription::UpdateSubscriptionCommand;

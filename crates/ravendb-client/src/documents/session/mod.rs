@@ -28,6 +28,8 @@ mod metadata;
 pub(crate) mod operations;
 mod session_info;
 mod session_options;
+mod stream;
+mod stream_query_statistics;
 
 pub use advanced::{AdvancedSessionOperations, ConditionalLoadResult};
 pub use doc::{Doc, DocMut, DocRef};
@@ -48,3 +50,8 @@ pub use session_info::SessionInfo;
 pub use session_options::{
     ForceRevisionStrategy, SessionOptions, ShardedBatchBehavior, TransactionMode,
 };
+pub use stream::{
+    LoadStartingWithIntoStreamBuilder, StreamIntoBuilder, StreamQueryBuilder, StreamResults,
+    StreamStartsWithBuilder,
+};
+pub use stream_query_statistics::StreamQueryStatistics;
