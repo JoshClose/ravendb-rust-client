@@ -34,9 +34,10 @@ server first and the client afterwards.
 - Each release records the exact upstream `RavenDB.Client` version it is synced to: in the
   changelog, in the `RAVENDB_CLIENT_VERSION` constant, and in the `Raven-Client-Version`
   header it sends.
-- Each line's first release is `MAJOR.MINOR.0` (`6.2.0`, `7.2.0`). A future line released
-  before it reaches parity would ship pre-releases (`-alpha.N`, then `-beta.N`), which Cargo
-  only picks when the requirement names a pre-release.
+- Pre-releases (`-alpha.N`, then `-beta.N`) come before a line's first stable release,
+  `MAJOR.MINOR.0`. Both lines start with one: `6.2.0-alpha.1` and `7.2.0-alpha.1`. Cargo
+  only picks a pre-release when the requirement names one, so until a line's first stable
+  release, depend on the exact pre-release version (`ravendb-client = "6.2.0-alpha.1"`).
 
 ## Pin the line with a tilde
 

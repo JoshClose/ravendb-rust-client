@@ -93,7 +93,7 @@ Advice for users, which goes in the README:
 
 | Rust crate | Branch | Synced upstream | Why |
 |---|---|---|---|
-| `6.2.0-alpha.3`, `7.2.0-alpha.3` | `v6.2`, `v7.2` | 6.2.24, 7.2.11 | Still building toward parity (in the end none were published; see Phase 8) |
+| `6.2.0-alpha.1`, `7.2.0-alpha.1` | `v6.2`, `v7.2` | 6.2.24, 7.2.11 | First releases on crates.io: pre-releases that claim the names and prove the release pipeline (§11, decision 14) |
 | `6.2.0` and `7.2.0` | `v6.2`, `v7.2` | e.g. 6.2.26, 7.2.14 | First stable releases, published together |
 | `7.2.1` | `v7.2` | 7.2.15 | Routine sync |
 | `7.2.2` | `v7.2` | 7.2.15 | Rust-only fix |
@@ -637,7 +637,7 @@ Exit criteria apply to both lines, except for features marked *(7.2 only)*. Each
 - The `blocking` facade, `ravendb-embedded`, and a public test-driver API.
 - A docs pass: the landing page, a complete "Coming from C#" guide, a review of every guide section, and rustdoc on every public item.
 - Benchmarks.
-- A semver baseline per line, then publish `6.2.0` and `7.2.0` together to crates.io (or whichever lines `lines.toml` lists by then). Nothing was published during the build-out, so these are each line's first releases, with no alpha releases before them; set them with `cargo xtask upstream bump <version> --crate-version 6.2.0` (and `7.2.0` on `v7.2`). The first release of each line is its semver baseline: `release.yml` checks every later release of the same major version against the newest stable one before it (§5.6).
+- A semver baseline per line, then publish `6.2.0` and `7.2.0` together to crates.io (or whichever lines `lines.toml` lists by then). Nothing was published during the build-out. The first releases were the pre-releases `6.2.0-alpha.1` and `7.2.0-alpha.1` (§11, decision 14), so these are each line's first stable releases; set them with `cargo xtask upstream bump <version> --crate-version 6.2.0` (and `7.2.0` on `v7.2`). The first release of each line is its semver baseline: `release.yml` checks every later release of the same major version against the newest stable one before it (§5.6).
 
 | Phase | Upstream areas | Relative size |
 |---|---|---|
@@ -690,6 +690,7 @@ Decided on 2026-12-11: the recommended option for every question was accepted.
 11. **Hosting:** GitHub, with CI, releases and the docs site on GitHub Actions and the site served by GitHub Pages. This needs a public repository, plus a RavenDB developer license stored as a CI secret for the licensed-feature tests.
 12. **MSRV:** Rust 1.92, about 10 months behind the current stable release. Raise it deliberately, never by accident; CI checks it.
 13. **Session model:** tracked handles, `Doc<T>`, with dirty flags on by default ([ADR-001](docs/adr/0001-session-model.md), accepted on 2026-12-11).
+14. **First releases (2026-12-12):** `6.2.0-alpha.1` and `7.2.0-alpha.1`, not `6.2.0` and `7.2.0`. A pre-release claims the crate names and proves the release pipeline without committing to a stable API: nobody had used the client outside its tests yet. `6.2.0` and `7.2.0` follow as each line's semver baseline. Each crate's first version is published with a token, since crates.io only offers trusted publishing for crates that exist; later releases go through `release.yml`.
 
 ## 12. Next steps (Phase 0 kickoff)
 
