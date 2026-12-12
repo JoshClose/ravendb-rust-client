@@ -322,7 +322,7 @@ impl AdvancedSessionOperations {
 /// [`AdvancedSessionOperations::lazily`]. Each method queues a lazy operation and returns
 /// its [`Lazy`] value.
 pub struct LazySessionOperations<'s> {
-    session: &'s mut AdvancedSessionOperations,
+    pub(crate) session: &'s mut AdvancedSessionOperations,
 }
 
 impl fmt::Debug for LazySessionOperations<'_> {
@@ -671,7 +671,7 @@ impl<T: Document> LazyLoadStartingWithBuilder<'_, T> {
 
 /// Port of `IEagerSessionOperations`: from [`AdvancedSessionOperations::eagerly`].
 pub struct EagerSessionOperations<'s> {
-    session: &'s mut AdvancedSessionOperations,
+    pub(crate) session: &'s mut AdvancedSessionOperations,
 }
 
 impl fmt::Debug for EagerSessionOperations<'_> {
