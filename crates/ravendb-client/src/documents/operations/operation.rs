@@ -1,16 +1,26 @@
-//! Port of `Raven.Client/Documents/Operations/Operation.cs`, `OperationIdResult.cs` and
+//! Port of `Raven.Client/Documents/Operations/Operation.cs`, `OperationIdResult.cs`,
+//! `OperationStatusChange.cs`, `OperationStatusFetchMode.cs` and
 //! `Raven.Client/ServerWide/Operations/ServerWideOperation.cs`.
 //!
-//! The handle polls the operation's state (C#'s `OperationStatusFetchMode.Polling`), as
-//! ADR-0007 decides until the Changes API arrives in Phase 6.
+//! A database operation's handle waits through the Changes API when the conventions'
+//! [`operation_status_fetch_mode`](crate::documents::conventions::DocumentConventions::operation_status_fetch_mode)
+//! is [`OperationStatusFetchMode::ChangesApi`] (the default): it subscribes to the
+//! operation's status changes on the node running it, reads the state once (the operation may
+//! have finished before the subscription), and again after each reconnection. It polls the
+//! state every second instead (C#'s `Polling` mode, ADR-0007) when the mode says so, for
+//! server-wide operations (as C#), and when the Changes API isn't available: the executor
+//! wasn't created by a [`DocumentStore`](crate::DocumentStore), the operation has no node
+//! tag, or the WebSocket can't connect within 15 seconds.
 
 use super::{OperationProgress, OperationResult, OperationState, OperationStatus};
+use crate::documents::changes::SingleNodeDatabaseChanges;
 use crate::documents::commands::{KillOperationCommand, KillServerOperationCommand};
 use crate::documents::operations::get_operation_state::GetOperationStateCommand;
 use crate::exceptions::dispatcher::{self, ExceptionSchema};
 use crate::exceptions::{Error, Result};
 use crate::http::{RavenCommand, RequestExecutor};
 use crate::server_wide::operations::GetServerWideOperationStateCommand;
+use futures_util::StreamExt as _;
 use http::StatusCode;
 use serde::Deserialize;
 use std::fmt;
@@ -30,6 +40,41 @@ pub struct OperationIdResult {
     pub operation_node_tag: Option<String>,
 }
 
+/// Port of `OperationStatusChange`: a status change of a long-running operation, sent by the
+/// Changes API (see
+/// [`SingleNodeDatabaseChanges::for_operation_id`](crate::documents::changes::SingleNodeDatabaseChanges::for_operation_id)).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+#[non_exhaustive]
+pub struct OperationStatusChange {
+    /// The operation's id.
+    #[serde(default)]
+    pub operation_id: i64,
+    /// The operation's state.
+    pub state: OperationState,
+}
+
+impl fmt::Display for OperationStatusChange {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "Operation {}: {}", self.operation_id, self.state.status)
+    }
+}
+
+/// Port of `OperationStatusFetchMode`: how an [`OperationHandle`] learns that its operation
+/// completed.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum OperationStatusFetchMode {
+    /// Through the Changes API (the default), falling back to polling when the WebSocket
+    /// can't connect.
+    #[default]
+    ChangesApi,
+    /// By reading the operation's state every second; for systems that can't use WebSockets.
+    Polling,
+}
+
+/// How long a handle waits for the Changes API to connect before it polls instead.
+const CHANGES_CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 /// The polling interval between two state requests (C#'s polling mode).
 const POLL_INTERVAL: Duration = Duration::from_secs(1);
 /// How often a missing state is retried before giving up, and the delay between tries.
@@ -127,43 +172,158 @@ impl OperationHandle {
         self
     }
 
-    /// Port of `WaitForCompletionAsync()`: polls the operation's state every second until it
-    /// completes, and returns its result.
+    /// Port of `WaitForCompletionAsync()`: waits until the operation completes, and returns
+    /// its result.
+    ///
+    /// It follows the operation through the Changes API (on the node running it, see
+    /// [`SingleNodeDatabaseChanges::for_operation_id`]), reading the state once after
+    /// subscribing and again after each reconnection. It polls the state every second instead
+    /// when the conventions'
+    /// [`operation_status_fetch_mode`](crate::documents::conventions::DocumentConventions::operation_status_fetch_mode)
+    /// is [`OperationStatusFetchMode::Polling`], for server-wide operations, and when the
+    /// Changes API isn't available: the executor wasn't created by a
+    /// [`DocumentStore`](crate::DocumentStore), the operation has no node tag, or the
+    /// WebSocket can't connect within 15 seconds.
     ///
     /// A faulted operation returns the error the server reported (mapped as the request
-    /// executor maps errors); a killed one returns [`Error::OperationCanceled`]
-    /// ("Operation '…' was canceled.").
+    /// executor maps errors); a killed one returns [`Error::OperationCanceled`] ("Operation
+    /// '…' was canceled.").
     pub async fn wait_for_completion(&self) -> Result<Option<OperationResult>> {
+        if self.kind == Kind::Database
+            && self
+                .request_executor
+                .conventions()
+                .operation_status_fetch_mode()
+                == OperationStatusFetchMode::ChangesApi
+            && let Some(changes) = self.connect_changes().await
+            && let Some(outcome) = self.wait_with_changes(&changes).await
+        {
+            return outcome;
+        }
+        self.poll().await
+    }
+
+    /// The store's Changes API for the node running the operation, connected; `None` when it
+    /// isn't available.
+    async fn connect_changes(&self) -> Option<SingleNodeDatabaseChanges> {
+        let node_tag = self.node_tag.as_deref().filter(|tag| !tag.is_empty())?;
+        let changes = self
+            .request_executor
+            .changes_factory()?
+            .changes(node_tag)
+            .ok()?;
+        match tokio::time::timeout(CHANGES_CONNECT_TIMEOUT, changes.ensure_connected_now()).await {
+            Ok(Ok(())) => Some(changes),
+            Ok(Err(error)) => {
+                tracing::debug!(operation = self.id, %error, "the Changes API can't connect; polling");
+                None
+            }
+            Err(_) => {
+                tracing::debug!(
+                    operation = self.id,
+                    "the Changes API didn't connect in time; polling"
+                );
+                None
+            }
+        }
+    }
+
+    /// C#'s `ChangesApi` mode of `Process`, with `OnNext`, `OnError` and the reconnection
+    /// handler. `None` means the Changes API stopped working: poll instead.
+    async fn wait_with_changes(
+        &self,
+        changes: &SingleNodeDatabaseChanges,
+    ) -> Option<Result<Option<OperationResult>>> {
         loop {
-            let Some(state) = self.fetch_operation_status().await? else {
-                return Err(Error::invalid_operation(format!(
-                    "Could not fetch state of operation '{}' from node '{}'.",
-                    self.id,
-                    self.node_tag.as_deref().unwrap_or_default()
-                )));
+            let mut subscription = changes.for_operation_id(self.id).ok()?;
+            subscription.ensure_subscribed_now().await.ok()?;
+            let mut reconnects = changes.reconnects();
+            reconnects.borrow_and_update();
+            // The operation started before the subscription, so it may already be done.
+            let state = match self.fetch_operation_status().await {
+                Ok(state) => state,
+                Err(error) => return Some(Err(error)),
             };
-            match state.status {
-                OperationStatus::InProgress => {
-                    if let (Some(handler), Some(progress)) = (&self.on_progress, &state.progress) {
-                        handler(progress);
+            let Some(state) = state else {
+                return Some(Err(self.no_state()));
+            };
+            if let Some(outcome) = self.on_state(state) {
+                return Some(outcome);
+            }
+            loop {
+                tokio::select! {
+                    change = subscription.next() => match change {
+                        Some(Ok(change)) => {
+                            if let Some(outcome) = self.on_state(change.state) {
+                                return Some(outcome);
+                            }
+                        }
+                        Some(Err(Error::ChangeProcessing { .. })) => {}
+                        // C#'s OnError: subscribe again.
+                        Some(Err(_)) => break,
+                        // The changes were closed.
+                        None => return None,
+                    },
+                    reconnected = reconnects.changed() => {
+                        if reconnected.is_err() {
+                            return None;
+                        }
+                        // Changes may have been missed while disconnected.
+                        match self.fetch_operation_status().await {
+                            Ok(Some(state)) => {
+                                if let Some(outcome) = self.on_state(state) {
+                                    return Some(outcome);
+                                }
+                            }
+                            Ok(None) => {}
+                            Err(error) => return Some(Err(error)),
+                        }
                     }
                 }
-                OperationStatus::Completed => return Ok(state.result),
-                OperationStatus::Faulted => return Err(self.fault(state.result)),
-                OperationStatus::Canceled => {
-                    return Err(Error::OperationCanceled {
-                        message: format!("Operation '{}' was canceled.", self.id),
-                    });
-                }
-                OperationStatus::Unknown(status) => {
-                    return Err(Error::invalid_operation(format!(
-                        "Operation '{}' has an unknown status '{status}'.",
-                        self.id
-                    )));
-                }
+            }
+        }
+    }
+
+    /// C#'s `Polling` mode of `Process`.
+    async fn poll(&self) -> Result<Option<OperationResult>> {
+        loop {
+            let Some(state) = self.fetch_operation_status().await? else {
+                return Err(self.no_state());
+            };
+            if let Some(outcome) = self.on_state(state) {
+                return outcome;
             }
             tokio::time::sleep(POLL_INTERVAL).await;
         }
+    }
+
+    /// Port of `OnNext`: reports progress, or the outcome once the operation finished.
+    fn on_state(&self, state: OperationState) -> Option<Result<Option<OperationResult>>> {
+        match state.status {
+            OperationStatus::InProgress => {
+                if let (Some(handler), Some(progress)) = (&self.on_progress, &state.progress) {
+                    handler(progress);
+                }
+                None
+            }
+            OperationStatus::Completed => Some(Ok(state.result)),
+            OperationStatus::Faulted => Some(Err(self.fault(state.result))),
+            OperationStatus::Canceled => Some(Err(Error::OperationCanceled {
+                message: format!("Operation '{}' was canceled.", self.id),
+            })),
+            OperationStatus::Unknown(status) => Some(Err(Error::invalid_operation(format!(
+                "Operation '{}' has an unknown status '{status}'.",
+                self.id
+            )))),
+        }
+    }
+
+    fn no_state(&self) -> Error {
+        Error::invalid_operation(format!(
+            "Could not fetch state of operation '{}' from node '{}'.",
+            self.id,
+            self.node_tag.as_deref().unwrap_or_default()
+        ))
     }
 
     /// Port of `WaitForCompletionAsync(TimeSpan? timeout)`: like
