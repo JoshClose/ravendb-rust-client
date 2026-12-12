@@ -13,6 +13,7 @@
 
 mod abstract_document_query;
 mod advanced;
+mod aggregation_document_query;
 mod blittable_operation;
 mod doc;
 mod document;
@@ -39,10 +40,12 @@ mod raw_document_query;
 mod session_info;
 mod session_options;
 mod session_query;
+mod suggestion_document_query;
 pub mod tokens;
 
 pub use abstract_document_query::WhereParams;
 pub use advanced::{AdvancedSessionOperations, ConditionalLoadResult};
+pub use aggregation_document_query::AggregationDocumentQuery;
 pub use doc::{Doc, DocMut, DocRef};
 #[doc(hidden)]
 pub use document::IdentityField;
@@ -68,3 +71,4 @@ pub use session_info::SessionInfo;
 pub use session_options::{
     ForceRevisionStrategy, SessionOptions, ShardedBatchBehavior, TransactionMode,
 };
+pub use suggestion_document_query::SuggestionDocumentQuery;

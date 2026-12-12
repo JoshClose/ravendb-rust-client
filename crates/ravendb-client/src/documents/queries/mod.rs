@@ -9,6 +9,7 @@
 //! | `QueryData` | [`QueryData`] |
 //! | `HashCalculator` | [`IndexQuery::query_hash`] |
 //! | `Highlighting.*`, `Explanation.*`, `Timings.*` | [`highlighting`], [`explanation`], [`timings`] |
+//! | `Facets.*`, `Suggestions.*` | [`facets`], [`suggestions`] |
 //! | `QueryOperationOptions`, `IndexPatchOptions` | [`QueryOperationOptions`], [`IndexPatchOptions`] |
 //!
 //! Field names are passed as anything that converts into a [`FieldPath`] (`&str` does).
@@ -22,6 +23,7 @@ use std::time::Duration;
 
 mod enums;
 pub mod explanation;
+pub mod facets;
 mod field_path;
 mod group_by;
 pub(crate) mod hash_calculator;
@@ -30,6 +32,7 @@ pub(crate) mod parameters;
 mod query_data;
 pub(crate) mod query_field_util;
 mod query_result;
+pub mod suggestions;
 pub mod timings;
 
 pub use enums::{GroupByMethod, ProjectionBehavior, QueryOperator, SearchOperator};

@@ -167,6 +167,15 @@ impl<'s, T, M> RawDocumentQuery<'s, T, M> {
         Ok(self.inner.execute(None).await?.total_results())
     }
 
+    /// Port of `ExecuteAggregationAsync` (`AsyncAggregationRawDocumentQuery`): runs a raw
+    /// facet query (`select facet(...)`), returning one result per facet, by name.
+    pub async fn execute_aggregation(
+        self,
+    ) -> Result<std::collections::HashMap<String, crate::documents::queries::facets::FacetResult>>
+    {
+        self.inner.execute_aggregation().await
+    }
+
     pub(crate) fn inner_mut(&mut self) -> &mut AbstractDocumentQuery<'s> {
         &mut self.inner
     }

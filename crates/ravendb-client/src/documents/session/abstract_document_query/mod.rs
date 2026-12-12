@@ -10,6 +10,8 @@
 
 mod build;
 mod execute;
+mod facets;
+mod suggestions;
 
 pub(crate) use execute::ExecutedQuery;
 
@@ -1452,6 +1454,8 @@ fn token_type_name(token: &QueryToken) -> String {
         QueryToken::GroupBySum(_) => "GroupBySumToken",
         QueryToken::GroupByCount(_) => "GroupByCountToken",
         QueryToken::MoreLikeThis(_) => "MoreLikeThisToken",
+        QueryToken::Facet(_) => "FacetToken",
+        QueryToken::Suggest(_) => "SuggestToken",
     };
     format!("Raven.Client.Documents.Session.Tokens.{name}")
 }

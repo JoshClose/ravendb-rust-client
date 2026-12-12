@@ -6,15 +6,18 @@
 //! query builder.
 
 mod declare;
+mod facet;
 mod fields_to_fetch;
 mod from;
 mod group_by;
 pub(crate) mod includes;
 mod order_by;
+mod suggest;
 mod where_token;
 
 pub use declare::DeclareToken;
 pub use declare::LoadToken;
+pub(crate) use facet::FacetToken;
 pub(crate) use fields_to_fetch::FieldsToFetchToken;
 pub(crate) use from::FromToken;
 pub(crate) use group_by::{GroupByCountToken, GroupByKeyToken, GroupBySumToken, GroupByToken};
@@ -23,6 +26,7 @@ pub(crate) use includes::{
     RevisionIncludesToken, TimeSeriesIncludesToken,
 };
 pub(crate) use order_by::OrderByToken;
+pub(crate) use suggest::SuggestToken;
 pub(crate) use where_token::{MethodsType, ShapeToken, WhereOperator, WhereOptions, WhereToken};
 
 use crate::documents::queries::QueryOperator;
@@ -87,6 +91,10 @@ pub(crate) enum QueryToken {
     GroupByCount(GroupByCountToken),
     /// `MoreLikeThisToken`.
     MoreLikeThis(MoreLikeThisToken),
+    /// `FacetToken`.
+    Facet(FacetToken),
+    /// `SuggestToken`.
+    Suggest(SuggestToken),
 }
 
 impl QueryToken {
@@ -122,6 +130,8 @@ impl QueryToken {
             QueryToken::GroupBySum(token) => token.write_to(writer),
             QueryToken::GroupByCount(token) => token.write_to(writer),
             QueryToken::MoreLikeThis(token) => token.write_to(writer),
+            QueryToken::Facet(token) => token.write_to(writer),
+            QueryToken::Suggest(token) => token.write_to(writer),
         }
     }
 

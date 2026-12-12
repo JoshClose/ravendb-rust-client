@@ -25,7 +25,17 @@ static FIXTURES: LazyLock<Map<String, Value>> = LazyLock::new(|| {
 });
 
 /// Cases with an object parameter, whose query hash differs from C#'s.
-const COMPLEX_PARAMETERS: &[&str] = &["highlight_options", "explanations_options"];
+const COMPLEX_PARAMETERS: &[&str] = &[
+    "highlight_options",
+    "explanations_options",
+    "facet_options",
+    "facet_default_options",
+    "facet_object",
+    "suggest_options",
+    "suggest_default_options",
+    "suggest_options_nulls",
+    "suggest_object_terms",
+];
 
 static CHECKED: LazyLock<Mutex<BTreeSet<String>>> = LazyLock::new(Mutex::default);
 
@@ -609,6 +619,8 @@ fn every_fixture_is_checked() {
     includes_and_outputs();
     group_by_and_filter();
     raw_queries();
+    facets();
+    suggestions();
     builder_errors();
     let checked = CHECKED.lock().unwrap();
     let missing: Vec<&String> = FIXTURES.keys().filter(|k| !checked.contains(*k)).collect();
@@ -636,6 +648,349 @@ fn queries_are_send() {
         .as_projection::<Value>()
         .to_list();
     assert_send(&future);
+    drop(future);
+    let future = session
+        .query::<User>()
+        .aggregate_by(|f| f.by_field("Region"))
+        .into_future();
+    assert_send(&future);
+    drop(future);
+    let future = session
+        .query::<User>()
+        .suggest_using(|b| b.by_field("Name", "x"))
+        .into_future();
+    assert_send(&future);
+}
+
+// ---- facets and suggestions -----------------------------------------------------------
+
+fn index_query_outcome(
+    rql: String,
+    index_query: Result<crate::documents::queries::IndexQuery>,
+) -> Outcome {
+    match index_query {
+        Ok(index_query) => request(rql, index_query),
+        Err(error) => Outcome::Error(error.to_string()),
+    }
+}
+
+/// Runs `build` on a query of `User` in a fresh session and checks the aggregation query.
+fn facet_case(
+    name: &str,
+    build: impl for<'s> FnOnce(DocumentQuery<'s, User>) -> AggregationDocumentQuery<'s, User>,
+) {
+    let store = store();
+    let mut session = store.open_session().unwrap();
+    let query = build(session.query::<User>());
+    check(
+        name,
+        index_query_outcome(query.to_string(), query.index_query()),
+    );
+}
+
+/// Runs `build` on a query of `User` in a fresh session and checks the suggestion query.
+fn suggest_case(
+    name: &str,
+    build: impl for<'s> FnOnce(DocumentQuery<'s, User>) -> SuggestionDocumentQuery<'s, User>,
+) {
+    let store = store();
+    let mut session = store.open_session().unwrap();
+    let query = build(session.query::<User>());
+    check(
+        name,
+        index_query_outcome(query.to_string(), query.index_query()),
+    );
+}
+
+#[test]
+fn facets() {
+    use crate::documents::queries::facets::{
+        Facet, FacetAggregation, FacetAggregationField, FacetBase, FacetOptions, FacetTermSortMode,
+        RangeBuilder, RangeFacet,
+    };
+    let age = || RangeBuilder::for_path("Age");
+
+    facet_case("facet_by_field", |q| {
+        q.aggregate_by(|f| f.by_field("Region"))
+    });
+    facet_case("facet_display_name", |q| {
+        q.aggregate_by(|f| f.by_field("Region").with_display_name("Area"))
+    });
+    facet_case("facet_display_name_same", |q| {
+        q.aggregate_by(|f| f.by_field("Region").with_display_name("Region"))
+    });
+    facet_case("facet_display_name_escaped", |q| {
+        q.aggregate_by(|f| f.by_field("Region").with_display_name("The Area"))
+    });
+    facet_case("facet_keyword_field", |q| {
+        q.aggregate_by(|f| f.by_field("Order"))
+    });
+    facet_case("facet_escaped_field", |q| {
+        q.aggregate_by(|f| f.by_field("First Name"))
+    });
+    facet_case("facet_all_results", |q| q.aggregate_by(|f| f.all_results()));
+    facet_case("facet_options", |q| {
+        q.aggregate_by(|f| {
+            f.by_field("Region").with_options(
+                FacetOptions::new()
+                    .with_term_sort_mode(FacetTermSortMode::CountDesc)
+                    .with_start(1)
+                    .with_page_size(5)
+                    .with_include_remaining_terms(true),
+            )
+        })
+    });
+    facet_case("facet_default_options", |q| {
+        q.aggregate_by(|f| f.by_field("Region").with_options(FacetOptions::new()))
+    });
+    facet_case("facet_aggregations", |q| {
+        q.aggregate_by(|f| {
+            f.by_field("Region")
+                .sum_on("Age")
+                .min_on("Age")
+                .max_on_as("Score", "MaxScore")
+                .average_on("Score")
+        })
+    });
+    facet_case("facet_aggregations_grouped", |q| {
+        q.aggregate_by(|f| {
+            f.by_field("Region")
+                .sum_on("Age")
+                .min_on("Age")
+                .sum_on("Score")
+                .sum_on("Age")
+        })
+    });
+    facet_case("facet_aggregation_keyword_name", |q| {
+        q.aggregate_by(|f| f.by_field("Region").sum_on_as("Age", "Order"))
+    });
+    facet_case("facet_all_results_aggregation", |q| {
+        q.aggregate_by(|f| f.all_results().sum_on("Age"))
+    });
+    facet_case("facet_ranges", |q| {
+        q.aggregate_by(|f| {
+            f.by_ranges([
+                age().is_less_than(18),
+                age().is_greater_than_or_equal_to(18).is_less_than(65),
+                age().is_greater_than_or_equal_to(65),
+            ])
+        })
+    });
+    facet_case("facet_ranges_between", |q| {
+        q.aggregate_by(|f| {
+            f.by_ranges([age()
+                .is_greater_than_or_equal_to(18)
+                .is_less_than_or_equal_to(65)])
+        })
+    });
+    facet_case("facet_ranges_reversed", |q| {
+        q.aggregate_by(|f| f.by_ranges([age().is_less_than(65).is_greater_than(18)]))
+    });
+    facet_case("facet_ranges_inclusive_mixed", |q| {
+        q.aggregate_by(|f| {
+            f.by_ranges([
+                age().is_greater_than(18).is_less_than_or_equal_to(65),
+                age().is_less_than_or_equal_to(18),
+            ])
+        })
+    });
+    facet_case("facet_ranges_double", |q| {
+        q.aggregate_by(|f| {
+            f.by_ranges([
+                RangeBuilder::for_path("Score").is_greater_than(1.5),
+                RangeBuilder::for_path("Score").is_less_than_or_equal_to(1.5),
+            ])
+        })
+    });
+    facet_case("facet_ranges_display_aggregation", |q| {
+        q.aggregate_by(|f| {
+            f.by_ranges([
+                age().is_less_than(18),
+                age().is_greater_than_or_equal_to(18),
+            ])
+            .with_display_name("Ages")
+            .sum_on("Score")
+            .average_on_as("Score", "AvgScore")
+        })
+    });
+    facet_case("facet_ranges_invalid", |q| {
+        q.aggregate_by(|f| f.by_ranges([age().is_greater_than(65).is_less_than(18)]))
+    });
+    facet_case("facet_range_strings", |q| {
+        q.aggregate_by_facet(RangeFacet::new(["Age < 18", "Age >= 18"]).with_display_name("Ages"))
+    });
+    facet_case("facet_object", |q| {
+        q.aggregate_by_facet(
+            Facet::new("Region").with_display_name("R").with_options(
+                FacetOptions::new().with_term_sort_mode(FacetTermSortMode::ValueDesc),
+            ),
+        )
+    });
+    facet_case("facet_object_keyword", |q| {
+        q.aggregate_by_facet(Facet::new("Order"))
+    });
+    facet_case("facet_object_aggregations", |q| {
+        q.aggregate_by_facet(
+            Facet::new("Region")
+                .with_aggregation(
+                    FacetAggregation::Max,
+                    FacetAggregationField::new("Age").with_display_name("Oldest"),
+                )
+                .with_aggregation(FacetAggregation::Min, FacetAggregationField::new("Age")),
+        )
+    });
+    facet_case("facet_multiple", |q| {
+        q.aggregate_by(|f| f.by_field("Region"))
+            .and_aggregate_by(|f| f.by_ranges([age().is_less_than(18)]))
+            .and_aggregate_by_facet(Facet::new("Tags"))
+    });
+    facet_case("facet_list", |q| {
+        q.aggregate_by_facets([
+            FacetBase::from(Facet::new("Region")),
+            RangeFacet::new(["Age < 1"]).into(),
+        ])
+    });
+    facet_case("facet_using_setup", |q| q.aggregate_using("facets/1"));
+    facet_case("facet_using_setup_and_facet", |q| {
+        q.aggregate_using("facets/1")
+            .and_aggregate_by(|f| f.by_field("Region"))
+    });
+    facet_case("facet_where", |q| {
+        q.where_equals("Name", "A")
+            .aggregate_by(|f| f.by_field("Region"))
+    });
+    let store = store();
+    let mut session = store.open_session().unwrap();
+    let query = session
+        .query_index::<User>("UsersByRegion")
+        .aggregate_by(|f| f.by_field("Region"));
+    check(
+        "facet_index",
+        index_query_outcome(query.to_string(), query.index_query()),
+    );
+    drop(query);
+    let query = session
+        .query::<User>()
+        .select_fields::<NameAndAge>(["Name"])
+        .aggregate_by(|f| f.by_field("Region"));
+    check(
+        "facet_after_select",
+        index_query_outcome(query.to_string(), query.index_query()),
+    );
+    drop(query);
+    facet_case("facet_after_distinct", |q| {
+        q.distinct().aggregate_by(|f| f.by_field("Region"))
+    });
+    let query = session
+        .raw_query::<User>("from Users select facet(Region)")
+        .wait_for_non_stale_results(None);
+    check("facet_raw", raw_outcome(&query));
+}
+
+#[test]
+fn suggestions() {
+    use crate::documents::queries::suggestions::{
+        StringDistanceTypes, SuggestionOptions, SuggestionSortMode, SuggestionWithTerm,
+        SuggestionWithTerms,
+    };
+
+    suggest_case("suggest_term", |q| {
+        q.suggest_using(|b| b.by_field("Name", "jhon"))
+    });
+    suggest_case("suggest_terms", |q| {
+        q.suggest_using(|b| b.by_field_terms("Name", ["jhon", "jon"]))
+    });
+    suggest_case("suggest_display_name", |q| {
+        q.suggest_using(|b| {
+            b.by_field("Name", "jhon")
+                .with_display_name("NameSuggestions")
+        })
+    });
+    suggest_case("suggest_display_name_escaped", |q| {
+        q.suggest_using(|b| {
+            b.by_field("Name", "jhon")
+                .with_display_name("Name Suggestions")
+        })
+    });
+    suggest_case("suggest_display_name_same", |q| {
+        q.suggest_using(|b| b.by_field("Name", "jhon").with_display_name("Name"))
+    });
+    suggest_case("suggest_options", |q| {
+        q.suggest_using(|b| {
+            b.by_field("Name", "jhon").with_options(
+                SuggestionOptions::new()
+                    .with_accuracy(Some(0.4))
+                    .with_page_size(20)
+                    .with_distance(Some(StringDistanceTypes::JaroWinkler))
+                    .with_sort_mode(SuggestionSortMode::Popularity),
+            )
+        })
+    });
+    suggest_case("suggest_default_options", |q| {
+        q.suggest_using(|b| {
+            b.by_field("Name", "jhon")
+                .with_options(SuggestionOptions::new())
+        })
+    });
+    suggest_case("suggest_options_nulls", |q| {
+        q.suggest_using(|b| {
+            b.by_field("Name", "jhon").with_options(
+                SuggestionOptions::new()
+                    .with_distance(None)
+                    .with_accuracy(None)
+                    .with_sort_mode(SuggestionSortMode::None),
+            )
+        })
+    });
+    suggest_case("suggest_object", |q| {
+        q.suggest_using_suggestion(
+            SuggestionWithTerm::new("Name", "jhon").with_display_field("Names"),
+        )
+    });
+    suggest_case("suggest_object_terms", |q| {
+        q.suggest_using_suggestion(
+            SuggestionWithTerms::new("Name", ["a", "b"])
+                .with_options(SuggestionOptions::new().with_page_size(3)),
+        )
+    });
+    suggest_case("suggest_multiple", |q| {
+        q.suggest_using(|b| b.by_field("Name", "jhon"))
+            .and_suggest_using(|b| b.by_field("Tags", "x"))
+    });
+    let store = store();
+    let mut session = store.open_session().unwrap();
+    let query = session
+        .query_index::<User>("UsersByName")
+        .suggest_using(|b| b.by_field("Name", "jhon"));
+    check(
+        "suggest_index",
+        index_query_outcome(query.to_string(), query.index_query()),
+    );
+    drop(query);
+    suggest_case("suggest_after_where", |q| {
+        q.where_equals("Name", "a")
+            .suggest_using(|b| b.by_field("Name", "jhon"))
+    });
+    suggest_case("suggest_same_field", |q| {
+        q.suggest_using(|b| b.by_field("Name", "jhon"))
+            .and_suggest_using(|b| b.by_field("Name", "x"))
+    });
+    let query = session
+        .query::<User>()
+        .select_fields::<NameAndAge>(["Name"])
+        .suggest_using(|b| b.by_field("Name", "jhon"));
+    check(
+        "suggest_after_select",
+        index_query_outcome(query.to_string(), query.index_query()),
+    );
+    drop(query);
+    suggest_case("suggest_after_order_by", |q| {
+        q.order_by("Name")
+            .suggest_using(|b| b.by_field("Name", "jhon"))
+    });
+    suggest_case("suggest_empty_terms", |q| {
+        q.suggest_using(|b| b.by_field_terms("Name", Vec::<String>::new()))
+    });
 }
 
 #[allow(dead_code)]
