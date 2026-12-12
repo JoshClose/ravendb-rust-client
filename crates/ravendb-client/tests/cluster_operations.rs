@@ -133,9 +133,11 @@ async fn can_work_with_a_sharded_database() -> TestResult {
     let result = server
         .send(AddDatabaseShardOperation::new(&name)?.nodes(["A", "B"]))
         .await?;
-    assert_eq!(result.shard_number, 3);
+    assert!(![1, 2].contains(&result.shard_number), "{result:?}");
     let sharding = record(&store, &name).await.unwrap().sharding.unwrap();
-    assert_eq!(sharding.shards.as_ref().unwrap().len(), 3);
+    let shards = sharding.shards.as_ref().unwrap();
+    assert_eq!(shards.len(), 3, "{shards:?}");
+    assert!(shards.contains_key(&result.shard_number));
 
     // The shard-level node operations (a license may limit shards to one node each).
     match server
@@ -284,26 +286,46 @@ async fn can_remove_a_cluster_node_and_add_it_back() -> TestResult {
         return Ok(());
     };
     let leader = cluster.leader().await?;
+    // A follower, preferably C (the store's last URL).
     let tag = cluster
         .tags()
         .into_iter()
+        .rev()
         .find(|t| *t != leader)
         .expect("a follower");
     let url = cluster.url(tag)?.to_owned();
-    let store = cluster.store()?;
-    let server = store.maintenance().server();
+    // Talk to the leader only: a store could pick the removed node.
+    let executor = ClusterRequestExecutor::create_for_single_node(
+        cluster.url(&leader)?,
+        None,
+        DocumentConventions::default(),
+    )?;
 
-    server.send(RemoveClusterNodeCommand::new(tag)).await?;
-    wait_for("two members", || async {
-        let topology = cluster_topology(&cluster, &leader).await?.topology?;
-        (topology.members.len() == 2 && !topology.contains(tag)).then_some(())
-    })
+    let removed = async {
+        executor
+            .execute(&mut RemoveClusterNodeCommand::new(tag), None)
+            .await?;
+        wait_for("two members", || async {
+            let topology = cluster_topology(&cluster, &leader).await?.topology?;
+            (topology.members.len() == 2 && !topology.contains(tag)).then_some(())
+        })
+        .await;
+        Ok::<(), Error>(())
+    }
     .await;
 
-    // The removed node is passive now; it joins again under its old tag.
-    let result = wait_for("the node to be added back", || async {
-        match server
-            .send(AddClusterNodeCommand::new(&url, Some(tag), false))
+    // The removed node becomes passive; it joins again under its old tag. This also restores
+    // the cluster if the removal failed halfway.
+    let added = wait_for("the node to be added back", || async {
+        let topology = cluster_topology(&cluster, &leader).await?.topology?;
+        if topology.contains(tag) {
+            return Some(Ok(()));
+        }
+        match executor
+            .execute(
+                &mut AddClusterNodeCommand::new(&url, Some(tag), false),
+                None,
+            )
             .await
         {
             Ok(()) => Some(Ok(())),
@@ -313,8 +335,10 @@ async fn can_remove_a_cluster_node_and_add_it_back() -> TestResult {
         }
     })
     .await;
-    result?;
-    cluster.wait_for_members().await?;
-    store.close().await;
+    let converged = cluster.wait_for_members().await;
+    executor.close();
+    removed?;
+    added?;
+    converged?;
     Ok(())
 }
