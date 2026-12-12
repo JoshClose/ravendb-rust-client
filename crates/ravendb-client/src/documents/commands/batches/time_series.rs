@@ -77,6 +77,12 @@ impl TimeSeriesBatchCommandData {
     pub fn time_series(&self) -> &TimeSeriesOperation {
         &self.0.time_series
     }
+
+    /// The operation, for the session to add to a deferred command (C#'s
+    /// `TimeSeries.Append` on the command found in `DeferredCommandsDictionary`).
+    pub(crate) fn time_series_mut(&mut self) -> &mut TimeSeriesOperation {
+        &mut self.0.time_series
+    }
 }
 
 impl CommandData for TimeSeriesBatchCommandData {
@@ -119,6 +125,12 @@ impl IncrementalTimeSeriesBatchCommandData {
     /// Port of `TimeSeries`.
     pub fn time_series(&self) -> &TimeSeriesOperation {
         &self.0.time_series
+    }
+
+    /// The operation, for the session to add to a deferred command (C#'s
+    /// `TimeSeries.Append` on the command found in `DeferredCommandsDictionary`).
+    pub(crate) fn time_series_mut(&mut self) -> &mut TimeSeriesOperation {
+        &mut self.0.time_series
     }
 }
 

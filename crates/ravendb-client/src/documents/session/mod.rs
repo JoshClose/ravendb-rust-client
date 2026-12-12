@@ -74,4 +74,9 @@ pub use session_revisions::{
     LazyRevisionsOperations, RevisionsForBuilder, RevisionsMetadataForBuilder,
     RevisionsSessionOperations,
 };
+pub use session_time_series::{
+    SessionDocumentIncrementalTimeSeries, SessionDocumentRollupTypedTimeSeries,
+    SessionDocumentTimeSeries, SessionDocumentTypedIncrementalTimeSeries,
+    SessionDocumentTypedTimeSeries, TimeSeriesGetBuilder,
+};
 pub use tracked_entities::EntityInfo;

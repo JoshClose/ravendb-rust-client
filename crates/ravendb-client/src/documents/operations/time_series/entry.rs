@@ -1,7 +1,7 @@
 //! Port of the plain `TimeSeriesEntry` of
 //! `Raven.Client/Documents/Session/TimeSeries/TimeSeriesEntry.cs`. The typed
 //! `TimeSeriesEntry<T>`, `TimeSeriesRollupEntry<T>`, `TimeSeriesValuesHelper` and
-//! `TimeSeriesValueAttribute` belong to the session and aren't ported yet.
+//! `TimeSeriesValueAttribute` are in `typed.rs`.
 
 use crate::exceptions::{Error, Result};
 use chrono::{DateTime, Utc};

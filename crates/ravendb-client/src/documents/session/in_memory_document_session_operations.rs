@@ -27,7 +27,8 @@ use super::{AdvancedSessionOperations, ForceRevisionStrategy, TransactionMode};
 use crate::constants::documents::metadata;
 use crate::documents::commands::batches::{
     BatchPatchCommandData, CommandData, CommandType, CountersBatchCommandData, DeleteCommandData,
-    ForceRevisionCommandData, JsonPatchCommandData, PatchCommandData, PutCommandData,
+    ForceRevisionCommandData, IncrementalTimeSeriesBatchCommandData, JsonPatchCommandData,
+    PatchCommandData, PutCommandData, TimeSeriesBatchCommandData,
 };
 use crate::documents::conventions::{ChangeTracking, DocumentConventions, EntityRef};
 use crate::exceptions::{Error, Result};
@@ -51,7 +52,8 @@ pub(crate) type DeferredKey = (String, CommandType, Option<String>);
 /// A command passed to `defer`. Patches and deletes keep their concrete type so the session
 /// can run their `OnBeforeSaveChanges` (C#'s `ICommandData.OnBeforeSaveChanges`): a patch
 /// asks for the patched document when the session tracks it, a delete raises
-/// `before_delete`.
+/// `before_delete`. Time-series commands stay typed so later appends, deletes and
+/// increments of the same series join them (C#'s `SessionTimeSeriesBase`).
 #[derive(Debug)]
 pub(crate) enum DeferredCommand {
     Patch(PatchCommandData),
@@ -61,6 +63,8 @@ pub(crate) enum DeferredCommand {
     /// Kept typed so the session's counters can add operations to it (C# casts the
     /// `DeferredCommandsDictionary` entry to `CountersBatchCommandData`).
     Counters(CountersBatchCommandData),
+    TimeSeries(TimeSeriesBatchCommandData),
+    IncrementalTimeSeries(IncrementalTimeSeriesBatchCommandData),
     Other(Arc<dyn CommandData>),
 }
 
@@ -99,6 +103,18 @@ impl DeferredCommand {
         {
             return DeferredCommand::Counters(counters);
         }
+        if let Some(time_series) = any
+            .downcast_mut::<Option<TimeSeriesBatchCommandData>>()
+            .and_then(Option::take)
+        {
+            return DeferredCommand::TimeSeries(time_series);
+        }
+        if let Some(time_series) = any
+            .downcast_mut::<Option<IncrementalTimeSeriesBatchCommandData>>()
+            .and_then(Option::take)
+        {
+            return DeferredCommand::IncrementalTimeSeries(time_series);
+        }
         match slot {
             Some(command) => DeferredCommand::Other(Arc::new(command)),
             // Unreachable: the downcasts above only take the value when they return.
@@ -113,6 +129,8 @@ impl DeferredCommand {
             DeferredCommand::Delete(command) => command,
             DeferredCommand::BatchPatch(command) => &**command,
             DeferredCommand::Counters(command) => command,
+            DeferredCommand::TimeSeries(command) => command,
+            DeferredCommand::IncrementalTimeSeries(command) => command,
             DeferredCommand::Other(command) => &**command,
         }
     }
@@ -1030,6 +1048,8 @@ impl AdvancedSessionOperations {
                 Box::new(SharedCommand(command))
             }
             DeferredCommand::Counters(command) => Box::new(command.clone()),
+            DeferredCommand::TimeSeries(command) => Box::new(command.clone()),
+            DeferredCommand::IncrementalTimeSeries(command) => Box::new(command.clone()),
             DeferredCommand::Other(command) => Box::new(SharedCommand(Arc::clone(command))),
         }
     }

@@ -1,6 +1,6 @@
 //! Port of `Raven.Client/Documents/Operations/TimeSeries/TimeSeriesRangeResult.cs` (the plain
-//! `TimeSeriesRangeResult`; the typed `TimeSeriesRangeResult<TValues>` belongs to the
-//! session).
+//! `TimeSeriesRangeResult`; the typed `TimeSeriesRangeResult<TValues>` is
+//! `TypedTimeSeriesRangeResult` in `typed.rs`).
 
 use super::TimeSeriesEntry;
 use chrono::{DateTime, NaiveDate, Utc};
