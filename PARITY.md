@@ -7,15 +7,15 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Totals
 
-**652 of 1363 files done (47.8 %).**
+**664 of 1363 files done (48.7 %).**
 
 | Status | Files |
 |---|---:|
-| todo | 660 |
-| ported | 436 |
-| partial | 42 |
+| todo | 652 |
+| ported | 446 |
+| partial | 38 |
 | merged | 66 |
-| n/a | 150 |
+| n/a | 152 |
 | deferred | 9 |
 | **total** | **1363** |
 
@@ -38,13 +38,13 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | Documents/Operations | 329 | 187 | 134 | 5 | 2 | 1 | 0 | 41.6 % |
 | Documents/Queries | 74 | 66 | 1 | 1 | 5 | 1 | 0 | 9.5 % |
 | Documents/Replication | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Documents/Session | 192 | 90 | 44 | 12 | 46 | 0 | 0 | 46.9 % |
+| Documents/Session | 192 | 82 | 53 | 9 | 46 | 2 | 0 | 52.6 % |
 | Documents/Smuggler | 13 | 13 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Documents/Subscriptions | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Documents/TimeSeries | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 100.0 % |
 | Exceptions | 93 | 0 | 92 | 0 | 0 | 1 | 0 | 100.0 % |
 | Extensions | 20 | 17 | 0 | 1 | 0 | 2 | 0 | 10.0 % |
-| Http | 23 | 1 | 18 | 4 | 0 | 0 | 0 | 78.3 % |
+| Http | 23 | 1 | 19 | 3 | 0 | 0 | 0 | 82.6 % |
 | Json | 43 | 14 | 2 | 1 | 0 | 26 | 0 | 65.1 % |
 | Logging | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 100.0 % |
 | Properties | 3 | 0 | 0 | 0 | 0 | 3 | 0 | 100.0 % |
@@ -76,12 +76,12 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 ## Partial and deferred
 
 - `src/Raven.Client/Documents/Attachments/RemoteAttachmentsS3Settings.cs` (partial): StorageClass is the S3StorageClass name as a String until S3StorageClass is ported (it is shared with 6.2)
-- `src/Raven.Client/Documents/Commands/Batches/BatchCommand.cs` (partial): attachments are sent from memory and the multipart JSON part is not compressed (streamed uploads come with Phase 2 (session)); the cluster-wide batch is crate-private until the session uses it
+- `src/Raven.Client/Documents/Commands/Batches/BatchCommand.cs` (partial): attachments are sent from memory (a session reads a stored stream first) and the multipart JSON part is not compressed
 - `src/Raven.Client/Documents/Commands/Batches/ICommandData.cs` (partial): the OnBeforeSaveChanges hook comes with Phase 2 (session)
 - `src/Raven.Client/Documents/Commands/Batches/PutAttachmentCommandHelper.cs` (partial): ThrowStreamWasAlreadyUsed, PrepareStream and TryValidateStream's remote-storage case; the readable, seekable and position checks don't apply to bytes or a StreamBody, which is sent once
 - `src/Raven.Client/Documents/Conventions/DocumentConventions.cs` (partial): FindIdentityProperty is #[derive(Document)]; TrySerializeEntityToJsonStream comes with bulk insert (Phase 6) and Sharding.BatchBehavior with its enum; the LINQ, Newtonsoft and HttpClient hooks (FindPropertyNameForIndexDefinition included) are n/a
-- `src/Raven.Client/Documents/DocumentStore.cs` (partial): sessions come with Phase 2 (session); subscriptions, bulk insert, smuggler and aggressive caching with Phase 6 (streaming subsystems); the AI operations with Phase 7 (ongoing tasks and integrations)
-- `src/Raven.Client/Documents/DocumentStoreBase.cs` (partial): sessions come with Phase 2 (session); subscriptions, bulk insert, smuggler and aggressive caching with Phase 6 (streaming subsystems); the AI operations with Phase 7 (ongoing tasks and integrations)
+- `src/Raven.Client/Documents/DocumentStore.cs` (partial): subscriptions, bulk insert and smuggler come with Phase 6 (streaming subsystems); the AI operations with Phase 7 (ongoing tasks and integrations)
+- `src/Raven.Client/Documents/DocumentStoreBase.cs` (partial): subscriptions, bulk insert and smuggler come with Phase 6 (streaming subsystems); the AI operations with Phase 7 (ongoing tasks and integrations); ExecuteIndexes with conventions with Phase 3 (queries and indexes)
 - `src/Raven.Client/Documents/Indexes/Counters/CountersIndexDefinitionBuilder.cs` (partial): fields are named by string; the expression-keyed overloads are n/a (ADR-0003)
 - `src/Raven.Client/Documents/Indexes/IndexCreation.cs` (partial): no assembly scanning: callers list the tasks
 - `src/Raven.Client/Documents/Indexes/IndexDefinitionBuilder.cs` (partial): fields are named by string; the expression-keyed overloads are n/a (ADR-0003)
@@ -96,22 +96,18 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 - `src/Raven.Client/Documents/Operations/PatchByQueryOperation.cs` (partial): the LINQ overloads are n/a; the sharded operation id comes with Phase 5 (server-wide, cluster, sharding)
 - `src/Raven.Client/Documents/Queries/IndexQuery.cs` (partial): query text, parameters, tag and the wait/skip flags; the rest comes with Phase 3 (queries)
 - `src/Raven.Client/Documents/Session/AsyncDocumentSession.Load.cs` (partial): LoadIntoStream and LoadStartingWithIntoStream come with streaming (Phase 6)
-- `src/Raven.Client/Documents/Session/AsyncDocumentSession.cs` (partial): lazy operations, patch helpers, attachments, counters, time series, revisions and cluster transactions in the session come with the rest of Phase 2; streams with Phase 6
 - `src/Raven.Client/Documents/Session/Events.cs` (partial): the executor's and the session's events; the query events come with Phase 3
-- `src/Raven.Client/Documents/Session/IAdvancedDocumentSessionOperations.cs` (partial): lazy operations, patch helpers, attachments, counters, time series, revisions and cluster transactions in the session come with the rest of Phase 2; streams with Phase 6
+- `src/Raven.Client/Documents/Session/IAdvancedDocumentSessionOperations.cs` (partial): the query event (OnBeforeQuery) comes with Phase 3
 - `src/Raven.Client/Documents/Session/IAsyncAdvancedSessionOperations.Load.cs` (partial): LoadIntoStream and LoadStartingWithIntoStream come with streaming (Phase 6)
 - `src/Raven.Client/Documents/Session/IAsyncAdvancedSessionOperations.cs` (partial): raw queries (AsyncRawQuery) come with Phase 3
 - `src/Raven.Client/Documents/Session/IAsyncDocumentSession.Load.cs` (partial): LoadIntoStream and LoadStartingWithIntoStream come with streaming (Phase 6)
 - `src/Raven.Client/Documents/Session/IMetadataDictionary.cs` (partial): a JSON map with typed getters; C#'s nested dictionaries and per-key dirty tracking are not ported
-- `src/Raven.Client/Documents/Session/InMemoryDocumentSessionOperations.cs` (partial): the counter and time-series caches, cluster transactions, lazy operations, GetTrackedEntities, ExternalState and RegisterExternalLoadedIntoTheSession come with the rest of Phase 2
-- `src/Raven.Client/Documents/Session/Operations/BatchOperation.cs` (partial): results of attachment, counter, time-series and compare-exchange commands are applied with the rest of Phase 2
+- `src/Raven.Client/Documents/Session/InMemoryDocumentSessionOperations.cs` (partial): RegisterExternalLoadedIntoTheSession comes with subscriptions (Phase 6); the cluster-transaction index read from saved documents' change vectors (ActionsToRunOnSuccess.UpdateEntityDocumentInfo) is not ported
 - `src/Raven.Client/Documents/Session/Operations/Lazy/LazyGetCompareExchangeValuesOperation.cs` (partial): the keys form; the starts-with constructor has no public caller in 6.2
-- `src/Raven.Client/Documents/Session/Operations/LoadOperation.cs` (partial): document includes; the other include kinds come with the rest of Phase 2
 - `src/Raven.Client/Extensions/RemoteAttachmentExtensions.cs` (partial): IsRemoteStorageAttachment and IsConfigured; the conversions from the backup S3Settings and AzureSettings wait for the backup types, and GetRemoteAttachmentParameters is server-side
 - `src/Raven.Client/Http/Behaviors/AbstractCommandResponseBehavior.cs` (partial): the default response behavior is inlined; replaceable behaviors (used by sharding) come with Phase 5 (server-wide, cluster, sharding)
 - `src/Raven.Client/Http/Behaviors/DefaultCommandResponseBehavior.cs` (partial): the default response behavior is inlined; replaceable behaviors (used by sharding) come with Phase 5 (server-wide, cluster, sharding)
 - `src/Raven.Client/Http/IRavenHttpClientFactory.cs` (partial): the factory is built in; a user-supplied factory (C#'s HttpClientFactory convention) can follow in Phase 8
-- `src/Raven.Client/Http/RequestExecutor.cs` (partial): aggressive caching per async flow comes with Phase 6 (streaming subsystems); ForTestingPurposes, ForgetAbout, UpdateConnectionLimit and ConfigureHttpMessageHandler are .NET-specific
 - `src/Raven.Client/Json/MetadataAsDictionary.cs` (partial): a JSON map with typed getters; C#'s nested dictionaries and per-key dirty tracking are not ported
 - `src/Raven.Client/ServerWide/CompactSettings.cs` (partial): the compaction result is untyped until Phase 5 (server-wide, cluster, sharding)
 - `src/Raven.Client/ServerWide/DatabaseRecord.cs` (partial): configuration types owned by later phases are serde_json::Value until those phases type them; the server-side helpers are not part of the client
