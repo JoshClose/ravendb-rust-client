@@ -1,3 +1,278 @@
 # Session
 
-*Coming in Phase 2:* the unit of work: loading, storing and deleting documents, change tracking, `save_changes`, lazy operations and cluster-wide transactions.
+A session is a unit of work against one database. It loads documents into entities and
+tracks them, records the entities you store and delete, and writes every change in one
+transactional batch when you call `save_changes`. Open one per unit of work (a web request,
+a message, a job) and drop it when the work is done; sessions are cheap.
+
+```rust
+{{#include ../../examples/src/session.rs:first_steps}}
+```
+
+`store.open_session()` uses the store's default database. `open_session_with(options)`
+takes [`SessionOptions`](#session-options): another database, no tracking, no caching, a
+change-tracking mode.
+
+> **Phase 2 status.** Loading (with includes, by prefix, conditionally), storing,
+> deleting, change tracking, `save_changes`, optimistic concurrency, deferred commands,
+> events and the advanced operations work. Queries arrive in Phase 3; lazy operations,
+> cluster-wide transactions in the session, attachments, counters, time series and
+> revisions through the session come later in Phase 2.
+
+## Document types
+
+The session stores types that implement `Document`. Derive it next to serde's traits:
+
+```rust
+{{#include ../../examples/src/session.rs:model}}
+```
+
+The derive finds the *identity field*: the field named `id` (a `String` or an
+`Option<String>`), or the one marked `#[ravendb(id)]`. The session writes the document id
+into it when it stores or loads the entity, and leaves it out of the stored JSON (the id
+lives in the document's metadata). It reads serde's `rename` and `rename_all`, so the
+field is stripped under its serialized name (`Id` above). Mark the field `#[serde(default)]`
+so documents deserialize without it. A type without an identity field works too: its
+handle knows the id.
+
+The collection comes from the conventions: the type name, pluralized (`Order` →
+`Orders`, `Company` → `Companies`), as in C#. Attributes change the defaults:
+
+```rust
+{{#include ../../examples/src/session.rs:attributes}}
+```
+
+| Attribute | Effect |
+|---|---|
+| `#[ravendb(collection = "…")]` | The collection, instead of the conventions' name |
+| `#[ravendb(id)]` on a field | The identity field, instead of `id` |
+| `#[ravendb(no_identity)]` | No identity field, even if there is an `id` field |
+| `#[ravendb(type_name = "…")]` | The type name stored in the metadata |
+| `#[ravendb(preserve_unknown_fields = false)]` | Drop fields the type doesn't know on save |
+
+The session stores the Rust type name in the `Raven-Rust-Type` metadata key, where C#
+stores `Raven-Clr-Type` (to write the C# key instead, see
+[Sharing documents with .NET](conventions.md#sharing-documents-with-net)).
+`serde_json::Value` implements `Document` too, for documents without a type; it has no
+collection.
+
+Fields a document has and the type doesn't (written by another client or an older version
+of your code) are kept: the session remembers them when it loads the document and writes
+them back on save. Turn this off per type with the attribute above, or for the store with
+the `preserve_document_properties_not_found_on_model` convention.
+
+## Ids
+
+`store(entity)` gives the entity an id before it returns:
+
+- If the identity field is set, that's the id.
+- Otherwise the conventions generate one. By default that's the store's HiLo generator:
+  `orders/1-A`, `orders/2-A`, … (the suffix is the server's node tag). It reserves ranges
+  of ids from the server, so most calls need no request.
+
+`store_with_id(entity, id)` uses the id you give. Some ids are completed by the server
+when the session saves:
+
+| Id | Becomes |
+|---|---|
+| `orders/` | `orders/0000000000000000001-A` (the server's etag-based id) |
+| `orders|` | `orders/1`, `orders/2`, … (the database's identity for `orders`) |
+| empty | a GUID |
+
+Until `save_changes`, such an entity has no id (`doc.id()` is `None`); afterwards the
+handle and the identity field have the final one.
+
+## Loading
+
+`load::<T>(id)` returns `Option<Doc<T>>`: `None` when there is no such document. It's a
+builder: add `include` paths to fetch related documents in the same request, then `.await`
+it.
+
+```rust
+{{#include ../../examples/src/session.rs:load}}
+```
+
+The session keeps every entity it loaded, by id (case-insensitive). Loading the same id
+again returns the same handle without a request, and an id the session knows is missing
+(it got a 404, or you deleted it) returns `None` without a request. Loading an id the
+session tracks as another type fails with `Error::TypeMismatch`.
+
+Include paths name fields that hold ids: `Company`, `Lines[].Product`, or with a prefix
+for fields holding only the number, `Supplier(suppliers/)`. Included documents wait in the
+session until you load them.
+
+```rust
+{{#include ../../examples/src/session.rs:load_many}}
+```
+
+`load_many` returns a map from each requested id to its entity (`None` for missing ones).
+`load_starting_with` (in `advanced()`) loads by id prefix, with `matches`, `exclude`,
+`start`, `page_size` (25 by default) and `start_after`.
+
+Two advanced loads avoid transferring documents you already have:
+
+- `advanced().exists(id)` asks the server whether a document exists without loading it.
+- `advanced().conditional_load::<T>(id, change_vector)` loads the document only if its
+  change vector differs from the one you have (the server answers *304 Not Modified*
+  otherwise). Its result has the entity (`None` if unchanged or missing) and the current
+  change vector.
+
+## Working with entities
+
+A loaded or stored entity lives inside the session, behind a `Doc<T>` handle. Handles are
+cheap to clone and can be sent to other tasks; every clone points at the same entity, so a
+change made through one is seen through all of them and by the session.
+
+```rust
+{{#include ../../examples/src/session.rs:handles}}
+```
+
+- `with(|e| …)` and `modify(|e| …)` borrow the entity for one closure. Prefer them.
+- `read()` and `write()` return guards (`DocRef`, `DocMut`), for code that spans several
+  statements. Keep them in a block that ends before the next `.await`.
+- `get()` returns a clone of the entity; `try_into_inner()` takes it out of a handle that
+  has no other clones and isn't tracked (in a no-tracking session, for example).
+
+Two rules follow from the handles being locks:
+
+**Never hold a guard across `.await`.** The session reads entities when it saves, and it
+never waits for one: an entity that is borrowed when `save_changes` (or `what_changed`)
+runs makes the call fail with `Error::EntityLocked`. Clippy's default `await_holding_lock`
+lint rejects this code, because the guard types are the standard library's:
+
+```rust
+{{#include ../../examples/src/session.rs:guard_across_await}}
+```
+
+Copy out what the next request needs (`let id = order.read().company.clone();`) and drop
+the guard first.
+
+**Don't borrow one entity twice on one thread.** Loading an id twice returns two clones of
+one handle. A write guard on one and a read on the other wait for each other forever:
+
+```rust
+{{#include ../../examples/src/session.rs:self_deadlock}}
+```
+
+Within a closure passed to `modify`, use the closure's argument rather than another handle.
+
+## Change tracking
+
+`save_changes` writes the entities that changed since they were loaded or last saved, the
+entities stored since then, and the deletions. You don't tell the session what you changed;
+it finds out:
+
+```rust
+{{#include ../../examples/src/session.rs:what_changed}}
+```
+
+`advanced()` has `has_changes()`, `has_changed(&doc)`, `what_changed()` (by id) and
+`what_changed_for(&doc)`. Each change says what happened (`FieldChanged`, `NewField`,
+`RemovedField`, `ArrayValueAdded`, `DocumentDeleted`, …), where, and the old and new values.
+
+How the session finds changed entities is the `ChangeTracking` setting:
+
+- **Dirty flags** (the default). `write()` and `modify()` flag the entity; only flagged
+  entities are serialized and compared with their documents. Untouched entities cost
+  nothing at save time.
+- **Full diff.** Every tracked entity is serialized and compared on every `save_changes`,
+  as the C# client does. Use it if you need C#'s behavior exactly: for example, a document
+  missing fields of your type is rewritten with those fields after a load even if you
+  changed nothing.
+
+```rust
+{{#include ../../examples/src/session.rs:full_diff}}
+```
+
+Set it for every session with `DocumentConventions::builder().change_tracking(…)`. Either
+way, a flagged entity whose JSON didn't change isn't written, and numbers compare by value
+(`1` and `1.0` are equal), so documents written by other clients don't look changed.
+
+Other ways to control what gets saved, all in `advanced()`:
+
+- `ignore_changes_for(&doc)`: `save_changes` never writes this entity.
+- `evict(&doc)`: the session forgets the entity. The handle keeps working as a plain
+  value; loading the id again sends a request.
+- `clear()`: forget everything (entities, includes, deletions, deferred commands).
+- `refresh(&doc)`: reload the entity from the server, in place, discarding unsaved changes.
+- `metadata_for(&doc)`: the document's `@metadata`; changes to it are saved.
+  `change_vector_for`, `last_modified_for`, `counters_for` and `get_document_id` read
+  single values.
+
+## Deleting
+
+```rust
+{{#include ../../examples/src/session.rs:delete}}
+```
+
+`delete(&doc)` deletes a tracked entity; `delete_by_id(id)` deletes by id whether or not
+the session loaded the document. Both take effect on `save_changes`, and afterwards
+loading the id returns `None` without a request. `delete_by_id_with_change_vector`
+deletes only if the document still has that change vector.
+
+## Saving and concurrency
+
+`save_changes` sends one batch, and the server applies it in one transaction. If nothing
+changed, it sends nothing. If it fails (a concurrency conflict, a network error), the
+session keeps its changes, so you can retry.
+
+By default the last write wins. With optimistic concurrency the session sends each
+document's change vector, and the batch fails with `Error::Concurrency` if someone else
+changed one of the documents since the session loaded it (or, for a new entity, if the
+document already exists):
+
+```rust
+{{#include ../../examples/src/session.rs:concurrency}}
+```
+
+Turn it on for a session with `advanced().set_use_optimistic_concurrency(true)`, or for
+every session with the `use_optimistic_concurrency` convention. Without it,
+`store_with_change_vector(entity, id, Some(cv))` and `delete_by_id_with_change_vector`
+still check that one document.
+
+`advanced().defer(command)` adds a raw batch command (a `PatchCommandData`, for example)
+to the next `save_changes`. A deferred patch of a tracked document updates the entity with
+the patched document after the save.
+
+## Events
+
+Handlers registered on the store run in every session opened afterwards; the same methods
+on `advanced()` register handlers for one session. Each registration returns an
+`EventRegistration`; call `unregister()` on it to remove the handler.
+
+```rust
+{{#include ../../examples/src/session.rs:events}}
+```
+
+| Event | Runs |
+|---|---|
+| `on_before_store` | before `save_changes` writes an entity; may change it and its metadata |
+| `on_after_save_changes` | for each document `save_changes` wrote |
+| `on_before_delete` | before `save_changes` deletes a document |
+| `on_before_conversion_to_document` / `on_after_conversion_to_document` | around serializing an entity |
+| `on_before_conversion_to_entity` / `on_after_conversion_to_entity` | around deserializing a document |
+| `on_session_created` (store only) | when a session opens, before `open_session` returns it |
+| `on_session_disposing` | when a session is dropped |
+
+Handlers get the entity type-erased: `event.entity::<Order>()` and
+`event.entity_mut::<Order>()` return `Some` for orders. Handlers run while the session
+borrows the entity, so they must not use its handle.
+
+## Session options
+
+```rust
+{{#include ../../examples/src/session.rs:options}}
+```
+
+- `no_tracking(true)`: loads return fresh, untracked entities every time (no identity
+  map, no includes). `store` fails, and so does `save_changes` if there is anything to
+  write. For read-only work.
+- `no_caching(true)`: the session's requests bypass the HTTP cache.
+- `database(name)`: a database other than the store's default.
+- `change_tracking(mode)`: see [Change tracking](#change-tracking).
+- `advanced().set_max_number_of_requests_per_session(n)`: a session fails with
+  `Error::InvalidOperation` once it has sent this many requests (30 by default, from the
+  conventions), as an early warning against chatty code.
+- `advanced().wait_for_indexes_after_save_changes(…)` and
+  `wait_for_replication_after_save_changes(…)`: each `save_changes` waits until the indexes
+  processed the batch, or until it reached other nodes.

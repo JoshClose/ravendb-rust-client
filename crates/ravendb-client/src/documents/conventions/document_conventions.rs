@@ -2,9 +2,9 @@
 //!
 //! Not ported here:
 //!
-//! - Session conventions (`ShouldIgnoreEntityChanges`, `FindIdentityProperty`,
-//!   `FindClrType`, `TrySerializeEntityToJsonStream`) wait for the session and
-//!   `#[derive(Document)]` (Phase 2).
+//! - `FindIdentityProperty` and `GetIdentityProperty` are decided at compile time by
+//!   `#[derive(Document)]` (`#[ravendb(id)]` picks the field); `TrySerializeEntityToJsonStream`
+//!   waits for bulk insert (Phase 6).
 //! - `Sharding.BatchBehavior` waits for its enum (`Documents.Session`).
 //! - LINQ and Newtonsoft conventions (`FindPropertyNameForIndex` and its variants,
 //!   `PropertyNameConverter`, `ShouldApplyPropertyNameConverter`, `TypeIsKnownServerSide`,
@@ -13,6 +13,7 @@
 //!   `ConfigureHttpMessageHandler`), `ResolveTypeFromClrTypeName` (reflection),
 //!   `MaxContextSizeToKeep` (blittable memory) and `DisposeCertificate` are n/a.
 
+use super::change_tracking::ChangeTracking;
 use super::collection_name::{default_collection_name, default_document_id_prefix};
 use super::entity::{EntityRef, EntityType};
 use crate::constants::documents::metadata;
@@ -94,6 +95,9 @@ struct Conventions {
     find_rust_type_name: Option<Hook<FindTypeName>>,
     clr_type_names: HashMap<TypeId, String>,
     load_balancer_per_session_context_selector: Option<Hook<TransformCollectionName>>,
+    change_tracking: ChangeTracking,
+    should_ignore_entity_changes: Option<Hook<ShouldIgnoreEntityChanges>>,
+    find_clr_type: Option<Hook<FindClrType>>,
 }
 
 type FindCollectionName = dyn Fn(&EntityType) -> Option<String> + Send + Sync;
@@ -102,6 +106,8 @@ type TransformCollectionName = dyn Fn(&str) -> String + Send + Sync;
 type DocumentIdGenerator =
     dyn Fn(&str, EntityRef<'_>) -> BoxFuture<'static, Result<Option<String>>> + Send + Sync;
 type FindTypeName = dyn Fn(&EntityType) -> Option<String> + Send + Sync;
+type ShouldIgnoreEntityChanges = dyn Fn(EntityRef<'_>, &str) -> bool + Send + Sync;
+type FindClrType = dyn Fn(&str, &serde_json::Value) -> Option<String> + Send + Sync;
 
 /// A convention closure (C#'s `Func<…>` properties).
 struct Hook<F: ?Sized>(Arc<F>);
@@ -170,6 +176,9 @@ impl Default for Conventions {
             find_rust_type_name: None,
             clr_type_names: HashMap::new(),
             load_balancer_per_session_context_selector: None,
+            change_tracking: ChangeTracking::DirtyFlags,
+            should_ignore_entity_changes: None,
+            find_clr_type: None,
         }
     }
 }
@@ -291,6 +300,9 @@ getters! {
     /// completed (default [`ChangesApi`](OperationStatusFetchMode::ChangesApi), falling back
     /// to polling when the WebSocket can't connect).
     operation_status_fetch_mode: OperationStatusFetchMode;
+    /// How sessions find changed entities (ADR-0001): [`ChangeTracking::DirtyFlags`] (the
+    /// default) or [`ChangeTracking::FullDiff`], the C# behavior. Not a C# convention.
+    change_tracking: ChangeTracking;
 }
 
 getters! {
@@ -325,9 +337,11 @@ impl DocumentConventions {
     /// Port of `GetCollectionName(Type)`: the collection documents of this type are stored in.
     ///
     /// The [`find_collection_name`](DocumentConventionsBuilder::find_collection_name)
-    /// closure decides, and [`default_get_collection_name`](Self::default_get_collection_name)
-    /// is used when there is none or it returns `None`. `Ok(None)` means documents of the type
-    /// have no collection.
+    /// closure decides; when there is none or it returns `None`, the collection set with
+    /// `#[ravendb(collection = "…")]` on a `#[derive(Document)]` type
+    /// ([`EntityType::document_collection`]), and then
+    /// [`default_get_collection_name`](Self::default_get_collection_name). `Ok(None)` means
+    /// documents of the type have no collection.
     ///
     /// ```
     /// use ravendb_client::documents::conventions::EntityType;
@@ -346,6 +360,9 @@ impl DocumentConventions {
             && let Some(name) = find(entity_type)
         {
             return Ok(Some(name));
+        }
+        if let Some(collection) = entity_type.document_collection() {
+            return Ok(Some(collection.to_owned()));
         }
         Self::default_get_collection_name(entity_type)
     }
@@ -467,8 +484,9 @@ impl DocumentConventions {
     /// `Raven-Clr-Type`, for documents shared with C# applications. Otherwise
     /// `Raven-Rust-Type` holds the name from the
     /// [`find_rust_type_name`](DocumentConventionsBuilder::find_rust_type_name) closure, by
-    /// default [`EntityType::name`]. `serde_json::Value` documents get none by default, like
-    /// C#'s dynamic objects.
+    /// default the name `#[derive(Document)]` generated ([`EntityType::document_type_name`]) or
+    /// else [`EntityType::name`]. `serde_json::Value` documents get none by default, like C#'s
+    /// dynamic objects.
     ///
     /// ```
     /// use ravendb_client::documents::conventions::EntityType;
@@ -491,7 +509,12 @@ impl DocumentConventions {
         let name = match &self.inner.find_rust_type_name {
             Some(Hook(find)) => find(entity_type),
             None if entity_type.is::<serde_json::Value>() => None,
-            None => Some(entity_type.name().to_owned()),
+            None => Some(
+                entity_type
+                    .document_type_name()
+                    .unwrap_or(entity_type.name())
+                    .to_owned(),
+            ),
         };
         name.map(|name| (metadata::RAVEN_RUST_TYPE, name))
     }
@@ -673,6 +696,76 @@ impl DocumentConventionsBuilder {
         F: Fn(&str) -> String + Send + Sync + 'static,
     {
         self.conventions.load_balancer_per_session_context_selector = Some(Hook(Arc::new(select)));
+        self
+    }
+}
+
+/// Session conventions.
+impl DocumentConventions {
+    /// Port of `ShouldIgnoreEntityChanges`: whether `save_changes` skips the changes of this
+    /// entity (with id `id`). `false` when no closure is set.
+    pub fn should_ignore_entity_changes(&self, entity: EntityRef<'_>, id: &str) -> bool {
+        self.inner
+            .should_ignore_entity_changes
+            .as_ref()
+            .is_some_and(|Hook(should_ignore)| should_ignore(entity, id))
+    }
+
+    /// Whether a [`should_ignore_entity_changes`](DocumentConventionsBuilder::should_ignore_entity_changes)
+    /// closure is set.
+    pub fn has_should_ignore_entity_changes(&self) -> bool {
+        self.inner.should_ignore_entity_changes.is_some()
+    }
+
+    /// Port of `GetClrType(id, document)`: the type name a stored document says it has. The
+    /// [`find_clr_type`](DocumentConventionsBuilder::find_clr_type) closure decides; by default
+    /// `@metadata.Raven-Rust-Type`, else `@metadata.Raven-Clr-Type` (C# reads only the latter).
+    ///
+    /// The session doesn't pick the Rust type from it (Rust has no `Type.GetType`, so C#'s
+    /// `ResolveTypeFromClrTypeName` isn't ported); the caller always names the type to load.
+    pub fn clr_type(&self, id: &str, document: &serde_json::Value) -> Option<String> {
+        if let Some(Hook(find)) = &self.inner.find_clr_type {
+            return find(id, document);
+        }
+        let metadata = document.get(metadata::KEY)?;
+        metadata
+            .get(metadata::RAVEN_RUST_TYPE)
+            .or_else(|| metadata.get(metadata::RAVEN_CLR_TYPE))
+            .and_then(serde_json::Value::as_str)
+            .map(str::to_owned)
+    }
+}
+
+/// Session conventions.
+impl DocumentConventionsBuilder {
+    /// Port of `ShouldIgnoreEntityChanges`: return `true` to make `save_changes` skip the
+    /// changes of an entity, given the entity and its id. (C# also passes the session; the
+    /// closure runs while the session is busy saving, so it can't use it here.)
+    ///
+    /// ```
+    /// use ravendb_client::DocumentConventions;
+    ///
+    /// struct AuditEntry;
+    /// let conventions = DocumentConventions::builder()
+    ///     .should_ignore_entity_changes(|entity, _id| entity.entity_type().is::<AuditEntry>())
+    ///     .build()?;
+    /// # Ok::<(), ravendb_client::Error>(())
+    /// ```
+    pub fn should_ignore_entity_changes<F>(mut self, should_ignore: F) -> Self
+    where
+        F: Fn(EntityRef<'_>, &str) -> bool + Send + Sync + 'static,
+    {
+        self.conventions.should_ignore_entity_changes = Some(Hook(Arc::new(should_ignore)));
+        self
+    }
+
+    /// Port of `FindClrType`: reads the type name of a stored document (given its id and the
+    /// document with its `@metadata`). See [`DocumentConventions::clr_type`].
+    pub fn find_clr_type<F>(mut self, find: F) -> Self
+    where
+        F: Fn(&str, &serde_json::Value) -> Option<String> + Send + Sync + 'static,
+    {
+        self.conventions.find_clr_type = Some(Hook(Arc::new(find)));
         self
     }
 }

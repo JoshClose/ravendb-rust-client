@@ -36,6 +36,7 @@ pub struct ConditionalGetDocumentsCommand {
     id: String,
     change_vector: String,
     result: Option<ConditionalGetResult>,
+    status_code: Option<StatusCode>,
 }
 
 impl ConditionalGetDocumentsCommand {
@@ -45,7 +46,15 @@ impl ConditionalGetDocumentsCommand {
             id: id.into(),
             change_vector: change_vector.into(),
             result: None,
+            status_code: None,
         }
+    }
+
+    /// Port of `StatusCode`: `304 Not Modified` when the document still has the change
+    /// vector, `404 Not Found` when it doesn't exist, `200 OK` when it was loaded; `None`
+    /// before the command ran.
+    pub fn status_code(&self) -> Option<StatusCode> {
+        self.status_code
     }
 }
 
@@ -70,7 +79,16 @@ impl RavenCommand for ConditionalGetDocumentsCommand {
         Ok(request)
     }
 
-    fn set_response(&mut self, response: Option<&[u8]>, _from_cache: bool) -> Result<()> {
+    fn set_response(&mut self, response: Option<&[u8]>, from_cache: bool) -> Result<()> {
+        // The executor passes the cached payload (or nothing) for a 304, and nothing for a
+        // 404; process_response sets 200 itself.
+        self.status_code = Some(if from_cache {
+            StatusCode::NOT_MODIFIED
+        } else if response.is_none() {
+            StatusCode::NOT_FOUND
+        } else {
+            StatusCode::OK
+        });
         self.result = match response {
             None => None,
             Some(body) => Some(
@@ -88,14 +106,17 @@ impl RavenCommand for ConditionalGetDocumentsCommand {
         url: &str,
     ) -> Result<ResponseDisposeHandling> {
         if response.status() == StatusCode::NOT_MODIFIED {
+            self.status_code = Some(StatusCode::NOT_MODIFIED);
             return Ok(ResponseDisposeHandling::Automatic);
         }
+        let status = response.status();
         let etag = response.header(constants::headers::ETAG).map(str::to_owned);
         // The base ProcessResponse for object responses.
         let change_vector = response.etag_header();
         let body = response.bytes().await?;
         if body.is_empty() {
             self.set_response(None, false)?;
+            self.status_code = Some(status);
             return Ok(ResponseDisposeHandling::Automatic);
         }
         if self.can_cache()
@@ -104,6 +125,7 @@ impl RavenCommand for ConditionalGetDocumentsCommand {
             cache.set(url, &change_vector, body.clone());
         }
         self.set_response(Some(&body), false)?;
+        self.status_code = Some(status);
         if let Some(result) = &mut self.result {
             result.change_vector = etag;
         }

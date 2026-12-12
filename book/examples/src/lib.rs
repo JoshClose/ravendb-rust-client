@@ -22,5 +22,6 @@ pub mod indexes;
 pub mod operations;
 pub mod revisions;
 pub mod security;
+pub mod session;
 pub mod testing;
 pub mod time_series;

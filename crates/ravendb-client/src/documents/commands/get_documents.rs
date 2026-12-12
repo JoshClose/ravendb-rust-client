@@ -254,7 +254,6 @@ impl GetDocumentsCommand {
     }
 
     /// Port of `SetTransactionMode`, used by cluster-wide sessions.
-    #[allow(dead_code)] // Used by the session (Phase 2).
     pub(crate) fn set_transaction_mode(&mut self, mode: TransactionMode) {
         self.transaction_mode = mode;
     }

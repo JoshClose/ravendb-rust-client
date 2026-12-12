@@ -1,11 +1,12 @@
 //! Port of `Raven.Client/Documents/DocumentStore.cs` and `DocumentStoreBase.cs` (with
 //! `Extensions/DocumentStoreExtensions.GetDatabase`).
 //!
-//! Phase 1 has initialization, request executors per database, the operation executors,
-//! `SetRequestTimeout`, the store's own events, the HiLo id generator and `close`. Phase 6
-//! adds `Changes` (and the cache eviction behind `AggressivelyCacheFor`). Sessions and their
-//! events (Phase 2), subscriptions, bulk insert, smuggler and `AggressivelyCacheFor` itself
-//! come later.
+//! Initialization, request executors per database, the operation executors,
+//! `SetRequestTimeout`, the store's own events, the HiLo id generator, `Changes` (with the
+//! cache eviction behind `AggressivelyCacheFor`) and `close`. Sessions and their events are
+//! opened and registered in `documents::session` (`open_session`, `on_before_store`, …).
+//! Subscriptions, bulk insert, smuggler and `AggressivelyCacheFor` itself (Phase 6) come
+//! later.
 
 use crate::documents::changes::{
     ChangesFactory, DatabaseChanges, DatabaseChangesOptions, EvictItemsFromCacheBasedOnChanges,
@@ -15,6 +16,7 @@ use crate::documents::conventions::DocumentConventions;
 use crate::documents::events::{Event, EventRegistration};
 use crate::documents::identity::MultiDatabaseHiLoIdGenerator;
 use crate::documents::operations::{MaintenanceOperationExecutor, OperationExecutor};
+use crate::documents::session::events::StoreSessionEvents;
 use crate::exceptions::{Error, Result};
 use crate::http::request_executor::validate_urls;
 use crate::http::{Certificate, ClusterRequestExecutor, RequestExecutor};
@@ -72,6 +74,10 @@ struct StoreInner {
     database_changes: Mutex<HashMap<DatabaseChangesOptions, DatabaseChanges>>,
     /// Port of `_aggressiveCacheChanges`, by lowercase database name.
     aggressive_cache_changes: Mutex<HashMap<String, Arc<EvictItemsFromCacheBasedOnChanges>>>,
+    /// The session events registered on the store (C#'s `OnBeforeStore`, …).
+    session_events: StoreSessionEvents,
+    /// Port of `_lastRaftIndexPerDatabase`, by lower-cased database name.
+    last_transaction_index: Mutex<HashMap<String, i64>>,
 }
 
 /// A store reference that doesn't keep the store alive, for the store's own HiLo generator.
@@ -190,6 +196,8 @@ impl DocumentStoreBuilder {
                     hilo_id_generator,
                     database_changes: Mutex::new(HashMap::new()),
                     aggressive_cache_changes: Mutex::new(HashMap::new()),
+                    session_events: StoreSessionEvents::default(),
+                    last_transaction_index: Mutex::new(HashMap::new()),
                 }
             }),
         })
@@ -576,6 +584,30 @@ impl DocumentStore {
                 "Cannot determine database to operate on. Please either specify 'database' directly as an action parameter or set the default database to operate on using 'DocumentStore.Database' property. Did you forget to pass 'database' parameter?",
             )
         })
+    }
+
+    /// The session events registered on the store.
+    pub(crate) fn session_events(&self) -> &StoreSessionEvents {
+        &self.inner.session_events
+    }
+
+    /// Port of `GetLastTransactionIndex`: the highest cluster transaction index a session of
+    /// this store saw for the database.
+    pub(crate) fn last_transaction_index(&self, database: &str) -> Option<i64> {
+        lock(&self.inner.last_transaction_index)
+            .get(&database.to_lowercase())
+            .copied()
+            .filter(|index| *index != 0)
+    }
+
+    /// Port of `SetLastTransactionIndex`: keeps the highest index per database.
+    pub(crate) fn set_last_transaction_index(&self, database: &str, index: Option<i64>) {
+        let Some(index) = index else {
+            return;
+        };
+        let mut indexes = lock(&self.inner.last_transaction_index);
+        let entry = indexes.entry(database.to_lowercase()).or_insert(index);
+        *entry = (*entry).max(index);
     }
 
     fn assert_not_disposed(&self) -> Result<()> {

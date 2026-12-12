@@ -18,6 +18,8 @@ use std::fmt;
 pub struct EntityType {
     id: TypeId,
     name: &'static str,
+    collection: Option<&'static str>,
+    document_type_name: Option<&'static str>,
 }
 
 impl EntityType {
@@ -26,7 +28,34 @@ impl EntityType {
         Self {
             id: TypeId::of::<T>(),
             name: std::any::type_name::<T>(),
+            collection: None,
+            document_type_name: None,
         }
+    }
+
+    /// This type with what `#[derive(Document)]` says about it: the collection from
+    /// `#[ravendb(collection = "…")]` and the type name for `Raven-Rust-Type`.
+    pub(crate) fn with_document(
+        mut self,
+        collection: Option<&'static str>,
+        document_type_name: Option<&'static str>,
+    ) -> Self {
+        self.collection = collection;
+        self.document_type_name = document_type_name;
+        self
+    }
+
+    /// The collection set with `#[ravendb(collection = "…")]` on a `#[derive(Document)]`
+    /// type. [`DocumentConventions::collection_name`](super::DocumentConventions::collection_name)
+    /// uses it when its `find_collection_name` closure doesn't decide.
+    pub fn document_collection(&self) -> Option<&'static str> {
+        self.collection
+    }
+
+    /// The type name `#[derive(Document)]` generated for `Raven-Rust-Type`
+    /// (`module_path!()::TypeName`, or `#[ravendb(type_name = "…")]`).
+    pub fn document_type_name(&self) -> Option<&'static str> {
+        self.document_type_name
     }
 
     /// The type's [`TypeId`].
@@ -90,6 +119,19 @@ impl<'a> EntityRef<'a> {
             value,
             entity_type: EntityType::of::<T>(),
         }
+    }
+
+    /// Wraps `value`, whose type is `entity_type` (the session passes the type with what
+    /// `#[derive(Document)]` says about it).
+    pub(crate) fn with_type<T: Any + Send + Sync>(value: &'a T, entity_type: EntityType) -> Self {
+        debug_assert!(entity_type.is::<T>());
+        Self { value, entity_type }
+    }
+
+    /// Wraps a type-erased entity whose type is `entity_type` (the session's tracked
+    /// entities).
+    pub(crate) fn from_any(value: &'a (dyn Any + Send + Sync), entity_type: EntityType) -> Self {
+        Self { value, entity_type }
     }
 
     /// The entity's type.
