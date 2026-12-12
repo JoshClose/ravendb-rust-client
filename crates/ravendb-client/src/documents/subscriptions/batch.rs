@@ -306,16 +306,23 @@ impl<T> SubscriptionBatch<T> {
         Ok(session)
     }
 
-    /// Port of `LoadDataToSession`. Counter and time-series includes aren't registered:
-    /// the session's counter and time-series caches come with the rest of the session
-    /// (Phase 2); read them from [`counter_includes`](Self::counter_includes) and
-    /// [`time_series_includes`](Self::time_series_includes).
+    /// Port of `LoadDataToSession`: the session tracks the batch's documents and holds its
+    /// included documents, counters and time series, so reading them makes no request.
     fn load_data_to_session(&self, session: &mut AdvancedSessionOperations) -> Result<()> {
         if session.no_tracking {
             return Ok(());
         }
         for includes in &self.inner.includes {
             session.register_includes_and_missing(includes);
+        }
+        for includes in &self.inner.counter_includes {
+            session.register_counters_by_source(
+                Some(&Value::Object(includes.counters.clone())),
+                &includes.included_counter_names,
+            )?;
+        }
+        for includes in &self.inner.time_series_includes {
+            session.register_time_series(Some(&Value::Object(includes.clone())))?;
         }
         let Some(register) = self.inner.register else {
             return Ok(());
