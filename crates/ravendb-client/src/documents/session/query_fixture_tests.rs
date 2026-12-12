@@ -25,7 +25,14 @@ static FIXTURES: LazyLock<Map<String, Value>> = LazyLock::new(|| {
 });
 
 /// Cases with an object parameter, whose query hash differs from C#'s.
-const COMPLEX_PARAMETERS: &[&str] = &["highlight_options", "explanations_options"];
+const COMPLEX_PARAMETERS: &[&str] = &[
+    "highlight_options",
+    "explanations_options",
+    "mlt_using_document_query_options",
+    "mlt_using_json_options",
+    "mlt_using_any_document_options",
+    "mlt_base_document",
+];
 
 static CHECKED: LazyLock<Mutex<BTreeSet<String>>> = LazyLock::new(Mutex::default);
 
@@ -596,6 +603,330 @@ fn builder_errors() {
     });
 }
 
+/// Runs `build` on a query of the index `index` in a fresh session and checks the result.
+fn index_case<R, M>(
+    name: &str,
+    index: &str,
+    build: impl for<'s> FnOnce(DocumentQuery<'s, User>) -> DocumentQuery<'s, R, M>,
+) {
+    let store = store();
+    let mut session = store.open_session().unwrap();
+    let query = build(session.query_index::<User>(index));
+    check(name, outcome(&query));
+}
+
+const POLYGON: &str = "POLYGON((-80 30, -80 35, -85 35, -85 30, -80 30))";
+
+#[test]
+fn spatial() {
+    use crate::documents::indexes::spatial::{SpatialRelation, SpatialUnits};
+    use crate::documents::queries::spatial::DynamicSpatialField;
+    let indexed = |name: &str, build: fn(DocumentQuery<'_, User>) -> DocumentQuery<'_, User>| {
+        index_case(name, "Users/ByLocation", build);
+    };
+    indexed("spatial_within_radius", |q| {
+        q.spatial("Location", |f| f.within_radius(10.0, 32.1, -85.4))
+    });
+    indexed("spatial_within_radius_km", |q| {
+        q.spatial("Location", |f| {
+            f.within_radius(10.0, 32.1, -85.4)
+                .units(SpatialUnits::Kilometers)
+        })
+    });
+    indexed("spatial_within_radius_miles_error", |q| {
+        q.spatial("Location", |f| {
+            f.within_radius(2.5, 32.1, -85.4)
+                .units(SpatialUnits::Miles)
+                .distance_error_pct(0.05)
+        })
+    });
+    indexed("spatial_relates_within", |q| {
+        q.spatial("Location", |f| {
+            f.relates_to_shape(POLYGON, SpatialRelation::Within)
+        })
+    });
+    indexed("spatial_relates_contains", |q| {
+        q.spatial("Location", |f| {
+            f.relates_to_shape(POLYGON, SpatialRelation::Contains)
+        })
+    });
+    indexed("spatial_relates_disjoint", |q| {
+        q.spatial("Location", |f| {
+            f.relates_to_shape(POLYGON, SpatialRelation::Disjoint)
+        })
+    });
+    indexed("spatial_relates_intersects_units", |q| {
+        q.spatial("Location", |f| {
+            f.relates_to_shape("CIRCLE(32.1 -85.4 d=10)", SpatialRelation::Intersects)
+                .units(SpatialUnits::Miles)
+                .distance_error_pct(0.1)
+        })
+    });
+    indexed("spatial_intersects", |q| {
+        q.spatial("Location", |f| f.intersects(POLYGON))
+    });
+    indexed("spatial_contains_units", |q| {
+        q.spatial("Location", |f| {
+            f.contains(POLYGON).units(SpatialUnits::Kilometers)
+        })
+    });
+    indexed("spatial_disjoint_error", |q| {
+        q.spatial("Location", |f| f.disjoint(POLYGON).distance_error_pct(0.3))
+    });
+    indexed("spatial_within", |q| {
+        q.spatial("Location", |f| f.within(POLYGON))
+    });
+    indexed("spatial_within_units_error", |q| {
+        q.spatial("Location", |f| {
+            f.within(POLYGON)
+                .units(SpatialUnits::Miles)
+                .distance_error_pct(0.2)
+        })
+    });
+    case("spatial_dynamic_point", |q| {
+        q.spatial_dynamic(DynamicSpatialField::point("Latitude", "Longitude"), |f| {
+            f.within_radius(10.0, 32.1, -85.4)
+        })
+    });
+    case("spatial_dynamic_wkt", |q| {
+        q.spatial_dynamic(DynamicSpatialField::wkt("Shape"), |f| f.intersects(POLYGON))
+    });
+    indexed("spatial_dynamic_static_index", |q| {
+        q.spatial_dynamic(DynamicSpatialField::point("Latitude", "Longitude"), |f| {
+            f.within_radius(10.0, 32.1, -85.4)
+        })
+    });
+    indexed("within_radius_of", |q| {
+        q.within_radius_of("Location", 10.0, 32.1, -85.4)
+    });
+    indexed("within_radius_of_units_error", |q| {
+        q.within_radius_of_with(
+            "Location",
+            10.0,
+            32.1,
+            -85.4,
+            Some(SpatialUnits::Kilometers),
+            0.01,
+        )
+    });
+    indexed("relates_to_shape", |q| {
+        q.relates_to_shape("Location", POLYGON, SpatialRelation::Within)
+    });
+    indexed("relates_to_shape_units_error", |q| {
+        q.relates_to_shape_with(
+            "Location",
+            POLYGON,
+            SpatialRelation::Intersects,
+            Some(SpatialUnits::Miles),
+            0.05,
+        )
+    });
+    indexed("spatial_and_where", |q| {
+        q.where_equals("Name", "A")
+            .within_radius_of("Location", 10.0, 32.1, -85.4)
+            .or_else()
+            .relates_to_shape("Location", POLYGON, SpatialRelation::Disjoint)
+    });
+    indexed("spatial_not", |q| {
+        q.not().within_radius_of("Location", 10.0, 32.1, -85.4)
+    });
+    case("spatial_dynamic_not", |q| {
+        q.not()
+            .spatial_dynamic(DynamicSpatialField::point("Latitude", "Longitude"), |f| {
+                f.within_radius(10.0, 32.1, -85.4)
+            })
+    });
+    indexed("order_by_distance", |q| {
+        q.order_by_distance("Location", 32.1, -85.4)
+    });
+    indexed("order_by_distance_round", |q| {
+        q.order_by_distance_rounded("Location", 32.1, -85.4, 0.5)
+    });
+    indexed("order_by_distance_wkt", |q| {
+        q.order_by_distance_wkt("Location", "POINT(-85.4 32.1)")
+    });
+    indexed("order_by_distance_wkt_round", |q| {
+        q.order_by_distance_wkt_rounded("Location", "POINT(-85.4 32.1)", 2.0)
+    });
+    indexed("order_by_distance_descending", |q| {
+        q.order_by_distance_descending("Location", 32.1, -85.4)
+    });
+    indexed("order_by_distance_descending_round", |q| {
+        q.order_by_distance_descending_rounded("Location", 32.1, -85.4, 0.5)
+    });
+    indexed("order_by_distance_descending_wkt", |q| {
+        q.order_by_distance_descending_wkt("Location", "POINT(-85.4 32.1)")
+    });
+    indexed("order_by_distance_descending_wkt_round", |q| {
+        q.order_by_distance_descending_wkt_rounded("Location", "POINT(-85.4 32.1)", 2.0)
+    });
+    case("order_by_distance_dynamic_point", |q| {
+        q.order_by_distance_dynamic(
+            DynamicSpatialField::point("Latitude", "Longitude"),
+            32.1,
+            -85.4,
+        )
+    });
+    case("order_by_distance_dynamic_point_round", |q| {
+        q.order_by_distance_dynamic(
+            DynamicSpatialField::point("Latitude", "Longitude").round_to(100.0),
+            32.1,
+            -85.4,
+        )
+    });
+    case("order_by_distance_dynamic_wkt", |q| {
+        q.order_by_distance_dynamic_wkt(DynamicSpatialField::wkt("Shape"), "POINT(-85.4 32.1)")
+    });
+    case("order_by_distance_dynamic_wkt_round", |q| {
+        q.order_by_distance_dynamic_wkt(
+            DynamicSpatialField::wkt("Shape").round_to(0.5),
+            "POINT(-85.4 32.1)",
+        )
+    });
+    case("order_by_distance_descending_dynamic_point", |q| {
+        q.order_by_distance_descending_dynamic(
+            DynamicSpatialField::point("Latitude", "Longitude").round_to(10.0),
+            32.1,
+            -85.4,
+        )
+    });
+    case("order_by_distance_descending_dynamic_wkt", |q| {
+        q.order_by_distance_descending_dynamic_wkt(
+            DynamicSpatialField::wkt("Shape"),
+            "POINT(-85.4 32.1)",
+        )
+    });
+    indexed("order_by_distance_dynamic_static_index", |q| {
+        q.order_by_distance_dynamic(
+            DynamicSpatialField::point("Latitude", "Longitude"),
+            32.1,
+            -85.4,
+        )
+    });
+    indexed("spatial_where_order", |q| {
+        q.within_radius_of("Location", 10.0, 32.1, -85.4)
+            .order_by_distance("Location", 32.1, -85.4)
+            .take(5)
+    });
+}
+
+#[test]
+fn more_like_this() {
+    use crate::documents::queries::more_like_this::{MoreLikeThisBase, MoreLikeThisOptions};
+    let articles = |name: &str, build: fn(DocumentQuery<'_, User>) -> DocumentQuery<'_, User>| {
+        index_case(name, "Articles/ByBody", build);
+    };
+    articles("mlt_using_document_query", |q| {
+        q.more_like_this(|b| {
+            b.using_document(|q| q.where_equals("id()", "articles/1"));
+        })
+    });
+    articles("mlt_using_document_query_options", |q| {
+        q.more_like_this(|b| {
+            b.using_document(|q| q.where_equals("id()", "articles/1"))
+                .with_options(
+                    MoreLikeThisOptions::new()
+                        .fields(["Body"])
+                        .minimum_term_frequency(1)
+                        .minimum_document_frequency(1),
+                );
+        })
+    });
+    articles("mlt_using_document_query_two_clauses", |q| {
+        q.more_like_this(|b| {
+            b.using_document(|q| {
+                q.where_equals("Category", "x")
+                    .or_else()
+                    .where_starts_with("Name", "A")
+            });
+        })
+    });
+    articles("mlt_using_json", |q| {
+        q.more_like_this(|b| {
+            b.using_document_json(r#"{ "Body": "Isn't it nice to have" }"#);
+        })
+    });
+    articles("mlt_using_json_options", |q| {
+        q.more_like_this(|b| {
+            b.using_document_json(r#"{ "Body": "x" }"#).with_options(
+                MoreLikeThisOptions::new()
+                    .minimum_term_frequency(2)
+                    .maximum_query_terms(10)
+                    .maximum_number_of_tokens_parsed(100)
+                    .minimum_word_length(3)
+                    .maximum_word_length(20)
+                    .minimum_document_frequency(1)
+                    .maximum_document_frequency(1000)
+                    .maximum_document_frequency_percentage(50)
+                    .boost(true)
+                    .boost_factor(1.5)
+                    .stop_words_document_id("Config/Stopwords")
+                    .fields(["Body", "Title"]),
+            );
+        })
+    });
+    articles("mlt_using_any_document", |q| {
+        q.more_like_this(|b| {
+            b.using_any_document();
+        })
+    });
+    articles("mlt_using_any_document_options", |q| {
+        q.more_like_this(|b| {
+            b.using_any_document().with_options(
+                MoreLikeThisOptions::new().stop_words_document_id("Config/Stopwords"),
+            );
+        })
+    });
+    articles("mlt_base_document", |q| {
+        q.more_like_this_base(
+            MoreLikeThisBase::using_document("{}")
+                .with_options(MoreLikeThisOptions::new().boost(false)),
+        )
+    });
+    articles("mlt_base_any_document", |q| {
+        q.more_like_this_base(MoreLikeThisBase::using_any_document())
+    });
+    articles("mlt_and_where", |q| {
+        q.more_like_this(|b| {
+            b.using_document(|q| q.where_equals("id()", "articles/1"));
+        })
+        .and_also()
+        .where_equals("Category", "news")
+    });
+    articles("mlt_implicit_operator", |q| {
+        q.more_like_this(|b| {
+            b.using_document(|q| q.where_equals("id()", "articles/1"));
+        })
+        .where_equals("Category", "news")
+    });
+    articles("where_then_mlt", |q| {
+        q.where_equals("Category", "news").more_like_this(|b| {
+            b.using_document_json("{}");
+        })
+    });
+    articles("mlt_not_where_or", |q| {
+        q.not()
+            .where_equals("Category", "old")
+            .or_else()
+            .more_like_this(|b| {
+                b.using_document(|q| q.where_equals("id()", "articles/1"));
+            })
+    });
+}
+
+#[test]
+fn more_like_this_without_a_source_fails() {
+    let store = store();
+    let mut session = store.open_session().unwrap();
+    let query = session
+        .query_index::<User>("Articles/ByBody")
+        .more_like_this(|_| {});
+    assert!(matches!(
+        query.index_query(),
+        Err(crate::Error::InvalidArgument { .. })
+    ));
+}
+
 /// Every fixture has a Rust counterpart (run after the other tests in this module, in any
 /// order: it builds the missing ones itself by name only to report them).
 #[test]
@@ -610,6 +941,8 @@ fn every_fixture_is_checked() {
     group_by_and_filter();
     raw_queries();
     builder_errors();
+    spatial();
+    more_like_this();
     let checked = CHECKED.lock().unwrap();
     let missing: Vec<&String> = FIXTURES.keys().filter(|k| !checked.contains(*k)).collect();
     assert!(

@@ -150,6 +150,7 @@ impl MoreLikeThisToken {
     pub(crate) fn write_to(&self, writer: &mut String) {
         writer.push_str("moreLikeThis(");
         match &self.document_parameter_name {
+            None if self.where_tokens.is_empty() => writer.push_str("true"),
             None => {
                 let mut previous: Option<&QueryToken> = None;
                 for token in &self.where_tokens {

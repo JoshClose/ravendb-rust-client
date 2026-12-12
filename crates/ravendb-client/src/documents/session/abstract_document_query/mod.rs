@@ -10,6 +10,8 @@
 
 mod build;
 mod execute;
+mod more_like_this;
+mod spatial;
 
 pub(crate) use execute::ExecutedQuery;
 
@@ -1193,18 +1195,6 @@ impl<'s> AbstractDocumentQuery<'s> {
         ))
     }
 
-    /// Adds a `where` token built elsewhere (spatial conditions), after the operator and
-    /// negation C# adds before them.
-    pub(crate) fn push_where_with_operator(
-        &mut self,
-        field_name: &str,
-        token: WhereToken,
-    ) -> Result<()> {
-        self.append_operator_if_needed()?;
-        self.negate_if_needed(Some(field_name))?;
-        self.push_where(token)
-    }
-
     /// Port of `Distinct`.
     pub(crate) fn distinct(&mut self) -> Result<()> {
         if self.is_distinct() {
@@ -1377,17 +1367,22 @@ fn append_operator_to(tokens: &mut Vec<QueryToken>, default: QueryOperator) {
         tokens.push(QueryToken::Operator(default));
         return;
     }
+    // `MoreLikeThisToken` is a `WhereToken` in C#, one without options.
     if !matches!(
         last,
-        QueryToken::Where(_) | QueryToken::CloseSubclause { .. }
+        QueryToken::Where(_) | QueryToken::MoreLikeThis(_) | QueryToken::CloseSubclause { .. }
     ) {
         return;
     }
     let last_where = tokens.iter().rev().find_map(|token| match token {
-        QueryToken::Where(token) => Some(token),
+        QueryToken::Where(token) => Some(Some(token)),
+        QueryToken::MoreLikeThis(_) => Some(None),
         _ => None,
     });
-    let operator = if last_where.is_some_and(|w| w.options.search_operator.is_some()) {
+    let operator = if last_where
+        .flatten()
+        .is_some_and(|w| w.options.search_operator.is_some())
+    {
         // default to OR operator after search if AND was not specified explicitly
         QueryOperator::Or
     } else {

@@ -553,6 +553,257 @@
     "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=7428955471770978555",
     "body": "{\"Query\":\"from Users\",\"WaitForNonStaleResults\":true,\"WaitForNonStaleResultsTimeout\":\"00:00:03\",\"SkipStatistics\":true,\"QueryParameters\":{},\"ProjectionBehavior\":\"FromIndex\"}"
   },
+  "spatial_within_radius": {
+    "rql": "from index 'Users/ByLocation' where spatial.within(Location, spatial.circle($p0, $p1, $p2))",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=5227292588775025199",
+    "body": "{\"Query\":\"from index 'Users/ByLocation' where spatial.within(Location, spatial.circle($p0, $p1, $p2))\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":10.0,\"p1\":32.1,\"p2\":-85.4}}"
+  },
+  "spatial_within_radius_km": {
+    "rql": "from index 'Users/ByLocation' where spatial.within(Location, spatial.circle($p0, $p1, $p2, 'Kilometers'))",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=5674367201918109428",
+    "body": "{\"Query\":\"from index 'Users/ByLocation' where spatial.within(Location, spatial.circle($p0, $p1, $p2, 'Kilometers'))\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":10.0,\"p1\":32.1,\"p2\":-85.4}}"
+  },
+  "spatial_within_radius_miles_error": {
+    "rql": "from index 'Users/ByLocation' where spatial.within(Location, spatial.circle($p0, $p1, $p2, 'Miles'), 0.05)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=9672377132410773889",
+    "body": "{\"Query\":\"from index 'Users/ByLocation' where spatial.within(Location, spatial.circle($p0, $p1, $p2, 'Miles'), 0.05)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":2.5,\"p1\":32.1,\"p2\":-85.4}}"
+  },
+  "spatial_relates_within": {
+    "rql": "from index 'Users/ByLocation' where spatial.within(Location, spatial.wkt($p0))",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=1838001390150455507",
+    "body": "{\"Query\":\"from index 'Users/ByLocation' where spatial.within(Location, spatial.wkt($p0))\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"POLYGON((-80 30, -80 35, -85 35, -85 30, -80 30))\"}}"
+  },
+  "spatial_relates_contains": {
+    "rql": "from index 'Users/ByLocation' where spatial.contains(Location, spatial.wkt($p0))",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=523721803459433834",
+    "body": "{\"Query\":\"from index 'Users/ByLocation' where spatial.contains(Location, spatial.wkt($p0))\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"POLYGON((-80 30, -80 35, -85 35, -85 30, -80 30))\"}}"
+  },
+  "spatial_relates_disjoint": {
+    "rql": "from index 'Users/ByLocation' where spatial.disjoint(Location, spatial.wkt($p0))",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=2260865134266700074",
+    "body": "{\"Query\":\"from index 'Users/ByLocation' where spatial.disjoint(Location, spatial.wkt($p0))\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"POLYGON((-80 30, -80 35, -85 35, -85 30, -80 30))\"}}"
+  },
+  "spatial_relates_intersects_units": {
+    "rql": "from index 'Users/ByLocation' where spatial.intersects(Location, spatial.wkt($p0, 'Miles'), 0.1)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=5210823318890126494",
+    "body": "{\"Query\":\"from index 'Users/ByLocation' where spatial.intersects(Location, spatial.wkt($p0, 'Miles'), 0.1)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"CIRCLE(32.1 -85.4 d=10)\"}}"
+  },
+  "spatial_intersects": {
+    "rql": "from index 'Users/ByLocation' where spatial.intersects(Location, spatial.wkt($p0))",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=15242938981862385566",
+    "body": "{\"Query\":\"from index 'Users/ByLocation' where spatial.intersects(Location, spatial.wkt($p0))\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"POLYGON((-80 30, -80 35, -85 35, -85 30, -80 30))\"}}"
+  },
+  "spatial_contains_units": {
+    "rql": "from index 'Users/ByLocation' where spatial.contains(Location, spatial.wkt($p0, 'Kilometers'))",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=1700486986260220987",
+    "body": "{\"Query\":\"from index 'Users/ByLocation' where spatial.contains(Location, spatial.wkt($p0, 'Kilometers'))\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"POLYGON((-80 30, -80 35, -85 35, -85 30, -80 30))\"}}"
+  },
+  "spatial_disjoint_error": {
+    "rql": "from index 'Users/ByLocation' where spatial.disjoint(Location, spatial.wkt($p0), 0.3)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=7479757823778458846",
+    "body": "{\"Query\":\"from index 'Users/ByLocation' where spatial.disjoint(Location, spatial.wkt($p0), 0.3)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"POLYGON((-80 30, -80 35, -85 35, -85 30, -80 30))\"}}"
+  },
+  "spatial_within": {
+    "rql": "from index 'Users/ByLocation' where spatial.within(Location, spatial.wkt($p0))",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=1838001390150455507",
+    "body": "{\"Query\":\"from index 'Users/ByLocation' where spatial.within(Location, spatial.wkt($p0))\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"POLYGON((-80 30, -80 35, -85 35, -85 30, -80 30))\"}}"
+  },
+  "spatial_within_units_error": {
+    "rql": "from index 'Users/ByLocation' where spatial.within(Location, spatial.wkt($p0, 'Miles'), 0.2)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=5897470377798793919",
+    "body": "{\"Query\":\"from index 'Users/ByLocation' where spatial.within(Location, spatial.wkt($p0, 'Miles'), 0.2)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"POLYGON((-80 30, -80 35, -85 35, -85 30, -80 30))\"}}"
+  },
+  "spatial_dynamic_point": {
+    "rql": "from 'Users' where spatial.within(spatial.point(Latitude, Longitude), spatial.circle($p0, $p1, $p2))",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=12970563065993184972",
+    "body": "{\"Query\":\"from 'Users' where spatial.within(spatial.point(Latitude, Longitude), spatial.circle($p0, $p1, $p2))\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":10.0,\"p1\":32.1,\"p2\":-85.4}}"
+  },
+  "spatial_dynamic_wkt": {
+    "rql": "from 'Users' where spatial.intersects(spatial.wkt(Shape), spatial.wkt($p0))",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=10486632269607790623",
+    "body": "{\"Query\":\"from 'Users' where spatial.intersects(spatial.wkt(Shape), spatial.wkt($p0))\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"POLYGON((-80 30, -80 35, -85 35, -85 30, -80 30))\"}}"
+  },
+  "spatial_dynamic_static_index": {
+    "error": "Cannot execute query method 'Spatial'. Field 'spatial.point(Latitude, Longitude)' cannot be used when static index 'Users/ByLocation' is queried. Dynamic spatial fields can only be used with dynamic queries, for static index queries please use valid spatial fields defined in index definition."
+  },
+  "within_radius_of": {
+    "rql": "from index 'Users/ByLocation' where spatial.within(Location, spatial.circle($p0, $p1, $p2))",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=5227292588775025199",
+    "body": "{\"Query\":\"from index 'Users/ByLocation' where spatial.within(Location, spatial.circle($p0, $p1, $p2))\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":10.0,\"p1\":32.1,\"p2\":-85.4}}"
+  },
+  "within_radius_of_units_error": {
+    "rql": "from index 'Users/ByLocation' where spatial.within(Location, spatial.circle($p0, $p1, $p2, 'Kilometers'), 0.01)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=12086415960999822116",
+    "body": "{\"Query\":\"from index 'Users/ByLocation' where spatial.within(Location, spatial.circle($p0, $p1, $p2, 'Kilometers'), 0.01)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":10.0,\"p1\":32.1,\"p2\":-85.4}}"
+  },
+  "relates_to_shape": {
+    "rql": "from index 'Users/ByLocation' where spatial.within(Location, spatial.wkt($p0))",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=1838001390150455507",
+    "body": "{\"Query\":\"from index 'Users/ByLocation' where spatial.within(Location, spatial.wkt($p0))\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"POLYGON((-80 30, -80 35, -85 35, -85 30, -80 30))\"}}"
+  },
+  "relates_to_shape_units_error": {
+    "rql": "from index 'Users/ByLocation' where spatial.intersects(Location, spatial.wkt($p0, 'Miles'), 0.05)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=3068939832747114849",
+    "body": "{\"Query\":\"from index 'Users/ByLocation' where spatial.intersects(Location, spatial.wkt($p0, 'Miles'), 0.05)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"POLYGON((-80 30, -80 35, -85 35, -85 30, -80 30))\"}}"
+  },
+  "spatial_and_where": {
+    "rql": "from index 'Users/ByLocation' where Name = $p0 and spatial.within(Location, spatial.circle($p1, $p2, $p3)) or spatial.disjoint(Location, spatial.wkt($p4))",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=385088164317722662",
+    "body": "{\"Query\":\"from index 'Users/ByLocation' where Name = $p0 and spatial.within(Location, spatial.circle($p1, $p2, $p3)) or spatial.disjoint(Location, spatial.wkt($p4))\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"A\",\"p1\":10.0,\"p2\":32.1,\"p3\":-85.4,\"p4\":\"POLYGON((-80 30, -80 35, -85 35, -85 30, -80 30))\"}}"
+  },
+  "spatial_not": {
+    "rql": "from index 'Users/ByLocation' where exists(Location) and not spatial.within(Location, spatial.circle($p0, $p1, $p2))",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=17777027899102968267",
+    "body": "{\"Query\":\"from index 'Users/ByLocation' where exists(Location) and not spatial.within(Location, spatial.circle($p0, $p1, $p2))\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":10.0,\"p1\":32.1,\"p2\":-85.4}}"
+  },
+  "spatial_dynamic_not": {
+    "rql": "from 'Users' where true and not spatial.within(spatial.point(Latitude, Longitude), spatial.circle($p0, $p1, $p2))",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=2392094815826322330",
+    "body": "{\"Query\":\"from 'Users' where true and not spatial.within(spatial.point(Latitude, Longitude), spatial.circle($p0, $p1, $p2))\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":10.0,\"p1\":32.1,\"p2\":-85.4}}"
+  },
+  "order_by_distance": {
+    "rql": "from index 'Users/ByLocation' order by spatial.distance(Location, spatial.point($p0, $p1))",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=1903338453193899897",
+    "body": "{\"Query\":\"from index 'Users/ByLocation' order by spatial.distance(Location, spatial.point($p0, $p1))\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":32.1,\"p1\":-85.4}}"
+  },
+  "order_by_distance_round": {
+    "rql": "from index 'Users/ByLocation' order by spatial.distance(Location, spatial.point($p1, $p2), $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=11382472713974599489",
+    "body": "{\"Query\":\"from index 'Users/ByLocation' order by spatial.distance(Location, spatial.point($p1, $p2), $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":0.5,\"p1\":32.1,\"p2\":-85.4}}"
+  },
+  "order_by_distance_wkt": {
+    "rql": "from index 'Users/ByLocation' order by spatial.distance(Location, spatial.wkt($p0))",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=170239292354622323",
+    "body": "{\"Query\":\"from index 'Users/ByLocation' order by spatial.distance(Location, spatial.wkt($p0))\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"POINT(-85.4 32.1)\"}}"
+  },
+  "order_by_distance_wkt_round": {
+    "rql": "from index 'Users/ByLocation' order by spatial.distance(Location, spatial.wkt($p1), $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=14986813762094558697",
+    "body": "{\"Query\":\"from index 'Users/ByLocation' order by spatial.distance(Location, spatial.wkt($p1), $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":2.0,\"p1\":\"POINT(-85.4 32.1)\"}}"
+  },
+  "order_by_distance_descending": {
+    "rql": "from index 'Users/ByLocation' order by spatial.distance(Location, spatial.point($p0, $p1)) desc",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=6285759069978038644",
+    "body": "{\"Query\":\"from index 'Users/ByLocation' order by spatial.distance(Location, spatial.point($p0, $p1)) desc\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":32.1,\"p1\":-85.4}}"
+  },
+  "order_by_distance_descending_round": {
+    "rql": "from index 'Users/ByLocation' order by spatial.distance(Location, spatial.point($p1, $p2), $p0) desc",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=2949373762221607406",
+    "body": "{\"Query\":\"from index 'Users/ByLocation' order by spatial.distance(Location, spatial.point($p1, $p2), $p0) desc\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":0.5,\"p1\":32.1,\"p2\":-85.4}}"
+  },
+  "order_by_distance_descending_wkt": {
+    "rql": "from index 'Users/ByLocation' order by spatial.distance(Location, spatial.wkt($p0)) desc",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=16751074718515934718",
+    "body": "{\"Query\":\"from index 'Users/ByLocation' order by spatial.distance(Location, spatial.wkt($p0)) desc\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"POINT(-85.4 32.1)\"}}"
+  },
+  "order_by_distance_descending_wkt_round": {
+    "rql": "from index 'Users/ByLocation' order by spatial.distance(Location, spatial.wkt($p1), $p0) desc",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=6952911153187398358",
+    "body": "{\"Query\":\"from index 'Users/ByLocation' order by spatial.distance(Location, spatial.wkt($p1), $p0) desc\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":2.0,\"p1\":\"POINT(-85.4 32.1)\"}}"
+  },
+  "order_by_distance_dynamic_point": {
+    "rql": "from 'Users' order by spatial.distance(spatial.point(Latitude, Longitude), spatial.point($p0, $p1))",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=13249721509188116374",
+    "body": "{\"Query\":\"from 'Users' order by spatial.distance(spatial.point(Latitude, Longitude), spatial.point($p0, $p1))\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":32.1,\"p1\":-85.4}}"
+  },
+  "order_by_distance_dynamic_point_round": {
+    "rql": "from 'Users' order by spatial.distance(spatial.point(Latitude, Longitude), spatial.point($p1, $p2), $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=8642696799601200169",
+    "body": "{\"Query\":\"from 'Users' order by spatial.distance(spatial.point(Latitude, Longitude), spatial.point($p1, $p2), $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":100.0,\"p1\":32.1,\"p2\":-85.4}}"
+  },
+  "order_by_distance_dynamic_wkt": {
+    "rql": "from 'Users' order by spatial.distance(spatial.wkt(Shape), spatial.wkt($p0))",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=1244418237504078133",
+    "body": "{\"Query\":\"from 'Users' order by spatial.distance(spatial.wkt(Shape), spatial.wkt($p0))\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"POINT(-85.4 32.1)\"}}"
+  },
+  "order_by_distance_dynamic_wkt_round": {
+    "rql": "from 'Users' order by spatial.distance(spatial.wkt(Shape), spatial.wkt($p1), $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=13571332227277935549",
+    "body": "{\"Query\":\"from 'Users' order by spatial.distance(spatial.wkt(Shape), spatial.wkt($p1), $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":0.5,\"p1\":\"POINT(-85.4 32.1)\"}}"
+  },
+  "order_by_distance_descending_dynamic_point": {
+    "rql": "from 'Users' order by spatial.distance(spatial.point(Latitude, Longitude), spatial.point($p1, $p2), $p0) desc",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=9497274703721057343",
+    "body": "{\"Query\":\"from 'Users' order by spatial.distance(spatial.point(Latitude, Longitude), spatial.point($p1, $p2), $p0) desc\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":10.0,\"p1\":32.1,\"p2\":-85.4}}"
+  },
+  "order_by_distance_descending_dynamic_wkt": {
+    "rql": "from 'Users' order by spatial.distance(spatial.wkt(Shape), spatial.wkt($p0)) desc",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=12721400349083327703",
+    "body": "{\"Query\":\"from 'Users' order by spatial.distance(spatial.wkt(Shape), spatial.wkt($p0)) desc\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"POINT(-85.4 32.1)\"}}"
+  },
+  "order_by_distance_dynamic_static_index": {
+    "error": "Cannot execute query method 'OrderByDistance'. Field 'spatial.point(Latitude, Longitude)' cannot be used when static index 'Users/ByLocation' is queried. Dynamic spatial fields can only be used with dynamic queries, for static index queries please use valid spatial fields defined in index definition."
+  },
+  "spatial_where_order": {
+    "rql": "from index 'Users/ByLocation' where spatial.within(Location, spatial.circle($p0, $p1, $p2)) order by spatial.distance(Location, spatial.point($p3, $p4)) limit $p5, $p6",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=8842002968648807417",
+    "body": "{\"Query\":\"from index 'Users/ByLocation' where spatial.within(Location, spatial.circle($p0, $p1, $p2)) order by spatial.distance(Location, spatial.point($p3, $p4)) limit $p5, $p6\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":10.0,\"p1\":32.1,\"p2\":-85.4,\"p3\":32.1,\"p4\":-85.4,\"p5\":0,\"p6\":5}}"
+  },
+  "mlt_using_document_query": {
+    "rql": "from index 'Articles/ByBody' where moreLikeThis(id() = $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=15607050073546731175",
+    "body": "{\"Query\":\"from index 'Articles/ByBody' where moreLikeThis(id() = $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"articles/1\"}}"
+  },
+  "mlt_using_document_query_options": {
+    "rql": "from index 'Articles/ByBody' where moreLikeThis(id() = $p1, $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=3366147797085681928",
+    "body": "{\"Query\":\"from index 'Articles/ByBody' where moreLikeThis(id() = $p1, $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":{\"MinimumTermFrequency\":1,\"MinimumDocumentFrequency\":1,\"Fields\":[\"Body\"]},\"p1\":\"articles/1\"}}"
+  },
+  "mlt_using_document_query_two_clauses": {
+    "rql": "from index 'Articles/ByBody' where moreLikeThis(Category = $p0 or startsWith(Name, $p1))",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=10946255514601027019",
+    "body": "{\"Query\":\"from index 'Articles/ByBody' where moreLikeThis(Category = $p0 or startsWith(Name, $p1))\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"x\",\"p1\":\"A\"}}"
+  },
+  "mlt_using_json": {
+    "rql": "from index 'Articles/ByBody' where moreLikeThis($p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=558857179462577400",
+    "body": "{\"Query\":\"from index 'Articles/ByBody' where moreLikeThis($p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"{ \\\"Body\\\": \\\"Isn't it nice to have\\\" }\"}}"
+  },
+  "mlt_using_json_options": {
+    "rql": "from index 'Articles/ByBody' where moreLikeThis($p1, $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=4805608758393206806",
+    "body": "{\"Query\":\"from index 'Articles/ByBody' where moreLikeThis($p1, $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":{\"MinimumTermFrequency\":2,\"MaximumQueryTerms\":10,\"MaximumNumberOfTokensParsed\":100,\"MinimumWordLength\":3,\"MaximumWordLength\":20,\"MinimumDocumentFrequency\":1,\"MaximumDocumentFrequency\":1000,\"MaximumDocumentFrequencyPercentage\":50,\"Boost\":true,\"BoostFactor\":1.5,\"StopWordsDocumentId\":\"Config/Stopwords\",\"Fields\":[\"Body\",\"Title\"]},\"p1\":\"{ \\\"Body\\\": \\\"x\\\" }\"}}"
+  },
+  "mlt_using_any_document": {
+    "rql": "from index 'Articles/ByBody' where moreLikeThis(true)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=2942032298515485879",
+    "body": "{\"Query\":\"from index 'Articles/ByBody' where moreLikeThis(true)\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "mlt_using_any_document_options": {
+    "rql": "from index 'Articles/ByBody' where moreLikeThis(true, $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=6608087626812583375",
+    "body": "{\"Query\":\"from index 'Articles/ByBody' where moreLikeThis(true, $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":{\"StopWordsDocumentId\":\"Config/Stopwords\"}}}"
+  },
+  "mlt_base_document": {
+    "rql": "from index 'Articles/ByBody' where moreLikeThis($p1, $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=18000400713797693080",
+    "body": "{\"Query\":\"from index 'Articles/ByBody' where moreLikeThis($p1, $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":{\"Boost\":false},\"p1\":\"{}\"}}"
+  },
+  "mlt_base_any_document": {
+    "rql": "from index 'Articles/ByBody' where moreLikeThis(true)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=2942032298515485879",
+    "body": "{\"Query\":\"from index 'Articles/ByBody' where moreLikeThis(true)\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "mlt_and_where": {
+    "rql": "from index 'Articles/ByBody' where moreLikeThis(id() = $p0) and Category = $p1",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=16428598002655013249",
+    "body": "{\"Query\":\"from index 'Articles/ByBody' where moreLikeThis(id() = $p0) and Category = $p1\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"articles/1\",\"p1\":\"news\"}}"
+  },
+  "mlt_implicit_operator": {
+    "rql": "from index 'Articles/ByBody' where moreLikeThis(id() = $p0) and Category = $p1",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=16428598002655013249",
+    "body": "{\"Query\":\"from index 'Articles/ByBody' where moreLikeThis(id() = $p0) and Category = $p1\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"articles/1\",\"p1\":\"news\"}}"
+  },
+  "where_then_mlt": {
+    "rql": "from index 'Articles/ByBody' where Category = $p0 and moreLikeThis($p1)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=14515022512635441146",
+    "body": "{\"Query\":\"from index 'Articles/ByBody' where Category = $p0 and moreLikeThis($p1)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"news\",\"p1\":\"{}\"}}"
+  },
+  "mlt_not_where_or": {
+    "rql": "from index 'Articles/ByBody' where Category != $p0 or moreLikeThis(id() = $p1)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=18025011115420280627",
+    "body": "{\"Query\":\"from index 'Articles/ByBody' where Category != $p0 or moreLikeThis(id() = $p1)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"old\",\"p1\":\"articles/1\"}}"
+  },
   "error_and_after_or": {
     "error": "Cannot add AND, previous token was already an operator token."
   },

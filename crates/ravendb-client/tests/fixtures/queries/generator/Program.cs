@@ -15,6 +15,9 @@ using Raven.Client.Documents.Commands;
 using Raven.Client.Documents.Queries;
 using Raven.Client.Documents.Queries.Explanation;
 using Raven.Client.Documents.Queries.Highlighting;
+using Raven.Client.Documents.Queries.MoreLikeThis;
+using Raven.Client.Documents.Queries.Spatial;
+using Raven.Client.Documents.Indexes.Spatial;
 using Raven.Client.Documents.Session;
 using Raven.Client.Http;
 using Sparrow.Json;
@@ -186,6 +189,68 @@ await Record("filter_not_or", s => Users(s).Filter(f => f.Not().Equals("Age", 1)
 await Record("raw_query", s => s.Advanced.AsyncRawQuery<User>("from Users where Age > $age").AddParameter("age", 18));
 await Record("raw_query_paging", s => s.Advanced.AsyncRawQuery<User>("from Users").Skip(1).Take(2));
 await Record("raw_query_wait", s => s.Advanced.AsyncRawQuery<User>("from Users").WaitForNonStaleResults(TimeSpan.FromSeconds(3)).Projection(ProjectionBehavior.FromIndex));
+
+// ---- spatial and more like this ------------------------------------------------------
+IAsyncDocumentQuery<User> Indexed(IAsyncDocumentSession s) => s.Advanced.AsyncDocumentQuery<User>("Users/ByLocation");
+const string Polygon = "POLYGON((-80 30, -80 35, -85 35, -85 30, -80 30))";
+await Record("spatial_within_radius", s => Indexed(s).Spatial("Location", f => f.WithinRadius(10, 32.1, -85.4)));
+await Record("spatial_within_radius_km", s => Indexed(s).Spatial("Location", f => f.WithinRadius(10, 32.1, -85.4, SpatialUnits.Kilometers)));
+await Record("spatial_within_radius_miles_error", s => Indexed(s).Spatial("Location", f => f.WithinRadius(2.5, 32.1, -85.4, SpatialUnits.Miles, 0.05)));
+await Record("spatial_relates_within", s => Indexed(s).Spatial("Location", f => f.RelatesToShape(Polygon, SpatialRelation.Within)));
+await Record("spatial_relates_contains", s => Indexed(s).Spatial("Location", f => f.RelatesToShape(Polygon, SpatialRelation.Contains)));
+await Record("spatial_relates_disjoint", s => Indexed(s).Spatial("Location", f => f.RelatesToShape(Polygon, SpatialRelation.Disjoint)));
+await Record("spatial_relates_intersects_units", s => Indexed(s).Spatial("Location", f => f.RelatesToShape("CIRCLE(32.1 -85.4 d=10)", SpatialRelation.Intersects, SpatialUnits.Miles, 0.1)));
+await Record("spatial_intersects", s => Indexed(s).Spatial("Location", f => f.Intersects(Polygon)));
+await Record("spatial_contains_units", s => Indexed(s).Spatial("Location", f => f.Contains(Polygon, SpatialUnits.Kilometers)));
+await Record("spatial_disjoint_error", s => Indexed(s).Spatial("Location", f => f.Disjoint(Polygon, 0.3)));
+await Record("spatial_within", s => Indexed(s).Spatial("Location", f => f.Within(Polygon)));
+await Record("spatial_within_units_error", s => Indexed(s).Spatial("Location", f => f.Within(Polygon, SpatialUnits.Miles, 0.2)));
+await Record("spatial_dynamic_point", s => Users(s).Spatial(new PointField("Latitude", "Longitude"), f => f.WithinRadius(10, 32.1, -85.4)));
+await Record("spatial_dynamic_wkt", s => Users(s).Spatial(new WktField("Shape"), f => f.Intersects(Polygon)));
+await Record("spatial_dynamic_static_index", s => Indexed(s).Spatial(new PointField("Latitude", "Longitude"), f => f.WithinRadius(10, 32.1, -85.4)));
+await Record("within_radius_of", s => Indexed(s).WithinRadiusOf("Location", 10, 32.1, -85.4));
+await Record("within_radius_of_units_error", s => Indexed(s).WithinRadiusOf("Location", 10, 32.1, -85.4, SpatialUnits.Kilometers, 0.01));
+await Record("relates_to_shape", s => Indexed(s).RelatesToShape("Location", Polygon, SpatialRelation.Within));
+await Record("relates_to_shape_units_error", s => Indexed(s).RelatesToShape("Location", Polygon, SpatialRelation.Intersects, SpatialUnits.Miles, 0.05));
+await Record("spatial_and_where", s => Indexed(s).WhereEquals("Name", "A").WithinRadiusOf("Location", 10, 32.1, -85.4).OrElse().RelatesToShape("Location", Polygon, SpatialRelation.Disjoint));
+await Record("spatial_not", s => Indexed(s).Not.WithinRadiusOf("Location", 10, 32.1, -85.4));
+await Record("spatial_dynamic_not", s => Users(s).Not.Spatial(new PointField("Latitude", "Longitude"), f => f.WithinRadius(10, 32.1, -85.4)));
+await Record("order_by_distance", s => Indexed(s).OrderByDistance("Location", 32.1, -85.4));
+await Record("order_by_distance_round", s => Indexed(s).OrderByDistance("Location", 32.1, -85.4, 0.5));
+await Record("order_by_distance_wkt", s => Indexed(s).OrderByDistance("Location", "POINT(-85.4 32.1)"));
+await Record("order_by_distance_wkt_round", s => Indexed(s).OrderByDistance("Location", "POINT(-85.4 32.1)", 2));
+await Record("order_by_distance_descending", s => Indexed(s).OrderByDistanceDescending("Location", 32.1, -85.4));
+await Record("order_by_distance_descending_round", s => Indexed(s).OrderByDistanceDescending("Location", 32.1, -85.4, 0.5));
+await Record("order_by_distance_descending_wkt", s => Indexed(s).OrderByDistanceDescending("Location", "POINT(-85.4 32.1)"));
+await Record("order_by_distance_descending_wkt_round", s => Indexed(s).OrderByDistanceDescending("Location", "POINT(-85.4 32.1)", 2));
+await Record("order_by_distance_dynamic_point", s => Users(s).OrderByDistance(new PointField("Latitude", "Longitude"), 32.1, -85.4));
+await Record("order_by_distance_dynamic_point_round", s => Users(s).OrderByDistance(new PointField("Latitude", "Longitude").RoundTo(100), 32.1, -85.4));
+await Record("order_by_distance_dynamic_wkt", s => Users(s).OrderByDistance(new WktField("Shape"), "POINT(-85.4 32.1)"));
+await Record("order_by_distance_dynamic_wkt_round", s => Users(s).OrderByDistance(new WktField("Shape").RoundTo(0.5), "POINT(-85.4 32.1)"));
+await Record("order_by_distance_descending_dynamic_point", s => Users(s).OrderByDistanceDescending(new PointField("Latitude", "Longitude").RoundTo(10), 32.1, -85.4));
+await Record("order_by_distance_descending_dynamic_wkt", s => Users(s).OrderByDistanceDescending(new WktField("Shape"), "POINT(-85.4 32.1)"));
+await Record("order_by_distance_dynamic_static_index", s => Indexed(s).OrderByDistance(new PointField("Latitude", "Longitude"), 32.1, -85.4));
+await Record("spatial_where_order", s => Indexed(s).WithinRadiusOf("Location", 10, 32.1, -85.4).OrderByDistance("Location", 32.1, -85.4).Take(5));
+IAsyncDocumentQuery<User> Articles(IAsyncDocumentSession s) => s.Advanced.AsyncDocumentQuery<User>("Articles/ByBody");
+await Record("mlt_using_document_query", s => Articles(s).MoreLikeThis(b => b.UsingDocument(x => x.WhereEquals("id()", "articles/1"))));
+await Record("mlt_using_document_query_options", s => Articles(s).MoreLikeThis(b => b.UsingDocument(x => x.WhereEquals("id()", "articles/1"))
+    .WithOptions(new MoreLikeThisOptions { Fields = new[] { "Body" }, MinimumTermFrequency = 1, MinimumDocumentFrequency = 1 })));
+await Record("mlt_using_document_query_two_clauses", s => Articles(s).MoreLikeThis(b => b.UsingDocument(x => x.WhereEquals("Category", "x").OrElse().WhereStartsWith("Name", "A"))));
+await Record("mlt_using_json", s => Articles(s).MoreLikeThis(b => b.UsingDocument("{ \"Body\": \"Isn't it nice to have\" }")));
+await Record("mlt_using_json_options", s => Articles(s).MoreLikeThis(b => b.UsingDocument("{ \"Body\": \"x\" }").WithOptions(new MoreLikeThisOptions
+{
+    MinimumTermFrequency = 2, MaximumQueryTerms = 10, MaximumNumberOfTokensParsed = 100, MinimumWordLength = 3, MaximumWordLength = 20,
+    MinimumDocumentFrequency = 1, MaximumDocumentFrequency = 1000, MaximumDocumentFrequencyPercentage = 50, Boost = true, BoostFactor = 1.5f,
+    StopWordsDocumentId = "Config/Stopwords", Fields = new[] { "Body", "Title" },
+})));
+await Record("mlt_using_any_document", s => Articles(s).MoreLikeThis(b => b.UsingAnyDocument()));
+await Record("mlt_using_any_document_options", s => Articles(s).MoreLikeThis(b => b.UsingAnyDocument().WithOptions(new MoreLikeThisOptions { StopWordsDocumentId = "Config/Stopwords" })));
+await Record("mlt_base_document", s => Articles(s).MoreLikeThis(new MoreLikeThisUsingDocument("{}") { Options = new MoreLikeThisOptions { Boost = false } }));
+await Record("mlt_base_any_document", s => Articles(s).MoreLikeThis(new MoreLikeThisUsingAnyDocument()));
+await Record("mlt_and_where", s => Articles(s).MoreLikeThis(b => b.UsingDocument(x => x.WhereEquals("id()", "articles/1"))).AndAlso().WhereEquals("Category", "news"));
+await Record("mlt_implicit_operator", s => Articles(s).MoreLikeThis(b => b.UsingDocument(x => x.WhereEquals("id()", "articles/1"))).WhereEquals("Category", "news"));
+await Record("where_then_mlt", s => Articles(s).WhereEquals("Category", "news").MoreLikeThis(b => b.UsingDocument("{}")));
+await Record("mlt_not_where_or", s => Articles(s).Not.WhereEquals("Category", "old").OrElse().MoreLikeThis(b => b.UsingDocument(x => x.WhereEquals("id()", "articles/1"))));
 
 // ---- builder errors ----------------------------------------------------------------------
 await Record("error_and_after_or", s => Users(s).WhereEquals("Name", "A").OrElse().AndAlso());
