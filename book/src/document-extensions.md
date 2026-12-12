@@ -14,9 +14,6 @@ and time series (`@timeseries`), and its `@flags` say which extensions it has.
 
 Each extension can be used in two ways. Through the session, changes wait for
 `save_changes` and go in the same batch as the documents: `session.advanced().attachments()`,
-`session.counters_for(id)` and `session.advanced().revisions()`. Through operations, sent with
-`store.operations()` or `store.maintenance()`, each call is its own request. Each page covers
-both.
-
-> **Phase 2 status.** Time series through the session (`session.time_series_for(id, name)`)
-> come later in Phase 2. Until then, use the time-series operations.
+`session.counters_for(id)`, `session.time_series_for(id, name)` and
+`session.advanced().revisions()`. Through operations, sent with `store.operations()` or
+`store.maintenance()`, each call is its own request. Each page covers both.

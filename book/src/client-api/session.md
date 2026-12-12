@@ -13,8 +13,7 @@ a message, a job) and drop it when the work is done; sessions are cheap.
 takes [`SessionOptions`](#session-options): another database, no tracking, no caching, a
 change-tracking mode.
 
-> **Phase 2 status.** Everything on this page works. Queries arrive in Phase 3, and time
-> series through the session come later in Phase 2.
+> **Phase 2 status.** Everything on this page works. Queries arrive in Phase 3.
 
 ## Document types
 
@@ -344,6 +343,7 @@ as the documents:
 |---|---|---|
 | `session.advanced().attachments()` | store, read, rename, move, copy and delete attachments | [Attachments](../document-extensions/attachments.md#in-the-session) |
 | `session.counters_for(id)`, `counters_for_entity(&doc)` | increment, delete and read counters | [Counters](../document-extensions/counters.md#in-the-session) |
+| `session.time_series_for(id, name)` and its typed and incremental variants | append, delete, increment and read time-series entries | [Time series](../document-extensions/time-series.md#in-the-session) |
 | `session.advanced().revisions()` | read revisions, force a revision on the next save | [Revisions](../document-extensions/revisions.md#in-the-session) |
 | `session.advanced().cluster_transaction()` | create, read and delete compare exchange values (cluster-wide sessions only) | [Compare exchange](../compare-exchange.md#cluster-wide-transactions-in-the-session) |
 
