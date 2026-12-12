@@ -5,6 +5,10 @@ use std::time::Duration;
 /// A `Result` whose error type defaults to [`Error`].
 pub type Result<T, E = Error> = std::result::Result<T, E>;
 
+/// The error a [`TestDriver`](crate::TestDriver) setup hook returns: any error, so `?` works on
+/// `ravendb_client` calls and on the application's own.
+pub type HookError = Box<dyn std::error::Error + Send + Sync>;
+
 /// Everything that can go wrong while starting a test server or managing test databases.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
@@ -64,7 +68,12 @@ pub enum Error {
     #[error("the shared RavenDB test server is unavailable: {0}")]
     SharedServer(String),
 
-    /// Creating a `ravendb_client::DocumentStore` failed.
+    /// Creating a `ravendb_client::DocumentStore` failed, or a request the driver sent through
+    /// one (importing a dump, waiting for indexing).
     #[error(transparent)]
     Client(#[from] ravendb_client::Error),
+
+    /// The [`setup_database`](crate::TestDriver::setup_database) hook failed.
+    #[error("the setup_database hook failed: {0}")]
+    Setup(#[source] HookError),
 }

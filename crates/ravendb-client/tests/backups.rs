@@ -7,6 +7,9 @@
 //! restored into a new database). Snapshot and encrypted backups need a license: without
 //! one, those tests print a note and skip.
 
+// Without `licensed-tests`, the imports and helpers only the licensed tests use are unused.
+#![cfg_attr(not(feature = "licensed-tests"), allow(unused_imports, dead_code))]
+
 use ravendb_client::documents::commands::{GetDocumentsCommand, PutDocumentCommand};
 use ravendb_client::documents::operations::backups::sharding::GetShardedPeriodicBackupStatusOperation;
 use ravendb_client::documents::operations::backups::{
@@ -465,6 +468,8 @@ async fn can_back_up_once_and_restore() -> TestResult {
 }
 
 /// Port of `BackupsTest.canBackupShardedDatabase`.
+// Needs a license: an unlicensed server refuses periodic backups.
+#[cfg(feature = "licensed-tests")]
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn can_back_up_a_sharded_database() -> TestResult {

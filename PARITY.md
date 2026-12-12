@@ -7,16 +7,16 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Totals
 
-**1160 of 1200 files done (96.7 %).**
+**1170 of 1200 files done (97.5 %).**
 
 | Status | Files |
 |---|---:|
-| todo | 3 |
-| ported | 813 |
+| todo | 0 |
+| ported | 822 |
 | partial | 30 |
 | merged | 82 |
-| n/a | 265 |
-| deferred | 7 |
+| n/a | 266 |
+| deferred | 0 |
 | **total** | **1200** |
 
 ## By area
@@ -67,8 +67,8 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | Sparrow/Properties | 2 | 0 | 0 | 0 | 0 | 2 | 0 | 100.0 % |
 | Sparrow/Threading | 5 | 0 | 0 | 0 | 0 | 5 | 0 | 100.0 % |
 | Sparrow/Utils | 34 | 0 | 1 | 0 | 1 | 32 | 0 | 100.0 % |
-| Raven.TestDriver | 4 | 3 | 0 | 0 | 0 | 1 | 0 | 25.0 % |
-| Raven.Embedded | 10 | 0 | 0 | 0 | 0 | 3 | 7 | 30.0 % |
+| Raven.TestDriver | 4 | 0 | 3 | 0 | 0 | 1 | 0 | 100.0 % |
+| Raven.Embedded | 10 | 0 | 6 | 0 | 0 | 4 | 0 | 100.0 % |
 
 ## Partial and deferred
 
@@ -101,11 +101,4 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 - `src/Raven.Client/Util/HttpClientHandlerHelper.cs` (partial): the pooled-connection idle timeout; reqwest has no pooled-connection lifetime setting (not possible with reqwest)
 - `src/Raven.Client/Util/StreamWithTimeout.cs` (partial): the subscription TCP connection's read and write timeouts; HTTP response streams (query streams, attachments) rely on the request timeout and tokio::time::timeout instead, a deliberate difference (not scheduled)
 - `src/Raven.Client/Util/TcpUtils.cs` (partial): the subscription connection only; the replication helpers are server-side uses
-- `src/Raven.Embedded/DatabaseOptions.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)
-- `src/Raven.Embedded/EmbeddedServer.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)
-- `src/Raven.Embedded/ProcessHelper.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)
-- `src/Raven.Embedded/RavenServerRunner.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)
-- `src/Raven.Embedded/RuntimeFrameworkVersionMatcher.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)
-- `src/Raven.Embedded/ServerOptions.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)
-- `src/Raven.Embedded/ServerProcessExitedEventArgs.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)
 - `src/Sparrow/TimeValue.cs` (partial): what the client serializes; the server-side arithmetic helpers are not ported

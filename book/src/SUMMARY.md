@@ -43,6 +43,7 @@
 # Reference
 
 - [Testing your app](testing.md)
+- [Embedded server](embedded.md)
 - [API reference](api-reference.md)
 - [Feature parity](parity.md)
 - [Changelog](changelog.md)

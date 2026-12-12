@@ -30,6 +30,12 @@
 //! assert!(get.into_result().is_some());
 //! # Ok(()) }
 //! ```
+//!
+//! # Cargo features
+//!
+//! | Feature | Effect |
+//! |---|---|
+//! | `licensed-tests` | Test-only, with no effect on the library: compiles in this repository's integration tests that need a licensed RavenDB server (the docs samples have a feature of the same name) (`cargo test --workspace --features licensed-tests -- --include-ignored`). Without it they are left out, so the suite passes against an unlicensed server. |
 
 #![cfg_attr(docsrs, feature(doc_cfg))]
 

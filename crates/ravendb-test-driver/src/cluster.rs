@@ -57,7 +57,14 @@ static SHARED: OnceCell<std::result::Result<Arc<ClusterInner>, String>> = OnceCe
 static LEASE: LazyLock<Arc<Mutex<()>>> = LazyLock::new(|| Arc::new(Mutex::new(())));
 
 /// A three-node cluster (nodes `A`, `B` and `C`) for tests that need failover, load
-/// balancing or replication. See the [module documentation](self) for how it is set up.
+/// balancing or replication.
+///
+/// The nodes are Docker containers sharing one network namespace, each reachable at
+/// `http://127.0.0.1:<port>` from the host and from the other nodes. A test process starts
+/// one cluster on first use, and [`TestCluster::shared`] lends it to one test at a time, with
+/// every node running and the cluster converged at the start of each lease. A cluster needs
+/// a RavenDB license (`RAVEN_License` or `RAVENDB_TEST_LICENSE_FILE`); without one,
+/// [`cluster`](crate::cluster) returns `Ok(None)`.
 ///
 /// ```no_run
 /// #[tokio::test]

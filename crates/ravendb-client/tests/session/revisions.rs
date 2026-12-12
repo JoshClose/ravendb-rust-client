@@ -3,6 +3,9 @@
 //! (MIT). Each section names its source; revisions are turned on with
 //! `ConfigureRevisionsOperation` for the collections a test writes.
 
+// Without `licensed-tests`, the imports and helpers only the licensed tests use are unused.
+#![cfg_attr(not(feature = "licensed-tests"), allow(unused_imports, dead_code))]
+
 use super::common::*;
 use chrono::{DateTime, Utc};
 use ravendb_client::documents::operations::revisions::{
@@ -116,6 +119,8 @@ fn change_vector_of(metadata: &serde_json::Map<String, serde_json::Value>) -> St
 
 // --- RevisionsTest.ts -------------------------------------------------------------------------
 
+// Needs a license: an unlicensed server allows at most 2 minimum revisions to keep per collection.
+#[cfg(feature = "licensed-tests")]
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn can_handle_revisions() -> TestResult {
@@ -190,6 +195,8 @@ async fn can_handle_revisions() -> TestResult {
 
 /// Revisions are tracked with "ignore changes": changing one saves nothing, and its
 /// metadata can be read through the session.
+// Needs a license: an unlicensed server allows at most 2 minimum revisions to keep per collection.
+#[cfg(feature = "licensed-tests")]
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn revisions_are_tracked_but_never_saved() -> TestResult {
@@ -225,6 +232,8 @@ async fn revisions_are_tracked_but_never_saved() -> TestResult {
     Ok(())
 }
 
+// Needs a license: an unlicensed server allows at most 2 minimum revisions to keep per collection.
+#[cfg(feature = "licensed-tests")]
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn can_get_revisions_by_change_vectors() -> TestResult {
@@ -269,6 +278,8 @@ async fn can_get_revisions_by_change_vectors() -> TestResult {
     Ok(())
 }
 
+// Needs a license: an unlicensed server allows at most 2 minimum revisions to keep per collection.
+#[cfg(feature = "licensed-tests")]
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn can_get_revisions_by_change_vectors_non_exist() -> TestResult {
@@ -312,6 +323,8 @@ async fn can_get_non_existing_revisions_by_change_vector_lazily() -> TestResult 
     Ok(())
 }
 
+// Needs a license: an unlicensed server allows at most 2 minimum revisions to keep per collection.
+#[cfg(feature = "licensed-tests")]
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn can_get_revisions_by_change_vectors_lazily() -> TestResult {
@@ -349,6 +362,8 @@ async fn can_get_revisions_by_change_vectors_lazily() -> TestResult {
     Ok(())
 }
 
+// Needs a license: an unlicensed server allows at most 2 minimum revisions to keep per collection.
+#[cfg(feature = "licensed-tests")]
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn can_get_for_lazily() -> TestResult {
@@ -390,6 +405,8 @@ async fn can_get_for_lazily() -> TestResult {
     Ok(())
 }
 
+// Needs a license: an unlicensed server allows at most 2 minimum revisions to keep per collection.
+#[cfg(feature = "licensed-tests")]
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn can_get_revisions_by_id_and_time_lazily() -> TestResult {
@@ -430,6 +447,8 @@ async fn can_get_revisions_by_id_and_time_lazily() -> TestResult {
     Ok(())
 }
 
+// Needs a license: an unlicensed server allows at most 2 minimum revisions to keep per collection.
+#[cfg(feature = "licensed-tests")]
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn can_get_metadata_for_lazily() -> TestResult {
@@ -471,6 +490,8 @@ async fn can_get_metadata_for_lazily() -> TestResult {
     Ok(())
 }
 
+// Needs a license: an unlicensed server allows at most 2 minimum revisions to keep per collection.
+#[cfg(feature = "licensed-tests")]
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn can_get_revisions_by_change_vector_lazily() -> TestResult {
@@ -509,6 +530,8 @@ async fn can_get_revisions_by_change_vector_lazily() -> TestResult {
     Ok(())
 }
 
+// Needs a license: an unlicensed server allows at most 2 minimum revisions to keep per collection.
+#[cfg(feature = "licensed-tests")]
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn can_get_revisions_count_for() -> TestResult {
@@ -546,6 +569,8 @@ async fn can_get_revisions_count_for() -> TestResult {
     Ok(())
 }
 
+// Needs a license: an unlicensed server allows at most 2 minimum revisions to keep per collection.
+#[cfg(feature = "licensed-tests")]
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn can_get_null_for_not_exists_document() -> TestResult {
@@ -826,6 +851,8 @@ async fn store_rhino_with_change_vectors(
     Ok(change_vectors)
 }
 
+// Needs a license: an unlicensed server allows at most 2 minimum revisions to keep per collection.
+#[cfg(feature = "licensed-tests")]
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn load_include_revision_by_change_vector() -> TestResult {
@@ -850,6 +877,8 @@ async fn load_include_revision_by_change_vector() -> TestResult {
     Ok(())
 }
 
+// Needs a license: an unlicensed server allows at most 2 minimum revisions to keep per collection.
+#[cfg(feature = "licensed-tests")]
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn load_include_revisions_by_change_vectors() -> TestResult {
@@ -884,6 +913,8 @@ async fn load_include_revisions_by_change_vectors() -> TestResult {
     Ok(())
 }
 
+// Needs a license: an unlicensed server allows at most 2 minimum revisions to keep per collection.
+#[cfg(feature = "licensed-tests")]
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn load_include_revision_by_date_time() -> TestResult {

@@ -16,6 +16,7 @@ decisions to make early; §11 records the project-level decisions already taken.
 | [0009](0009-aggressive-caching-scope.md) | Aggressive caching scope | Accepted |
 | [0010](0010-typed-time-series-values.md) | Typed time-series values | Accepted |
 | [0011](0011-subscriptions.md) | Subscriptions | Accepted |
+| [0012](0012-embedded-server.md) | Embedded server: download, cache and run | Accepted |
 | [0013](0013-blocking-facade.md) | The blocking facade | Accepted |
 
 ## Process

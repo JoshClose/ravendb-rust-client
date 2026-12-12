@@ -7,6 +7,9 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
+keywords = ["ravendb", "database", "testing", "docker"]
+categories = ["database", "development-tools::testing"]
+readme = "README.md"
 
 [lints]
 workspace = true

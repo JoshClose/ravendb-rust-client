@@ -10,9 +10,16 @@ publish = false
 [dependencies]
 futures-util = "0.3.34"
 ravendb-client = { workspace = true, features = ["blocking"] }
+ravendb-embedded = { workspace = true }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 tokio = { version = "1.54.1", features = ["io-util", "rt"] }
+
+[features]
+# Test-only: compiles in the samples' checks that need a licensed RavenDB server, like
+# ravendb-client's feature of the same name (which it enables). `cargo test --workspace
+# --features licensed-tests` turns both on.
+licensed-tests = ["ravendb-client/licensed-tests"]
 
 [dev-dependencies]
 ravendb-test-driver = { workspace = true }

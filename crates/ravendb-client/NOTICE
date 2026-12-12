@@ -9,3 +9,10 @@ Portions of this software are derived from the official RavenDB C# client
 (RavenDB.Client, https://github.com/ravendb/ravendb, src/Raven.Client),
 Copyright (c) RavenDB Ltd., which RavenDB Ltd. licenses under the MIT license for
 the purpose of communicating with RavenDB.
+
+The ravendb-test-driver and ravendb-embedded crates are likewise derived from the
+client-side packages RavenDB.TestDriver (src/Raven.TestDriver) and RavenDB.Embedded
+(src/Raven.Embedded) of the same repository, Copyright (c) RavenDB Ltd., which
+RavenDB Ltd. distributes under the EULA whose terms make client libraries MIT.
+ravendb-embedded downloads and runs the RavenDB server, which it does not include;
+the server is licensed separately by RavenDB Ltd.

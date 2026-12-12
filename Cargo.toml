@@ -3,6 +3,7 @@ resolver = "3"
 members = [
     "crates/ravendb-client",
     "crates/ravendb-client-derive",
+    "crates/ravendb-embedded",
     "crates/ravendb-test-driver",
     "book/examples",
     "xtask",
@@ -29,6 +30,10 @@ version = "6.2.0-alpha.0"
 
 [workspace.dependencies.ravendb-client-derive]
 path = "crates/ravendb-client-derive"
+version = "6.2.0-alpha.0"
+
+[workspace.dependencies.ravendb-embedded]
+path = "crates/ravendb-embedded"
 version = "6.2.0-alpha.0"
 
 [workspace.dependencies.ravendb-test-driver]

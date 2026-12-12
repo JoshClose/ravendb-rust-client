@@ -14,6 +14,9 @@
 //! ETL and pull replication need a license; those tests skip (with a note) when the server
 //! answers with a `LicenseLimitException`.
 
+// Without `licensed-tests`, the imports and helpers only the licensed tests use are unused.
+#![cfg_attr(not(feature = "licensed-tests"), allow(unused_imports, dead_code))]
+
 use ravendb_client::documents::operations::backups::LocalSettings;
 use ravendb_client::documents::operations::backups::{
     BackupConfiguration, BackupType, PeriodicBackupConfiguration, RetentionPolicy,
@@ -143,6 +146,8 @@ async fn delete(
     Ok(())
 }
 
+// Needs a license: an unlicensed server refuses periodic backups.
+#[cfg(feature = "licensed-tests")]
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn backup_task_info_toggle_and_delete() -> TestResult {

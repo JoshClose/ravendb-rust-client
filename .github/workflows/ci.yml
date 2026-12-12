@@ -89,9 +89,9 @@ jobs:
         env:
           RAVEN_Setup_Mode: None
           RAVEN_License_Eula_Accepted: "true"
-          # The developer license (PLAN.md §6): revisions limits, time-series rollups, ETL
-          # targets and other licensed features fail on an unlicensed server. Secrets don't
-          # reach pull requests from forks.
+          # The developer license (PLAN.md §6): revisions limits, time-series rollups, periodic
+          # backups and other licensed features fail on an unlicensed server. Secrets don't
+          # reach pull requests from forks; those runs compile the licensed tests out.
           RAVEN_License: ${{ secrets.RAVEN_License }}
           RAVEN_Security_UnsecuredAccessAllowed: PublicNetwork
           RAVEN_ServerUrl: http://0.0.0.0:8080
@@ -102,12 +102,32 @@ jobs:
           RAVEN_PublicServerUrl_Tcp: tcp://127.0.0.1:38888
     env:
       RAVENDB_TEST_URL: http://127.0.0.1:8080
+      # ravendb-embedded's tests run the official server package (about 110 MB) from here.
+      RAVENDB_EMBEDDED_SERVER_DIR: ${{ github.workspace }}/.ravendb-embedded-server
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+      - name: Cache the embedded server package
+        uses: actions/cache@v6
+        with:
+          path: .ravendb-embedded-server
+          key: ravendb-embedded-${{ runner.os }}-${{ hashFiles('crates/ravendb-embedded/src/server_version.rs') }}
+      # Tests that need a licensed server are behind the test-only `licensed-tests` feature.
+      # Enable it only when the server got the license; say so when they are compiled out.
+      - name: Choose the test features
+        id: features
+        env:
+          HAS_LICENSE: ${{ secrets.RAVEN_License != '' }}
+        run: |
+          if [ "$HAS_LICENSE" = "true" ]; then
+            echo "args=--features licensed-tests" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::The RAVEN_License secret is not available (pull requests from forks get no secrets): the tests that need a licensed server were compiled out (feature licensed-tests)."
+            echo "args=" >> "$GITHUB_OUTPUT"
+          fi
       - name: Build tests while the server starts
-        run: cargo test --workspace --locked --no-run
+        run: cargo test --workspace --locked ${{ steps.features.outputs.args }} --no-run
       - name: Wait for RavenDB
         run: |
           for _ in $(seq 1 90); do
@@ -117,7 +137,7 @@ jobs:
           echo "::error::RavenDB did not answer on $RAVENDB_TEST_URL/build/version"
           exit 1
       # Includes the docs samples in ravendb-book-examples that need a server.
-      - run: cargo test --workspace --locked -- --include-ignored
+      - run: cargo test --workspace --locked ${{ steps.features.outputs.args }} -- --include-ignored
 
   upstream:
     name: upstream verify
