@@ -57,7 +57,7 @@ impl SchemaDefinition {
         Self {
             disabled: false,
             schema: Some(schema.into()),
-            last_modified_time: Utc::now(),
+            last_modified_time: crate::serde::utc_now(),
         }
     }
 
