@@ -15,6 +15,8 @@
 //! | `IndexDefinitionHelper.DetectStaticIndexType`, `DetectStaticIndexSourceType`, `GetQuerySource` | [`detect_static_index_type`], [`detect_static_index_source_type`], [`query_source`] ([`counters::query_source`], [`time_series::query_source`]) |
 //! | `IndexFieldOptions`, `FieldStorage`, `FieldIndexing`, `FieldTermVector` | [`IndexFieldOptions`], [`FieldStorage`], [`FieldIndexing`], [`FieldTermVector`] |
 //! | `Spatial.SpatialOptions`, `SpatialOptionsFactory` | [`spatial::SpatialOptions`], [`spatial::SpatialOptionsFactory`] |
+//! | `Vector.VectorOptions`, `AutoVectorOptions`, `VectorOptionsFactory`, `VectorEmbeddingType` | [`vector::VectorOptions`], [`vector::AutoVectorOptions`], [`vector::VectorOptionsFactory`], [`vector::VectorEmbeddingType`] |
+//! | `IndexSchemaDefinitions` | [`IndexSchemaDefinitions`] |
 //! | `Analysis.AnalyzerDefinition` | [`analysis::AnalyzerDefinition`] |
 //! | `MapReduce.OutputReduceToCollectionReference` | [`map_reduce::OutputReduceToCollectionReference`] |
 //! | `AutoIndexDefinition`, `RollingIndex` | [`AutoIndexDefinition`], [`RollingIndex`] |
@@ -23,7 +25,8 @@
 //! Not ported (LINQ or server-side only): `ExpressionStringBuilder`,
 //! `ExpressionOperatorPrecedence`, `JSBeautify`, `RavenMethodAttribute`, `IAttachmentObject`,
 //! `IJsonObject`, `BoostedValue`, `CreateFieldOptions`, `CounterEntry`, `TimeSeriesSegment`,
-//! and the internal `IndexingOperation` and `IndexProgress`. `NumberUtil` and
+//! `RavenIndexMetadataAttribute` (metadata for the C# analyzers), and the internal
+//! `IndexingOperation` and `IndexProgress`. `NumberUtil` and
 //! `Suggestions.SuggestionOptions` come with queries.
 //!
 //! The index operations (put, get, delete, reset, statistics, …) are in
@@ -114,6 +117,7 @@ mod index_definition_builder;
 mod index_definition_helper;
 mod index_errors;
 mod index_failure_information;
+mod index_schema_definitions;
 mod index_stats;
 mod indexing_status;
 pub mod map_reduce;
@@ -124,6 +128,7 @@ pub mod spatial;
 #[cfg(test)]
 pub(crate) mod test_tasks;
 pub mod time_series;
+pub mod vector;
 
 pub use additional_assembly::AdditionalAssembly;
 pub use auto_index_definition::{AutoIndexDefinition, AutoIndexFieldOptions};
@@ -145,6 +150,7 @@ pub use index_definition_helper::{
 };
 pub use index_errors::{IndexErrors, IndexingError};
 pub use index_failure_information::IndexFailureInformation;
+pub use index_schema_definitions::IndexSchemaDefinitions;
 pub use index_stats::{CollectionStats, IndexStats, MemoryStats};
 pub use indexing_status::{IndexStatus, IndexingStatus};
 pub use indexmap::{IndexMap, IndexSet};

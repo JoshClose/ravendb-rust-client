@@ -27,6 +27,7 @@ using Raven.Client.Documents.Indexes;
 using Raven.Client.Documents.Indexes.Counters;
 using Raven.Client.Documents.Indexes.Spatial;
 using Raven.Client.Documents.Indexes.TimeSeries;
+using Raven.Client.Documents.Indexes.Vector;
 using Raven.Client.Documents.Operations.Indexes;
 using Raven.Client.Http;
 using Sparrow.Json;
@@ -258,6 +259,69 @@ Definition("task_companies_by_time_series", () => new Companies_ByTimeSeries { C
 Definition("task_time_series_multi_map", () => new TimeSeries_MultiMap { Conventions = conventions }.CreateIndexDefinition());
 Definition("task_time_series_js", () => new Companies_ByTimeSeriesJs { Conventions = conventions }.CreateIndexDefinition());
 
+// ---------------------------------------------------------------- 7.2: vector fields and schema definitions
+Definition("vector", () => new IndexDefinition
+{
+    Name = "Dtos/ByVector",
+    Maps = { "from d in docs.Dtos select new { Embedding = CreateVector(d.Embedding), Text = CreateVector(d.Name), Quantized = CreateVector(d.Quantized), Default = CreateVector(d.Embedding) }" },
+    Fields =
+    {
+        ["Embedding"] = new IndexFieldOptions
+        {
+            Vector = new VectorOptions
+            {
+                Dimensions = 256,
+                SourceEmbeddingType = VectorEmbeddingType.Single,
+                DestinationEmbeddingType = VectorEmbeddingType.Int8,
+                NumberOfCandidatesForIndexing = 32,
+                NumberOfEdges = 16,
+            },
+        },
+        ["Text"] = new IndexFieldOptions { Vector = new VectorOptions { SourceEmbeddingType = VectorEmbeddingType.Text, DestinationEmbeddingType = VectorEmbeddingType.Binary } },
+        ["Quantized"] = new IndexFieldOptions
+        {
+            Storage = FieldStorage.Yes,
+            Vector = new VectorOptions { SourceEmbeddingType = VectorEmbeddingType.Int8, DestinationEmbeddingType = VectorEmbeddingType.Int8 },
+        },
+        ["Default"] = new IndexFieldOptions { Vector = new VectorOptions() },
+    },
+    Configuration = { ["Indexing.Static.SearchEngineType"] = "Corax" },
+});
+Definition("schema_definitions", () => new IndexDefinition
+{
+    Name = "Users/SchemaErrors",
+    Maps = { "from u in docs.Users select new { Errors = Schema.GetErrorsFor(u) }" },
+    SchemaDefinitions = new IndexSchemaDefinitions { ["Users"] = "{\"properties\":{\"Name\":{\"maxLength\":10}}}", ["Companies"] = "{\"required\":[\"Name\"]}" },
+});
+Definition("removed_defaults_vector", () =>
+{
+    var definition = new IndexDefinition
+    {
+        Name = "Dtos/ByVector",
+        Maps = { "from d in docs.Dtos select new { Embedding = CreateVector(d.Embedding) }" },
+        Fields =
+        {
+            ["Embedding"] = new IndexFieldOptions { Storage = FieldStorage.No, Indexing = FieldIndexing.Default, Vector = new VectorOptions() },
+            ["Plain"] = new IndexFieldOptions { Storage = FieldStorage.No },
+        },
+    };
+    definition.RemoveDefaultValues();
+    return definition;
+});
+Definition("task_dtos_by_vector", () => new Dtos_ByVector { Conventions = conventions }.CreateIndexDefinition());
+Definition("task_dtos_by_vector_put", () => CreateIndexesToAdd(new Dtos_ByVector())[0]);
+Definition("task_dtos_invalid_vector", () =>
+{
+    try
+    {
+        return new Dtos_InvalidVector { Conventions = conventions }.CreateIndexDefinition();
+    }
+    catch (Exception e) when (e.InnerException != null)
+    {
+        throw new Exception($"{e.GetType().Name}: {e.Message} / {e.InnerException.GetType().Name}: {e.InnerException.Message}");
+    }
+});
+
 // ---------------------------------------------------------------- other definitions
 var autoIndex = new AutoIndexDefinition
 {
@@ -336,6 +400,29 @@ Other("index_stats", new IndexStats
     Name = "Users/ByName",
     Collections = new Dictionary<string, IndexStats.CollectionStats> { ["Users"] = new IndexStats.CollectionStats() },
     Memory = new IndexStats.MemoryStats(),
+});
+// 7.2: an auto index over a vector field.
+Other("auto_index_vector", new AutoIndexDefinition
+{
+    Name = "Auto/Dtos/ByVector.search(embedding.text(Name))",
+    Type = IndexType.AutoMap,
+    Collection = "Dtos",
+    MapFields =
+    {
+        ["vector.search(embedding.text(Name))"] = new AutoIndexDefinition.AutoIndexFieldOptions
+        {
+            Indexing = AutoFieldIndexing.No,
+            Vector = new AutoVectorOptions
+            {
+                SourceFieldName = "Name",
+                SourceEmbeddingType = VectorEmbeddingType.Text,
+                DestinationEmbeddingType = VectorEmbeddingType.Single,
+                EmbeddingsGenerationTaskIdentifier = "my-embeddings",
+                NumberOfCandidatesForIndexing = 20,
+                NumberOfEdges = 8,
+            },
+        },
+    },
 });
 
 // ---------------------------------------------------------------- helpers
@@ -432,6 +519,128 @@ var failure = new IndexFailureInformation { Name = "Users/ByName", MapAttempts =
 var failureReduce = new IndexFailureInformation { Name = "Orders/Totals", MapAttempts = 300, MapErrors = 100, ReduceAttempts = 30, ReduceErrors = 7 };
 helpers["failure_messages"] = new JsonArray(failure.GetErrorMessage(), failureReduce.GetErrorMessage());
 
+// 7.2: Constants.VectorSearch, VectorOptions.Validate, VectorOptionsFactory and the
+// SchemaDefinitions comparison.
+var vectorSearch = clientAsm.GetType("Raven.Client.Constants+VectorSearch", throwOnError: true)!;
+var toMethodName = vectorSearch.GetMethod("ConfigurationToMethodName", AllStatic)!;
+var methodNames = new JsonArray();
+foreach (var source in Enum.GetValues<VectorEmbeddingType>())
+{
+    foreach (var destination in Enum.GetValues<VectorEmbeddingType>())
+    {
+        string methodName;
+        try { methodName = (string)toMethodName.Invoke(null, new object[] { source, destination })!; }
+        catch (TargetInvocationException e) { methodName = "error: " + e.InnerException!.Message; }
+        methodNames.Add(new JsonObject { ["source"] = source.ToString(), ["destination"] = destination.ToString(), ["method_name"] = methodName });
+    }
+}
+helpers["vector_method_names"] = methodNames;
+helpers["vector_default_embedding_type"] = vectorSearch.GetField("DefaultEmbeddingType", AllStatic)!.GetValue(null)!.ToString();
+
+JsonNode ToJsonNode(object value)
+{
+    using var json = converter.ToBlittable(value, ctx);
+    return JsonNode.Parse(json.ToString());
+}
+
+var validate = typeof(VectorOptions).GetMethod("Validate", All)!;
+var validations = new JsonArray();
+void Validation(string name, VectorOptions options)
+{
+    string error = null;
+    try { validate.Invoke(options, null); }
+    catch (TargetInvocationException e) { error = e.InnerException!.Message; }
+    validations.Add(new JsonObject { ["name"] = name, ["auto"] = options is AutoVectorOptions, ["options"] = ToJsonNode(options), ["error"] = error });
+}
+Validation("default", new VectorOptions());
+Validation("destination_text", new VectorOptions { DestinationEmbeddingType = VectorEmbeddingType.Text });
+Validation("destination_text_and_zero_dimensions", new VectorOptions { DestinationEmbeddingType = VectorEmbeddingType.Text, Dimensions = 0 });
+Validation("zero_dimensions", new VectorOptions { Dimensions = 0 });
+Validation("negative_dimensions", new VectorOptions { Dimensions = -3 });
+Validation("dimensions", new VectorOptions { Dimensions = 3 });
+Validation("text_with_dimensions", new VectorOptions { SourceEmbeddingType = VectorEmbeddingType.Text, Dimensions = 3 });
+Validation("text_int8", new VectorOptions { SourceEmbeddingType = VectorEmbeddingType.Text, DestinationEmbeddingType = VectorEmbeddingType.Int8 });
+Validation("int8_single", new VectorOptions { SourceEmbeddingType = VectorEmbeddingType.Int8 });
+Validation("int8_binary", new VectorOptions { SourceEmbeddingType = VectorEmbeddingType.Int8, DestinationEmbeddingType = VectorEmbeddingType.Binary });
+Validation("int8_int8", new VectorOptions { SourceEmbeddingType = VectorEmbeddingType.Int8, DestinationEmbeddingType = VectorEmbeddingType.Int8 });
+Validation("binary_int8", new VectorOptions { SourceEmbeddingType = VectorEmbeddingType.Binary, DestinationEmbeddingType = VectorEmbeddingType.Int8 });
+Validation("binary_binary", new VectorOptions { SourceEmbeddingType = VectorEmbeddingType.Binary, DestinationEmbeddingType = VectorEmbeddingType.Binary });
+Validation("single_binary", new VectorOptions { DestinationEmbeddingType = VectorEmbeddingType.Binary });
+Validation("zero_edges", new VectorOptions { NumberOfEdges = 0 });
+Validation("negative_candidates", new VectorOptions { NumberOfCandidatesForIndexing = -5 });
+Validation("edges_and_candidates", new VectorOptions { NumberOfEdges = 16, NumberOfCandidatesForIndexing = 32 });
+Validation("auto_without_source_field", new AutoVectorOptions { EmbeddingsGenerationTaskIdentifier = "task" });
+Validation("auto_without_task", new AutoVectorOptions { SourceFieldName = "Name" });
+Validation("auto_destination_text", new AutoVectorOptions { DestinationEmbeddingType = VectorEmbeddingType.Text });
+Validation("auto", new AutoVectorOptions { SourceFieldName = "Name", EmbeddingsGenerationTaskIdentifier = "task", SourceEmbeddingType = VectorEmbeddingType.Text });
+helpers["vector_validation"] = validations;
+
+var factoryCtor = typeof(VectorOptionsFactory).GetConstructor(All, Type.EmptyTypes)!;
+var factoryOptions = typeof(VectorOptionsFactory).GetField("_vectorOptions", All)!;
+var factories = new JsonArray();
+void Factory(string name, Func<VectorOptionsFactory, VectorOptionsFactory> configure)
+{
+    var factory = (VectorOptionsFactory)factoryCtor.Invoke(null);
+    string error = null;
+    try { configure(factory); }
+    catch (Exception e) { error = e.Message; }
+    factories.Add(new JsonObject { ["name"] = name, ["options"] = ToJsonNode(factoryOptions.GetValue(factory)!), ["error"] = error });
+}
+Factory("default", f => f);
+Factory("int8", f => f.SourceEmbedding(VectorEmbeddingType.Int8));
+Factory("binary", f => f.SourceEmbedding(VectorEmbeddingType.Binary));
+Factory("text", f => f.SourceEmbedding(VectorEmbeddingType.Text));
+Factory("text_int8", f => f.SourceEmbedding(VectorEmbeddingType.Text).DestinationEmbedding(VectorEmbeddingType.Int8));
+Factory("single_binary", f => f.SourceEmbedding(VectorEmbeddingType.Single).DestinationEmbedding(VectorEmbeddingType.Binary));
+Factory("int8_to_single", f => f.SourceEmbedding(VectorEmbeddingType.Int8).DestinationEmbedding(VectorEmbeddingType.Single));
+Factory("binary_to_int8", f => f.SourceEmbedding(VectorEmbeddingType.Binary).DestinationEmbedding(VectorEmbeddingType.Int8));
+Factory("int8_to_int8", f => f.SourceEmbedding(VectorEmbeddingType.Int8).DestinationEmbedding(VectorEmbeddingType.Int8));
+Factory("destination_then_source", f => f.DestinationEmbedding(VectorEmbeddingType.Binary).SourceEmbedding(VectorEmbeddingType.Text));
+Factory("all", f => f.SourceEmbedding(VectorEmbeddingType.Single).DestinationEmbedding(VectorEmbeddingType.Int8).Dimensions(256).NumberOfCandidates(32).NumberOfEdges(16));
+Factory("dimensions_reset", f => f.Dimensions(3).Dimensions(null));
+helpers["vector_factory"] = factories;
+
+var schemaCompares = new JsonArray();
+void SchemaCompare(string name, IndexSchemaDefinitions a, IndexSchemaDefinitions b)
+{
+    var x = new IndexDefinition { Maps = { "from u in docs.Users select u" }, SchemaDefinitions = a };
+    var y = new IndexDefinition { Maps = { "from u in docs.Users select u" }, SchemaDefinitions = b };
+    var result = x.Compare(y);
+    schemaCompares.Add(new JsonObject
+    {
+        ["name"] = name,
+        ["a"] = a == null ? null : ToJsonNode(a),
+        ["b"] = b == null ? null : ToJsonNode(b),
+        ["result"] = result.ToString(),
+        ["bits"] = (int)result,
+        ["equals"] = x.Equals(y),
+    });
+}
+SchemaCompare("both_null", null, null);
+SchemaCompare("null_and_empty", null, new IndexSchemaDefinitions());
+SchemaCompare("same", new IndexSchemaDefinitions { ["Users"] = "{}" }, new IndexSchemaDefinitions { ["Users"] = "{}" });
+SchemaCompare("other_value", new IndexSchemaDefinitions { ["Users"] = "{}" }, new IndexSchemaDefinitions { ["Users"] = "{ }" });
+SchemaCompare("other_key", new IndexSchemaDefinitions { ["Users"] = "{}" }, new IndexSchemaDefinitions { ["users"] = "{}" });
+SchemaCompare("more_keys", new IndexSchemaDefinitions { ["Users"] = "{}" }, new IndexSchemaDefinitions { ["Users"] = "{}", ["Orders"] = "{}" });
+helpers["schema_compare"] = schemaCompares;
+helpers["compare_all"] = (int)IndexDefinitionCompareDifferences.All;
+
+var vectorCompares = new JsonArray();
+void VectorCompare(string name, VectorOptions a, VectorOptions b)
+{
+    var x = new IndexDefinition { Maps = { "from u in docs.Users select u" }, Fields = { ["V"] = new IndexFieldOptions { Vector = a } } };
+    var y = new IndexDefinition { Maps = { "from u in docs.Users select u" }, Fields = { ["V"] = new IndexFieldOptions { Vector = b } } };
+    vectorCompares.Add(new JsonObject { ["name"] = name, ["result"] = x.Compare(y).ToString(), ["field_options_equal"] = x.Fields["V"].Equals(y.Fields["V"]) });
+}
+VectorCompare("both_null", null, null);
+VectorCompare("null_and_default", null, new VectorOptions());
+VectorCompare("same", new VectorOptions { Dimensions = 3 }, new VectorOptions { Dimensions = 3 });
+VectorCompare("other_dimensions", new VectorOptions { Dimensions = 3 }, new VectorOptions { Dimensions = 4 });
+VectorCompare("other_edges", new VectorOptions { NumberOfEdges = 3 }, new VectorOptions());
+VectorCompare("other_candidates", new VectorOptions { NumberOfCandidatesForIndexing = 3 }, new VectorOptions());
+VectorCompare("other_destination", new VectorOptions(), new VectorOptions { DestinationEmbeddingType = VectorEmbeddingType.Int8 });
+helpers["vector_compare"] = vectorCompares;
+
 // ---------------------------------------------------------------- requests
 var simple = new IndexDefinition { Name = "Users/ByName", Maps = { "from u in docs.Users select new { u.Name }" } };
 var js = new IndexDefinition { Name = "Users/ByNameJs", Maps = { "map('Users', function (u) { return { Name: u.Name }; })" } };
@@ -487,6 +696,7 @@ Error("index_has_changed_no_name", () => new IndexHasChangedOperation(new IndexD
 await Case("get_index_performance_statistics", () => new GetIndexPerformanceStatisticsOperation().GetCommand(conventions, ctx));
 await Case("get_index_performance_statistics_names", () => new GetIndexPerformanceStatisticsOperation(new[] { "Users/ByName", "a b+c" }).GetCommand(conventions, ctx));
 await Case("index_creation_put", () => new PutIndexesOperation(CreateIndexesToAdd(new Users_ByName(), new Users_ByNameJs())).GetCommand(conventions, ctx));
+await Case("index_creation_put_vector", () => new PutIndexesOperation(CreateIndexesToAdd(new Dtos_ByVector())).GetCommand(conventions, ctx));
 
 // ---------------------------------------------------------------- write
 var jsonOptions = new JsonSerializerOptions
@@ -670,5 +880,36 @@ public class Companies_ByTimeSeriesJs : AbstractJavaScriptTimeSeriesIndexCreatio
     public Companies_ByTimeSeriesJs()
     {
         Maps = new HashSet<string> { "timeSeries.map('Companies', 'HeartRate', function (ts) { return ts.Entries.map(entry => ({ HeartBeat: entry.Values[0], User: ts.documentId })); })" };
+    }
+}
+
+// 7.2: vector fields.
+public class Dto
+{
+    public string Id { get; set; }
+    public string Name { get; set; }
+    public float[] Embedding { get; set; }
+    public sbyte[] Quantized { get; set; }
+}
+
+public class Dtos_ByVector : AbstractIndexCreationTask<Dto>
+{
+    public Dtos_ByVector()
+    {
+        Map = dtos => from d in dtos select new { Embedding = CreateVector(d.Embedding), Quantized = CreateVector(d.Quantized), Text = CreateVector(d.Name) };
+        Vector(x => x.Embedding, f => f.SourceEmbedding(VectorEmbeddingType.Single).DestinationEmbedding(VectorEmbeddingType.Int8).Dimensions(3).NumberOfCandidates(20).NumberOfEdges(10));
+        Vector("Quantized", f => f.SourceEmbedding(VectorEmbeddingType.Int8));
+        Vector("Text", f => f.SourceEmbedding(VectorEmbeddingType.Text).DestinationEmbedding(VectorEmbeddingType.Binary));
+        Store("Text", FieldStorage.Yes);
+        SearchEngineType = Raven.Client.Documents.Indexes.SearchEngineType.Corax;
+    }
+}
+
+public class Dtos_InvalidVector : AbstractIndexCreationTask<Dto>
+{
+    public Dtos_InvalidVector()
+    {
+        Map = dtos => from d in dtos select new { Embedding = CreateVector(d.Embedding) };
+        Vector("Embedding", f => f.Dimensions(0));
     }
 }

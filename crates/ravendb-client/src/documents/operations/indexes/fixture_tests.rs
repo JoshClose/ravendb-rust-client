@@ -1,12 +1,12 @@
 //! Checks every request in `tests/fixtures/indexes/requests.json` against the Rust command
 //! built from the same inputs, and reads the responses in `tests/fixtures/indexes/responses`.
-//! The requests were captured from `RavenDB.Client` 6.2.24 (the generator is in
-//! `tests/fixtures/indexes/generator`), the responses from a 6.2.24 server (see the README
+//! The requests were captured from `RavenDB.Client` 7.2.11 (the generator is in
+//! `tests/fixtures/indexes/generator`), the responses from a 7.2.11 server (see the README
 //! there); the inputs of each case are repeated here.
 
 use super::*;
 use crate::documents::conventions::DocumentConventions;
-use crate::documents::indexes::test_tasks::{UsersByName, UsersByNameJs};
+use crate::documents::indexes::test_tasks::{DtosByVector, UsersByName, UsersByNameJs};
 use crate::documents::indexes::{
     IndexCreation, IndexCreationTask, IndexDefinition, IndexLockMode, IndexPriority,
     IndexResetMode, IndexRunningStatus, IndexType,
@@ -180,6 +180,14 @@ fn put_indexes() {
     let indexes = IndexCreation::create_indexes_to_add(&tasks, &conventions()).unwrap();
     check(
         "index_creation_put",
+        &command(PutIndexesOperation::new(indexes)),
+    );
+
+    // 7.2: vector fields.
+    let tasks: [&dyn IndexCreationTask; 1] = [&DtosByVector];
+    let indexes = IndexCreation::create_indexes_to_add(&tasks, &conventions()).unwrap();
+    check(
+        "index_creation_put_vector",
         &command(PutIndexesOperation::new(indexes)),
     );
 }
@@ -361,7 +369,7 @@ fn every_fixture_is_checked() {
     assert!(missing.is_empty(), "unchecked fixtures: {missing:?}");
 }
 
-// ----- responses captured from a 6.2.24 server -----
+// ----- responses captured from a 7.2.11 server -----
 
 fn response(name: &str) -> Vec<u8> {
     let path = format!(
@@ -456,6 +464,41 @@ fn reads_server_responses() {
         command(IndexHasChangedOperation::new(simple())),
         "index_has_changed"
     ));
+}
+
+#[test]
+fn reads_vector_fields_and_schema_definitions_from_the_server() {
+    use crate::documents::indexes::vector::VectorEmbeddingType;
+    // The server writes NumberOfEdges and NumberOfCandidatesForIndexing as strings here.
+    let definition = respond(
+        command(GetIndexOperation::new("Dtos/ByVector")),
+        "get_index_vector",
+    )
+    .unwrap();
+    let vector = definition.fields["Embedding"].vector.as_ref().unwrap();
+    assert_eq!(vector.dimensions, Some(3));
+    assert_eq!(vector.source_embedding_type, VectorEmbeddingType::Single);
+    assert_eq!(vector.destination_embedding_type, VectorEmbeddingType::Int8);
+    assert_eq!(vector.number_of_edges, Some(10));
+    assert_eq!(vector.number_of_candidates_for_indexing, Some(20));
+    let plain = definition.fields["Plain"].vector.as_ref().unwrap();
+    assert_eq!(
+        *plain,
+        crate::documents::indexes::vector::VectorOptions::new()
+    );
+    assert_eq!(definition.schema_definitions, None);
+
+    let definition = respond(
+        command(GetIndexOperation::new("Users/SchemaErrors")),
+        "get_index_schema_definitions",
+    )
+    .unwrap();
+    let schemas = definition.schema_definitions.as_ref().unwrap();
+    assert_eq!(
+        schemas.value("Users"),
+        Some(r#"{"properties": {"Name": {"maxLength": 5}}}"#)
+    );
+    assert_eq!(definition.fields["Errors"].vector, None);
 }
 
 #[test]

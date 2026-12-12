@@ -154,3 +154,44 @@ impl IndexCreationTask for UsersByNameJs {
         true
     }
 }
+
+/// `Dtos_ByVector` (7.2): vector fields set with `Vector(field, factory)`.
+pub(crate) struct DtosByVector;
+
+impl IndexCreationTask for DtosByVector {
+    fn index_name(&self) -> String {
+        "Dtos/ByVector".into()
+    }
+
+    fn create_index_definition(&self, _: &DocumentConventions) -> Result<IndexDefinition> {
+        use super::vector::{VectorEmbeddingType, VectorOptionsFactory};
+        let (maps, _) = fixture_maps("task_dtos_by_vector");
+        IndexDefinitionBuilder::new(self.index_name())
+            .map(&maps[0])
+            .vector(
+                "Embedding",
+                VectorOptionsFactory::new()
+                    .source_embedding(VectorEmbeddingType::Single)
+                    .destination_embedding(VectorEmbeddingType::Int8)?
+                    .dimensions(Some(3))
+                    .number_of_candidates(20)
+                    .number_of_edges(10),
+            )
+            .vector(
+                "Quantized",
+                VectorOptionsFactory::new().source_embedding(VectorEmbeddingType::Int8),
+            )
+            .vector(
+                "Text",
+                VectorOptionsFactory::new()
+                    .source_embedding(VectorEmbeddingType::Text)
+                    .destination_embedding(VectorEmbeddingType::Binary)?,
+            )
+            .store("Text", FieldStorage::Yes)
+            .build()
+    }
+
+    fn search_engine_type(&self) -> Option<SearchEngineType> {
+        Some(SearchEngineType::Corax)
+    }
+}

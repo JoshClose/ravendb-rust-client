@@ -190,8 +190,9 @@ async fn can_create_indexes_using_index_creation() -> TestResult {
     Ok(())
 }
 
-// IndexCreation falls back to one index at a time and reports the indexes that don't compile
-// (C# IndexCreation.CreateIndexesAsync; checked here as the reference clients have no test).
+// Since 7.2, IndexCreation sends the indexes in one request and returns the server's error
+// for an index that doesn't compile (C# IndexCreation.CreateIndexesAsync; checked here as the
+// reference clients have no test).
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn index_creation_reports_the_indexes_that_fail_to_compile() -> TestResult {
@@ -215,31 +216,19 @@ async fn index_creation_reports_the_indexes_that_fail_to_compile() -> TestResult
     let error = IndexCreation::create_indexes(&store, &[&UsersByName, &Broken])
         .await
         .unwrap_err();
-    let Error::Aggregate { message, inner, .. } = &error else {
-        panic!("expected an aggregate error, got {error:?}");
-    };
-    assert_eq!(
-        message,
-        "Failed to create one or more indexes. Please see inner exceptions for more details."
-    );
-    assert_eq!(inner.len(), 1);
-    assert!(
-        matches!(inner[0], Error::IndexCompilation { .. }),
-        "{inner:?}"
-    );
-    assert!(
-        inner[0].to_string().contains("Users/Broken"),
-        "{}",
-        inner[0]
-    );
-    assert!(!error.is_raven());
+    assert!(matches!(error, Error::IndexCompilation { .. }), "{error:?}");
+    assert!(error.to_string().contains("Users/Broken"), "{error}");
 
-    // The index that compiles was created one by one.
+    // The request failed as a whole: no fallback creates the index that compiles.
     let names = store
         .maintenance()
         .send(GetIndexNamesOperation::new(0, 10))
         .await?;
-    assert_eq!(names, ["Users/ByName"]);
+    assert!(names.is_empty(), "{names:?}");
+
+    // Nothing is sent for no indexes.
+    IndexCreation::create_indexes(&store, &[]).await?;
+    store.execute_indexes(&[]).await?;
 
     // A single broken index fails with the compilation error itself.
     let error = Broken.execute(&store).await.unwrap_err();
@@ -1075,6 +1064,177 @@ async fn task_settings_are_deployed() -> TestResult {
         .send(GetIndexStatisticsOperation::new("Users/Configured"))
         .await?;
     assert_eq!(stats.search_engine_type, SearchEngineType::Lucene);
+
+    store.close().await;
+    db.delete().await?;
+    Ok(())
+}
+
+// 7.2: vector fields. A Corax index with a quantized and a plain vector field, as the Python
+// client's test_ravenDB_22076.py (MIT) deploys them; the server's definition reads back with
+// the same options, and every document is indexed. (Vector search queries come with Phase 3.)
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn can_deploy_vector_fields() -> TestResult {
+    use ravendb_client::documents::indexes::vector::{
+        VectorEmbeddingType, VectorOptions, VectorOptionsFactory,
+    };
+
+    struct DtosByVector;
+
+    impl IndexCreationTask for DtosByVector {
+        fn index_name(&self) -> String {
+            "Dtos/ByVector".into()
+        }
+
+        fn create_index_definition(&self, _: &DocumentConventions) -> Result<IndexDefinition> {
+            IndexDefinition::builder(self.index_name())
+                .map("from d in docs.Dtos select new { Singles = CreateVector(d.Singles), Quantized = CreateVector(d.Singles), Plain = CreateVector(d.Singles) }")
+                .vector("Singles", VectorOptionsFactory::new().dimensions(Some(3)))
+                .vector(
+                    "Quantized",
+                    VectorOptionsFactory::new()
+                        .destination_embedding(VectorEmbeddingType::Int8)?
+                        .number_of_edges(8)
+                        .number_of_candidates(16),
+                )
+                .vector("Plain", VectorOptions::new())
+                .build()
+        }
+
+        fn search_engine_type(&self) -> Option<SearchEngineType> {
+            Some(SearchEngineType::Corax)
+        }
+    }
+
+    let db = ravendb_test_driver::database().await?;
+    let store = db.store()?;
+    let dto =
+        |singles: [f64; 3]| json!({ "Singles": singles, "@metadata": { "@collection": "Dtos" } });
+    put_documents(
+        &store,
+        vec![
+            ("dtos/1", dto([0.5, -1.0, 0.25])),
+            ("dtos/2", dto([0.6, -0.9, 0.3])),
+            ("dtos/3", dto([-0.5, 1.0, -0.25])),
+        ],
+    )
+    .await?;
+    DtosByVector.execute(&store).await?;
+    wait_for_indexing(&store).await?;
+
+    let stats = store
+        .maintenance()
+        .send(GetIndexStatisticsOperation::new("Dtos/ByVector"))
+        .await?;
+    assert_eq!(stats.entries_count, 3);
+    assert_eq!(stats.search_engine_type, SearchEngineType::Corax);
+
+    let deployed = store
+        .maintenance()
+        .send(GetIndexOperation::new("Dtos/ByVector"))
+        .await?
+        .expect("the index");
+    let quantized = deployed.fields["Quantized"].vector.as_ref().unwrap();
+    assert_eq!(
+        quantized.destination_embedding_type,
+        VectorEmbeddingType::Int8
+    );
+    assert_eq!(quantized.number_of_edges, Some(8));
+    assert_eq!(quantized.number_of_candidates_for_indexing, Some(16));
+    assert_eq!(
+        deployed.fields["Singles"]
+            .vector
+            .as_ref()
+            .unwrap()
+            .dimensions,
+        Some(3)
+    );
+    let local = DtosByVector.create_index_definition(store.conventions())?;
+    assert!(
+        !deployed.compare(&local).intersects(
+            ravendb_client::documents::indexes::IndexDefinitionCompareDifferences::FIELDS
+        )
+    );
+
+    // Changing a vector option changes the index.
+    let mut changed = local.clone();
+    changed.fields["Singles"].vector = Some(VectorOptions::new().dimensions(Some(4)));
+    assert!(
+        store
+            .maintenance()
+            .send(IndexHasChangedOperation::new(changed))
+            .await?
+    );
+
+    // Invalid options fail before anything is sent.
+    let error = IndexDefinition::builder("Dtos/Invalid")
+        .map("from d in docs.Dtos select new { V = CreateVector(d.Singles) }")
+        .vector("V", VectorOptions::new().dimensions(Some(0)))
+        .build()
+        .unwrap_err();
+    assert!(matches!(error, Error::InvalidOperation { .. }), "{error:?}");
+
+    store.close().await;
+    db.delete().await?;
+    Ok(())
+}
+
+// 7.2: schema definitions. An index validates documents against a JSON schema with
+// Schema.GetErrorsFor (behavior as in RavenDB's schema validation indexing tests, which the
+// reference clients don't port yet).
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn can_deploy_schema_definitions() -> TestResult {
+    use ravendb_client::documents::indexes::IndexSchemaDefinitions;
+
+    let db = ravendb_test_driver::database().await?;
+    let store = db.store()?;
+    put_users(&store).await?;
+
+    let mut definition = IndexDefinition::builder("Users/SchemaErrors")
+        .map("from u in docs.Users select new { Errors = Schema.GetErrorsFor(u) }")
+        .store("Errors", FieldStorage::Yes)
+        .build()?;
+    definition.schema_definitions = Some(IndexSchemaDefinitions::from([(
+        "Users",
+        r#"{"properties":{"Name":{"maxLength":5}}}"#,
+    )]));
+    store
+        .maintenance()
+        .send(PutIndexesOperation::new([definition.clone()]))
+        .await?;
+    wait_for_indexing(&store).await?;
+
+    let deployed = store
+        .maintenance()
+        .send(GetIndexOperation::new("Users/SchemaErrors"))
+        .await?
+        .expect("the index");
+    assert_eq!(deployed.schema_definitions, definition.schema_definitions);
+    assert!(!deployed.compare(&definition).intersects(
+        ravendb_client::documents::indexes::IndexDefinitionCompareDifferences::SCHEMA_VALIDATION_CONFIGURATION
+    ));
+
+    // "Fitzchak" is longer than 5 characters: its errors are indexed, "Arek" has none.
+    let terms = store
+        .maintenance()
+        .send(GetTermsOperation::new("Users/SchemaErrors", "Errors"))
+        .await?;
+    assert!(!terms.is_empty(), "{terms:?}");
+
+    // Another schema changes the index.
+    let mut changed = definition.clone();
+    changed.schema_definitions = Some(IndexSchemaDefinitions::from([(
+        "Users",
+        r#"{"properties":{"Name":{"maxLength":50}}}"#,
+    )]));
+    assert!(
+        store
+            .maintenance()
+            .send(IndexHasChangedOperation::new(changed))
+            .await?
+    );
 
     store.close().await;
     db.delete().await?;

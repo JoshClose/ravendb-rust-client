@@ -2,6 +2,7 @@
 //! `FieldIndexing.cs` (with `AutoFieldIndexing`) and `FieldTermVector.cs`.
 
 use super::spatial::SpatialOptions;
+use super::vector::VectorOptions;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::fmt;
 
@@ -186,6 +187,9 @@ pub struct IndexFieldOptions {
     /// Port of `Spatial`: makes the field a spatial field.
     #[serde(default)]
     pub spatial: Option<SpatialOptions>,
+    /// Port of `Vector` (7.2): makes the field a vector field.
+    #[serde(default)]
+    pub vector: Option<VectorOptions>,
     /// Port of `Analyzer`: the analyzer for `Search` fields (`StandardAnalyzer`, a custom
     /// analyzer's name, …).
     #[serde(default)]
@@ -225,6 +229,12 @@ impl IndexFieldOptions {
         self
     }
 
+    /// Sets [`vector`](Self::vector).
+    pub fn vector(mut self, vector: impl Into<VectorOptions>) -> Self {
+        self.vector = Some(vector.into());
+        self
+    }
+
     /// Sets [`analyzer`](Self::analyzer).
     pub fn analyzer(mut self, analyzer: impl Into<String>) -> Self {
         self.analyzer = Some(analyzer.into());
@@ -251,6 +261,7 @@ impl PartialEq for IndexFieldOptions {
                 _ => false,
             }
             && self.suggestions == other.suggestions
+            && self.vector == other.vector
     }
 }
 
@@ -287,6 +298,70 @@ mod tests {
         let b = IndexFieldOptions::new().analyzer("standardanalyzer");
         assert_eq!(a, b);
         assert_ne!(a, IndexFieldOptions::new());
-        assert_ne!(a, b.storage(FieldStorage::Yes));
+        assert_ne!(a, b.clone().storage(FieldStorage::Yes));
+        assert_ne!(a, b.vector(VectorOptions::new()));
+    }
+
+    #[test]
+    fn vector_options_compare_like_csharp() {
+        // helpers.json "vector_compare": C#'s IndexFieldOptions.Equals over Vector.
+        let helpers: serde_json::Value =
+            serde_json::from_str(include_str!("../../../tests/fixtures/indexes/helpers.json"))
+                .unwrap();
+        let with = |v: Option<VectorOptions>| IndexFieldOptions {
+            vector: v,
+            ..IndexFieldOptions::new()
+        };
+        let options = |dimensions, edges, candidates| {
+            Some(
+                VectorOptions::new()
+                    .dimensions(dimensions)
+                    .number_of_edges(edges)
+                    .number_of_candidates_for_indexing(candidates),
+            )
+        };
+        let cases =
+            [
+                ("both_null", None, None),
+                ("null_and_default", None, Some(VectorOptions::new())),
+                (
+                    "same",
+                    options(Some(3), None, None),
+                    options(Some(3), None, None),
+                ),
+                (
+                    "other_dimensions",
+                    options(Some(3), None, None),
+                    options(Some(4), None, None),
+                ),
+                (
+                    "other_edges",
+                    options(None, Some(3), None),
+                    options(None, None, None),
+                ),
+                (
+                    "other_candidates",
+                    options(None, None, Some(3)),
+                    options(None, None, None),
+                ),
+                (
+                    "other_destination",
+                    Some(VectorOptions::new()),
+                    Some(VectorOptions::new().destination_embedding_type(
+                        super::super::vector::VectorEmbeddingType::Int8,
+                    )),
+                ),
+            ];
+        for (name, a, b) in cases {
+            let expected = helpers["vector_compare"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|c| c["name"] == name)
+                .unwrap()["field_options_equal"]
+                .as_bool()
+                .unwrap();
+            assert_eq!(with(a) == with(b), expected, "{name}");
+        }
     }
 }

@@ -139,15 +139,61 @@ pub async fn deploy_all(store: &DocumentStore) -> Result<()> {
         ],
     )
     .await;
-    if let Err(Error::Aggregate { inner, .. }) = &result {
-        // The indexes that compile are deployed; these are the ones that didn't.
-        for error in inner {
-            eprintln!("{error}");
-        }
+    if let Err(error @ Error::IndexCompilation { .. }) = &result {
+        // Nothing was deployed; the message names the index that didn't compile.
+        eprintln!("{error}");
     }
     result
 }
 // ANCHOR_END: create_indexes
+
+// ANCHOR: vector
+use ravendb_client::documents::indexes::SearchEngineType;
+use ravendb_client::documents::indexes::vector::{VectorEmbeddingType, VectorOptionsFactory};
+
+/// Products by the embedding of their description, stored quantized to 8-bit integers.
+pub struct ProductsByEmbedding;
+
+impl IndexCreationTask for ProductsByEmbedding {
+    fn index_name(&self) -> String {
+        "Products/ByEmbedding".into()
+    }
+
+    fn create_index_definition(&self, _: &DocumentConventions) -> Result<IndexDefinition> {
+        IndexDefinition::builder(self.index_name())
+            .map("from p in docs.Products select new { Embedding = CreateVector(p.Embedding) }")
+            .vector(
+                "Embedding",
+                VectorOptionsFactory::new()
+                    .source_embedding(VectorEmbeddingType::Single)
+                    .destination_embedding(VectorEmbeddingType::Int8)?
+                    .dimensions(Some(3)),
+            )
+            .build()
+    }
+
+    fn search_engine_type(&self) -> Option<SearchEngineType> {
+        Some(SearchEngineType::Corax)
+    }
+}
+// ANCHOR_END: vector
+
+// ANCHOR: schema
+use ravendb_client::documents::indexes::IndexSchemaDefinitions;
+
+/// Indexes the schema violations of each employee.
+pub fn employee_schema_errors() -> Result<IndexDefinition> {
+    let mut definition = IndexDefinition::builder("Employees/SchemaErrors")
+        .map("from e in docs.Employees select new { Errors = Schema.GetErrorsFor(e) }")
+        .store("Errors", FieldStorage::Yes)
+        .build()?;
+    definition.schema_definitions = Some(IndexSchemaDefinitions::from([(
+        "Employees",
+        r#"{"required":["FirstName","LastName"]}"#,
+    )]));
+    Ok(definition)
+}
+// ANCHOR_END: schema
 
 // ANCHOR: put_indexes
 use ravendb_client::documents::operations::indexes::{GetIndexOperation, PutIndexesOperation};
@@ -295,6 +341,9 @@ mod tests {
         let definition = CompaniesByCountry.create_index_definition(&conventions)?;
         assert_eq!(definition.index_type()?, IndexType::JavaScriptMap);
         assert_eq!(counters_and_time_series()?.len(), 2);
+        let definition = ProductsByEmbedding.create_index_definition(&conventions)?;
+        assert!(definition.fields["Embedding"].vector.is_some());
+        assert!(employee_schema_errors()?.schema_definitions.is_some());
         // A definition needs a map.
         assert!(IndexDefinition::builder("Empty").build().is_err());
         Ok(())
@@ -339,6 +388,11 @@ mod tests {
         deploy(&store, other.name()).await?;
         deploy_all(&store).await?;
         put_definitions(&store).await?;
+        ProductsByEmbedding.execute(&store).await?;
+        store
+            .maintenance()
+            .send(PutIndexesOperation::new([employee_schema_errors()?]))
+            .await?;
         while !is_up_to_date(&store).await? {
             tokio::time::sleep(std::time::Duration::from_millis(100)).await;
         }

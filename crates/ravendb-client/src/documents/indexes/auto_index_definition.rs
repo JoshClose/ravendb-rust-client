@@ -2,6 +2,7 @@
 
 use super::index_definition::IndexDefinitionClusterState;
 use super::spatial::AutoSpatialOptions;
+use super::vector::AutoVectorOptions;
 use super::{
     AggregationOperation, AutoFieldIndexing, FieldStorage, GroupByArrayBehavior,
     IndexDefinitionCompareDifferences, IndexPriority, IndexState, IndexType,
@@ -87,6 +88,9 @@ pub struct AutoIndexFieldOptions {
     /// Port of `Spatial`.
     #[serde(default)]
     pub spatial: Option<AutoSpatialOptions>,
+    /// Port of `Vector` (7.2): set on the fields of a dynamic vector search.
+    #[serde(default)]
+    pub vector: Option<AutoVectorOptions>,
     /// Port of `GroupByArrayBehavior`.
     #[serde(default)]
     pub group_by_array_behavior: GroupByArrayBehavior,
@@ -141,6 +145,39 @@ mod tests {
             GroupByArrayBehavior::ByContent
         );
         assert_eq!(serde_json::to_string(&definition).unwrap(), json);
+    }
+
+    #[test]
+    fn round_trips_a_csharp_auto_index_over_a_vector_field() {
+        use crate::documents::indexes::vector::VectorEmbeddingType;
+        let json = fixture("auto_index_vector");
+        let definition: AutoIndexDefinition = serde_json::from_str(&json).unwrap();
+        assert_eq!(definition.index_type, IndexType::AutoMap);
+        let field = &definition.map_fields["vector.search(embedding.text(Name))"];
+        let vector = field.vector.as_ref().unwrap();
+        assert_eq!(vector.source_field_name.as_deref(), Some("Name"));
+        assert_eq!(
+            vector.embeddings_generation_task_identifier.as_deref(),
+            Some("my-embeddings")
+        );
+        assert_eq!(
+            vector.options.source_embedding_type,
+            VectorEmbeddingType::Text
+        );
+        assert_eq!(vector.options.number_of_edges, Some(8));
+        assert_eq!(vector.options.number_of_candidates_for_indexing, Some(20));
+        assert_eq!(serde_json::to_string(&definition).unwrap(), json);
+
+        // C#'s AutoIndexFieldOptions.Equals includes the vector options.
+        let mut other = definition.clone();
+        other
+            .map_fields
+            .values_mut()
+            .for_each(|f| f.vector.as_mut().unwrap().options.number_of_edges = None);
+        assert_eq!(
+            definition.compare(&other),
+            IndexDefinitionCompareDifferences::MAPS
+        );
     }
 
     #[test]

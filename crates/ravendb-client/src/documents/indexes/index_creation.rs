@@ -8,7 +8,7 @@ use super::{IndexCreationTask, IndexDefinition, IndexPriority, IndexState};
 use crate::documents::DocumentStore;
 use crate::documents::conventions::DocumentConventions;
 use crate::documents::operations::indexes::PutIndexesOperation;
-use crate::exceptions::{Error, Result};
+use crate::exceptions::Result;
 use std::future::{Future, IntoFuture};
 use std::pin::Pin;
 
@@ -30,12 +30,11 @@ pub struct IndexCreation;
 
 impl IndexCreation {
     /// Port of `CreateIndexesAsync(indexes, store, conventions, database)`: puts every index
-    /// in one request. If that fails, each index is put on its own; the indexes that don't
-    /// compile are then reported together as an [`Error::Aggregate`] of
-    /// [`Error::IndexCompilation`]s, and any other error is returned as it is.
-    ///
-    /// C# wraps each compilation error in another, "Failed to compile index name = …"; here
-    /// they are the server's errors, whose messages name the index.
+    /// in one request, as
+    /// [`DocumentStore::execute_indexes`](crate::DocumentStore::execute_indexes) does. Since
+    /// 7.2 there is no fallback to one index at a time: the server's error (an
+    /// [`Error::IndexCompilation`](crate::Error::IndexCompilation) for an index that doesn't
+    /// compile) is returned as it is, and no request is sent for an empty list.
     pub fn create_indexes<'a>(
         store: &'a DocumentStore,
         tasks: &'a [&'a dyn IndexCreationTask],
@@ -89,46 +88,15 @@ impl<'a> CreateIndexes<'a> {
     }
 
     async fn run(self) -> Result<()> {
-        let database = self
-            .store
-            .get_database(self.database.as_deref())?
-            .to_owned();
-        let conventions = self.conventions.unwrap_or(self.store.conventions());
-
-        let all_at_once = async {
-            let indexes = IndexCreation::create_indexes_to_add(self.tasks, conventions)?;
-            self.store
-                .maintenance()
-                .for_database(&database)
-                .send(PutIndexesOperation::new(indexes))
-                .await
-        };
-        if let Err(error) = all_at_once.await {
-            // For old servers that don't have the new endpoint for executing multiple indexes
-            tracing::info!(
-                %error,
-                "could not create indexes in one shot (maybe using an older version of RavenDB?)"
-            );
-            let mut compilation_errors = Vec::new();
-            for task in self.tasks {
-                let result = super::ExecuteIndex::new(self.store, *task)
-                    .conventions(conventions)
-                    .database(database.clone())
-                    .await;
-                match result {
-                    Ok(()) => {}
-                    Err(error @ Error::IndexCompilation { .. }) => compilation_errors.push(error),
-                    Err(error) => return Err(error),
-                }
-            }
-            if !compilation_errors.is_empty() {
-                return Err(Error::Aggregate {
-                    message: "Failed to create one or more indexes. Please see inner exceptions for more details.".to_owned(),
-                    inner: compilation_errors,
-                });
-            }
+        // 7.2: store.ExecuteIndexesAsync(indexes, conventions, database).
+        let mut execute = ExecuteIndexes::new(self.store, self.tasks);
+        if let Some(conventions) = self.conventions {
+            execute = execute.conventions(conventions);
         }
-        Ok(())
+        if let Some(database) = self.database {
+            execute = execute.database(database);
+        }
+        execute.await
     }
 }
 
@@ -157,6 +125,7 @@ impl std::fmt::Debug for CreateIndexes<'_> {
 pub struct ExecuteIndexes<'a> {
     store: &'a DocumentStore,
     tasks: &'a [&'a dyn IndexCreationTask],
+    conventions: Option<&'a DocumentConventions>,
     database: Option<String>,
 }
 
@@ -165,8 +134,16 @@ impl<'a> ExecuteIndexes<'a> {
         Self {
             store,
             tasks,
+            conventions: None,
             database: None,
         }
+    }
+
+    /// Port of the `conventions` argument (7.2): the conventions the definitions are
+    /// created with (by default the store's).
+    pub fn conventions(mut self, conventions: &'a DocumentConventions) -> Self {
+        self.conventions = Some(conventions);
+        self
     }
 
     /// Port of the `database` argument: deploys to `database` instead of the store's.
@@ -176,11 +153,16 @@ impl<'a> ExecuteIndexes<'a> {
     }
 
     async fn run(self) -> Result<()> {
-        let indexes = IndexCreation::create_indexes_to_add(self.tasks, self.store.conventions())?;
+        let conventions = self.conventions.unwrap_or(self.store.conventions());
         let database = self
             .store
             .get_database(self.database.as_deref())?
             .to_owned();
+        let indexes = IndexCreation::create_indexes_to_add(self.tasks, conventions)?;
+        // 7.2: nothing to send for no indexes.
+        if indexes.is_empty() {
+            return Ok(());
+        }
         self.store
             .maintenance()
             .for_database(&database)
@@ -212,18 +194,20 @@ impl std::fmt::Debug for ExecuteIndexes<'_> {
 mod tests {
     use super::*;
     use crate::documents::indexes::test_tasks::{
-        UsersByName, UsersByNameJs, UsersFull, definition_fixture,
+        DtosByVector, UsersByName, UsersByNameJs, UsersFull, definition_fixture,
     };
 
     #[test]
     fn creates_the_definitions_csharp_puts() {
         let conventions = DocumentConventions::default();
-        let tasks: [&dyn IndexCreationTask; 3] = [&UsersByName, &UsersFull, &UsersByNameJs];
+        let tasks: [&dyn IndexCreationTask; 4] =
+            [&UsersByName, &UsersFull, &UsersByNameJs, &DtosByVector];
         let definitions = IndexCreation::create_indexes_to_add(&tasks, &conventions).unwrap();
         for (definition, fixture) in definitions.iter().zip([
             "task_users_by_name_put",
             "task_users_full_put",
             "task_users_by_name_js_put",
+            "task_dtos_by_vector_put",
         ]) {
             assert_eq!(
                 serde_json::to_string(definition).unwrap(),
@@ -242,6 +226,7 @@ mod tests {
             (&UsersByName as &dyn IndexCreationTask, "task_users_by_name"),
             (&UsersFull, "task_users_full"),
             (&UsersByNameJs, "task_users_by_name_js"),
+            (&DtosByVector, "task_dtos_by_vector"),
         ] {
             let definition = crate::documents::indexes::index_creation_task::definition_for_task(
                 task,

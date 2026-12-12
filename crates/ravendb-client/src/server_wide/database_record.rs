@@ -796,6 +796,35 @@ mod tests {
     }
 
     #[test]
+    fn reads_a_record_with_vector_indexes_from_the_server() {
+        use crate::documents::indexes::vector::VectorEmbeddingType;
+        let read: DatabaseRecordWithEtag = serde_json::from_str(include_str!(
+            "../../tests/fixtures/indexes/responses/database_record_with_vector_indexes.json"
+        ))
+        .unwrap();
+        let indexes = read.indexes.as_ref().unwrap();
+        let vector = indexes["Dtos/ByVector"].fields["Embedding"]
+            .vector
+            .as_ref()
+            .unwrap();
+        assert_eq!(vector.number_of_edges, Some(10));
+        assert!(
+            indexes["Users/SchemaErrors"]
+                .schema_definitions
+                .as_ref()
+                .is_some_and(|s| s.contains_key("Users"))
+        );
+        let auto = &read.auto_indexes.as_ref().unwrap()["Auto/Dtos/ByVector.search(Embedding)"];
+        let field = &auto.map_fields["vector.search(Embedding)"];
+        let vector = field.vector.as_ref().unwrap();
+        assert_eq!(vector.source_field_name.as_deref(), Some("Embedding"));
+        assert_eq!(
+            vector.options.source_embedding_type,
+            VectorEmbeddingType::Single
+        );
+    }
+
+    #[test]
     fn topology_helpers() {
         let mut topology: DatabaseTopology = serde_json::from_str(
             r#"{"Members":["A","B"],"Promotables":["C"],"Rehabs":null,"PromotablesStatus":{"C":"IndexNotUpToDate","D":"Later"},"PriorityOrder":["B","A"]}"#,

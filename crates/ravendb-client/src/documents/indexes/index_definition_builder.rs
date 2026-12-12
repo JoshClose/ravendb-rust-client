@@ -11,6 +11,7 @@
 //! translation of LINQ maps, reduces and reference patterns into source text.
 
 use super::spatial::SpatialOptions;
+use super::vector::VectorOptions;
 use super::{
     AdditionalAssembly, FieldIndexing, FieldStorage, FieldTermVector, IndexConfiguration,
     IndexDefinition, IndexDeploymentMode, IndexLockMode, IndexPriority, IndexState,
@@ -51,6 +52,7 @@ pub struct IndexDefinitionBuilder {
     analyzers: IndexMap<String, String>,
     term_vectors: IndexMap<String, FieldTermVector>,
     spatial_indexes: IndexMap<String, SpatialOptions>,
+    vector_indexes: IndexMap<String, VectorOptions>,
     suggestions: IndexSet<String>,
     lock_mode: Option<IndexLockMode>,
     priority: Option<IndexPriority>,
@@ -98,6 +100,7 @@ impl IndexDefinitionBuilder {
             analyzers: IndexMap::new(),
             term_vectors: IndexMap::new(),
             spatial_indexes: IndexMap::new(),
+            vector_indexes: IndexMap::new(),
             suggestions: IndexSet::new(),
             lock_mode: None,
             priority: None,
@@ -161,6 +164,14 @@ impl IndexDefinitionBuilder {
     /// with [`SpatialOptionsFactory`](super::spatial::SpatialOptionsFactory).
     pub fn spatial(mut self, field: impl Into<String>, options: SpatialOptions) -> Self {
         self.spatial_indexes.insert(field.into(), options);
+        self
+    }
+
+    /// Port of `Vector(field, indexing)` (7.2): makes `field` a vector field. Pass
+    /// [`VectorOptions`] or a [`VectorOptionsFactory`](super::vector::VectorOptionsFactory);
+    /// [`build`](Self::build) checks them.
+    pub fn vector(mut self, field: impl Into<String>, options: impl Into<VectorOptions>) -> Self {
+        self.vector_indexes.insert(field.into(), options.into());
         self
     }
 
@@ -265,9 +276,12 @@ impl IndexDefinitionBuilder {
 
     /// Port of `ToIndexDefinition`: the definition.
     ///
-    /// Fails if the name is longer than 256 characters or there is no map. Field options
-    /// are applied in C#'s order: indexing, storage, analyzers, term vectors, spatial and
-    /// suggestions, each field taking its place the first time it appears.
+    /// Fails if the name is longer than 256 characters, there is no map, or vector options
+    /// are invalid (C#'s `VectorOptions.Validate`; C# wraps that error in an
+    /// `IndexCompilationException` "Failed to create index …", here it is returned as it
+    /// is). Field options are applied in C#'s order: indexing, storage, analyzers, term
+    /// vectors, spatial, vector and suggestions, each field taking its place the first time
+    /// it appears.
     pub fn build(self) -> Result<IndexDefinition> {
         if self.name.encode_utf16().count() > 256 {
             return Err(Error::invalid_argument(format!(
@@ -280,6 +294,10 @@ impl IndexDefinitionBuilder {
                 "Map is required to generate an index, you cannot create an index without a valid Map property (in index {}).",
                 self.name
             )));
+        }
+
+        for options in self.vector_indexes.values() {
+            options.validate()?;
         }
 
         let mut definition = self.template;
@@ -314,6 +332,9 @@ impl IndexDefinitionBuilder {
         }
         for (field, spatial) in self.spatial_indexes {
             fields.entry(field).or_default().spatial = Some(spatial);
+        }
+        for (field, vector) in self.vector_indexes {
+            fields.entry(field).or_default().vector = Some(vector);
         }
         for field in self.suggestions {
             fields.entry(field).or_default().suggestions = Some(true);
@@ -489,6 +510,57 @@ mod tests {
                 .build()
                 .is_ok()
         );
+    }
+
+    #[test]
+    fn builds_vector_fields_like_csharp() {
+        use crate::documents::indexes::vector::{VectorEmbeddingType, VectorOptionsFactory};
+        let (maps, _) = fixture_maps("task_dtos_by_vector");
+        let definition = IndexDefinitionBuilder::new("Dtos/ByVector")
+            .map(&maps[0])
+            .vector(
+                "Embedding",
+                VectorOptionsFactory::new()
+                    .source_embedding(VectorEmbeddingType::Single)
+                    .destination_embedding(VectorEmbeddingType::Int8)
+                    .unwrap()
+                    .dimensions(Some(3))
+                    .number_of_candidates(20)
+                    .number_of_edges(10),
+            )
+            .vector(
+                "Quantized",
+                VectorOptionsFactory::new().source_embedding(VectorEmbeddingType::Int8),
+            )
+            .vector(
+                "Text",
+                VectorOptionsFactory::new()
+                    .source_embedding(VectorEmbeddingType::Text)
+                    .destination_embedding(VectorEmbeddingType::Binary)
+                    .unwrap(),
+            )
+            .store("Text", FieldStorage::Yes)
+            .search_engine_type(SearchEngineType::Corax)
+            .build()
+            .unwrap();
+        assert_eq!(json(&definition), fixture("task_dtos_by_vector"));
+    }
+
+    #[test]
+    fn validates_vector_options_like_csharp() {
+        use crate::documents::indexes::vector::VectorOptionsFactory;
+        // definitions.json "task_dtos_invalid_vector": C# wraps this message in an
+        // IndexCompilationException.
+        let expected = fixture("task_dtos_invalid_vector");
+        let error = IndexDefinitionBuilder::new("Dtos/InvalidVector")
+            .map("docs.Dtos.Select(d => new { Embedding = this.CreateVector(d.Embedding) })")
+            .vector("Embedding", VectorOptionsFactory::new().dimensions(Some(0)))
+            .build()
+            .unwrap_err();
+        let Error::InvalidOperation { message } = &error else {
+            panic!("expected an invalid operation, got {error:?}");
+        };
+        assert!(expected.ends_with(&format!("InvalidOperationException: {message}")));
     }
 
     #[test]

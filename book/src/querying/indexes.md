@@ -27,7 +27,7 @@ definition:
 ```
 
 `IndexDefinition::builder` takes the options C# sets as properties on the task: `index`,
-`store`, `analyze`, `term_vector`, `spatial` and `suggestion` set field options.
+`store`, `analyze`, `term_vector`, `spatial`, `vector` and `suggestion` set field options.
 `store_all_fields` sets them for every field. `configuration`, `additional_source` and
 `additional_assembly` cover the rest. `build()` fails if there is no map, as C# does.
 
@@ -84,19 +84,42 @@ needs it):
 {{#include ../../examples/src/indexes.rs:counters}}
 ```
 
+### Vector fields
+
+`CreateVector(...)` in a map makes a vector field, which vector search queries use. Its
+`VectorOptions` say what the values are and how they are stored. `VectorOptionsFactory`
+builds them as C#'s `Vector(field, f => ...)` does, and `build()` checks them with C#'s
+rules (a quantized source can't change its quantization, text embeddings get their
+dimensions from the embedder, and so on):
+
+```rust
+{{#include ../../examples/src/indexes.rs:vector}}
+```
+
+`IndexFieldOptions::vector` sets the options on a definition built by hand. Auto indexes the
+server creates for dynamic vector searches report theirs as `AutoVectorOptions`.
+
+### Schema definitions
+
+`schema_definitions` holds a JSON schema per collection. The map checks documents against it
+with `Schema.GetErrorsFor(doc)` (`schema.getErrorsFor(doc)` in JavaScript):
+
+```rust
+{{#include ../../examples/src/indexes.rs:schema}}
+```
+
 ## Deploying many indexes
 
-`IndexCreation::create_indexes` sends every definition in one request. If that fails, it
-falls back the way C# does. It deploys the indexes one at a time, then returns
-`Error::Aggregate` with the indexes that didn't compile. Each inner error is the server's
-`Error::IndexCompilation`:
+`IndexCreation::create_indexes` sends every definition in one request, as
+`store.execute_indexes(&[...])` does. Nothing is sent for an empty list. If an index doesn't
+compile, the request fails as a whole with the server's `Error::IndexCompilation`, whose
+message names the index:
 
 ```rust
 {{#include ../../examples/src/indexes.rs:create_indexes}}
 ```
 
-Unlike C#, there is no assembly scanning. You list the tasks. `store.execute_indexes(&[...])`
-sends them in one request without the fallback.
+Unlike C#, there is no assembly scanning. You list the tasks.
 
 ## Index operations
 
@@ -170,6 +193,6 @@ the index doesn't exist:
 | `AbstractIndexCreationTask<T>` with LINQ `Map`/`Reduce` | `IndexCreationTask` with string maps |
 | `AbstractMultiMapIndexCreationTask`, `AbstractJavaScriptIndexCreationTask`, counter and time series tasks | the same trait, with `IndexDefinitionBuilder::for_counters` / `for_time_series` |
 | `Index(x => x.Name, FieldIndexing.Search)` | `.index("Name", FieldIndexing::Search)` |
+| `Vector(x => x.Embedding, f => f.Dimensions(3))` | `.vector("Embedding", VectorOptionsFactory::new().dimensions(Some(3)))` |
 | `IndexCreation.CreateIndexes(assembly, store)` | `IndexCreation::create_indexes(&store, &[&task, ...])` |
-| `AggregateException` from `CreateIndexes` | `Error::Aggregate` (the inner errors are the server errors) |
 | Overloads of `SetIndexesLockOperation` and others | `new(name, ...)` and `for_indexes(names, ...)` |

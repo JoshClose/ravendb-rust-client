@@ -9,8 +9,8 @@ use super::field_options::eq_ignore_case;
 use super::index_definition_helper::{detect_static_index_source_type, detect_static_index_type};
 use super::{
     AdditionalAssembly, FieldIndexing, FieldStorage, FieldTermVector, IndexConfiguration,
-    IndexDeploymentMode, IndexFieldOptions, IndexLockMode, IndexPriority, IndexSourceType,
-    IndexState, IndexType,
+    IndexDeploymentMode, IndexFieldOptions, IndexLockMode, IndexPriority, IndexSchemaDefinitions,
+    IndexSourceType, IndexState, IndexType,
 };
 use crate::constants;
 use crate::documents::data_archival::ArchivedDataProcessingBehavior;
@@ -89,6 +89,9 @@ pub struct IndexDefinition {
     pub fields: IndexMap<String, IndexFieldOptions>,
     /// Port of `Configuration`.
     pub configuration: IndexConfiguration,
+    /// Port of `SchemaDefinitions` (7.2): JSON schemas by collection, for
+    /// `Schema.GetErrorsFor(doc)` in the maps.
+    pub schema_definitions: Option<IndexSchemaDefinitions>,
     /// Port of `ArchivedDataProcessingBehavior`.
     pub archived_data_processing_behavior: Option<ArchivedDataProcessingBehavior>,
     /// Port of `OutputReduceToCollection`: the collection the reduce results are written to
@@ -241,7 +244,7 @@ impl IndexDefinition {
                     field.suggestions = None;
                 }
             }
-            all_default = all_default && field.spatial.is_none();
+            all_default = all_default && field.spatial.is_none() && field.vector.is_none();
             !all_default
         });
     }
@@ -279,6 +282,11 @@ impl IndexDefinition {
 
         if self.configuration != other.configuration {
             result |= D::CONFIGURATION;
+        }
+
+        // C#'s DictionaryExtensions.ContentEquals: unset differs from empty.
+        if self.schema_definitions != other.schema_definitions {
+            result |= D::SCHEMA_VALIDATION_CONFIGURATION;
         }
 
         if !eq_ignore_case_opt(
@@ -442,6 +450,7 @@ impl Serialize for IndexDefinition {
         map.serialize_entry("Reduce", &self.reduce)?;
         map.serialize_entry("Fields", &self.fields)?;
         map.serialize_entry("Configuration", &self.configuration)?;
+        map.serialize_entry("SchemaDefinitions", &self.schema_definitions)?;
         if !forced_source_type {
             map.serialize_entry("SourceType", &source_type)?;
         }
@@ -499,6 +508,8 @@ struct IndexDefinitionDto {
     #[serde(default)]
     configuration: IndexConfiguration,
     #[serde(default)]
+    schema_definitions: Option<IndexSchemaDefinitions>,
+    #[serde(default)]
     source_type: Option<IndexSourceType>,
     #[serde(default)]
     archived_data_processing_behavior: Option<ArchivedDataProcessingBehavior>,
@@ -535,6 +546,7 @@ impl<'de> Deserialize<'de> for IndexDefinition {
                 .map(|(name, options)| (name, options.unwrap_or_default()))
                 .collect(),
             configuration: dto.configuration,
+            schema_definitions: dto.schema_definitions,
             archived_data_processing_behavior: dto.archived_data_processing_behavior,
             output_reduce_to_collection: dto.output_reduce_to_collection,
             reduce_output_index: dto.reduce_output_index,
@@ -590,6 +602,9 @@ impl IndexDefinitionCompareDifferences {
     pub const COMPOUND_FIELDS: Self = Self(1 << 13);
     /// `ArchivedDataProcessingBehavior`.
     pub const ARCHIVED_DATA_PROCESSING_BEHAVIOR: Self = Self(1 << 14);
+    /// `SchemaValidationConfiguration` (7.2): the
+    /// [schema definitions](IndexDefinition::schema_definitions) differ.
+    pub const SCHEMA_VALIDATION_CONFIGURATION: Self = Self(1 << 15);
     /// `All`.
     pub const ALL: Self = Self(
         Self::MAPS.0
@@ -603,7 +618,8 @@ impl IndexDefinitionCompareDifferences {
             | Self::ADDITIONAL_ASSEMBLIES.0
             | Self::DEPLOYMENT_MODE.0
             | Self::COMPOUND_FIELDS.0
-            | Self::ARCHIVED_DATA_PROCESSING_BEHAVIOR.0,
+            | Self::ARCHIVED_DATA_PROCESSING_BEHAVIOR.0
+            | Self::SCHEMA_VALIDATION_CONFIGURATION.0,
     );
 
     /// The C# numeric value.
@@ -942,7 +958,122 @@ mod tests {
             a.compare(&d),
             D::FIELDS | D::COMPOUND_FIELDS | D::ADDITIONAL_SOURCES | D::ADDITIONAL_ASSEMBLIES
         );
-        assert_eq!(D::ALL.bits(), 0b111_1111_1110_1010);
+        assert_eq!(D::ALL.bits(), 0b1111_1111_1110_1010);
+    }
+
+    #[test]
+    fn writes_vector_fields_and_schema_definitions_like_csharp() {
+        use crate::documents::indexes::vector::{VectorEmbeddingType, VectorOptions};
+        let mut definition = simple(
+            "Dtos/ByVector",
+            "from d in docs.Dtos select new { Embedding = CreateVector(d.Embedding), Text = CreateVector(d.Name), Quantized = CreateVector(d.Quantized), Default = CreateVector(d.Embedding) }",
+        );
+        definition.fields.insert(
+            "Embedding".into(),
+            IndexFieldOptions::new().vector(
+                VectorOptions::new()
+                    .dimensions(Some(256))
+                    .source_embedding_type(VectorEmbeddingType::Single)
+                    .destination_embedding_type(VectorEmbeddingType::Int8)
+                    .number_of_candidates_for_indexing(Some(32))
+                    .number_of_edges(Some(16)),
+            ),
+        );
+        definition.fields.insert(
+            "Text".into(),
+            IndexFieldOptions::new().vector(
+                VectorOptions::new()
+                    .source_embedding_type(VectorEmbeddingType::Text)
+                    .destination_embedding_type(VectorEmbeddingType::Binary),
+            ),
+        );
+        definition.fields.insert(
+            "Quantized".into(),
+            IndexFieldOptions::new().storage(FieldStorage::Yes).vector(
+                VectorOptions::new()
+                    .source_embedding_type(VectorEmbeddingType::Int8)
+                    .destination_embedding_type(VectorEmbeddingType::Int8),
+            ),
+        );
+        definition.fields.insert(
+            "Default".into(),
+            IndexFieldOptions::new().vector(VectorOptions::new()),
+        );
+        definition.configuration =
+            IndexConfiguration::from([("Indexing.Static.SearchEngineType", "Corax")]);
+        let json = serde_json::to_string(&definition).unwrap();
+        assert_eq!(json, fixture("vector"));
+        let read: IndexDefinition = serde_json::from_str(&json).unwrap();
+        assert_eq!(
+            read.compare(&definition),
+            IndexDefinitionCompareDifferences::NONE
+        );
+
+        let mut schemas = simple(
+            "Users/SchemaErrors",
+            "from u in docs.Users select new { Errors = Schema.GetErrorsFor(u) }",
+        );
+        schemas.schema_definitions = Some(IndexSchemaDefinitions::from([
+            ("Users", r#"{"properties":{"Name":{"maxLength":10}}}"#),
+            ("Companies", r#"{"required":["Name"]}"#),
+        ]));
+        let json = serde_json::to_string(&schemas).unwrap();
+        assert_eq!(json, fixture("schema_definitions"));
+        let read: IndexDefinition = serde_json::from_str(&json).unwrap();
+        assert_eq!(read.schema_definitions, schemas.schema_definitions);
+    }
+
+    #[test]
+    fn keeps_vector_fields_when_removing_default_values_like_csharp() {
+        use crate::documents::indexes::vector::VectorOptions;
+        let mut definition = simple(
+            "Dtos/ByVector",
+            "from d in docs.Dtos select new { Embedding = CreateVector(d.Embedding) }",
+        );
+        definition.fields.insert(
+            "Embedding".into(),
+            IndexFieldOptions::new()
+                .storage(FieldStorage::No)
+                .indexing(FieldIndexing::Default)
+                .vector(VectorOptions::new()),
+        );
+        definition.fields.insert(
+            "Plain".into(),
+            IndexFieldOptions::new().storage(FieldStorage::No),
+        );
+        definition.remove_default_values();
+        assert_eq!(
+            serde_json::to_string(&definition).unwrap(),
+            fixture("removed_defaults_vector")
+        );
+    }
+
+    #[test]
+    fn compares_schema_definitions_like_csharp() {
+        let helpers: Value =
+            serde_json::from_str(include_str!("../../../tests/fixtures/indexes/helpers.json"))
+                .unwrap();
+        assert_eq!(
+            u64::from(IndexDefinitionCompareDifferences::ALL.bits()),
+            helpers["compare_all"].as_u64().unwrap()
+        );
+        for case in helpers["schema_compare"].as_array().unwrap() {
+            let name = case["name"].as_str().unwrap();
+            let read = |v: &Value| -> Option<IndexSchemaDefinitions> {
+                serde_json::from_value(v.clone()).unwrap()
+            };
+            let mut a = simple("a", "from u in docs.Users select u");
+            a.schema_definitions = read(&case["a"]);
+            let mut b = simple("b", "from u in docs.Users select u");
+            b.schema_definitions = read(&case["b"]);
+            assert_eq!(
+                u64::from(a.compare(&b).bits()),
+                case["bits"].as_u64().unwrap(),
+                "{name}"
+            );
+            assert_eq!(a == b, case["equals"].as_bool().unwrap(), "{name}");
+            assert!(!a.requires_reindex(&b), "{name}");
+        }
     }
 
     #[test]

@@ -9,7 +9,9 @@
 //! an [`IndexDefinitionBuilder`](super::IndexDefinitionBuilder).
 //!
 //! Not ported: the server-side markers (`LoadDocument`, `CreateField`, `MetadataFor`,
-//! `Recurse`, …), which only exist so LINQ maps compile in C#; write them in the map text.
+//! `Recurse`, and in 7.2 `CreateVector` and `LoadVector`, …), which only exist so LINQ maps
+//! compile in C#; write them in the map text. The tasks' `Vector(field, …)` is
+//! [`IndexDefinitionBuilder::vector`](super::IndexDefinitionBuilder::vector).
 
 use super::{
     IndexDefinition, IndexDeploymentMode, IndexLockMode, IndexPriority, IndexState,
@@ -254,9 +256,10 @@ impl DocumentStore {
         ExecuteIndex::new(self, task).conventions(self.conventions())
     }
 
-    /// Port of `ExecuteIndexesAsync`: deploys several indexes in one request, as
-    /// [`IndexCreation::create_indexes`](super::IndexCreation::create_indexes) does but
-    /// without its one-by-one fallback.
+    /// Port of `ExecuteIndexesAsync`: deploys several indexes in one request (none for an
+    /// empty list), as
+    /// [`IndexCreation::create_indexes`](super::IndexCreation::create_indexes) does. Set
+    /// other conventions or another database on the returned builder.
     pub fn execute_indexes<'a>(
         &'a self,
         tasks: &'a [&'a dyn IndexCreationTask],
