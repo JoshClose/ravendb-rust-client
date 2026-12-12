@@ -365,8 +365,8 @@ mod tests {
         let resumed = resume_enforcement(&store, &first).await?.expect("a result");
         assert_eq!(resumed.removed_revisions, 0);
         assert_eq!(enforce_slowly(&store).await?, 0);
-        // orders/1: three revisions and the one restore added; orders/2: one left.
-        assert_eq!(print_revision_counts(&store).await?, 5);
+        // The trim deleted every revision of orders/1; orders/2 has one left.
+        assert_eq!(print_revision_counts(&store).await?, 1);
 
         let mut delete = DeleteDocumentCommand::new("orders/2", None);
         store
