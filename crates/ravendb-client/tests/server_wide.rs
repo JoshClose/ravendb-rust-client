@@ -301,16 +301,26 @@ async fn can_set_the_lock_mode_and_update_the_record() -> TestResult {
         ))
         .await?;
 
-    // UpdateDatabaseOperation writes the record back with its etag.
-    let current = record_with_etag(&store, db.name()).await?;
-    let etag = current.etag;
-    let mut updated = current.record;
-    updated
-        .settings
-        .insert("Indexing.MapBatchSize".to_owned(), "128".to_owned());
-    let result = server
-        .send(UpdateDatabaseOperation::new(updated.clone(), etag)?)
-        .await?;
+    // UpdateDatabaseOperation writes the record back with its etag. The server can still change
+    // a new database's record on its own (its topology) between our read and our write, which
+    // the etag check rightly refuses; read again and retry when that happens.
+    let mut attempt = 0;
+    let (etag, updated, result) = loop {
+        let current = record_with_etag(&store, db.name()).await?;
+        let etag = current.etag;
+        let mut updated = current.record;
+        updated
+            .settings
+            .insert("Indexing.MapBatchSize".to_owned(), "128".to_owned());
+        match server
+            .send(UpdateDatabaseOperation::new(updated.clone(), etag)?)
+            .await
+        {
+            Ok(result) => break (etag, updated, result),
+            Err(Error::Concurrency { .. }) if attempt < 5 => attempt += 1,
+            Err(error) => return Err(error.into()),
+        }
+    };
     assert!(result.raft_command_index > etag);
     assert_eq!(
         record(&store, db.name()).await?.settings["Indexing.MapBatchSize"],
