@@ -4,9 +4,17 @@
 use crate::constants;
 use crate::exceptions::{Error, Result};
 use bytes::Bytes;
+use futures_util::Stream;
+use futures_util::stream::BoxStream;
 use http::header::{HeaderName, HeaderValue};
 use http::{HeaderMap, Method};
 use serde::Serialize;
+use std::fmt;
+use std::io;
+use std::pin::Pin;
+use std::sync::{Arc, Mutex, PoisonError};
+use std::task::{Context, Poll};
+use tokio::io::{AsyncRead, ReadBuf};
 
 /// An HTTP request built by a [`RavenCommand`](crate::http::RavenCommand) for one node.
 ///
@@ -37,6 +45,9 @@ pub enum RequestBody {
     Json(Bytes),
     /// Raw bytes, sent as they are (attachments and other binary content).
     Bytes(Bytes),
+    /// A body read from a stream while it is sent (C#'s `StreamContent`), such as an
+    /// attachment uploaded from a file. A stream can be sent only once; see [`StreamBody`].
+    Stream(StreamBody),
 }
 
 impl RequestBody {
@@ -47,10 +58,114 @@ impl RequestBody {
             .map_err(|e| Error::serialization("the request body", e))
     }
 
-    /// The uncompressed bytes of the body.
+    /// The uncompressed bytes of the body; empty for [`RequestBody::Stream`], whose content
+    /// is only read while it is sent.
     pub fn as_bytes(&self) -> &Bytes {
+        static EMPTY: Bytes = Bytes::new();
         match self {
             RequestBody::Json(bytes) | RequestBody::Bytes(bytes) => bytes,
+            RequestBody::Stream(_) => &EMPTY,
+        }
+    }
+}
+
+type BodyStream = BoxStream<'static, io::Result<Bytes>>;
+
+/// A streamed request body: the content is read from a [`Stream`] of chunks or an
+/// [`AsyncRead`] while the request is sent, so it is never held in memory as a whole.
+///
+/// Unlike C#, which requires a seekable stream and rewinds it before each attempt, the
+/// stream is read once. Clones share it: the first request that sends it takes it, and a
+/// command that builds its request again (a retry on another node after a failure) sees
+/// [`is_consumed`](Self::is_consumed) and should fail instead. Use
+/// [`RequestBody::Bytes`] when the request must survive failover.
+#[derive(Clone)]
+pub struct StreamBody {
+    stream: Arc<Mutex<Option<BodyStream>>>,
+}
+
+impl StreamBody {
+    /// A body read from a stream of chunks.
+    pub fn new<S>(stream: S) -> Self
+    where
+        S: Stream<Item = io::Result<Bytes>> + Send + 'static,
+    {
+        Self {
+            stream: Arc::new(Mutex::new(Some(Box::pin(stream)))),
+        }
+    }
+
+    /// A body read from `reader` in chunks of up to 64 KiB.
+    pub fn from_reader<R>(reader: R) -> Self
+    where
+        R: AsyncRead + Send + 'static,
+    {
+        Self::new(reader_stream(reader))
+    }
+
+    /// Whether a request already took the stream.
+    pub fn is_consumed(&self) -> bool {
+        self.stream
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .is_none()
+    }
+
+    /// Takes the stream for sending; `None` once it was taken.
+    pub(crate) fn take(&self) -> Option<BodyStream> {
+        self.stream
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take()
+    }
+}
+
+impl fmt::Debug for StreamBody {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("StreamBody")
+            .field("consumed", &self.is_consumed())
+            .finish()
+    }
+}
+
+/// Reads `reader` as a stream of chunks of up to 64 KiB, for bodies that wrap a reader's
+/// content (multipart forms).
+pub(crate) fn reader_stream<R>(reader: R) -> impl Stream<Item = io::Result<Bytes>> + Send + 'static
+where
+    R: AsyncRead + Send + 'static,
+{
+    ReaderStream {
+        reader: Some(Box::pin(reader)),
+        buffer: vec![0; 64 * 1024].into_boxed_slice(),
+    }
+}
+
+/// Reads an [`AsyncRead`] as a stream of chunks.
+struct ReaderStream<R> {
+    reader: Option<Pin<Box<R>>>,
+    buffer: Box<[u8]>,
+}
+
+impl<R: AsyncRead> Stream for ReaderStream<R> {
+    type Item = io::Result<Bytes>;
+
+    fn poll_next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
+        let this = self.get_mut();
+        let Some(reader) = this.reader.as_mut() else {
+            return Poll::Ready(None);
+        };
+        let mut buffer = ReadBuf::new(&mut this.buffer);
+        match reader.as_mut().poll_read(cx, &mut buffer) {
+            Poll::Pending => Poll::Pending,
+            Poll::Ready(Err(error)) => {
+                this.reader = None;
+                Poll::Ready(Some(Err(error)))
+            }
+            Poll::Ready(Ok(())) if buffer.filled().is_empty() => {
+                this.reader = None;
+                Poll::Ready(None)
+            }
+            Poll::Ready(Ok(())) => Poll::Ready(Some(Ok(Bytes::copy_from_slice(buffer.filled())))),
         }
     }
 }
@@ -144,6 +259,29 @@ mod tests {
             Some(RequestBody::Json(bytes)) => assert_eq!(&bytes[..], br#"{"Name":"x"}"#),
             other => panic!("{other:?}"),
         }
+    }
+
+    #[tokio::test]
+    async fn stream_bodies_are_read_once() {
+        use futures_util::TryStreamExt;
+
+        let body = StreamBody::from_reader(&b"hello attachment"[..]);
+        let copy = RequestBody::Stream(body.clone());
+        assert!(copy.as_bytes().is_empty());
+        assert!(!body.is_consumed());
+        let stream = body.take().unwrap();
+        assert!(body.is_consumed());
+        assert!(body.take().is_none());
+        assert!(format!("{copy:?}").contains("consumed: true"));
+        let chunks: Vec<Bytes> = stream.try_collect().await.unwrap();
+        assert_eq!(chunks.concat(), b"hello attachment");
+
+        let body = StreamBody::new(futures_util::stream::iter([
+            Ok(Bytes::from_static(b"a")),
+            Ok(Bytes::from_static(b"b")),
+        ]));
+        let chunks: Vec<Bytes> = body.take().unwrap().try_collect().await.unwrap();
+        assert_eq!(chunks.concat(), b"ab");
     }
 
     #[test]
