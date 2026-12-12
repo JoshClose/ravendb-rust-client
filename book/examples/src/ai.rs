@@ -146,16 +146,17 @@ mod tests {
         let db = ravendb_test_driver::database().await?;
         let store = db.store()?;
         add_ai_connection_strings(&store, "sk-test").await?;
-        match embed_product_descriptions(&store).await {
-            // AI integrations need a license.
-            Err(Error::LicenseLimit { .. }) => {}
-            result => {
-                assert_eq!(result?.as_deref(), Some("product-descriptions"));
-                assert!(flag_spam(&store).await? > 0);
-                let agent = create_support_agent(&store).await?;
-                assert_eq!(store.ai().agents().await?.ai_agents.len(), 1);
-                store.ai().delete_agent(&agent).await?;
-            }
+        assert_eq!(
+            embed_product_descriptions(&store).await?.as_deref(),
+            Some("product-descriptions")
+        );
+        // Needs a license: an unlicensed server refuses GenAI tasks.
+        #[cfg(feature = "licensed-tests")]
+        {
+            assert!(flag_spam(&store).await? > 0);
+            let agent = create_support_agent(&store).await?;
+            assert_eq!(store.ai().agents().await?.ai_agents.len(), 1);
+            store.ai().delete_agent(&agent).await?;
         }
         store.close().await;
         db.delete().await?;

@@ -5,8 +5,7 @@ documents, counters and time series change. The types are in
 `ravendb_client::documents::indexes`, and the operations that manage indexes are in
 `ravendb_client::documents::operations::indexes`.
 
-> **Phase 4 status.** Index definitions, `IndexCreationTask`, `IndexCreation` and every
-> index operation work. [Querying](querying.md) covers queries against indexes.
+[Querying](querying.md) covers queries against indexes.
 
 ## Maps are strings
 

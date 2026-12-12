@@ -1517,6 +1517,71 @@ async fn a_held_guard_fails_the_save_and_a_concurrent_change_fails_the_transacti
     Ok(())
 }
 
+// C#'s ActionsToRunOnSuccess.UpdateEntityDocumentInfo (no client test covers it): saving a
+// document that a cluster-wide transaction wrote makes the batch wait for that transaction,
+// through the `Known-Raft-Index` header.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn saving_a_cluster_transaction_document_waits_for_its_index() -> TestResult {
+    let db = database().await?;
+    {
+        let store = db.store()?;
+        let mut session = store.open_session_with(cluster_wide())?;
+        session.store_with_id(Person::named("Grisha"), "people/1")?;
+        session.save_changes().await?;
+        store.close().await;
+    }
+    // A store that hasn't seen the transaction, so its sessions start without an index.
+    let store = db.store()?;
+    let mut session = store.open_session()?;
+    assert_eq!(
+        session
+            .advanced()
+            .session_info()
+            .last_cluster_transaction_index(),
+        None
+    );
+    let person = session.load::<Person>("people/1").await?.expect("stored");
+    let change_vector = session
+        .advanced()
+        .change_vector_for(&person)?
+        .expect("a change vector");
+    // The transaction's entry is `TRXN:<raft index>-<the database's cluster transaction id>`.
+    let raft_index: i64 = change_vector
+        .split(',')
+        .find_map(|entry| entry.trim().strip_prefix("TRXN:"))
+        .and_then(|entry| entry.split('-').next())
+        .and_then(|index| index.parse().ok())
+        .unwrap_or_else(|| panic!("no TRXN entry in {change_vector}"));
+
+    let sent = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let seen = sent.clone();
+    let handle = session
+        .advanced()
+        .request_executor()
+        .on_before_request(move |args| {
+            if args.url.contains("/bulk_docs") {
+                let index = args
+                    .request
+                    .headers
+                    .get("Known-Raft-Index")
+                    .and_then(|value| value.to_str().ok())
+                    .map(str::to_owned);
+                seen.lock().unwrap().push(index);
+            }
+        });
+    person.write().name = Some("Grisha Kotler".into());
+    session.save_changes().await?;
+    handle.unregister();
+    assert_eq!(
+        *sent.lock().unwrap(),
+        [Some(raft_index.to_string())],
+        "the batch waits for the cluster transaction ({change_vector})"
+    );
+    store.close().await;
+    Ok(())
+}
+
 fn strings(values: &[&str]) -> Vec<String> {
     values.iter().map(|v| (*v).to_owned()).collect()
 }

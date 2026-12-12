@@ -1,8 +1,8 @@
 //! Port of `Raven.Client.ServerWide`: the database record, cluster-level commands, server
 //! operations and sharding.
 //!
-//! Not ported: `Helpers` and `SecurityClearanceAttribute` (internal), and `Tcp` (the TCP
-//! protocol arrives with subscriptions in Phase 6).
+//! `Tcp` is in [`tcp`], the connection handshake data subscriptions use. Not ported:
+//! `Helpers` and `SecurityClearanceAttribute` (internal).
 
 pub mod commands;
 mod compact_settings;

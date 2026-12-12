@@ -3,8 +3,8 @@
 //! Ported from the Node.js client's tests (MIT): `test/Documents/Operations/
 //! DeleteByQueryTest.ts` ("can delete by query"), `test/Documents/Commands/
 //! GetStatisticsCommandTests.ts` ("canGetStatsForCountersAndTimeSeries") and
-//! `test/Ported/NextAndSeedIdentitiesTest.ts`. Documents are written with raw commands until
-//! the session exists (Phase 2).
+//! `test/Ported/NextAndSeedIdentitiesTest.ts`. Documents are written with raw commands, so
+//! these tests depend only on the operations.
 
 use ravendb_client::documents::commands::batches::{
     CommandData, CountersBatchCommandData, PutCommandData, SingleNodeBatchCommand,
@@ -17,8 +17,8 @@ use ravendb_client::documents::operations::identities::{
 };
 use ravendb_client::documents::operations::time_series::AppendOperation;
 use ravendb_client::documents::operations::{
-    DeleteByQueryOperation, GetOperationStateOperation, GetStatisticsOperation, OperationResult,
-    OperationStatus, PatchByQueryOperation,
+    BulkOperationDetails, DeleteByQueryOperation, GetOperationStateOperation,
+    GetStatisticsOperation, OperationResult, OperationStatus, PatchByQueryOperation, PatchStatus,
 };
 use ravendb_client::documents::queries::{IndexQuery, QueryOperationOptions};
 use ravendb_client::prelude::*;
@@ -70,7 +70,10 @@ async fn can_delete_by_query() -> TestResult {
 
     let operation = store
         .operations()
-        .start(DeleteByQueryOperation::new("from users where age == 5"))
+        .start(
+            DeleteByQueryOperation::new("from users where age == 5")
+                .options(QueryOperationOptions::new().retrieve_details(true)),
+        )
         .await?;
     assert!(operation.id() > 0);
     let result = operation.wait_for_completion().await?;
@@ -79,6 +82,10 @@ async fn can_delete_by_query() -> TestResult {
         .and_then(OperationResult::as_bulk)
         .expect("a bulk operation result");
     assert_eq!(bulk.total, 1);
+    let [BulkOperationDetails::Delete(deleted)] = bulk.details.as_slice() else {
+        panic!("expected one delete detail: {:?}", bulk.details);
+    };
+    assert!(deleted.id.starts_with("users/"), "{deleted:?}");
 
     let users = load_all(&store).await?;
     assert_eq!(users.len(), 1);
@@ -124,6 +131,13 @@ async fn can_patch_by_query_with_parameters_and_options() -> TestResult {
         .expect("a bulk operation result");
     assert_eq!(bulk.total, 2);
     assert_eq!(bulk.details.len(), 2, "details were requested");
+    for details in &bulk.details {
+        let BulkOperationDetails::Patch(patch) = details else {
+            panic!("expected patch details: {details:?}");
+        };
+        assert_eq!(patch.status, PatchStatus::Patched);
+        assert!(patch.change_vector.is_some(), "{patch:?}");
+    }
 
     let mut adults: Vec<_> = load_all(&store)
         .await?

@@ -1,8 +1,10 @@
 //! Vector search (RavenDB 7.2): ported from the Java client's `VectorSearchTest.java` (MIT),
 //! plus searches by embedding, by document and with quantized embeddings run against the
-//! server. The RQL of every field and value kind is checked by the fixture tests.
+//! server, and embeddings stored and searched as `RavenVector`s. The RQL of every field and
+//! value kind is checked by the fixture tests.
 
 use crate::common::{TestResult, database};
+use ravendb_client::documents::RavenVector;
 use ravendb_client::documents::indexes::vector::VectorEmbeddingType;
 use ravendb_client::documents::queries::vector::{
     VectorEmbeddingField, VectorEmbeddingValue, VectorSearchOptions, VectorTextField,
@@ -172,5 +174,59 @@ async fn searches_quantized_embeddings() -> TestResult {
         .wait_for_non_stale_results(None)
         .await?;
     assert!(!results.is_empty());
+    Ok(())
+}
+
+/// A document whose embedding is stored as a `RavenVector` (`{"@vector": [...]}`).
+#[derive(Debug, Clone, Serialize, Deserialize, Document)]
+#[serde(rename_all = "PascalCase")]
+struct Movie {
+    #[serde(default)]
+    id: Option<String>,
+    title: String,
+    embedding: RavenVector<f32>,
+}
+
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn stores_and_searches_raven_vectors() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    {
+        let mut session = store.open_session()?;
+        for (i, (name, embedding)) in USERS.iter().enumerate() {
+            session.store_with_id(
+                Movie {
+                    id: None,
+                    title: (*name).to_owned(),
+                    embedding: RavenVector::from(embedding.to_vec()),
+                },
+                format!("movies/{}", i + 1),
+            )?;
+        }
+        session.save_changes().await?;
+    }
+
+    // Loaded back as the same vector.
+    let mut session = store.open_session()?;
+    let movie = session.load::<Movie>("movies/4").await?.expect("stored");
+    assert_eq!(
+        movie.read().embedding,
+        RavenVector::from(vec![0.9f32, 1.1, 2.0])
+    );
+
+    // Searched with a RavenVector value, closest first.
+    let results = session
+        .query::<Movie>()
+        .vector_search(
+            VectorEmbeddingField::new("Embedding"),
+            RavenVector::from(vec![0.9f32, 1.1, 2.0]),
+        )
+        .wait_for_non_stale_results(None)
+        .await?;
+    assert_eq!(
+        results.first().map(|m| m.read().title.clone()).as_deref(),
+        Some("Charlie")
+    );
     Ok(())
 }

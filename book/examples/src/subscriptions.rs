@@ -215,6 +215,7 @@ pub async fn watch_totals(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(feature = "licensed-tests")]
     use ravendb_client::documents::operations::revisions::{
         ConfigureRevisionsOperation, RevisionsCollectionConfiguration, RevisionsConfiguration,
     };
@@ -283,14 +284,16 @@ mod tests {
         manage(&store, &large_orders).await?;
         assert_eq!(store.subscriptions().subscriptions(0, 10).await?.len(), 2);
 
-        let revisions = store
-            .maintenance()
-            .send(ConfigureRevisionsOperation::new(
-                RevisionsConfiguration::new()
-                    .collection("Orders", RevisionsCollectionConfiguration::new()),
-            ))
-            .await;
-        if revisions.is_ok() {
+        // Needs a license: an unlicensed server refuses revisions subscriptions.
+        #[cfg(feature = "licensed-tests")]
+        {
+            store
+                .maintenance()
+                .send(ConfigureRevisionsOperation::new(
+                    RevisionsConfiguration::new()
+                        .collection("Orders", RevisionsCollectionConfiguration::new()),
+                ))
+                .await?;
             let (worker, run) = watch_totals(&store).await?;
             store_orders(&store).await?;
             worker.close().await;

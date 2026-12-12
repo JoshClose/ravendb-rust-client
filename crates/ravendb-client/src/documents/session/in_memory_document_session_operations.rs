@@ -34,6 +34,7 @@ use crate::documents::commands::batches::{
 };
 use crate::documents::conventions::{ChangeTracking, DocumentConventions, EntityRef};
 use crate::exceptions::{Error, Result};
+use crate::util::client_change_vector_utils::cluster_transaction_index;
 use bytes::Bytes;
 use serde_json::value::RawValue;
 use serde_json::{Map, Value};
@@ -369,22 +370,9 @@ impl AdvancedSessionOperations {
 
     /// The tracking data of the document with this id (for features that change a tracked
     /// document's state: attachments, counters, revisions).
-    #[allow(
-        dead_code,
-        reason = "extension point for the session features of later phases"
-    )]
     pub(crate) fn info_by_id(&self, id: &str) -> Option<&DocumentInfo> {
         self.tracked_key(id)
             .and_then(|key| self.documents_by_entity.get(&key))
-    }
-
-    #[allow(
-        dead_code,
-        reason = "extension point for the session features of later phases"
-    )]
-    pub(crate) fn info_by_id_mut(&mut self, id: &str) -> Option<&mut DocumentInfo> {
-        let key = self.tracked_key(id)?;
-        self.documents_by_entity.get_mut(&key)
     }
 
     /// The tracked document `id` after a command of the batch gave it a new change vector
@@ -1201,6 +1189,29 @@ impl AdvancedSessionOperations {
     }
 
     /// Port of `PrepareForEntitiesPuts`.
+    /// The cluster-transaction part of C#'s `ActionsToRunOnSuccess.UpdateEntityDocumentInfo`:
+    /// a changed document last written by a cluster-wide transaction raises the session's
+    /// `last_cluster_transaction_index` to that transaction's index (the change vector's entry
+    /// for the cluster transaction id), so the batch waits for the server to have applied it.
+    ///
+    /// On RavenDB 7.2 a change vector can be two joined with `|`; the last one is read, and
+    /// more than two fail with [`Error::InvalidOperation`], as in C#.
+    fn update_entity_document_info(&self, id: &str, change_vector: Option<&str>) -> Result<()> {
+        let Some(cluster_id) = self.session_info.cluster_transaction_id() else {
+            return Ok(());
+        };
+        let Some(change_vector) = change_vector else {
+            return Ok(());
+        };
+        let index = cluster_transaction_index(id, change_vector, &cluster_id)?;
+        if index > 0 {
+            let last = self.session_info.last_cluster_transaction_index();
+            self.session_info
+                .set_last_cluster_transaction_index(Some(last.unwrap_or(0).max(index)));
+        }
+        Ok(())
+    }
+
     fn prepare_for_entities_puts(
         &mut self,
         keys: &[EntityKey],
@@ -1279,6 +1290,7 @@ impl AdvancedSessionOperations {
             if !self.is_server_generated(&info.id) {
                 result.documents_by_id_to_remove.push(info.id.clone());
             }
+            self.update_entity_document_info(&info.id, info.change_vector.as_deref())?;
             result
                 .document_infos_to_update
                 .push((*key, document.clone()));

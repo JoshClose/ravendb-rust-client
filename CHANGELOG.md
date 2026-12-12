@@ -7,6 +7,11 @@ GitHub Release notes.
 
 ## Unreleased
 
+The first release from this branch will be **`7.2.0`**, published together with `6.2.0` from
+`v6.2` (PLAN.md §3, Phase 8). Nothing has been published before it, so there are no
+`7.2.0-alpha.N` releases; `7.2.0` is also the baseline that `cargo-semver-checks` compares
+later 7.x releases with. When it is released, this section becomes `## 7.2.0 (<date>)`.
+
 - Project scaffolding (Phase 0). Synced to RavenDB.Client 7.2.11.
 - Transport and document store (Phase 1): `DocumentStore`, the request executor (topology
   discovery and refresh, failover, read and load balancing, the HTTP cache, compression,
@@ -107,7 +112,7 @@ GitHub Release notes.
   sharding, adding shards, orchestrator topology); certificates; logs and traffic watch;
   server-wide backups, external replication, client and Studio configuration, analyzers and
   sorters; PostgreSQL integration, offline migration, compaction and OS information.
-  `DatabaseRecord` is typed except `SchemaValidation`, and `DatabaseRecordBuilder` covers
+  `DatabaseRecord` is typed (its `SchemaValidation` since Phase 8), and `DatabaseRecordBuilder` covers
   indexes, analyzers, sorters, document settings, ongoing tasks and connection strings as
   C#'s does. Synced to RavenDB.Client 7.2.11, with its changes: the RavenDB 7 logging
   configuration (`LogLevel`, `LogFilter`, and the server, Microsoft and admin logs);
@@ -134,3 +139,67 @@ GitHub Release notes.
   sent by the query command and lazy queries); `NullsOrdering` (`nulls` after an ordering);
   and server-side `now()` and `today()` (`MethodCall::now`, `now_with_offset`, `today`,
   with `where_greater_than_method` and the other comparisons).
+- Blocking API (Phase 8): the `blocking` cargo feature adds `ravendb_client::blocking`, the
+  same API with synchronous methods on a Tokio runtime each store owns, like
+  `reqwest::blocking` (ADR-0013). Builders finish with `wait()`, queries with their
+  terminal methods, and streams are iterators. The Changes API offers iterators and
+  callbacks on a thread of their own; subscription workers run a synchronous processor on a
+  thread of their own. Blocking calls panic inside a Tokio runtime. `store.as_async()` and
+  `store.block_on(…)` reach the parts of the async API without a blocking form (the
+  smuggler, raw commands). Synced to RavenDB.Client 7.2.11, with its APIs wrapped:
+  `store.ai()` (AI agents), vector search, query tags, `nulls` and the server-side date
+  comparisons on queries, `optimistic_concurrency_mode` and `register_for_concurrency_check`
+  on sessions, remote attachment parameters for session and bulk-insert attachments, and the
+  subscription worker's `status` and `on_state_changed`.
+- Typed operation results (Phase 8): backups report `OperationResult::Backup` and
+  `OperationResult::ShardedBackup` (and the matching progress variants) with the smuggler
+  counts typed (`result.smuggler.documents.read_count`, `snapshot_backup`); restores report
+  `OperationResult::Restore` with `RestoreResult` and `RestoreProgress`; and
+  `BulkOperationResult::details` holds `BulkOperationDetails` (`PatchDetails`,
+  `DeleteDetails`) instead of JSON. `BackupResult::from_operation_result` reads the new
+  variant, so code matching `OperationResult::Other` for backups and restores needs updating.
+  Schema validations report `OperationResult::ValidateSchema`.
+- Smaller Phase 8 changes: the `sharding_batch_behavior` convention (C#'s
+  `Conventions.Sharding.BatchBehavior`), which sessions use unless their options set
+  `sharded_batch_behavior`; `EssentialIndexInformation` types its lock mode, priority, type and
+  source type with the `documents::indexes` enums, as `IndexInformation` does; a session
+  opened from a subscription batch holds the batch's included counters and time series, as
+  C#'s `LoadDataToSession` does; saving a document that a cluster-wide transaction wrote
+  sends that transaction's index (`Known-Raft-Index`), as C#'s `UpdateEntityDocumentInfo`
+  does, so the server applies the transaction first (of a change vector joined with `|`, the
+  last part is read, as in 7.2).
+- Test driver (Phase 8): `ravendb-test-driver` has a documented public API ported from
+  `Raven.TestDriver`. `TestDriver` gives each test a `TestDocumentStore` on a database of
+  its own, with hooks for the database prefix, the database record, conventions, the store
+  builder, a dump to import and async setup; `wait_for_indexing` (also an option of
+  `document_store_with`); `wait_for_user_to_continue_the_test`; and the database is deleted
+  when the store is dropped or closed. `TestServerOptions` and `configure_server` set the
+  image, an existing server's URL, the license and extra server settings.
+  `ravendb_test_driver::database()` now limits concurrent database creation to four and
+  retries the `408` a starting server answers, so tests no longer carry their own copy.
+- Licensed tests (Phase 8): integration tests and docs samples that need a licensed server
+  (periodic backups, more than two revisions to keep, a default revisions configuration,
+  time-series rollups, server-wide analyzers, sorters and client configuration, dynamic
+  database distribution, revisions subscriptions; on 7.2 also schema validation
+  configurations, AI agents and GenAI tasks, enabling a CDC sink and remote attachments) are
+  behind the test-only `licensed-tests`
+  features of `ravendb-client` and `ravendb-book-examples`, which have no effect on the
+  library (`cargo test --workspace --features licensed-tests`). CI enables them when the
+  `RAVEN_License` secret is available and warns when the licensed tests were compiled out;
+  the nightly `licensed` job runs the whole suite with them on each line's server.
+- Embedded server (Phase 8): the new `ravendb-embedded` crate, ported from `Raven.Embedded`.
+  `EmbeddedServer::start` downloads the official, self-contained RavenDB package for this
+  platform (once per version, into the user cache directory or `server_directory`), runs
+  it with `RavenServerRunner`'s settings, and returns once it listens; `document_store`
+  creates databases on it; `restart`, `stop`, `on_process_exited` and
+  `open_studio_in_browser` complete the API. It downloads RavenDB 7.2.11 by default
+  (`SERVER_VERSION`, moved by `cargo xtask upstream bump`). RavenDB 7.2 removed the obsolete
+  `AcceptEula`, so this line has no `ServerOptions::accept_eula`; use
+  `LicensingOptions::eula_accepted`.
+- Schema validation and vectors (Phase 8, RavenDB 7.2):
+  `documents::operations::schema_validation` (`ConfigureSchemaValidationOperation`,
+  `GetSchemaValidationConfigurationOperation`, and `StartSchemaValidationOperation`, which
+  completes with a `ValidateSchemaResult`), with `DatabaseRecord::schema_validation` typed as
+  `SchemaValidationConfiguration`; and `documents::RavenVector`, an embedding the server
+  stores as a vector (`{"@vector": [...]}`), which vector searches accept as a value.
+  Synced to RavenDB.Client 7.2.11.

@@ -31,7 +31,9 @@ backward). If a fix is needed on `v6.2`, it is made on `v6.2` and merged forward
    `--from <branch>` overrides the next older line, `--skip-tests` skips `cargo test`). It:
    - runs `git merge --no-ff --no-commit v6.2`
    - keeps this branch's version of per-line files: `upstream/upstream.toml`, the crate
-     versions, `CHANGELOG.md` (API snapshots are named by version and never conflict)
+     versions (`[workspace.package]` and the internal dependency versions in
+     `[workspace.dependencies]`), `CHANGELOG.md` (API snapshots are named by version and
+     never conflict)
    - merges `upstream/port-map.toml` entry by entry: it takes the incoming entry only when
      its blob equals the file's blob at this branch's pinned commit (the file is identical in
      both lines); otherwise it keeps this branch's entry, and an incoming `todo` never

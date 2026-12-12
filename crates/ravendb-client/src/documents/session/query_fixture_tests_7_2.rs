@@ -3,6 +3,7 @@
 //! `query_fixture_tests`, whose harness it uses.
 
 use super::*;
+use crate::documents::RavenVector;
 use crate::documents::indexes::vector::VectorEmbeddingType::{Binary, Int8, Single, Text};
 use crate::documents::queries::spatial::DynamicSpatialField;
 use crate::documents::queries::vector::{
@@ -280,6 +281,19 @@ fn vector_search() {
     });
     case("vector_embedding_single_binary", |q| {
         q.vector_search(vector().target_quantization(Binary), floats())
+    });
+    // ByEmbedding(RavenVector<T>): {"@vector": [...]}, hashed as the values.
+    case("vector_raven_vector_float", |q| {
+        q.vector_search(vector(), RavenVector::from(vec![0.1f32, -0.25, 3.5]))
+    });
+    case("vector_raven_vector_double", |q| {
+        q.vector_search(vector(), RavenVector::from(vec![0.1f64, -0.25, 3.5]))
+    });
+    case("vector_raven_vector_sbyte", |q| {
+        q.vector_search(
+            VectorEmbeddingField::quantized("Vector", Int8),
+            RavenVector::from(vec![1i8, -2, 127]),
+        )
     });
     case("vector_embedding_int8", |q| {
         q.vector_search(

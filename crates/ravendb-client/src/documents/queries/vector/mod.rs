@@ -37,6 +37,7 @@
 pub mod vector_quantizer;
 
 use crate::constants::vector_search::{AI_TASK_METHOD_NAME, configuration_to_method_name};
+use crate::documents::RavenVector;
 use crate::documents::indexes::vector::VectorEmbeddingType;
 use crate::documents::queries::FieldPath;
 use crate::documents::queries::parameters::ParameterValue;
@@ -381,6 +382,20 @@ impl VectorEmbeddingValue {
     }
 }
 
+impl<T: EmbeddingComponent> From<RavenVector<T>> for VectorEmbeddingValue {
+    /// Port of `ByEmbedding(RavenVector<T> embedding)`: sent as `{"@vector": [...]}`, as C#
+    /// sends a `RavenVector`.
+    fn from(vector: RavenVector<T>) -> Self {
+        Self(ParameterValue::Vector(
+            vector
+                .embedding
+                .into_iter()
+                .map(|value| value.scalar().0)
+                .collect(),
+        ))
+    }
+}
+
 impl From<Vec<f32>> for VectorEmbeddingValue {
     fn from(embedding: Vec<f32>) -> Self {
         Self::embedding(embedding)
@@ -479,6 +494,8 @@ pub trait EmbeddingComponent: sealed::Sealed + Copy {
     fn embedding(values: &[Self]) -> EmbeddingParameter;
     #[doc(hidden)]
     fn nested(values: &[Self]) -> EmbeddingParameter;
+    #[doc(hidden)]
+    fn scalar(self) -> EmbeddingParameter;
 }
 
 /// An embedding as a query parameter.
@@ -505,6 +522,10 @@ impl EmbeddingComponent for f32 {
                 .collect(),
         ))
     }
+
+    fn scalar(self) -> EmbeddingParameter {
+        EmbeddingParameter(ParameterValue::F32(self))
+    }
 }
 
 impl sealed::Sealed for u8 {}
@@ -517,6 +538,10 @@ impl EmbeddingComponent for u8 {
     /// A `byte[]` inside an array is serialized as Base64 too, and hashed as its bytes.
     fn nested(values: &[Self]) -> EmbeddingParameter {
         EmbeddingParameter(ParameterValue::Bytes(values.to_vec()))
+    }
+
+    fn scalar(self) -> EmbeddingParameter {
+        EmbeddingParameter(ParameterValue::U8(self))
     }
 }
 
@@ -536,6 +561,10 @@ impl EmbeddingComponent for i8 {
                 .collect(),
         ))
     }
+
+    fn scalar(self) -> EmbeddingParameter {
+        EmbeddingParameter(ParameterValue::I8(self))
+    }
 }
 
 macro_rules! json_array_component {
@@ -550,6 +579,10 @@ macro_rules! json_array_component {
                 EmbeddingParameter(ParameterValue::Seq(
                     values.iter().map(|value| ParameterValue::$variant(*value)).collect(),
                 ))
+            }
+
+            fn scalar(self) -> EmbeddingParameter {
+                EmbeddingParameter(ParameterValue::$variant(self))
             }
         }
     )*};

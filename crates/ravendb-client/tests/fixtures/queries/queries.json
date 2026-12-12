@@ -1382,6 +1382,21 @@
     "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=13483595978178286289",
     "body": "{\"Query\":\"from 'Users' where vector.search(embedding.f32_i1(Vector), $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"zczMPQAAgL4AAGBA\"}}"
   },
+  "vector_raven_vector_float": {
+    "rql": "from 'Users' where vector.search(Vector, $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=9223036967408421490",
+    "body": "{\"Query\":\"from 'Users' where vector.search(Vector, $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":{\"@vector\":[0.10000000149011612,-0.25,3.5]}}}"
+  },
+  "vector_raven_vector_double": {
+    "rql": "from 'Users' where vector.search(Vector, $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=9223036967408421490",
+    "body": "{\"Query\":\"from 'Users' where vector.search(Vector, $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":{\"@vector\":[0.1,-0.25,3.5]}}}"
+  },
+  "vector_raven_vector_sbyte": {
+    "rql": "from 'Users' where vector.search(embedding.i8(Vector), $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=7664799255334572981",
+    "body": "{\"Query\":\"from 'Users' where vector.search(embedding.i8(Vector), $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":{\"@vector\":[1,-2,127]}}}"
+  },
   "vector_embedding_int8": {
     "rql": "from 'Users' where vector.search(embedding.i8(Vector), $p0)",
     "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=7847821556990603665",

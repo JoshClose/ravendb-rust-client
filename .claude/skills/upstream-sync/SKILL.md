@@ -73,7 +73,9 @@ that line, but still merge forward first if `v6.2` has unmerged changes.
 
 6. **Bump and test.**
    ```sh
-   cargo xtask upstream bump <version>      # pin, test image, crate metadata, version constant
+   cargo xtask upstream bump <version> --crate-version <next crate version>
+                                            # pin, test image, crate metadata, version constant,
+                                            # crate version and internal dependency versions
    cargo fmt --all
    cargo clippy --workspace --all-targets --all-features -- -D warnings
    cargo test --workspace
@@ -90,9 +92,11 @@ that line, but still merge forward first if `v6.2` has unmerged changes.
      still `todo` need nothing: `verify` doesn't compare their blobs.
    - `cargo xtask parity` (never edit `PARITY.md` by hand).
    - `cargo xtask upstream verify` must pass.
-   - Bump the crate version in the workspace `Cargo.toml`: the patch number after parity
+   - The crate version (`--crate-version` in step 6): the patch number after parity
      (`6.2.3` → `6.2.4`), the pre-release number before it (`6.2.0-alpha.3` → `6.2.0-alpha.4`).
-     Keep `Cargo.lock` in step (`cargo update --workspace`).
+     `bump` writes it to `[workspace.package]` and to the internal dependencies in
+     `[workspace.dependencies]`, which `cargo publish` needs to match. Keep `Cargo.lock` in
+     step (`cargo update --workspace`).
    - Add a CHANGELOG entry: `## <crate version> (<date>)` with
      "Synced to RavenDB.Client <version>." and the user-visible changes. The release
      workflow copies this section into the GitHub Release.
@@ -122,6 +126,10 @@ publishes. Release `v6.2` before merging forward into `v7.2`.
 `cargo xtask upstream bump <version>` rewrites the pin in `upstream/upstream.toml`
 (version, commit, `synced_on`, `test_image` looked up on Docker Hub; `--image` overrides),
 `[package.metadata.ravendb]` in `crates/ravendb-client/Cargo.toml` and
-`RAVENDB_CLIENT_VERSION`. `cargo test --workspace` includes a check that the test driver's
-`DEFAULT_IMAGE` equals the new `test_image`. The crate version and CHANGELOG are yours to
-update (step 7).
+`RAVENDB_CLIENT_VERSION`, the test driver's `DEFAULT_IMAGE` and `ravendb-embedded`'s
+`SERVER_VERSION` (the server release it downloads). With `--crate-version` it also sets
+`[workspace.package] version` and the versions of the internal dependencies in
+`[workspace.dependencies]`; without it, it keeps the crate version (which must be on the pinned
+line) and re-syncs the dependencies to it. `cargo test --workspace` checks that `DEFAULT_IMAGE`
+and `SERVER_VERSION` match the pin and that the internal dependency versions equal the crate
+version. The CHANGELOG is yours to update (step 7).

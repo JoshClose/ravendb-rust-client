@@ -17,10 +17,8 @@
 //! | `PatchOperation`, `PatchOperation<TEntity>`, `PatchResult`, `PatchStatus` | [`PatchOperation`] (with [`OperationExecutor::send_patch`] and [`send_patch_for`](OperationExecutor::send_patch_for)), [`PatchResult`], [`PatchStatus`] |
 //! | `JsonPatchOperation`, `JsonPatchResult` | [`JsonPatchOperation`], [`JsonPatchResult`] |
 //!
-//! Owned by the operations work (agent c), except `configuration` and
-//! `database_health_check` operations, which belong to the request-executor work (agent a),
-//! and the ongoing tasks of Phase 7 (`backups`, `connection_strings`, `etl`, `ongoing_tasks`,
-//! `queue_sink`, `replication`).
+//! The ongoing tasks have their own modules: `backups`, `connection_strings`, `etl`,
+//! `ongoing_tasks`, `queue_sink` and `replication`.
 
 pub mod ai;
 pub mod analyzers;
@@ -60,6 +58,7 @@ pub mod refresh;
 pub mod replication;
 pub(crate) mod results_response;
 pub mod revisions;
+pub mod schema_validation;
 #[cfg(test)]
 mod settings_fixture_tests;
 pub mod sorters;
@@ -94,9 +93,10 @@ pub use operation::{
 };
 pub use operation_executor::OperationExecutor;
 pub use operation_state::{
-    BulkInsertProgress, BulkOperationResult, DeterminateProgress, IndeterminateProgress,
-    IndeterminateProgressCount, OperationExceptionResult, OperationMultipleExceptionsResult,
-    OperationProgress, OperationResult, OperationState, OperationStatus,
+    BulkInsertProgress, BulkOperationDetails, BulkOperationResult, DeleteDetails,
+    DeterminateProgress, IndeterminateProgress, IndeterminateProgressCount,
+    OperationExceptionResult, OperationMultipleExceptionsResult, OperationProgress,
+    OperationResult, OperationState, OperationStatus, PatchDetails,
 };
 pub use patch::{
     JsonPatchResult, PatchCommand, PatchOperation, PatchOperationResult, PatchResult, PatchStatus,

@@ -5,10 +5,6 @@ and how it names and identifies documents: timeouts, load balancing, collection 
 document ids and the type names written into metadata. The defaults are the C# client's,
 so a Rust application and a .NET application can share a database.
 
-> **Phase 1 status.** Transport settings, collection names, HiLo ids and type-name
-> metadata work. The conventions that the session uses (the identity property, entity
-> change tracking) arrive with sessions in Phase 2.
-
 ## Build conventions
 
 Conventions are built once and don't change afterwards. Start from
@@ -29,8 +25,7 @@ Request bodies are compressed with zstd by default, as the C# client does since 
 
 ## Session defaults
 
-Some conventions are defaults for the sessions opened from the store (sessions arrive in
-Phase 2):
+Some conventions are defaults for the sessions opened from the store:
 
 ```rust
 {{#include ../../examples/src/conventions.rs:session_defaults}}

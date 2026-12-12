@@ -8,10 +8,14 @@
 //! `Queue/KafkaTest.ts` (the ETL task's info and configuration),
 //! `test/Ported/Subscriptions/SubscriptionsBasicTest.ts` (a subscription's info, disabled with
 //! `ToggleOngoingTaskStateOperation`) and `test/Ported/Server/Replication/PullReplicationTest.ts`
-//! (a hub's info). Subscriptions are created with a raw command until Phase 6 ports them.
+//! (a hub's info). Subscriptions are created with a raw command, so these tests don't depend
+//! on the subscriptions API.
 //!
 //! ETL and pull replication need a license; those tests skip (with a note) when the server
 //! answers with a `LicenseLimitException`.
+
+// Without `licensed-tests`, the imports and helpers only the licensed tests use are unused.
+#![cfg_attr(not(feature = "licensed-tests"), allow(unused_imports, dead_code))]
 
 use ravendb_client::documents::operations::backups::LocalSettings;
 use ravendb_client::documents::operations::backups::{
@@ -142,6 +146,8 @@ async fn delete(
     Ok(())
 }
 
+// Needs a license: an unlicensed server refuses periodic backups.
+#[cfg(feature = "licensed-tests")]
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn backup_task_info_toggle_and_delete() -> TestResult {
@@ -433,8 +439,8 @@ async fn etl_task_info_of_every_type() -> TestResult {
     Ok(())
 }
 
-/// `PUT /databases/{db}/subscriptions` with C#'s `SubscriptionCreationOptions` (a stand-in
-/// until Phase 6 ports subscriptions).
+/// `PUT /databases/{db}/subscriptions` with C#'s `SubscriptionCreationOptions` (a raw stand-in
+/// for `store.subscriptions().create`).
 struct CreateSubscription {
     name: String,
 }

@@ -21,6 +21,7 @@
 - [Streaming](client-api/streaming.md)
 - [Bulk insert](client-api/bulk-insert.md)
 - [Export and import](client-api/smuggler.md)
+- [Blocking API](client-api/blocking.md)
 
 # Querying and indexes
 
@@ -43,6 +44,7 @@
 # Reference
 
 - [Testing your app](testing.md)
+- [Embedded server](embedded.md)
 - [API reference](api-reference.md)
 - [Feature parity](parity.md)
 - [Changelog](changelog.md)

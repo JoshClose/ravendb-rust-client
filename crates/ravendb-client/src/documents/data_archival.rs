@@ -1,7 +1,7 @@
 //! Port of `Raven.Client.Documents.DataArchival`: `ArchivedDataProcessingBehavior.cs`.
 //!
 //! The data archival configuration and its operation are in
-//! `Documents/Operations/DataArchival` (Phase 4 maintenance operations).
+//! [`documents::operations::data_archival`](crate::documents::operations::data_archival).
 
 use crate::util::macros::server_enum;
 

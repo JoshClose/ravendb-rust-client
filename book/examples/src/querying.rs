@@ -273,6 +273,50 @@ pub async fn similar_titles(
 }
 // ANCHOR_END: vector_search
 
+// ANCHOR: raven_vector
+use ravendb_client::documents::RavenVector;
+use ravendb_client::documents::queries::vector::VectorEmbeddingField;
+
+#[derive(Debug, Clone, Serialize, Deserialize, Document)]
+#[serde(rename_all = "PascalCase")]
+pub struct Article {
+    #[serde(default)]
+    pub id: Option<String>,
+    pub title: String,
+    /// Stored as the server's vector type: `{"@vector": [...]}`.
+    pub embedding: RavenVector<f32>,
+}
+
+/// Stores articles with embeddings your model made, and finds the closest to `query`.
+pub async fn closest_article(
+    store: &DocumentStore,
+    articles: Vec<(&str, Vec<f32>)>,
+    query: Vec<f32>,
+) -> Result<Option<String>> {
+    let mut session = store.open_session()?;
+    for (title, embedding) in articles {
+        session
+            .store(Article {
+                id: None,
+                title: title.to_owned(),
+                embedding: RavenVector::from(embedding),
+            })
+            .await?;
+    }
+    session.save_changes().await?;
+
+    let found = session
+        .query::<Article>()
+        .vector_search(
+            VectorEmbeddingField::new("Embedding"),
+            RavenVector::from(query),
+        )
+        .wait_for_non_stale_results(None)
+        .await?;
+    Ok(found.first().map(|article| article.read().title.clone()))
+}
+// ANCHOR_END: raven_vector
+
 // ANCHOR: group_by
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "PascalCase")]
@@ -640,6 +684,16 @@ mod tests {
                 .iter()
                 .any(|e| e.read().title == "Sales Representative")
         );
+        let closest = closest_article(
+            &store,
+            vec![
+                ("Rust", vec![0.9, 0.1, 0.0]),
+                ("Gardening", vec![0.0, 0.2, 0.9]),
+            ],
+            vec![0.8, 0.2, 0.1],
+        )
+        .await?;
+        assert_eq!(closest.as_deref(), Some("Rust"));
         let counts = count_by_title(&store).await?;
         assert_eq!(
             (counts[0].title.as_str(), counts[0].count),

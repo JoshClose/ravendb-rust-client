@@ -94,7 +94,7 @@ impl HashCalculator {
             ParameterValue::Null => self.buffer.push(0),
             ParameterValue::U8(b) => self.buffer.push(*b),
             ParameterValue::I8(sb) => self.buffer.extend_from_slice(&sb.to_le_bytes()),
-            ParameterValue::Seq(items) => {
+            ParameterValue::Seq(items) | ParameterValue::Vector(items) => {
                 for item in items {
                     self.write_parameter_value(item);
                     if let ParameterValue::String(s) = item {

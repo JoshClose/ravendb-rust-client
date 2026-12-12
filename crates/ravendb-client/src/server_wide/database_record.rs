@@ -47,7 +47,6 @@ use crate::documents::queries::sorting::SorterDefinition;
 use crate::util::macros::server_enum;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 
 server_enum! {
@@ -149,10 +148,11 @@ pub struct DatabaseRecord {
     /// Port of `ConflictSolverConfig`: how replication conflicts are resolved.
     #[serde(default)]
     pub conflict_solver_config: Option<crate::server_wide::ConflictSolver>,
-    /// Port of `SchemaValidation` (RavenDB 7.2; `SchemaValidationConfiguration` is not ported
-    /// yet).
+    /// Port of `SchemaValidation` (RavenDB 7.2): the JSON schemas the server checks
+    /// collections against.
     #[serde(default)]
-    pub schema_validation: Option<Value>,
+    pub schema_validation:
+        Option<crate::documents::operations::schema_validation::SchemaValidationConfiguration>,
     /// Port of `DocumentsCompression`.
     #[serde(default)]
     pub documents_compression: Option<DocumentsCompressionConfiguration>,
@@ -725,7 +725,7 @@ mod tests {
         assert!(topology.nodes_modified_at.is_some());
     }
 
-    /// A record with a task of each Phase 7 type, captured from a 6.2.24 server.
+    /// A record with a task of each ongoing-task type, captured from a 6.2.24 server.
     #[test]
     fn reads_the_ongoing_tasks_of_a_record_from_the_server() {
         let cases: serde_json::Map<String, Value> = serde_json::from_str(include_str!(

@@ -67,7 +67,7 @@ impl ScriptResolver {
     pub fn new(script: impl Into<String>) -> Self {
         Self {
             script: Some(script.into()),
-            last_modified_time: Utc::now(),
+            last_modified_time: crate::serde::utc_now(),
         }
     }
 
@@ -81,7 +81,7 @@ impl Default for ScriptResolver {
     fn default() -> Self {
         Self {
             script: None,
-            last_modified_time: Utc::now(),
+            last_modified_time: crate::serde::utc_now(),
         }
     }
 }

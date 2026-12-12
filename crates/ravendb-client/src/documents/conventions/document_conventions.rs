@@ -3,9 +3,9 @@
 //! Not ported here:
 //!
 //! - `FindIdentityProperty` and `GetIdentityProperty` are decided at compile time by
-//!   `#[derive(Document)]` (`#[ravendb(id)]` picks the field); `TrySerializeEntityToJsonStream`
-//!   waits for bulk insert (Phase 6).
-//! - `Sharding.BatchBehavior` waits for its enum (`Documents.Session`).
+//!   `#[derive(Document)]` (`#[ravendb(id)]` picks the field).
+//! - `BulkInsert.TrySerializeEntityToJsonStream`, a custom serializer for bulk insert: an
+//!   entity's `Serialize` implementation is that hook.
 //! - LINQ and Newtonsoft conventions (`FindPropertyNameForIndex` and its variants,
 //!   `PropertyNameConverter`, `ShouldApplyPropertyNameConverter`, `TypeIsKnownServerSide`,
 //!   `RegisterQueryValueConverter`, `RegisterCustomQueryTranslator`, `Serialization`), the
@@ -20,7 +20,7 @@ use super::entity::{EntityRef, EntityType};
 use super::session_patch_behavior::SessionPatchBehavior;
 use crate::constants::documents::metadata;
 use crate::documents::operations::OperationStatusFetchMode;
-use crate::documents::session::OptimisticConcurrencyMode;
+use crate::documents::session::{OptimisticConcurrencyMode, ShardedBatchBehavior};
 use crate::exceptions::{Error, Result};
 use crate::http::{
     AggressiveCacheMode, AggressiveCacheOptions, HttpCompressionAlgorithm, LoadBalanceBehavior,
@@ -92,6 +92,7 @@ struct Conventions {
     save_enums_as_integers_for_patching: bool,
     disable_tcp_compression: bool,
     bulk_insert_time_series_batch_size: i32,
+    sharding_batch_behavior: ShardedBatchBehavior,
     operation_status_fetch_mode: OperationStatusFetchMode,
     disable_atomic_document_writes_in_cluster_wide_transaction: Option<bool>,
     find_collection_name: Option<Hook<FindCollectionName>>,
@@ -178,6 +179,7 @@ impl Default for Conventions {
             save_enums_as_integers_for_patching: false,
             disable_tcp_compression: false,
             bulk_insert_time_series_batch_size: 1024,
+            sharding_batch_behavior: ShardedBatchBehavior::Default,
             operation_status_fetch_mode: OperationStatusFetchMode::ChangesApi,
             disable_atomic_document_writes_in_cluster_wide_transaction: None,
             find_collection_name: None,
@@ -312,6 +314,10 @@ getters! {
     /// Port of `BulkInsert.TimeSeriesBatchSize`: how many time-series entries bulk insert
     /// sends at once (default 1024; `build` rejects values below 1).
     bulk_insert_time_series_batch_size: i32;
+    /// Port of `Sharding.BatchBehavior`: the [`ShardedBatchBehavior`] of sessions whose
+    /// [`SessionOptions`](crate::documents::session::SessionOptions) don't set one (default
+    /// [`Default`](ShardedBatchBehavior::Default), which leaves it to the server).
+    sharding_batch_behavior: ShardedBatchBehavior;
     /// Port of `OperationStatusFetchMode`: how operation handles learn that their operation
     /// completed (default [`ChangesApi`](OperationStatusFetchMode::ChangesApi), falling back
     /// to polling when the WebSocket can't connect).
@@ -903,6 +909,7 @@ mod tests {
         assert!(!c.save_enums_as_integers_for_patching());
         assert!(!c.disable_tcp_compression());
         assert_eq!(c.bulk_insert_time_series_batch_size(), 1024);
+        assert_eq!(c.sharding_batch_behavior(), ShardedBatchBehavior::Default);
         assert_eq!(
             c.operation_status_fetch_mode(),
             OperationStatusFetchMode::ChangesApi

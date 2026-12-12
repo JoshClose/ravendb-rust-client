@@ -464,6 +464,9 @@ await Record("vector_for_document_task", s => Users(s).VectorSearch(f => f.WithT
 await Record("vector_embedding_single", s => Users(s).VectorSearch(f => f.WithEmbedding("Vector"), v => v.ByEmbedding(new[] { 0.1f, -0.25f, 3.5f })));
 await Record("vector_embedding_single_int8", s => Users(s).VectorSearch(f => f.WithEmbedding("Vector").TargetQuantization(VectorEmbeddingType.Int8), v => v.ByEmbedding(new[] { 0.1f, -0.25f, 3.5f })));
 await Record("vector_embedding_single_binary", s => Users(s).VectorSearch(f => f.WithEmbedding("Vector").TargetQuantization(VectorEmbeddingType.Binary), v => v.ByEmbedding(new[] { 0.1f, -0.25f, 3.5f })));
+await Record("vector_raven_vector_float", s => Users(s).VectorSearch(f => f.WithEmbedding("Vector"), v => v.ByEmbedding(new RavenVector<float>(new[] { 0.1f, -0.25f, 3.5f }))));
+await Record("vector_raven_vector_double", s => Users(s).VectorSearch(f => f.WithEmbedding("Vector"), v => v.ByEmbedding(new RavenVector<double>(new[] { 0.1, -0.25, 3.5 }))));
+await Record("vector_raven_vector_sbyte", s => Users(s).VectorSearch(f => f.WithEmbedding("Vector", VectorEmbeddingType.Int8), v => v.ByEmbedding(new RavenVector<sbyte>(new sbyte[] { 1, -2, 127 }))));
 await Record("vector_embedding_int8", s => Users(s).VectorSearch(f => f.WithEmbedding("Vector", VectorEmbeddingType.Int8), v => v.ByEmbedding(new sbyte[] { 1, -2, 127 })));
 await Record("vector_embedding_binary", s => Users(s).VectorSearch(f => f.WithEmbedding("Vector", VectorEmbeddingType.Binary), v => v.ByEmbedding(new byte[] { 0b1010_0000, 255 })));
 await Record("vector_embedding_doubles", s => Users(s).VectorSearch(f => f.WithEmbedding("Vector"), v => v.ByEmbedding(new[] { 0.5, -1.25 })));

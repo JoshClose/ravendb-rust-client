@@ -5,8 +5,9 @@
 //! `SetRequestTimeout`, the store's own events, the HiLo id generator, `Changes` (with the
 //! cache eviction behind `AggressivelyCacheFor`) and `close`. Sessions and their events are
 //! opened and registered in `documents::session` (`open_session`, `on_before_store`, …).
-//! Subscriptions, bulk insert, smuggler and `AggressivelyCacheFor` itself (Phase 6) come
-//! later.
+//! The other store methods live with the modules that own them: `bulk_insert`, `smuggler`,
+//! `subscriptions`, `time_series`, `aggressively_cache_for` and `execute_index`
+//! ([`documents::indexes`](crate::documents::indexes)).
 
 use crate::documents::changes::{
     ChangesFactory, DatabaseChanges, DatabaseChangesOptions, EvictItemsFromCacheBasedOnChanges,
@@ -286,8 +287,9 @@ impl DocumentStore {
             } else {
                 RequestExecutor::create(&self.inner.urls, database, certificate, conventions)?
             };
-            // RegisterEvents(requestExecutor) (OnBeforeRequest, OnSucceedRequest,
-            // OnFailedRequest, OnTopologyUpdated): request-executor work (agent a).
+            // RegisterEvents(requestExecutor): the request events (OnBeforeRequest, …) are
+            // registered on the executor itself, for every executor through
+            // `on_request_executor_created`.
             // Operation handles from this executor follow their operation through the
             // store's Changes API (C#'s `Operation(…, changes: () => store.Changes(…), …)`).
             let store = Arc::downgrade(&self.inner);

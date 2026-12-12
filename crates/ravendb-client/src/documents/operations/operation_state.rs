@@ -4,13 +4,18 @@
 //! `IOperationProgress.cs`.
 //!
 //! C# deserializes results and progress to their .NET types through the `$type` property;
-//! here they become [`OperationResult`] and [`OperationProgress`] variants, with `Other`
-//! holding the JSON of types this client doesn't model yet (compaction, backup, …).
+//! here they become [`OperationResult`] and [`OperationProgress`] variants. `Other` holds the
+//! JSON of the rest, which the operations that produce them read with their own types
+//! (compaction, revisions revert and adopt, transaction replay) or which have no client type.
 
+use super::PatchStatus;
+use super::backups::{BackupProgress, BackupResult, ShardedBackupProgress, ShardedBackupResult};
+use super::schema_validation::{ValidateSchemaProgress, ValidateSchemaResult};
 use crate::documents::smuggler::{
     OfflineMigrationProgress, OfflineMigrationResult, ShardedSmugglerProgress,
     ShardedSmugglerResult, SmugglerProgress, SmugglerResult,
 };
+use crate::server_wide::operations::{RestoreProgress, RestoreResult};
 use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 use std::fmt;
@@ -99,6 +104,16 @@ pub enum OperationResult {
     ShardedSmuggler(Box<ShardedSmugglerResult>),
     /// `OfflineMigrationResult`.
     OfflineMigration(Box<OfflineMigrationResult>),
+    /// `BackupResult`: a one-time backup ([`BackupOperation`](super::backups::BackupOperation)).
+    Backup(Box<BackupResult>),
+    /// `ShardedBackupResult`: a backup of a sharded database, per shard.
+    ShardedBackup(Box<ShardedBackupResult>),
+    /// `RestoreResult`: a restore
+    /// ([`RestoreBackupOperation`](crate::server_wide::operations::RestoreBackupOperation)).
+    Restore(Box<RestoreResult>),
+    /// `ValidateSchemaResult` (RavenDB 7.2): a schema validation
+    /// ([`StartSchemaValidationOperation`](super::schema_validation::StartSchemaValidationOperation)).
+    ValidateSchema(Box<ValidateSchemaResult>),
     /// Any other result, as the server sent it (with its `$type`).
     Other(Value),
 }
@@ -111,10 +126,15 @@ impl OperationResult {
             OperationResult::Exception(result) => result.message.as_deref(),
             OperationResult::MultipleExceptions(result) => result.message.as_deref(),
             OperationResult::Other(value) => value.get("Message").and_then(Value::as_str),
-            // The server leaves `SmugglerResult.Message` out of its JSON.
+            // The server leaves `SmugglerResult.Message` out of its JSON, and C#'s
+            // `ShardedBackupResult.Message` is always null.
             OperationResult::Smuggler(_)
             | OperationResult::ShardedSmuggler(_)
-            | OperationResult::OfflineMigration(_) => None,
+            | OperationResult::OfflineMigration(_)
+            | OperationResult::Backup(_)
+            | OperationResult::ShardedBackup(_)
+            | OperationResult::Restore(_)
+            | OperationResult::ValidateSchema(_) => None,
         }
     }
 
@@ -126,11 +146,38 @@ impl OperationResult {
         }
     }
 
-    /// The export or import result, if this is one.
+    /// The export or import result, if this is one, or the `SmugglerResult` part of an
+    /// offline migration, backup or restore result (C#'s base class).
     pub fn as_smuggler(&self) -> Option<&SmugglerResult> {
         match self {
             OperationResult::Smuggler(result) => Some(result),
             OperationResult::OfflineMigration(result) => Some(&result.smuggler),
+            OperationResult::Backup(result) => Some(&result.smuggler),
+            OperationResult::Restore(result) => Some(&result.smuggler),
+            _ => None,
+        }
+    }
+
+    /// The backup result, if this is one.
+    pub fn as_backup(&self) -> Option<&BackupResult> {
+        match self {
+            OperationResult::Backup(result) => Some(result),
+            _ => None,
+        }
+    }
+
+    /// The restore result, if this is one.
+    pub fn as_restore(&self) -> Option<&RestoreResult> {
+        match self {
+            OperationResult::Restore(result) => Some(result),
+            _ => None,
+        }
+    }
+
+    /// The schema validation result, if this is one.
+    pub fn as_validate_schema(&self) -> Option<&ValidateSchemaResult> {
+        match self {
+            OperationResult::ValidateSchema(result) => Some(result),
             _ => None,
         }
     }
@@ -158,6 +205,16 @@ impl OperationResult {
                 typed::<OfflineMigrationResult>(value)
                     .map(|r| OperationResult::OfflineMigration(Box::new(r)))
             }
+            Some(BackupResult::TYPE_NAME) => {
+                typed::<BackupResult>(value).map(|r| OperationResult::Backup(Box::new(r)))
+            }
+            Some(ShardedBackupResult::TYPE_NAME) => typed::<ShardedBackupResult>(value)
+                .map(|r| OperationResult::ShardedBackup(Box::new(r))),
+            Some(RestoreResult::TYPE_NAME) => {
+                typed::<RestoreResult>(value).map(|r| OperationResult::Restore(Box::new(r)))
+            }
+            Some(ValidateSchemaResult::TYPE_NAME) => typed::<ValidateSchemaResult>(value)
+                .map(|r| OperationResult::ValidateSchema(Box::new(r))),
             _ => Err(value),
         };
         result.unwrap_or_else(OperationResult::Other)
@@ -196,13 +253,67 @@ pub struct BulkOperationResult {
     /// Port of `Message`, such as `Processed 3 items.`.
     #[serde(default)]
     pub message: Option<String>,
-    /// Port of `Details` (with `details=true`): C#'s `PatchDetails` (`Id`, `ChangeVector`,
-    /// `Status`) or `DeleteDetails` (`Id`, `Etag`) objects, as JSON.
+    /// Port of `Details`: what happened to each document, when the operation asked for
+    /// details (`QueryOperationOptions::retrieve_details`).
     #[serde(
         default,
         deserialize_with = "crate::http::server_node::null_as_default"
     )]
-    pub details: Vec<Value>,
+    pub details: Vec<BulkOperationDetails>,
+}
+
+/// Port of `IBulkOperationDetails`: one document's entry in [`BulkOperationResult::details`].
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub enum BulkOperationDetails {
+    /// `BulkOperationResult.PatchDetails`: a patch by query.
+    Patch(PatchDetails),
+    /// `BulkOperationResult.DeleteDetails`: a delete by query.
+    Delete(DeleteDetails),
+    /// Details of another type, as the server sent them (with their `$type`).
+    Other(Value),
+}
+
+impl<'de> Deserialize<'de> for BulkOperationDetails {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = Value::deserialize(deserializer)?;
+        let details = match dotnet_type(&value) {
+            Some("Raven.Client.Documents.Operations.BulkOperationResult+PatchDetails") => {
+                typed::<PatchDetails>(value).map(BulkOperationDetails::Patch)
+            }
+            Some("Raven.Client.Documents.Operations.BulkOperationResult+DeleteDetails") => {
+                typed::<DeleteDetails>(value).map(BulkOperationDetails::Delete)
+            }
+            _ => Err(value),
+        };
+        Ok(details.unwrap_or_else(BulkOperationDetails::Other))
+    }
+}
+
+/// Port of `BulkOperationResult.PatchDetails`: what a patch by query did to one document.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+#[non_exhaustive]
+pub struct PatchDetails {
+    /// Port of `Id`.
+    pub id: String,
+    /// Port of `ChangeVector`: the document's change vector after the patch.
+    #[serde(default)]
+    pub change_vector: Option<String>,
+    /// Port of `Status`.
+    pub status: PatchStatus,
+}
+
+/// Port of `BulkOperationResult.DeleteDetails`: one document a delete by query removed.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+#[non_exhaustive]
+pub struct DeleteDetails {
+    /// Port of `Id`.
+    pub id: String,
+    /// Port of `Etag`.
+    #[serde(default)]
+    pub etag: Option<i64>,
 }
 
 /// Port of `OperationExceptionResult`: the error of a faulted operation.
@@ -258,6 +369,14 @@ pub enum OperationProgress {
     ShardedSmuggler(Box<ShardedSmugglerProgress>),
     /// `OfflineMigrationProgress`.
     OfflineMigration(Box<OfflineMigrationProgress>),
+    /// `BackupProgress`: a running one-time backup.
+    Backup(Box<BackupProgress>),
+    /// `ShardedBackupProgress`: one shard of a running backup of a sharded database.
+    ShardedBackup(Box<ShardedBackupProgress>),
+    /// `RestoreProgress`: a running restore.
+    Restore(Box<RestoreProgress>),
+    /// `ValidateSchemaProgress` (RavenDB 7.2): a running schema validation.
+    ValidateSchema(Box<ValidateSchemaProgress>),
     /// Any other progress, as the server sent it (with its `$type`).
     Other(Value),
 }
@@ -289,6 +408,16 @@ impl OperationProgress {
                 typed::<OfflineMigrationProgress>(value)
                     .map(|p| OperationProgress::OfflineMigration(Box::new(p)))
             }
+            Some(BackupProgress::TYPE_NAME) => {
+                typed::<BackupProgress>(value).map(|p| OperationProgress::Backup(Box::new(p)))
+            }
+            Some(ShardedBackupProgress::TYPE_NAME) => typed::<ShardedBackupProgress>(value)
+                .map(|p| OperationProgress::ShardedBackup(Box::new(p))),
+            Some(RestoreProgress::TYPE_NAME) => {
+                typed::<RestoreProgress>(value).map(|p| OperationProgress::Restore(Box::new(p)))
+            }
+            Some(ValidateSchemaProgress::TYPE_NAME) => typed::<ValidateSchemaProgress>(value)
+                .map(|p| OperationProgress::ValidateSchema(Box::new(p))),
             _ => Err(value),
         };
         progress.unwrap_or_else(OperationProgress::Other)
@@ -404,6 +533,40 @@ mod tests {
             panic!("expected an unmodeled result");
         };
         assert_eq!(result["Name"], "fixtures");
+    }
+
+    #[test]
+    fn reads_bulk_operation_details() {
+        // As a 6.2.24 server reports a patch by query with RetrieveDetails.
+        let result: OperationResult = serde_json::from_str(
+            r#"{"$type":"Raven.Client.Documents.Operations.BulkOperationResult, Raven.Client","Total":3,"Message":"Processed 3 items.","Details":[{"$type":"Raven.Client.Documents.Operations.BulkOperationResult+PatchDetails, Raven.Client","Id":"users/1","ChangeVector":"A:2-abc","Status":"Patched"},{"$type":"Raven.Client.Documents.Operations.BulkOperationResult+PatchDetails, Raven.Client","Id":"users/2","ChangeVector":null,"Status":"NotModified"},{"$type":"Raven.Client.Documents.Operations.BulkOperationResult+DeleteDetails, Raven.Client","Id":"users/3","Etag":7},{"$type":"Some.Future.Details, Raven.Client","Id":"users/4"}],"Query":"from Users","DocumentsProcessed":3,"AttachmentsProcessed":0,"CountersProcessed":0,"TimeSeriesProcessed":0}"#,
+        )
+        .unwrap();
+        let bulk = result.as_bulk().unwrap();
+        assert_eq!(bulk.details.len(), 4);
+        let BulkOperationDetails::Patch(patch) = &bulk.details[0] else {
+            panic!("{:?}", bulk.details[0]);
+        };
+        assert_eq!(patch.id, "users/1");
+        assert_eq!(patch.change_vector.as_deref(), Some("A:2-abc"));
+        assert_eq!(patch.status, PatchStatus::Patched);
+        assert!(matches!(
+            &bulk.details[1],
+            BulkOperationDetails::Patch(PatchDetails {
+                status: PatchStatus::NotModified,
+                change_vector: None,
+                ..
+            })
+        ));
+        assert!(matches!(
+            &bulk.details[2],
+            BulkOperationDetails::Delete(DeleteDetails { id, etag: Some(7), .. }) if id == "users/3"
+        ));
+        assert!(matches!(&bulk.details[3], BulkOperationDetails::Other(v) if v["Id"] == "users/4"));
+        // Without details the server sends an empty array (or null).
+        let empty: BulkOperationResult =
+            serde_json::from_str(r#"{"Total":1,"Details":null}"#).unwrap();
+        assert!(empty.details.is_empty());
     }
 
     #[test]

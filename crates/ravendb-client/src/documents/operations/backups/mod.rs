@@ -9,7 +9,8 @@
 //! | `UpdatePeriodicBackupOperation`, `StartBackupOperation`, `BackupOperation`, `DelayBackupOperation`, `GetPeriodicBackupStatusOperation` | the same names |
 //! | `RestoreBackupConfigurationBase` and its subclasses | [`RestoreBackupConfigurationBase`], flattened into [`RestoreBackupConfiguration`], [`RestoreFromS3Configuration`], …; [`RestoreConfiguration`] takes any of them |
 //! | `RestoreBackupOperation` (in `ServerWide.Operations`) | [`RestoreBackupOperation`](crate::server_wide::operations::RestoreBackupOperation) |
-//! | `BackupResult`, `BackupProgress` | [`BackupResult::from_operation_result`], [`BackupProgress::from_operation_progress`] |
+//! | `BackupResult`, `BackupProgress` | [`BackupResult`], [`BackupProgress`]: the [`OperationResult::Backup`](crate::documents::operations::OperationResult::Backup) and [`OperationProgress::Backup`](crate::documents::operations::OperationProgress::Backup) variants |
+//! | `RestoreResult`, `RestoreProgress` (in `ServerWide.Operations`) | [`RestoreResult`](crate::server_wide::operations::RestoreResult), [`RestoreProgress`](crate::server_wide::operations::RestoreProgress) |
 //!
 //! The commands send configurations as C#'s default serializer writes them (a type's own
 //! properties before its base classes'), so the structs keep that field order.
