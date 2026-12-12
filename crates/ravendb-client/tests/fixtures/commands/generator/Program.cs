@@ -491,6 +491,153 @@ await Case("get_counters_long_full", () => new GetCountersOperation("users/1",
 // ---------------------------------------------------------------- time series
 Area("requests_time_series.json");
 
+var tsFrom = new DateTime(2024, 1, 2, 3, 4, 5, utc).AddTicks(1234567);
+var tsTo = new DateTime(2024, 2, 3, 4, 5, 6, utc);
+
+// GetTimeSeriesOperation's command with includes (only the session passes them, through an
+// internal constructor).
+object TimeSeriesCommandWithIncludes(bool document, bool tags) =>
+    Activator.CreateInstance(
+        typeof(GetTimeSeriesOperation<Raven.Client.Documents.Session.TimeSeries.TimeSeriesEntry>)
+            .GetNestedType("GetTimeSeriesCommand", BindingFlags.Public | BindingFlags.NonPublic)!
+            .MakeGenericType(typeof(Raven.Client.Documents.Session.TimeSeries.TimeSeriesEntry)),
+        All, binder: null,
+        args: new object?[]
+        {
+            "users/1", "HeartRate", null, null, 0, int.MaxValue,
+            (Action<Raven.Client.Documents.Session.Loaders.ITimeSeriesIncludeBuilder>)(b =>
+            {
+                if (document) b.IncludeDocument();
+                if (tags) b.IncludeTags();
+            }),
+            false,
+        }, culture: null)!;
+
+object MultipleTimeSeriesCommandWithIncludes() =>
+    Activator.CreateInstance(
+        typeof(GetMultipleTimeSeriesOperation).GetNestedType("GetMultipleTimeSeriesCommand", BindingFlags.Public | BindingFlags.NonPublic)!,
+        All, binder: null,
+        args: new object?[]
+        {
+            "users/1", new[] { new TimeSeriesRange { Name = "HeartRate" } }, 0, int.MaxValue,
+            (Action<Raven.Client.Documents.Session.Loaders.ITimeSeriesIncludeBuilder>)(b => b.IncludeTags().IncludeDocument()),
+            true,
+        }, culture: null)!;
+
+object TimeSeriesRanges(int start, int pageSize, bool full) =>
+    Construct("Raven.Client.Documents.Operations.TimeSeries.GetMultipleTimeSeriesRangesCommand",
+        conventions,
+        new Dictionary<string, List<TimeSeriesRange>>
+        {
+            ["users/1"] = new()
+            {
+                new TimeSeriesRange { Name = "Heart Rate", From = tsFrom, To = tsTo },
+                new TimeSeriesRange { Name = "BloodPressure" },
+            },
+            ["users/2 é"] = new() { new TimeSeriesRange { Name = "HeartRate", To = tsTo } },
+        },
+        start, pageSize, full);
+
+await Case("get_time_series", () => new GetTimeSeriesOperation("users/1 é", "Heart Rate").GetCommand(null, conventions, ctx, null));
+await Case("get_time_series_all_options", () => new GetTimeSeriesOperation("users/1", "HeartRate", tsFrom, tsTo, start: 5, pageSize: 10, returnFullResults: true)
+    .GetCommand(null, conventions, ctx, null));
+await Case("get_time_series_from_only", () => new GetTimeSeriesOperation("users/1", "HeartRate", tsFrom).GetCommand(null, conventions, ctx, null));
+await Case("get_time_series_to_only_page_size_zero", () => new GetTimeSeriesOperation("users/1", "HeartRate", to: tsTo, pageSize: 0)
+    .GetCommand(null, conventions, ctx, null));
+await Case("get_time_series_includes", () => TimeSeriesCommandWithIncludes(document: true, tags: true));
+await Case("get_time_series_include_tags", () => TimeSeriesCommandWithIncludes(document: false, tags: true));
+await Case("get_time_series_missing_name", () => new GetTimeSeriesOperation("users/1", "").GetCommand(null, conventions, ctx, null));
+await Case("get_multiple_time_series", () => new GetMultipleTimeSeriesOperation("users/1 é", new[]
+{
+    new TimeSeriesRange { Name = "Heart Rate", From = tsFrom, To = tsTo },
+    new TimeSeriesRange { Name = "BloodPressure" },
+    new TimeSeriesRange { Name = "HeartRate", From = tsFrom },
+}).GetCommand(null, conventions, ctx, null));
+await Case("get_multiple_time_series_all_options", () => new GetMultipleTimeSeriesOperation("users/1", new[]
+{
+    new TimeSeriesRange { Name = "HeartRate", To = tsTo },
+}, start: 3, pageSize: 7, returnFullResults: true).GetCommand(null, conventions, ctx, null));
+await Case("get_multiple_time_series_includes", MultipleTimeSeriesCommandWithIncludes);
+await Case("get_multiple_time_series_missing_name", () => new GetMultipleTimeSeriesOperation("users/1", new[]
+{
+    new TimeSeriesRange { Name = "HeartRate" },
+    new TimeSeriesRange { From = tsFrom },
+}).GetCommand(null, conventions, ctx, null));
+await Case("get_multiple_time_series_no_ranges", () => new GetMultipleTimeSeriesOperation("users/1", Array.Empty<TimeSeriesRange>())
+    .GetCommand(null, conventions, ctx, null));
+await Case("get_multiple_time_series_ranges", () => TimeSeriesRanges(0, int.MaxValue, false));
+await Case("get_multiple_time_series_ranges_all_options", () => TimeSeriesRanges(2, 50, true),
+    note: "C# appends the query string without a '?'; the port keeps the URL as is.");
+await Case("get_time_series_statistics", () => new GetTimeSeriesStatisticsOperation("users/1 é").GetCommand(null, conventions, ctx, null));
+await Case("time_series_batch", () =>
+{
+    var op = new TimeSeriesOperation { Name = "Heart Rate" };
+    op.Append(new TimeSeriesOperation.AppendOperation { Timestamp = tsTo, Values = new[] { 59d, 60.5 }, Tag = "watches/fitbit" });
+    op.Append(new TimeSeriesOperation.AppendOperation { Timestamp = tsFrom, Values = new[] { 61d } });
+    op.Delete(new TimeSeriesOperation.DeleteOperation { From = tsFrom, To = tsTo });
+    op.Delete(new TimeSeriesOperation.DeleteOperation());
+    return new TimeSeriesBatchOperation("users/1 é", op).GetCommand(null, conventions, ctx, null);
+});
+await Case("time_series_batch_increments", () =>
+{
+    var op = new TimeSeriesOperation { Name = "INC:Downloads" };
+    op.Increment(new TimeSeriesOperation.IncrementOperation { Timestamp = tsTo, Values = new[] { 1d, -2d } });
+    op.Increment(new TimeSeriesOperation.IncrementOperation { Timestamp = tsTo, Values = new[] { 3d, 4d } });
+    return new TimeSeriesBatchOperation("users/1", op).GetCommand(null, conventions, ctx, null);
+});
+await Case("configure_time_series", () =>
+{
+    var config = new TimeSeriesConfiguration
+    {
+        // Collections are in key order: the port writes them from a BTreeMap.
+        Collections =
+        {
+            ["Orders"] = new TimeSeriesCollectionConfiguration { Disabled = true },
+            ["Users"] = new TimeSeriesCollectionConfiguration
+            {
+                RawPolicy = new RawTimeSeriesPolicy(TimeValue.FromHours(96)),
+                Policies = new List<TimeSeriesPolicy>
+                {
+                    new TimeSeriesPolicy("ByMinuteFor3Hours", TimeValue.FromMinutes(1), TimeValue.FromMinutes(180)),
+                    new TimeSeriesPolicy("ByMonthForever", TimeValue.FromMonths(1)),
+                    new TimeSeriesPolicy("ByYearFor3Years", TimeValue.FromYears(1), TimeValue.FromYears(3)),
+                },
+            },
+        },
+        PolicyCheckFrequency = TimeSpan.FromSeconds(90),
+    };
+    config.AddValueName("Users", "HeartRate", new[] { "BPM" });
+    config.AddValueName("Users", "Location", new[] { "Latitude", "Longitude" });
+    return new ConfigureTimeSeriesOperation(config).GetCommand(conventions, ctx);
+});
+await Case("configure_time_series_empty", () => new ConfigureTimeSeriesOperation(new TimeSeriesConfiguration()).GetCommand(conventions, ctx));
+await Case("configure_time_series_policy", () => new ConfigureTimeSeriesPolicyOperation("Users é",
+    new TimeSeriesPolicy("By Hour", TimeValue.FromHours(1), TimeValue.FromDays(2))).GetCommand(conventions, ctx));
+await Case("configure_time_series_policy_forever", () => new ConfigureTimeSeriesPolicyOperation("Users",
+    new TimeSeriesPolicy("ByDay", TimeValue.FromDays(1))).GetCommand(conventions, ctx));
+await Case("configure_raw_time_series_policy", () => new ConfigureRawTimeSeriesPolicyOperation("Users",
+    new RawTimeSeriesPolicy(TimeValue.FromMonths(3))).GetCommand(conventions, ctx));
+await Case("remove_time_series_policy", () => new RemoveTimeSeriesPolicyOperation("Users é", "By Hour").GetCommand(conventions, ctx));
+await Case("configure_time_series_value_names", () => new ConfigureTimeSeriesValueNamesOperation(new ConfigureTimeSeriesValueNamesOperation.Parameters
+{
+    Collection = "Users",
+    TimeSeries = "Heart Rate",
+    ValueNames = new[] { "BPM", "Systolic é" },
+    Update = true,
+}).GetCommand(conventions, ctx));
+await Case("configure_time_series_value_names_no_update", () => new ConfigureTimeSeriesValueNamesOperation(new ConfigureTimeSeriesValueNamesOperation.Parameters
+{
+    Collection = "Users",
+    TimeSeries = "Location",
+    ValueNames = new[] { "Latitude", "Longitude" },
+}).GetCommand(conventions, ctx));
+await Case("configure_time_series_value_names_empty", () => new ConfigureTimeSeriesValueNamesOperation(new ConfigureTimeSeriesValueNamesOperation.Parameters
+{
+    Collection = "Users",
+    TimeSeries = "Location",
+    ValueNames = Array.Empty<string>(),
+}).GetCommand(conventions, ctx));
+
 // ---------------------------------------------------------------- revisions
 Area("requests_revisions.json");
 var revisionsStore = new Raven.Client.Documents.DocumentStore { Urls = new[] { "http://127.0.0.1:8080" }, Database = "db" };
