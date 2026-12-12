@@ -7,6 +7,7 @@ mod events;
 pub mod identity;
 pub mod operations;
 pub mod queries;
+pub mod replication;
 pub mod session;
 
 pub use document_store::{DocumentStore, DocumentStoreBuilder, RequestTimeoutGuard};
