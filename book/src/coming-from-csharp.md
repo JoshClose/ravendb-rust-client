@@ -10,7 +10,7 @@ ownership rules. See [Session](client-api/session.md) for the details.
 
 | C# | Rust |
 |---|---|
-| `store.OpenAsyncSession()` / `OpenSession()` | `store.open_session()?` (one async API) |
+| `store.OpenAsyncSession()` / `OpenSession()` | `store.open_session()?` (one async API; the synchronous one is the [blocking API](client-api/blocking.md)) |
 | `OpenAsyncSession(new SessionOptions { … })` | `store.open_session_with(SessionOptions::new()…)?` |
 | `class User { public string Id { get; set; } }` | `#[derive(Serialize, Deserialize, Document)] struct User { id: Option<String>, … }` |
 | `await session.LoadAsync<User>("users/1")` (entity or `null`) | `session.load::<User>("users/1").await?` (`Option<Doc<User>>`) |

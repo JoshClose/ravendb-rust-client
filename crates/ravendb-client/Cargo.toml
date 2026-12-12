@@ -17,6 +17,15 @@ upstream-version = "6.2.24"
 [lints]
 workspace = true
 
+[features]
+# `ravendb_client::blocking`: the synchronous facade over the async API, on a runtime the
+# store owns (ADR-0005, ADR-0013).
+blocking = ["tokio/rt-multi-thread"]
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
 # Dependencies follow ADR-0007. Keep reqwest types out of public signatures: the public API
 # uses `http` and `bytes` (both stable 1.x).
 [dependencies]
@@ -54,3 +63,7 @@ zstd = "0.14.5"
 [dev-dependencies]
 ravendb-test-driver = { path = "../ravendb-test-driver" }
 tokio = { version = "1.54.1", features = ["macros", "net", "rt-multi-thread", "test-util"] }
+
+[[test]]
+name = "blocking"
+required-features = ["blocking"]

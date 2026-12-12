@@ -8,6 +8,9 @@
 //! (`Raven.Client.Http`), [`server_wide`] (`Raven.Client.ServerWide`), [`exceptions`]
 //! (`Raven.Client.Exceptions`). Everyday types are re-exported here and in [`prelude`].
 //!
+//! The API is async. The `blocking` cargo feature adds `ravendb_client::blocking`, the same
+//! API with synchronous methods on a runtime the store owns (like `reqwest::blocking`).
+//!
 //! ```no_run
 //! use ravendb_client::prelude::*;
 //! use ravendb_client::documents::commands::{GetDocumentsCommand, PutDocumentCommand};
@@ -28,6 +31,11 @@
 //! # Ok(()) }
 //! ```
 
+#![cfg_attr(docsrs, feature(doc_cfg))]
+
+#[cfg(feature = "blocking")]
+#[cfg_attr(docsrs, doc(cfg(feature = "blocking")))]
+pub mod blocking;
 pub mod constants;
 pub mod documents;
 pub mod exceptions;
