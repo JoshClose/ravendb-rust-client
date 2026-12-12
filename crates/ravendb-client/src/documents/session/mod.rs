@@ -20,6 +20,7 @@ mod document_session;
 mod documents_changes;
 mod entity_to_json;
 pub(crate) mod events;
+mod external_loaded;
 pub(crate) mod in_memory_document_session_operations;
 mod includes_util;
 mod loaders;

@@ -726,12 +726,16 @@ pub enum Error {
         message: String,
     },
 
-    /// `SubscriberErrorException` (a `SubscriptionException`).
+    /// `SubscriberErrorException` (a `SubscriptionException`): a subscription worker's
+    /// batch processor failed and `ignore_subscriber_errors` is off.
     #[error("{message}")]
     #[non_exhaustive]
     SubscriberError {
         /// The error message.
         message: String,
+        /// The processor's error (`None` when the server sent the error).
+        #[source]
+        source: Option<BoxError>,
     },
 
     /// `SubscriptionChangeVectorUpdateConcurrencyException` (a `SubscriptionException`).
@@ -748,6 +752,12 @@ pub enum Error {
     SubscriptionClosed {
         /// The error message.
         message: String,
+        /// Port of `CanReconnect`: the server closed the connection but the worker may open
+        /// it again (C# keeps this internal).
+        can_reconnect: bool,
+        /// Port of `NoDocsLeft`: the server closed the connection because the worker asked
+        /// to close when no documents are left (C# keeps this internal).
+        no_docs_left: bool,
     },
 
     /// `SubscriptionConnectionDownException` (a `SubscriptionException`).
@@ -1195,7 +1205,14 @@ mod tests {
         assert!(Error::JavaScriptParse { message: m() }.is_javascript());
         assert!(Error::BulkInsertInvalidOperation { message: m() }.is_bulk_insert_client());
         assert!(!Error::BulkInsertAborted { message: m() }.is_bulk_insert_client());
-        assert!(Error::SubscriptionClosed { message: m() }.is_subscription());
+        assert!(
+            Error::SubscriptionClosed {
+                message: m(),
+                can_reconnect: false,
+                no_docs_left: false,
+            }
+            .is_subscription()
+        );
         assert!(!Error::ChangeProcessing { message: m() }.is_subscription());
 
         assert!(Error::DatabaseDoesNotExist { message: m() }.is_raven());

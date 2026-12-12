@@ -32,12 +32,16 @@ ravendb-client-derive = { path = "../ravendb-client-derive" }
 regex = "1.13.2"
 reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "http2", "gzip", "deflate", "zstd", "stream"] }
 # The TLS stack reqwest uses: read PEM certificates and recognize certificate errors (name
-# mismatch). Not in public signatures.
-rustls = { version = "0.23.49", default-features = false, features = ["std"] }
+# mismatch), and the subscription TCP connection's TLS (ADR-0010; `aws-lc-rs` and `tls12` are
+# the features reqwest already enables). Not in public signatures.
+rustls = { version = "0.23.49", default-features = false, features = ["std", "aws-lc-rs", "tls12"] }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = { version = "1.0.157", features = ["raw_value"] }
 thiserror = "2.0.21"
-tokio = { version = "1.54.1", features = ["macros", "rt", "sync", "time"] }
+tokio = { version = "1.54.1", features = ["io-util", "macros", "net", "rt", "sync", "time"] }
+# TLS on the subscription TCP connection (ADR-0010), on the rustls reqwest already uses (the
+# crate is already in the dependency tree through reqwest).
+tokio-rustls = { version = "0.26.6", default-features = false }
 # The Changes API's WebSocket protocol (ADR-0008). Only the protocol: the connection is an
 # HTTP/1.1 upgrade through reqwest, so it uses the same TLS stack and client certificate.
 tokio-tungstenite = { version = "0.29.0", default-features = false, features = ["handshake"] }

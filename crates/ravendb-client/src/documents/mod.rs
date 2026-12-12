@@ -12,6 +12,7 @@ pub mod indexes;
 pub mod operations;
 pub mod queries;
 pub mod session;
+pub mod subscriptions;
 pub mod time_series;
 
 pub use document_store::{DocumentStore, DocumentStoreBuilder, RequestTimeoutGuard};
