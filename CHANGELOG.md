@@ -5,12 +5,12 @@ upstream RavenDB.Client version it is synced to. Release headings are
 `## <crate version> (<date>)`; the release workflow publishes that section as the
 GitHub Release notes.
 
-## Unreleased
+## 7.2.0-alpha.1 (2026-12-12)
 
-The first release from this branch will be **`7.2.0`**, published together with `6.2.0` from
-`v6.2` (PLAN.md §3, Phase 8). Nothing has been published before it, so there are no
-`7.2.0-alpha.N` releases; `7.2.0` is also the baseline that `cargo-semver-checks` compares
-later 7.x releases with. When it is released, this section becomes `## 7.2.0 (<date>)`.
+The first release from this branch, published together with `6.2.0-alpha.1` from `v6.2`.
+Synced to RavenDB.Client 7.2.11. It is a pre-release: the API can still change before
+`7.2.0`, which will be the baseline that `cargo-semver-checks` compares later 7.x releases
+with. Cargo only picks it when the requirement names it: `ravendb-client = "7.2.0-alpha.1"`.
 
 - Project scaffolding (Phase 0). Synced to RavenDB.Client 7.2.11.
 - Transport and document store (Phase 1): `DocumentStore`, the request executor (topology
