@@ -3,7 +3,7 @@
 //! The data archival configuration and its operation are in
 //! `Documents/Operations/DataArchival` (Phase 4 maintenance operations).
 
-use crate::documents::indexes::server_enum;
+use crate::util::macros::server_enum;
 
 server_enum! {
     /// Port of `ArchivedDataProcessingBehavior`: whether an index or a subscription

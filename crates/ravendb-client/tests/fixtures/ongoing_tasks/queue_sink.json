@@ -1,0 +1,32 @@
+{
+  "requests": {
+    "add_queue_sink": {
+      "method": "PUT",
+      "url": "http://127.0.0.1:8080/databases/db/admin/queue-sink",
+      "headers": {},
+      "body": "{\"BrokerType\":\"Kafka\",\"TaskId\":4,\"Disabled\":false,\"Name\":\"sink\",\"MentorNode\":\"A\",\"PinToMentorNode\":true,\"ConnectionStringName\":\"kafka\",\"TestMode\":false,\"Scripts\":[{\"Name\":\"users\",\"Queues\":[\"users\",\"people\"],\"Script\":\"put(this.Id, this)\",\"Disabled\":false},{\"Name\":\"orders\",\"Queues\":[\"orders\"],\"Script\":\"put(this.Id, this)\",\"Disabled\":true}]}",
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": true
+    },
+    "update_queue_sink": {
+      "method": "PUT",
+      "url": "http://127.0.0.1:8080/databases/db/admin/queue-sink?id=4",
+      "headers": {},
+      "body": "{\"BrokerType\":\"Kafka\",\"TaskId\":4,\"Disabled\":false,\"Name\":\"sink\",\"MentorNode\":\"A\",\"PinToMentorNode\":true,\"ConnectionStringName\":\"kafka\",\"TestMode\":false,\"Scripts\":[{\"Name\":\"users\",\"Queues\":[\"users\",\"people\"],\"Script\":\"put(this.Id, this)\",\"Disabled\":false},{\"Name\":\"orders\",\"Queues\":[\"orders\"],\"Script\":\"put(this.Id, this)\",\"Disabled\":true}]}",
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": true
+    }
+  },
+  "json": {
+    "queue_sink_configuration": "{\"BrokerType\":\"Kafka\",\"TaskId\":4,\"Disabled\":false,\"Name\":\"sink\",\"MentorNode\":\"A\",\"PinToMentorNode\":true,\"ConnectionStringName\":\"kafka\",\"TestMode\":false,\"Scripts\":[{\"Name\":\"users\",\"Queues\":[\"users\",\"people\"],\"Script\":\"put(this.Id, this)\",\"Disabled\":false},{\"Name\":\"orders\",\"Queues\":[\"orders\"],\"Script\":\"put(this.Id, this)\",\"Disabled\":true}]}",
+    "queue_sink_configuration_default": "{\"BrokerType\":\"None\",\"TaskId\":0,\"Disabled\":false,\"Name\":null,\"MentorNode\":null,\"PinToMentorNode\":false,\"ConnectionStringName\":null,\"TestMode\":false,\"Scripts\":[]}",
+    "queue_sink_configuration_to_json": "{\"Name\":\"sink\",\"TaskId\":4,\"Disabled\":false,\"ConnectionStringName\":\"kafka\",\"MentorNode\":\"A\",\"PinToMentorNode\":true,\"Scripts\":[{\"Name\":\"users\",\"Script\":\"put(this.Id, this)\",\"Queues\":[\"users\",\"people\"]},{\"Name\":\"orders\",\"Script\":\"put(this.Id, this)\",\"Queues\":[\"orders\"]}],\"BrokerType\":\"Kafka\"}",
+    "queue_sink_process_state": "{\"ConfigurationName\":\"sink\",\"ScriptName\":\"users\",\"NodeTag\":\"A\"}"
+  }
+}

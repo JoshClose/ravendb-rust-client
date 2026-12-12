@@ -13,6 +13,7 @@ pub mod identity;
 pub mod indexes;
 pub mod operations;
 pub mod queries;
+pub mod replication;
 pub mod session;
 pub mod smuggler;
 pub mod subscriptions;

@@ -54,3 +54,8 @@ GitHub Release notes.
   included) with `store.subscriptions()` (create, update, enable, disable, drop, delete,
   state) and workers for documents and revisions, with batches tracked by sessions
   (ADR-0011).
+- Ongoing tasks (Phase 7): periodic and one-time backups to every destination, restore,
+  external and hub/sink pull replication, ETL to every 6.2 target (RavenDB, SQL, OLAP,
+  Elasticsearch, Kafka, RabbitMQ, Azure Queue Storage), connection strings, queue sinks, and
+  the operations that read, toggle and delete ongoing tasks. `DatabaseRecord` types its
+  backup, replication, ETL, connection string and queue sink fields.
