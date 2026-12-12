@@ -15,6 +15,7 @@
   - [Security and certificates](client-api/security.md)
 - [Session](client-api/session.md)
 - [Operations](client-api/operations.md)
+  - [Document operations](client-api/document-operations.md)
 - [Changes API](client-api/changes.md)
 - [Bulk insert](client-api/bulk-insert.md)
 - [Smuggler](client-api/smuggler.md)
@@ -27,6 +28,10 @@
 # Features
 
 - [Document extensions](document-extensions.md)
+  - [Attachments](document-extensions/attachments.md)
+  - [Counters](document-extensions/counters.md)
+  - [Time series](document-extensions/time-series.md)
+  - [Revisions](document-extensions/revisions.md)
 - [Data subscriptions](subscriptions.md)
 - [Compare exchange](compare-exchange.md)
 - [Ongoing tasks](ongoing-tasks.md)

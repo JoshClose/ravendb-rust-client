@@ -6,10 +6,19 @@
 //! | `GetDocumentsCommand`, `GetDocumentsResult` | [`GetDocumentsCommand`], [`GetDocumentsResult`] |
 //! | `ConditionalGetDocumentsCommand`, `ConditionalGetResult` | [`ConditionalGetDocumentsCommand`], [`ConditionalGetResult`] |
 //! | `HeadDocumentCommand` | [`HeadDocumentCommand`] |
+//! | `HeadAttachmentCommand` | [`HeadAttachmentCommand`] |
 //! | `PutDocumentCommand` | [`PutDocumentCommand`] |
 //! | `DeleteDocumentCommand` | [`DeleteDocumentCommand`] |
 //! | `NextIdentityForCommand`, `SeedIdentityForCommand` | [`NextIdentityForCommand`], [`SeedIdentityForCommand`] |
 //! | `GetNextOperationIdCommand`, `KillOperationCommand` | [`GetNextOperationIdCommand`], [`KillOperationCommand`] |
+//! | `GetConflictsCommand`, `GetConflictsResult` | [`GetConflictsCommand`], [`GetConflictsResult`] |
+//! | `GetDocumentSizeCommand`, `DocumentSizeDetails`, `SizeDetails` | [`GetDocumentSizeCommand`], [`DocumentSizeDetails`] |
+//! | `GetCollectionFieldsCommand`, `PreviewCollectionCommand` | [`GetCollectionFieldsCommand`], [`PreviewCollectionCommand`] |
+//! | `GetNextServerOperationIdCommand` | [`GetNextServerOperationIdCommand`] |
+//! | `GetRevisionsCommand`, `BlittableArrayResult` (`Raven.Client.Json`) | [`GetRevisionsCommand`], [`BlittableArrayResult`] |
+//! | `GetRevisionsBinEntryCommand` | [`GetRevisionsBinEntryCommand`] |
+//! | `DeleteRevisionsCommand` | [`DeleteRevisionsCommand`] |
+//! | `RevertRevisionsByIdCommand` | [`RevertRevisionsByIdCommand`] |
 //! | `Batches.*` | [`batches`] |
 //!
 //! `next_hilo.rs` and `hilo_return.rs` belong to the identity work (agent b).
@@ -17,27 +26,47 @@
 pub mod batches;
 mod conditional_get_documents;
 mod delete_document;
+mod delete_revisions;
 #[cfg(test)]
 mod fixture_tests;
+mod get_collection_fields;
+mod get_conflicts;
+mod get_document_size;
 mod get_documents;
 mod get_next_operation_id;
+mod get_next_server_operation_id;
+mod get_revisions;
+mod get_revisions_bin_entry;
+mod head_attachment;
 mod head_document;
 mod hilo_return;
 mod kill_operation;
 pub(crate) mod next_hilo;
 mod next_identity_for;
+mod preview_collection;
 mod put_document;
+mod revert_revisions_by_id;
 mod seed_identity_for;
 
 pub use conditional_get_documents::{ConditionalGetDocumentsCommand, ConditionalGetResult};
 pub use delete_document::DeleteDocumentCommand;
+pub use delete_revisions::DeleteRevisionsCommand;
+pub use get_collection_fields::GetCollectionFieldsCommand;
+pub use get_conflicts::{Conflict, GetConflictsCommand, GetConflictsResult};
+pub use get_document_size::{DocumentSizeDetails, GetDocumentSizeCommand};
 pub use get_documents::{GetDocumentsCommand, GetDocumentsResult};
 pub use get_next_operation_id::GetNextOperationIdCommand;
+pub use get_next_server_operation_id::GetNextServerOperationIdCommand;
+pub use get_revisions::{BlittableArrayResult, GetRevisionsCommand};
+pub use get_revisions_bin_entry::GetRevisionsBinEntryCommand;
+pub use head_attachment::HeadAttachmentCommand;
 pub use head_document::HeadDocumentCommand;
 pub use hilo_return::HiLoReturnCommand;
 pub use kill_operation::KillOperationCommand;
 pub(crate) use kill_operation::KillServerOperationCommand;
 pub use next_hilo::NextHiLoCommand;
 pub use next_identity_for::NextIdentityForCommand;
+pub use preview_collection::PreviewCollectionCommand;
 pub use put_document::PutDocumentCommand;
+pub use revert_revisions_by_id::RevertRevisionsByIdCommand;
 pub use seed_identity_for::SeedIdentityForCommand;

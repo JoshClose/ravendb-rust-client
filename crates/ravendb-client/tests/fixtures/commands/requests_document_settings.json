@@ -1,0 +1,104 @@
+{
+  "configure_expiration": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/admin/expiration/config",
+    "headers": {},
+    "body": "{\"Disabled\":false,\"DeleteFrequencyInSec\":60,\"MaxItemsToProcess\":1000}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "configure_expiration_default": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/admin/expiration/config",
+    "headers": {},
+    "body": "{\"Disabled\":true,\"DeleteFrequencyInSec\":null,\"MaxItemsToProcess\":null}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "configure_refresh": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/admin/refresh/config",
+    "headers": {},
+    "body": "{\"Disabled\":false,\"RefreshFrequencyInSec\":30,\"MaxItemsToProcess\":500}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "configure_refresh_default": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/admin/refresh/config",
+    "headers": {},
+    "body": "{\"Disabled\":false,\"RefreshFrequencyInSec\":null,\"MaxItemsToProcess\":null}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "configure_data_archival": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/admin/data-archival/config",
+    "headers": {},
+    "body": "{\"Disabled\":false,\"ArchiveFrequencyInSec\":120,\"MaxItemsToProcess\":10}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "configure_data_archival_default": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/admin/data-archival/config",
+    "headers": {},
+    "body": "{\"Disabled\":false,\"ArchiveFrequencyInSec\":null,\"MaxItemsToProcess\":null}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "start_transactions_recording": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/admin/transactions/start-recording",
+    "headers": {},
+    "body": "{\"File\":\"/tmp/recording é.log\"}",
+    "is_read_request": false,
+    "response_type": "Empty",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "stop_transactions_recording": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/admin/transactions/stop-recording",
+    "headers": {},
+    "body": null,
+    "is_read_request": false,
+    "response_type": "Empty",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "replay_transactions_recording": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/transactions/replay?operationId=5",
+    "headers": {
+      "Content-Type": "multipart/form-data; boundary=\"BOUNDARY\"",
+      "Content-Length": "188"
+    },
+    "body": "--BOUNDARY\r\nContent-Disposition: form-data; name=file; filename=name; filename*=utf-8''name\r\n\r\nrecorded transactions\r\n--BOUNDARY--\r\n",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  }
+}

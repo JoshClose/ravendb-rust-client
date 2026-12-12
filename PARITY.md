@@ -7,14 +7,14 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Totals
 
-**491 of 1363 files done (36.0 %).**
+**572 of 1363 files done (42.0 %).**
 
 | Status | Files |
 |---|---:|
-| todo | 834 |
-| ported | 283 |
-| partial | 29 |
-| merged | 60 |
+| todo | 748 |
+| ported | 362 |
+| partial | 34 |
+| merged | 62 |
 | n/a | 148 |
 | deferred | 9 |
 | **total** | **1363** |
@@ -26,26 +26,26 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | (root) | 6 | 3 | 1 | 0 | 0 | 2 | 0 | 50.0 % |
 | Documents | 7 | 4 | 0 | 2 | 0 | 1 | 0 | 14.3 % |
 | Documents/AI | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Documents/Attachments | 6 | 5 | 1 | 0 | 0 | 0 | 0 | 16.7 % |
+| Documents/Attachments | 6 | 4 | 2 | 0 | 0 | 0 | 0 | 33.3 % |
 | Documents/BulkInsert | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Documents/Changes | 20 | 0 | 19 | 1 | 0 | 0 | 0 | 95.0 % |
-| Documents/Commands | 65 | 31 | 31 | 3 | 0 | 0 | 0 | 47.7 % |
+| Documents/Commands | 65 | 18 | 43 | 3 | 1 | 0 | 0 | 67.7 % |
 | Documents/Conventions | 3 | 1 | 1 | 1 | 0 | 0 | 0 | 33.3 % |
 | Documents/DataArchival | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 100.0 % |
 | Documents/Identity | 7 | 2 | 5 | 0 | 0 | 0 | 0 | 71.4 % |
 | Documents/Indexes | 79 | 0 | 46 | 5 | 12 | 14 | 2 | 91.1 % |
 | Documents/Linq | 11 | 0 | 0 | 0 | 0 | 11 | 0 | 100.0 % |
-| Documents/Operations | 329 | 274 | 50 | 5 | 0 | 0 | 0 | 15.2 % |
+| Documents/Operations | 329 | 206 | 115 | 7 | 1 | 0 | 0 | 35.3 % |
 | Documents/Queries | 74 | 66 | 1 | 1 | 5 | 1 | 0 | 9.5 % |
 | Documents/Replication | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Documents/Session | 192 | 146 | 1 | 2 | 43 | 0 | 0 | 22.9 % |
+| Documents/Session | 192 | 145 | 1 | 3 | 43 | 0 | 0 | 22.9 % |
 | Documents/Smuggler | 13 | 13 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Documents/Subscriptions | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Documents/TimeSeries | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
+| Documents/TimeSeries | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0.0 % |
 | Exceptions | 93 | 0 | 92 | 0 | 0 | 1 | 0 | 100.0 % |
 | Extensions | 20 | 18 | 0 | 0 | 0 | 2 | 0 | 10.0 % |
 | Http | 23 | 1 | 18 | 4 | 0 | 0 | 0 | 78.3 % |
-| Json | 43 | 17 | 0 | 0 | 0 | 26 | 0 | 60.5 % |
+| Json | 43 | 16 | 1 | 0 | 0 | 26 | 0 | 62.8 % |
 | Logging | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 100.0 % |
 | Properties | 3 | 0 | 0 | 0 | 0 | 3 | 0 | 100.0 % |
 | ServerWide | 6 | 3 | 0 | 3 | 0 | 0 | 0 | 0.0 % |
@@ -54,7 +54,7 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | ServerWide/Sharding | 13 | 13 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | ServerWide/Tcp | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Util | 30 | 23 | 3 | 0 | 0 | 4 | 0 | 23.3 % |
-| Sparrow | 28 | 19 | 0 | 0 | 0 | 9 | 0 | 32.1 % |
+| Sparrow | 28 | 18 | 0 | 1 | 0 | 9 | 0 | 32.1 % |
 | Sparrow/Backups | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Sparrow/Binary | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Sparrow/Collections | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
@@ -94,9 +94,13 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 - `src/Raven.Client/Documents/Operations/MaintenanceOperationExecutor.cs` (partial): ForShard comes with Phase 5 (server-wide, cluster, sharding)
 - `src/Raven.Client/Documents/Operations/OperationState.cs` (partial): results and progress of operations owned by later phases (indexes, smuggler, backups, sharding) arrive as the Other variant until those phases type them
 - `src/Raven.Client/Documents/Operations/PatchByQueryOperation.cs` (partial): the LINQ overloads are n/a; the sharded operation id comes with Phase 5 (server-wide, cluster, sharding)
+- `src/Raven.Client/Documents/Operations/TimeSeries/GetTimeSeriesOperation.cs` (partial): the typed GetTimeSeriesOperation<TValues> comes with the session's typed time series (Phase 2)
+- `src/Raven.Client/Documents/Operations/TimeSeries/TimeSeriesRangeResult.cs` (partial): the typed TimeSeriesRangeResult<TValues> and MissingIncludes come with the session's time series (Phase 2)
 - `src/Raven.Client/Documents/Queries/IndexQuery.cs` (partial): query text, parameters, tag and the wait/skip flags; the rest comes with Phase 3 (queries)
 - `src/Raven.Client/Documents/Session/Events.cs` (partial): the request executor's events; the session events come with Phase 2 (session)
 - `src/Raven.Client/Documents/Session/SessionOptions.cs` (partial): TransactionMode, OptimisticConcurrencyMode and the batch behaviors; SessionOptions itself comes with Phase 2 (session)
+- `src/Raven.Client/Documents/Session/TimeSeries/TimeSeriesEntry.cs` (partial): the plain entry; the typed entry comes with the session's time series (Phase 2)
+- `src/Raven.Client/Documents/TimeSeries/TimeSeriesOperations.cs` (partial): the typed-entry registration (RegisterAsync<TCollection, TTimeSeriesEntry>) comes with the session's typed time series (Phase 2)
 - `src/Raven.Client/Http/Behaviors/AbstractCommandResponseBehavior.cs` (partial): the default response behavior is inlined; replaceable behaviors (used by sharding) come with Phase 5 (server-wide, cluster, sharding)
 - `src/Raven.Client/Http/Behaviors/DefaultCommandResponseBehavior.cs` (partial): the default response behavior is inlined; replaceable behaviors (used by sharding) come with Phase 5 (server-wide, cluster, sharding)
 - `src/Raven.Client/Http/IRavenHttpClientFactory.cs` (partial): the factory is built in; a user-supplied factory (C#'s HttpClientFactory convention) can follow in Phase 8
@@ -113,3 +117,4 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 - `src/Raven.Embedded/RuntimeFrameworkVersionMatcher.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)
 - `src/Raven.Embedded/ServerOptions.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)
 - `src/Raven.Embedded/ServerProcessExitedEventArgs.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)
+- `src/Sparrow/TimeValue.cs` (partial): what the client serializes; the server-side arithmetic helpers are not ported
