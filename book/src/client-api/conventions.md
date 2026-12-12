@@ -25,8 +25,7 @@ Request bodies are compressed with zstd by default, as the C# client does since 
 
 ## Session defaults
 
-Some conventions are defaults for the sessions opened from the store (sessions arrive in
-Phase 2):
+Some conventions are defaults for the sessions opened from the store:
 
 ```rust
 {{#include ../../examples/src/conventions.rs:session_defaults}}
