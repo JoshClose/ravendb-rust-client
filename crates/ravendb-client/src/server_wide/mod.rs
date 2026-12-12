@@ -1,5 +1,8 @@
-//! Port of `Raven.Client.ServerWide`: the database record, cluster-level commands and server
-//! operations.
+//! Port of `Raven.Client.ServerWide`: the database record, cluster-level commands, server
+//! operations and sharding.
+//!
+//! Not ported: `Helpers` and `SecurityClearanceAttribute` (internal), and `Tcp` (the TCP
+//! protocol arrives with subscriptions in Phase 6).
 
 #[macro_use]
 mod macros;
