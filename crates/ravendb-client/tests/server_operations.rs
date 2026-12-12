@@ -8,9 +8,9 @@
 use ravendb_client::documents::commands::PutDocumentCommand;
 use ravendb_client::prelude::*;
 use ravendb_client::server_wide::operations::{
-    CompactDatabaseOperation, CreateDatabaseCommand, CreateDatabaseOperation,
-    DatabaseRecordBuilder, DeleteDatabasesOperation, GetBuildNumberOperation,
-    GetDatabaseNamesOperation, GetDatabaseRecordOperation,
+    CompactDatabaseOperation, CompactionResult, CreateDatabaseOperation, DatabaseRecordBuilder,
+    DeleteDatabasesOperation, GetBuildNumberOperation, GetDatabaseNamesOperation,
+    GetDatabaseRecordOperation, UpdateDatabaseOperation,
 };
 use ravendb_client::server_wide::{CompactSettings, DatabaseLockMode, DatabaseRecord};
 use std::time::{Duration, Instant};
@@ -125,21 +125,6 @@ async fn wait_until_deleted(store: &DocumentStore, name: &str) -> TestResult {
     }
 }
 
-/// Writes a record over an existing one (C#'s `UpdateDatabaseOperation`, Phase 5), through
-/// the public `CreateDatabaseCommand` with an etag.
-struct UpdateRecord(DatabaseRecord, i64);
-
-impl ServerOperation for UpdateRecord {
-    type Command = CreateDatabaseCommand;
-
-    fn get_command(
-        &self,
-        _conventions: &DocumentConventions,
-    ) -> ravendb_client::Result<Self::Command> {
-        CreateDatabaseCommand::new(self.0.clone(), 1, Some(self.1))
-    }
-}
-
 // Node GetDatabaseRecordTest, plus a database created with the record builder.
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
@@ -207,7 +192,7 @@ async fn can_read_database_records() -> TestResult {
     store
         .maintenance()
         .server()
-        .send(UpdateRecord(unlocked, record.etag))
+        .send(UpdateDatabaseOperation::new(unlocked, record.etag)?)
         .await?;
     let node_tag = record.topology.as_ref().unwrap().members[0].clone();
     store
@@ -307,14 +292,9 @@ async fn can_compact_database() -> TestResult {
         .wait_for_completion_with_timeout(Duration::from_secs(60))
         .await?
         .expect("a compaction result");
-    assert!(
-        result.message().is_some_and(|m| !m.is_empty())
-            || matches!(
-                result,
-                ravendb_client::documents::operations::OperationResult::Other(_)
-            ),
-        "{result:?}"
-    );
+    let compaction = CompactionResult::from_operation_result(&result).expect("a compaction result");
+    assert_eq!(compaction.name.as_deref(), Some(db.name()));
+    assert!(compaction.processed || compaction.skipped, "{compaction:?}");
 
     store.close().await;
     db.delete().await?;
