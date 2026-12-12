@@ -610,6 +610,36 @@ impl AdvancedSessionOperations {
         Ok(doc)
     }
 
+    /// Port of `GetRevisionOperation.GetRevision<T>(document)`: the entity of a revision. It
+    /// is tracked with `IgnoreChanges` (so `save_changes` never writes it) and not by id, so
+    /// it doesn't replace the document's own entity. A no-tracking session doesn't track it.
+    pub(crate) fn track_revision<T: Document>(&mut self, document: Value) -> Result<Doc<T>> {
+        let (id, change_vector) = id_and_change_vector(&document)?;
+        let (entity, document) = self.convert_to_entity::<T>(&id, document)?;
+        if self.no_tracking {
+            return Ok(Doc::new(entity, Some(id)));
+        }
+        let unknown_fields = self.unknown_fields_of(&document, &entity)?;
+        let doc = Doc::new(entity, Some(id.clone()));
+        let seq = self.next_seq();
+        let info = DocumentInfo {
+            id,
+            change_vector: Some(change_vector),
+            concurrency_check_mode: ConcurrencyCheckMode::Auto,
+            ignore_changes: true,
+            metadata: metadata_of(&document),
+            metadata_changed: false,
+            document: Some(document),
+            unknown_fields,
+            entity: doc.cell().clone(),
+            deleted: false,
+            pending_dirty: false,
+            seq,
+        };
+        self.documents_by_entity.insert(doc.key(), info);
+        Ok(doc)
+    }
+
     /// Port of `LoadOperation.GetDocument<T>(id)`: the tracked entity for an id the session
     /// knows (tracked or included), or `None`.
     pub(crate) fn get_tracked_document<T: Document>(&mut self, id: &str) -> Result<Option<Doc<T>>> {

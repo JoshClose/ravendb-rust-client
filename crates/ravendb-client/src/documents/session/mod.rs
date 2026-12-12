@@ -59,9 +59,14 @@ pub use lazy::{
 pub use loaders::{LoadBuilder, LoadManyBuilder, LoadStartingWithBuilder, MultiLoaderWithInclude};
 pub use metadata::MetadataDictionary;
 pub use response_time_information::{ResponseTimeInformation, ResponseTimeItem};
+pub use session_attachments::AttachmentsSessionOperations;
 pub use session_info::SessionInfo;
 pub use session_options::{
     ForceRevisionStrategy, SessionOptions, ShardedBatchBehavior, TransactionMode,
 };
 pub use session_patch::{JavaScriptArray, JavaScriptDictionary};
+pub use session_revisions::{
+    LazyRevisionsOperations, RevisionsForBuilder, RevisionsMetadataForBuilder,
+    RevisionsSessionOperations,
+};
 pub use tracked_entities::EntityInfo;

@@ -105,7 +105,6 @@ pub struct AdvancedSessionOperations {
     /// Port of `TimeSeriesByDocId`.
     pub(crate) time_series_by_doc_id: super::session_time_series::TimeSeriesByDocId,
     /// Port of `IncludeRevisionsByChangeVector` and `IncludeRevisionsIdByDateTimeBefore`.
-    #[allow(dead_code, reason = "filled in by the session revisions")]
     pub(crate) included_revisions: super::session_revisions::IncludedRevisions,
     /// Port of the cluster-transaction session (`GetClusterSession()`).
     pub(crate) cluster_session: super::cluster_transaction::ClusterTransactionState,
