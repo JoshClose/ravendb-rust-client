@@ -58,6 +58,7 @@ pub use load_balance_behavior::LoadBalanceBehavior;
 pub use node_selector::NodeSelector;
 pub use raven_command::{RavenCommand, ResponseDisposeHandling, ResponseType};
 pub use read_balance_behavior::ReadBalanceBehavior;
+pub(crate) use request::reader_stream;
 pub use request::{RavenRequest, RequestBody, StreamBody};
 pub use request_executor::{RequestExecutor, UpdateTopologyParameters};
 pub use response::{RavenResponse, status_code_name};

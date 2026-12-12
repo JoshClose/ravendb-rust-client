@@ -412,9 +412,60 @@ Area("requests_attachments.json");
 
 // ---------------------------------------------------------------- compare exchange
 Area("requests_compare_exchange.json");
+var cmpxchgMetadata = new Raven.Client.Json.MetadataAsDictionary
+{
+    ["@expires"] = "2030-01-01T00:00:00.0000000Z",
+    ["Custom"] = "x",
+};
+await Case("cmpxchg_put_string", () => new PutCompareExchangeValueOperation<string>("users/1 é", "John", 0).GetCommand(null, conventions, ctx, null));
+await Case("cmpxchg_put_object", () => new PutCompareExchangeValueOperation<Dictionary<string, object>>("emails/a@b.c",
+    new Dictionary<string, object> { ["Name"] = "John", ["Age"] = 30, ["Tags"] = new[] { "a", "b" } }, 5).GetCommand(null, conventions, ctx, null));
+await Case("cmpxchg_put_number", () => new PutCompareExchangeValueOperation<long>("counter", 42, 7).GetCommand(null, conventions, ctx, null));
+await Case("cmpxchg_put_null", () => new PutCompareExchangeValueOperation<string>("nothing", null, 0).GetCommand(null, conventions, ctx, null));
+await Case("cmpxchg_put_metadata", () => new PutCompareExchangeValueOperation<string>("users/2", "Jane", 0, cmpxchgMetadata).GetCommand(null, conventions, ctx, null));
+await Case("cmpxchg_get", () => new GetCompareExchangeValueOperation<string>("users/1 é").GetCommand(null, conventions, ctx, null));
+await Case("cmpxchg_get_node_tag", () => ((GetCompareExchangeValueOperation<string>)Activator.CreateInstance(typeof(GetCompareExchangeValueOperation<string>), All, null,
+    new object?[] { "users/1", "B" }, null)!).GetCommand(null, conventions, ctx, null));
+await Case("cmpxchg_get_values_keys", () => new GetCompareExchangeValuesOperation<string>(new[] { "users/1", "a b/é" }).GetCommand(null, conventions, ctx, null));
+await Case("cmpxchg_get_values_starts_with", () => new GetCompareExchangeValuesOperation<string>("users/ é", 10, 25).GetCommand(null, conventions, ctx, null));
+await Case("cmpxchg_get_values_starts_with_only", () => new GetCompareExchangeValuesOperation<string>("users/").GetCommand(null, conventions, ctx, null));
+await Case("cmpxchg_get_values_all", () => new GetCompareExchangeValuesOperation<string>((string)null!, 0, 1024).GetCommand(null, conventions, ctx, null));
+await Case("cmpxchg_delete", () => new DeleteCompareExchangeValueOperation<string>("users/1 é", 5).GetCommand(null, conventions, ctx, null));
 
 // ---------------------------------------------------------------- counters
 Area("requests_counters.json");
+await Case("counter_batch", () => new CounterBatchOperation(new CounterBatch
+{
+    ReplyWithAllNodesValues = true,
+    Documents =
+    {
+        new DocumentCountersOperation
+        {
+            DocumentId = "users/1",
+            Operations = new List<CounterOperation>
+            {
+                new CounterOperation { Type = CounterOperationType.Increment, CounterName = "likes", Delta = 5 },
+                new CounterOperation { Type = CounterOperationType.Delete, CounterName = "dislikes" },
+            },
+        },
+        new DocumentCountersOperation
+        {
+            DocumentId = "users/2",
+            Operations = new List<CounterOperation> { new CounterOperation { Type = CounterOperationType.Get, CounterName = "views" } },
+        },
+    },
+}).GetCommand(null, conventions, ctx, null));
+await Case("counter_batch_default", () => new CounterBatchOperation(new CounterBatch()).GetCommand(null, conventions, ctx, null));
+await Case("get_counters_one", () => new GetCountersOperation("users/1 é", "likes ü").GetCommand(null, conventions, ctx, null));
+await Case("get_counters_many", () => new GetCountersOperation("users/1", new[] { "likes", "dis likes", "likes" }).GetCommand(null, conventions, ctx, null));
+await Case("get_counters_all", () => new GetCountersOperation("users/1").GetCommand(null, conventions, ctx, null));
+await Case("get_counters_one_full", () => new GetCountersOperation("users/1", "likes", true).GetCommand(null, conventions, ctx, null));
+await Case("get_counters_many_full", () => new GetCountersOperation("users/1", new[] { "a", "b" }, true).GetCommand(null, conventions, ctx, null));
+await Case("get_counters_all_full", () => new GetCountersOperation("users/1", true).GetCommand(null, conventions, ctx, null));
+await Case("get_counters_long", () => new GetCountersOperation("users/1",
+    Enumerable.Range(0, 120).Select(i => $"counter-{i:D3}").Append("counter-000").ToArray()).GetCommand(null, conventions, ctx, null));
+await Case("get_counters_long_full", () => new GetCountersOperation("users/1",
+    Enumerable.Range(0, 120).Select(i => $"counter-{i:D3}").ToArray(), true).GetCommand(null, conventions, ctx, null));
 
 // ---------------------------------------------------------------- time series
 Area("requests_time_series.json");
@@ -424,9 +475,58 @@ Area("requests_revisions.json");
 
 // ---------------------------------------------------------------- expiration, refresh, data archival, transactions recording
 Area("requests_document_settings.json");
+await Case("configure_expiration", () => new ConfigureExpirationOperation(new ExpirationConfiguration
+{
+    Disabled = false,
+    DeleteFrequencyInSec = 60,
+    MaxItemsToProcess = 1000,
+}).GetCommand(conventions, ctx));
+await Case("configure_expiration_default", () => new ConfigureExpirationOperation(new ExpirationConfiguration { Disabled = true }).GetCommand(conventions, ctx));
+await Case("configure_refresh", () => new ConfigureRefreshOperation(new RefreshConfiguration
+{
+    Disabled = false,
+    RefreshFrequencyInSec = 30,
+    MaxItemsToProcess = 500,
+}).GetCommand(conventions, ctx));
+await Case("configure_refresh_default", () => new ConfigureRefreshOperation(new RefreshConfiguration()).GetCommand(conventions, ctx));
+await Case("configure_data_archival", () => new ConfigureDataArchivalOperation(new DataArchivalConfiguration
+{
+    Disabled = false,
+    ArchiveFrequencyInSec = 120,
+    MaxItemsToProcess = 10,
+}).GetCommand(conventions, ctx));
+await Case("configure_data_archival_default", () => new ConfigureDataArchivalOperation(new DataArchivalConfiguration()).GetCommand(conventions, ctx));
+await Case("start_transactions_recording", () => new StartTransactionsRecordingOperation("/tmp/recording é.log").GetCommand(conventions, ctx));
+await Case("stop_transactions_recording", () => new StopTransactionsRecordingOperation().GetCommand(conventions, ctx));
+await Case("replay_transactions_recording", () => new ReplayTransactionsRecordingOperation(new MemoryStream(Encoding.UTF8.GetBytes("recorded transactions")), 5).GetCommand(conventions, ctx));
 
 // ---------------------------------------------------------------- statistics, patching and other document commands
 Area("requests_document_operations.json");
+await Case("get_essential_statistics", () => new GetEssentialStatisticsOperation().GetCommand(conventions, ctx));
+await Case("get_essential_statistics_debug", () => ((GetEssentialStatisticsOperation)Activator.CreateInstance(typeof(GetEssentialStatisticsOperation), All, null,
+    new object?[] { "failure=check" }, null)!).GetCommand(conventions, ctx));
+await Case("get_detailed_statistics", () => new GetDetailedStatisticsOperation().GetCommand(conventions, ctx));
+await Case("get_detailed_statistics_debug", () => ((GetDetailedStatisticsOperation)Activator.CreateInstance(typeof(GetDetailedStatisticsOperation), All, null,
+    new object?[] { "failure=check" }, null)!).GetCommand(conventions, ctx));
+await Case("get_collection_statistics", () => new GetCollectionStatisticsOperation().GetCommand(conventions, ctx));
+await Case("get_detailed_collection_statistics", () => new GetDetailedCollectionStatisticsOperation().GetCommand(conventions, ctx));
+await Case("patch", () => new PatchOperation("users/1 é", "A:1-x",
+    new PatchRequest { Script = "this.Name = args.name;", Values = { ["name"] = "Jane", ["n"] = 5 } },
+    new PatchRequest { Script = "this.Name = 'created';" },
+    skipPatchIfChangeVectorMismatch: true).GetCommand(null, conventions, ctx, null));
+await Case("patch_simple", () => new PatchOperation("users/1", null, new PatchRequest { Script = "this.X = 1" }).GetCommand(null, conventions, ctx, null));
+await Case("patch_debug_test", () => new PatchOperation("users/1", null, new PatchRequest { Script = "this.X = 1" })
+    .GetCommand(null, conventions, ctx, null, returnDebugInformation: true, test: true));
+await Case("json_patch", () => new JsonPatchOperation("users/1 é+x", new JsonPatchDocument().Add("/Name", "x").Remove("/Age").Replace("/Tags/0", new[] { 1, 2 })).GetCommand(null, conventions, ctx, null));
+await Case("get_conflicts", () => new GetConflictsCommand("users/1 é"));
+await Case("get_document_size", () => Construct("Raven.Client.Documents.Commands.GetDocumentSizeCommand", "users/1 é"));
+await Case("get_collection_fields", () => Construct("Raven.Client.Documents.Commands.GetCollectionFieldsCommand", "Users é", "Na me"));
+await Case("get_collection_fields_collection", () => Construct("Raven.Client.Documents.Commands.GetCollectionFieldsCommand", "Users", null));
+await Case("get_collection_fields_prefix", () => Construct("Raven.Client.Documents.Commands.GetCollectionFieldsCommand", null, "Name"));
+await Case("get_collection_fields_all", () => Construct("Raven.Client.Documents.Commands.GetCollectionFieldsCommand", null, null));
+await Case("preview_collection", () => Construct("Raven.Client.Documents.Commands.PreviewCollectionCommand", "Users é"));
+await Case("preview_collection_all", () => Construct("Raven.Client.Documents.Commands.PreviewCollectionCommand", new object?[] { null }));
+await Case("get_next_server_operation_id", () => Construct("Raven.Client.Documents.Commands.GetNextServerOperationIdCommand"));
 
 current = results;
 

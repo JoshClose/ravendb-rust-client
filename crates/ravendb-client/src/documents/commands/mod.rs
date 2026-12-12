@@ -10,6 +10,10 @@
 //! | `DeleteDocumentCommand` | [`DeleteDocumentCommand`] |
 //! | `NextIdentityForCommand`, `SeedIdentityForCommand` | [`NextIdentityForCommand`], [`SeedIdentityForCommand`] |
 //! | `GetNextOperationIdCommand`, `KillOperationCommand` | [`GetNextOperationIdCommand`], [`KillOperationCommand`] |
+//! | `GetConflictsCommand`, `GetConflictsResult` | [`GetConflictsCommand`], [`GetConflictsResult`] |
+//! | `GetDocumentSizeCommand`, `DocumentSizeDetails`, `SizeDetails` | [`GetDocumentSizeCommand`], [`DocumentSizeDetails`] |
+//! | `GetCollectionFieldsCommand`, `PreviewCollectionCommand` | [`GetCollectionFieldsCommand`], [`PreviewCollectionCommand`] |
+//! | `GetNextServerOperationIdCommand` | [`GetNextServerOperationIdCommand`] |
 //! | `Batches.*` | [`batches`] |
 //!
 //! `next_hilo.rs` and `hilo_return.rs` belong to the identity work (agent b).
@@ -41,13 +45,18 @@ mod seed_identity_for;
 
 pub use conditional_get_documents::{ConditionalGetDocumentsCommand, ConditionalGetResult};
 pub use delete_document::DeleteDocumentCommand;
+pub use get_collection_fields::GetCollectionFieldsCommand;
+pub use get_conflicts::{Conflict, GetConflictsCommand, GetConflictsResult};
+pub use get_document_size::{DocumentSizeDetails, GetDocumentSizeCommand};
 pub use get_documents::{GetDocumentsCommand, GetDocumentsResult};
 pub use get_next_operation_id::GetNextOperationIdCommand;
+pub use get_next_server_operation_id::GetNextServerOperationIdCommand;
 pub use head_document::HeadDocumentCommand;
 pub use hilo_return::HiLoReturnCommand;
 pub use kill_operation::KillOperationCommand;
 pub(crate) use kill_operation::KillServerOperationCommand;
 pub use next_hilo::NextHiLoCommand;
 pub use next_identity_for::NextIdentityForCommand;
+pub use preview_collection::PreviewCollectionCommand;
 pub use put_document::PutDocumentCommand;
 pub use seed_identity_for::SeedIdentityForCommand;

@@ -1,1 +1,213 @@
-{}
+{
+  "get_essential_statistics": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/stats/essential",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_essential_statistics_debug": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/stats/essential?failure=check",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_detailed_statistics": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/stats/detailed",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_detailed_statistics_debug": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/stats/detailed?failure=check",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_collection_statistics": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/collections/stats",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_detailed_collection_statistics": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/collections/stats/detailed",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "patch": {
+    "method": "PATCH",
+    "url": "http://127.0.0.1:8080/databases/db/docs?id=users%2F1%20%C3%A9&skipPatchIfChangeVectorMismatch=true",
+    "headers": {
+      "If-Match": "\"A:1-x\""
+    },
+    "body": "{\"Patch\":{\"Script\":\"this.Name = args.name;\",\"Values\":{\"name\":\"Jane\",\"n\":5}},\"PatchIfMissing\":{\"Script\":\"this.Name = 'created';\",\"Values\":{}}}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "patch_simple": {
+    "method": "PATCH",
+    "url": "http://127.0.0.1:8080/databases/db/docs?id=users%2F1",
+    "headers": {},
+    "body": "{\"Patch\":{\"Script\":\"this.X = 1\",\"Values\":{}},\"PatchIfMissing\":null}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "patch_debug_test": {
+    "method": "PATCH",
+    "url": "http://127.0.0.1:8080/databases/db/docs?id=users%2F1&debug=true&test=true",
+    "headers": {},
+    "body": "{\"Patch\":{\"Script\":\"this.X = 1\",\"Values\":{}},\"PatchIfMissing\":null}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "json_patch": {
+    "method": "PATCH",
+    "url": "http://127.0.0.1:8080/databases/db/json-patch?id=users%2F1+%C3%A9%2Bx",
+    "headers": {},
+    "body": "{\"Operations\":[{\"value\":\"x\",\"path\":\"/Name\",\"op\":\"add\"},{\"path\":\"/Age\",\"op\":\"remove\"},{\"value\":[1,2],\"path\":\"/Tags/0\",\"op\":\"replace\"}]}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_conflicts": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/replication/conflicts?docId=users%2F1%20%C3%A9",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_document_size": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/docs/size?id=users%2F1%20%C3%A9",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_collection_fields": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/studio/collections/fields?collection=Users%20%C3%A9&prefix=Na%20me",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_collection_fields_collection": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/studio/collections/fields?collection=Users",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_collection_fields_prefix": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/studio/collections/fields?prefix=Name",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_collection_fields_all": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/studio/collections/fields",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "preview_collection": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/studio/collections/preview?collection=Users%20%C3%A9",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "preview_collection_all": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/studio/collections/preview",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_next_server_operation_id": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/admin/operations/next-operation-id",
+    "headers": {},
+    "body": null,
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  }
+}

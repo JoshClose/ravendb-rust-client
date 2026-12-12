@@ -39,6 +39,7 @@ impl Fixtures {
 
     /// Marks a case as checked without building a request: for cases where C# fails before
     /// sending (the fixture holds the error) and the Rust check is elsewhere.
+    #[allow(dead_code)] // Not every area has such cases.
     pub(crate) fn mark_checked(&self, case: &str) {
         let _ = self.case(case);
         self.checked.lock().unwrap().insert(case.to_owned());
@@ -89,9 +90,12 @@ impl Fixtures {
                 )
             })
             .collect();
+        // .NET computes `Content-Length` for multipart forms; reqwest sets it when sending.
+        let mut expected_headers = expected["headers"].as_object().cloned().unwrap_or_default();
+        expected_headers.remove("Content-Length");
         assert_eq!(
             Value::Object(headers),
-            expected["headers"],
+            Value::Object(expected_headers),
             "{case}: headers"
         );
         let body = request.body.as_ref().map(|b| match b {

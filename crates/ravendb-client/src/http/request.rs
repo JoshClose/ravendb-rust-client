@@ -100,10 +100,7 @@ impl StreamBody {
     where
         R: AsyncRead + Send + 'static,
     {
-        Self::new(ReaderStream {
-            reader: Some(Box::pin(reader)),
-            buffer: vec![0; 64 * 1024].into_boxed_slice(),
-        })
+        Self::new(reader_stream(reader))
     }
 
     /// Whether a request already took the stream.
@@ -128,6 +125,18 @@ impl fmt::Debug for StreamBody {
         f.debug_struct("StreamBody")
             .field("consumed", &self.is_consumed())
             .finish()
+    }
+}
+
+/// Reads `reader` as a stream of chunks of up to 64 KiB, for bodies that wrap a reader's
+/// content (multipart forms).
+pub(crate) fn reader_stream<R>(reader: R) -> impl Stream<Item = io::Result<Bytes>> + Send + 'static
+where
+    R: AsyncRead + Send + 'static,
+{
+    ReaderStream {
+        reader: Some(Box::pin(reader)),
+        buffer: vec![0; 64 * 1024].into_boxed_slice(),
     }
 }
 

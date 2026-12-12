@@ -1,6 +1,8 @@
 //! Port of `Raven.Client/Documents/Operations/OperationExecutor.cs` and
-//! `OperationExecutor.Operations.cs`. The patch helpers of `OperationExecutor.Patching.cs`
-//! arrive with `PatchOperation` (Phase 3).
+//! `OperationExecutor.Operations.cs`; the patch helpers of `OperationExecutor.Patching.cs`
+//! are in `patching`.
+
+mod patching;
 
 use super::{Operation, OperationHandle, OperationIdResult};
 use crate::documents::DocumentStore;
