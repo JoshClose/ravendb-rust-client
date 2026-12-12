@@ -28,7 +28,8 @@ cargo xtask upstream merge-forward        # merge the next older line into this 
 cargo xtask parity                        # regenerate PARITY.md
 cargo xtask api-dump <version>            # NuGet -> upstream/api/<version>.json (.NET 10 SDK)
 cargo xtask api-diff <from> <to>
-cargo xtask docs check                    # book build, link check, rustdoc -D warnings
+cargo xtask docs check                    # book build, link check, rustdoc -D warnings, theme
+cargo xtask docs theme                    # rebuild book/theme's CSS, highlight.js, fonts (npm)
 cargo test -p ravendb-book-examples       # docs samples
 ```
 
@@ -46,7 +47,9 @@ cargo test -p ravendb-book-examples       # docs samples
 | `upstream/` | `lines.toml` (read from the default branch), `upstream.toml` (this branch's pin), `port-map.toml`, `api/`, `sync/` |
 | `.upstream/` | Upstream and reference-client clones (gitignored) |
 | `book/src/`, `book/examples/` | Docs site pages and their compiled, tested samples |
-| `docs/` | Porting guide and ADRs (not published) |
+| `book/theme/`, `book/tailwind/` | The site's mdBook theme; its CSS, highlight.js, elements.js and fonts are built from `book/tailwind`. Based on Tailwind Plus, so not MIT: see `book/theme/README.md` |
+| `book/src/brand/` | The logos (SVG masters), also served by the site at `/brand/` |
+| `docs/` | Porting guide, ADRs and the style guide (not published) |
 | `.github/workflows/` | ci, nightly, upstream-check, docs, release |
 
 ## Branches
@@ -97,6 +100,9 @@ cargo test -p ravendb-book-examples       # docs samples
   `RAVENDB_TEST_LICENSE_FILE`, set in `.cargo/config.toml`). It enables `test-server up
   --cluster` and licensed features. Never print, copy or commit its contents.
 - User-visible changes update the guide page and its sample in `book/examples`.
+- Visual work (the site, README, diagrams, images) follows
+  [docs/style-guide.md](docs/style-guide.md): its logos, colours and type. Don't redraw
+  the logos or add colours outside its scales.
 
 ## Skills (`.claude/skills/`)
 
