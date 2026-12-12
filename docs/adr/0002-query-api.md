@@ -126,9 +126,17 @@ replacement: every builder method accepts anything that converts into a field pa
   serde renames apply. A field named like `T`'s identity property is projected as `id()`
   only when `P` has that field, matching C#, which checks the projection type.
 - **No LINQ glue.** `where_true` and the alias handling that C# needs for LINQ queries are
-  not public. `include_builder` (counters, time series, revisions and compare exchange
-  values) is crate-internal until the session's include builder exposes it, because C#
-  offers it only through LINQ's `Include(Action<IQueryIncludeBuilder>)`.
+  not public. C# offers the include builder (counters, time series, revisions and compare
+  exchange values) only through LINQ's `Include(Action<IQueryIncludeBuilder>)`; here
+  `with_includes(IncludeBuilder)` takes the session's include builder.
+- **Lazy queries and streams outlive the query's borrows.** `lazily()` returns a `'static`
+  `Lazy<T>`, and `stream()` a `StreamResults<T>` that doesn't borrow the session, so
+  neither can fill `&'s mut` out parameters or run `'s` callbacks later. A lazy query that
+  has out parameters or `after_query_executed` callbacks fails with
+  `Error::InvalidOperation` (C# fills them when the value is read); a stream fills none,
+  as in C#, and its `after_stream_executed` callbacks are `'static`. Queries borrow the
+  session, so they stream themselves (`query.stream()`) instead of being passed to
+  `session.Advanced.StreamAsync(query)`.
 - **Typed field paths are not built yet.** Every field argument is `impl Into<FieldPath>`,
   and `&str` and `String` convert into it, so typed paths can be added later without
   breaking calls.

@@ -76,8 +76,8 @@ exist, the stream fails with `Error::IndexDoesNotExist` and that name.
 
 `DocumentQuery` and `RawDocumentQuery` have `stream()`, which sends the query and returns
 the stream in place of the results. It is C#'s `Advanced.StreamAsync(query)`; here the
-query borrows the session, so the query streams itself. The index name, the statistics and
-the conditions come from the query:
+query borrows the session, so the query streams itself. The index name and the conditions
+come from the query:
 
 ```rust
 {{#include ../../examples/src/streaming.rs:document_query}}
@@ -95,7 +95,7 @@ selected field of a scalar type streams as the field's value, as when the query 
 
 ### Time series
 
-A query that `select_time_series` streams one result per document. The result is the
+A query with `select_time_series` streams one result per document. The result is the
 document's whole `TimeSeriesAggregationResult` or `TimeSeriesRawResult`, with its id in
 `StreamResult::id`:
 
