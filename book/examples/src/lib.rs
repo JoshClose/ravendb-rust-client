@@ -20,6 +20,7 @@ pub mod document_store;
 pub mod getting_started;
 pub mod indexes;
 pub mod operations;
+pub mod querying;
 pub mod revisions;
 pub mod security;
 pub mod session;

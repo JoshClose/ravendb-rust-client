@@ -175,10 +175,6 @@ impl<'s, T, M> RawDocumentQuery<'s, T, M> {
     {
         self.inner.execute_aggregation().await
     }
-
-    pub(crate) fn inner_mut(&mut self) -> &mut AbstractDocumentQuery<'s> {
-        &mut self.inner
-    }
 }
 
 impl<'s, T, M: QueryResultMode<T>> RawDocumentQuery<'s, T, M> {

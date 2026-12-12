@@ -15,9 +15,9 @@ change-tracking mode.
 
 > **Phase 2 status.** Loading (with includes, by prefix, conditionally), storing,
 > deleting, change tracking, `save_changes`, optimistic concurrency, deferred commands,
-> events and the advanced operations work. Queries arrive in Phase 3; lazy operations,
-> cluster-wide transactions in the session, attachments, counters, time series and
-> revisions through the session come later in Phase 2.
+> events and the advanced operations work, and so do [queries](../querying/querying.md).
+> Lazy operations, cluster-wide transactions in the session, attachments, counters, time
+> series and revisions through the session come later in Phase 2.
 
 ## Document types
 

@@ -18,6 +18,7 @@ const ADDITIONAL_TIME_TO_ADD_TO_TIMEOUT: Duration = Duration::from_secs(10);
 /// # async fn demo(store: &ravendb_client::DocumentStore) -> ravendb_client::Result<()> {
 /// use ravendb_client::documents::commands::QueryCommand;
 /// use ravendb_client::documents::queries::IndexQuery;
+/// use ravendb_client::http::RavenCommand;
 ///
 /// let executor = store.request_executor(None)?;
 /// let query = IndexQuery::new("from Users where Name = $name").with_parameter("name", "John")?;

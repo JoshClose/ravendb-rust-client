@@ -1459,13 +1459,10 @@ fn suggestions() {
     });
 }
 
+/// Compile-time check of the result types of tracked and projected queries.
 #[allow(dead_code)]
-fn _result_types(
-    session: &mut DocumentSession,
-) -> impl std::future::Future<Output = Result<()>> + '_ {
-    async move {
-        let _: Vec<Doc<User>> = session.query::<User>().await?;
-        let _: Vec<NameAndAge> = session.query::<User>().project_into::<NameAndAge>().await?;
-        Ok(())
-    }
+async fn _result_types(session: &mut DocumentSession) -> Result<()> {
+    let _: Vec<Doc<User>> = session.query::<User>().await?;
+    let _: Vec<NameAndAge> = session.query::<User>().project_into::<NameAndAge>().await?;
+    Ok(())
 }

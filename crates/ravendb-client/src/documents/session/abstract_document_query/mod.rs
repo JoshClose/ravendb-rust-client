@@ -10,10 +10,10 @@
 
 mod build;
 mod execute;
+mod facets;
 mod includes;
 mod more_like_this;
 mod spatial;
-mod facets;
 mod suggestions;
 
 pub(crate) use execute::ExecutedQuery;
@@ -318,11 +318,6 @@ impl<'s> AbstractDocumentQuery<'s> {
     /// Port of `AddQueryParameter`: `p0`, `p1`, … in the order parameters are added.
     pub(crate) fn add_query_parameter(&mut self, value: ParameterValue) -> String {
         add_parameter_to(&mut self.parameters, value)
-    }
-
-    /// Port of `ProjectionParameter`: `$p0` for a value used in a projection.
-    pub(crate) fn projection_parameter(&mut self, value: ParameterValue) -> String {
-        format!("${}", self.add_query_parameter(value))
     }
 
     /// Port of `AssertNoRawQuery`.

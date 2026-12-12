@@ -6,8 +6,8 @@
 
 mod basics;
 mod common;
+mod facets;
 mod features;
 mod more_like_this;
 mod spatial;
-mod facets;
 mod suggestions;
