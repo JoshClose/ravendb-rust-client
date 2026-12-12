@@ -12,6 +12,7 @@
     "@highlightjs/cdn-assets": "11.12.0",
     "@tailwindcss/cli": "4.3.5",
     "@tailwindcss/typography": "0.5.20",
+    "@tailwindplus/elements": "1.0.22",
     "tailwindcss": "4.3.5"
   }
 }

@@ -1,5 +1,10 @@
 <!DOCTYPE html>
-<html lang="{{ language }}" dir="{{ text_direction }}" class="bg-white antialiased dark:bg-raven-950">
+<!--
+  The documentation site's page template. Its layout and components derive from Tailwind Plus
+  (the Syntax template and Application UI blocks), used under the Tailwind Plus license; see
+  book/theme/README.md.
+-->
+<html lang="{{ language }}" dir="{{ text_direction }}" class="h-full bg-white antialiased dark:bg-raven-925">
 <head>
     <meta charset="UTF-8">
     <title>{{ title }}</title>
@@ -13,7 +18,7 @@
     <meta name="description" content="{{ description }}">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#0c1417" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#121c21" media="(prefers-color-scheme: dark)">
     {{#if favicon_svg}}
     <link rel="icon" href="{{ resource "favicon.svg" }}" type="image/svg+xml">
     {{/if}}
@@ -26,137 +31,194 @@
         {{#if search_js}}
         window.path_to_searchindex_js = "{{ resource "searchindex.js" }}";
         {{/if}}
-        // Light or dark before the first paint: the reader's choice, else the system's.
+        // Light, dark or the system's choice, before the first paint.
         (function () {
             let choice = null;
             try { choice = localStorage.getItem("rdb-theme"); } catch (e) { }
+            if (choice !== "light" && choice !== "dark") {
+                choice = "system";
+            }
             const dark = choice === "dark"
-                || (choice !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-            document.documentElement.classList.toggle("dark", dark);
-            document.documentElement.classList.add("js");
+                || (choice === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+            const html = document.documentElement;
+            html.classList.toggle("dark", dark);
+            html.dataset.theme = choice;
+            html.classList.add("js");
         })();
     </script>
     <script src="{{ resource "toc.js" }}"></script>
 </head>
-<body class="min-h-screen font-sans text-raven-800 dark:text-raven-200">
+<body class="flex min-h-full bg-white font-sans text-raven-900 dark:bg-raven-925 dark:text-raven-100">
     <a href="#rdb-main" class="sr-only z-[60] rounded-md bg-petrol-600 px-3 py-2 text-sm font-medium text-white focus:not-sr-only focus:fixed focus:top-2 focus:left-2">Skip to content</a>
 
-    <header class="sticky top-0 z-40 border-b border-raven-200/80 bg-white/90 backdrop-blur supports-[backdrop-filter]:bg-white/75 print:hidden dark:border-raven-800/80 dark:bg-raven-950/90 dark:supports-[backdrop-filter]:bg-raven-950/75">
-        <div class="mx-auto flex h-header max-w-[96rem] items-center gap-3 px-4 sm:px-6">
-            <button id="rdb-nav-toggle" type="button" class="-ml-1.5 inline-flex size-9 items-center justify-center rounded-md text-raven-600 hover:bg-raven-100 hover:text-raven-900 lg:hidden dark:text-raven-400 dark:hover:bg-raven-900 dark:hover:text-raven-100" aria-controls="mdbook-sidebar" aria-expanded="false" aria-label="Open the table of contents">
-                <span class="text-[1.05rem]">{{fa "solid" "bars"}}</span>
-            </button>
-
-            <a href="{{ path_to_root }}index.html" class="group flex shrink-0 items-center gap-2.5 rounded-md">
-                <img src="{{ resource "favicon.svg" }}" alt="" class="size-7">
-                <span class="font-mono text-[0.9375rem] font-[640] tracking-[-0.01em] text-raven-950 dark:text-white">ravendb-client</span>
-                <span class="hidden text-[0.8125rem] text-raven-500 md:inline dark:text-raven-400">unofficial</span>
-            </a>
-
-            <div id="rdb-version-slot" class="ml-1 min-w-0"></div>
-
-            <div class="ml-auto flex items-center gap-1 sm:gap-2">
-                {{#if search_enabled}}
-                <button id="mdbook-search-toggle" type="button" class="group inline-flex h-9 items-center gap-2 rounded-lg text-raven-500 hover:text-raven-900 max-sm:size-9 max-sm:justify-center sm:w-56 sm:bg-raven-50 sm:pr-2 sm:pl-3 sm:ring-1 sm:ring-raven-200 sm:hover:ring-raven-300 md:w-64 dark:text-raven-400 dark:hover:text-raven-100 dark:sm:bg-raven-900 dark:sm:ring-raven-800 dark:sm:hover:ring-raven-700" aria-label="Search the guide" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-search-wrapper">
-                    <span class="text-[0.9rem]">{{fa "solid" "magnifying-glass"}}</span>
-                    <span class="hidden flex-1 text-left text-[0.875rem] sm:block">Search the guide</span>
-                    <kbd class="hidden rounded border border-raven-200 bg-white px-1.5 font-mono text-[0.6875rem] text-raven-500 sm:block dark:border-raven-700 dark:bg-raven-950 dark:text-raven-400">/</kbd>
+    <div class="flex w-full flex-col">
+        <header id="rdb-header" class="sticky top-0 z-50 flex flex-none flex-wrap items-center justify-between bg-white px-4 py-5 shadow-md shadow-raven-900/5 transition duration-500 sm:px-6 lg:px-8 print:hidden dark:bg-raven-925/95 dark:shadow-none dark:backdrop-blur-sm dark:[@supports(backdrop-filter:blur(0))]:bg-raven-925/75">
+            <div class="mr-6 flex lg:hidden">
+                <button type="button" command="show-modal" commandfor="rdb-mobile-nav" class="relative" aria-label="Open the table of contents">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" class="h-6 w-6 stroke-raven-500"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
                 </button>
-                {{/if}}
-                <a id="rdb-api-link" href="{{ path_to_root }}api/ravendb_client/index.html" class="hidden rounded-md px-2.5 py-1.5 text-[0.875rem] font-medium text-raven-600 hover:bg-raven-100 hover:text-raven-900 md:block dark:text-raven-300 dark:hover:bg-raven-900 dark:hover:text-white">API reference</a>
+            </div>
+            <div class="relative flex grow basis-0 items-center gap-3">
+                <a href="{{ path_to_root }}index.html" class="flex items-center gap-2.5" aria-label="ravendb-client guide home">
+                    <img src="{{ resource "favicon.svg" }}" alt="" class="h-8 w-8">
+                    <span class="hidden font-mono text-[1.0625rem] font-[640] tracking-[-0.01em] whitespace-nowrap text-raven-900 lg:inline dark:text-white">ravendb-client</span>
+                </a>
+                <span class="hidden rounded-full bg-raven-100 px-2 py-0.5 text-xs font-medium text-raven-600 xl:inline dark:bg-raven-800 dark:text-raven-300">unofficial</span>
+            </div>
+            {{#if search_enabled}}
+            <div class="-my-5 mr-6 sm:mr-8 md:mr-0">
+                <button id="mdbook-search-toggle" type="button" class="group flex h-6 w-6 items-center justify-center sm:justify-start md:h-auto md:w-64 md:flex-none md:rounded-lg md:py-2.5 md:pr-3.5 md:pl-4 md:text-sm md:ring-1 md:ring-raven-200 md:hover:ring-raven-300 lg:w-80 xl:w-96 dark:md:bg-raven-800/75 dark:md:ring-white/5 dark:md:ring-inset dark:md:hover:bg-raven-700/40 dark:md:hover:ring-raven-500" aria-label="Search the guide" aria-expanded="false" aria-keyshortcuts="Control+K Meta+K / s" aria-controls="mdbook-search-wrapper">
+                    <svg aria-hidden="true" viewBox="0 0 20 20" class="h-5 w-5 flex-none fill-raven-400 group-hover:fill-raven-500 md:group-hover:fill-raven-400 dark:fill-raven-500"><path d="M16.293 17.707a1 1 0 0 0 1.414-1.414l-1.414 1.414ZM9 14a5 5 0 0 1-5-5H2a7 7 0 0 0 7 7v-2ZM4 9a5 5 0 0 1 5-5V2a7 7 0 0 0-7 7h2Zm5-5a5 5 0 0 1 5 5h2a7 7 0 0 0-7-7v2Zm8.707 12.293-3.757-3.757-1.414 1.414 3.757 3.757 1.414-1.414ZM14 9a4.98 4.98 0 0 1-1.464 3.536l1.414 1.414A6.98 6.98 0 0 0 16 9h-2Zm-1.464 3.536A4.98 4.98 0 0 1 9 14v2a6.98 6.98 0 0 0 4.95-2.05l-1.414-1.414Z" /></svg>
+                    <span class="sr-only md:not-sr-only md:ml-2 md:text-raven-500 md:dark:text-raven-400">Search the guide</span>
+                    <kbd class="ml-auto hidden font-medium text-raven-400 md:block dark:text-raven-500"><kbd class="font-sans" data-rdb-modifier>Ctrl&nbsp;</kbd><kbd class="font-sans">K</kbd></kbd>
+                </button>
+            </div>
+            {{/if}}
+            <div class="relative flex basis-0 items-center justify-end gap-5 sm:gap-7 md:grow md:pl-6">
+                <div id="rdb-version-slot" class="hidden sm:block"></div>
+                <a id="rdb-api-link" href="{{ path_to_root }}api/ravendb_client/index.html" class="hidden text-sm font-medium text-raven-500 hover:text-raven-700 lg:block dark:text-raven-400 dark:hover:text-raven-200">API</a>
+                <el-dropdown class="relative z-10 flex">
+                    <button type="button" class="flex h-6 w-6 items-center justify-center rounded-lg shadow-md ring-1 shadow-black/5 ring-black/5 dark:bg-raven-700 dark:ring-white/5 dark:ring-inset" aria-label="Theme">
+                        <svg aria-hidden="true" viewBox="0 0 16 16" class="rdb-theme-icon h-4 w-4 dark:hidden"><path fill-rule="evenodd" clip-rule="evenodd" d="M7 1a1 1 0 0 1 2 0v1a1 1 0 1 1-2 0V1Zm4 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm2.657-5.657a1 1 0 0 0-1.414 0l-.707.707a1 1 0 0 0 1.414 1.414l.707-.707a1 1 0 0 0 0-1.414Zm-1.415 11.313-.707-.707a1 1 0 0 1 1.415-1.415l.707.708a1 1 0 0 1-1.415 1.414ZM16 7.999a1 1 0 0 0-1-1h-1a1 1 0 1 0 0 2h1a1 1 0 0 0 1-1ZM7 14a1 1 0 1 1 2 0v1a1 1 0 1 1-2 0v-1Zm-2.536-2.464a1 1 0 0 0-1.414 0l-.707.707a1 1 0 0 0 1.414 1.414l.707-.707a1 1 0 0 0 0-1.414Zm0-8.486A1 1 0 0 1 3.05 4.464l-.707-.707a1 1 0 0 1 1.414-1.414l.707.707ZM3 8a1 1 0 0 0-1-1H1a1 1 0 0 0 0 2h1a1 1 0 0 0 1-1Z" /></svg>
+                        <svg aria-hidden="true" viewBox="0 0 16 16" class="rdb-theme-icon hidden h-4 w-4 dark:block"><path fill-rule="evenodd" clip-rule="evenodd" d="M7.23 3.333C7.757 2.905 7.68 2 7 2a6 6 0 1 0 0 12c.68 0 .758-.905.23-1.332A5.989 5.989 0 0 1 5 8c0-1.885.87-3.568 2.23-4.668ZM12 5a1 1 0 0 1 1 1 1 1 0 0 0 1 1 1 1 0 1 1 0 2 1 1 0 0 0-1 1 1 1 0 1 1-2 0 1 1 0 0 0-1-1 1 1 0 1 1 0-2 1 1 0 0 0 1-1 1 1 0 0 1 1-1Z" /></svg>
+                    </button>
+                    <el-menu anchor="bottom" popover class="w-36 space-y-1 rounded-xl bg-white p-3 text-sm font-medium shadow-md ring-1 shadow-black/5 ring-black/5 transition transition-discrete [--anchor-gap:--spacing(3)] data-closed:scale-95 data-closed:opacity-0 data-enter:duration-100 data-enter:ease-out data-leave:duration-75 data-leave:ease-in dark:bg-raven-800 dark:ring-white/5">
+                        <button type="button" data-theme-choice="light" class="rdb-theme-option group flex w-full cursor-pointer items-center rounded-[0.625rem] p-1 text-left text-raven-700 select-none focus:bg-raven-100 focus:text-raven-900 focus:outline-hidden data-selected:text-petrol-600 dark:text-raven-400 dark:focus:bg-raven-900/40 dark:focus:text-white dark:data-selected:text-petrol-300">
+                            <span class="rounded-md bg-white p-1 shadow-sm ring-1 ring-raven-900/5 dark:bg-raven-700 dark:ring-white/5 dark:ring-inset"><svg aria-hidden="true" viewBox="0 0 16 16" class="h-4 w-4 fill-raven-400 group-data-selected:fill-petrol-500 dark:group-data-selected:fill-petrol-300"><path fill-rule="evenodd" clip-rule="evenodd" d="M7 1a1 1 0 0 1 2 0v1a1 1 0 1 1-2 0V1Zm4 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm2.657-5.657a1 1 0 0 0-1.414 0l-.707.707a1 1 0 0 0 1.414 1.414l.707-.707a1 1 0 0 0 0-1.414Zm-1.415 11.313-.707-.707a1 1 0 0 1 1.415-1.415l.707.708a1 1 0 0 1-1.415 1.414ZM16 7.999a1 1 0 0 0-1-1h-1a1 1 0 1 0 0 2h1a1 1 0 0 0 1-1ZM7 14a1 1 0 1 1 2 0v1a1 1 0 1 1-2 0v-1Zm-2.536-2.464a1 1 0 0 0-1.414 0l-.707.707a1 1 0 0 0 1.414 1.414l.707-.707a1 1 0 0 0 0-1.414Zm0-8.486A1 1 0 0 1 3.05 4.464l-.707-.707a1 1 0 0 1 1.414-1.414l.707.707ZM3 8a1 1 0 0 0-1-1H1a1 1 0 0 0 0 2h1a1 1 0 0 0 1-1Z" /></svg></span>
+                            <span class="ml-3">Light</span>
+                        </button>
+                        <button type="button" data-theme-choice="dark" class="rdb-theme-option group flex w-full cursor-pointer items-center rounded-[0.625rem] p-1 text-left text-raven-700 select-none focus:bg-raven-100 focus:text-raven-900 focus:outline-hidden data-selected:text-petrol-600 dark:text-raven-400 dark:focus:bg-raven-900/40 dark:focus:text-white dark:data-selected:text-petrol-300">
+                            <span class="rounded-md bg-white p-1 shadow-sm ring-1 ring-raven-900/5 dark:bg-raven-700 dark:ring-white/5 dark:ring-inset"><svg aria-hidden="true" viewBox="0 0 16 16" class="h-4 w-4 fill-raven-400 group-data-selected:fill-petrol-500 dark:group-data-selected:fill-petrol-300"><path fill-rule="evenodd" clip-rule="evenodd" d="M7.23 3.333C7.757 2.905 7.68 2 7 2a6 6 0 1 0 0 12c.68 0 .758-.905.23-1.332A5.989 5.989 0 0 1 5 8c0-1.885.87-3.568 2.23-4.668ZM12 5a1 1 0 0 1 1 1 1 1 0 0 0 1 1 1 1 0 1 1 0 2 1 1 0 0 0-1 1 1 1 0 1 1-2 0 1 1 0 0 0-1-1 1 1 0 1 1 0-2 1 1 0 0 0 1-1 1 1 0 0 1 1-1Z" /></svg></span>
+                            <span class="ml-3">Dark</span>
+                        </button>
+                        <button type="button" data-theme-choice="system" class="rdb-theme-option group flex w-full cursor-pointer items-center rounded-[0.625rem] p-1 text-left text-raven-700 select-none focus:bg-raven-100 focus:text-raven-900 focus:outline-hidden data-selected:text-petrol-600 dark:text-raven-400 dark:focus:bg-raven-900/40 dark:focus:text-white dark:data-selected:text-petrol-300">
+                            <span class="rounded-md bg-white p-1 shadow-sm ring-1 ring-raven-900/5 dark:bg-raven-700 dark:ring-white/5 dark:ring-inset"><svg aria-hidden="true" viewBox="0 0 16 16" class="h-4 w-4 fill-raven-400 group-data-selected:fill-petrol-500 dark:group-data-selected:fill-petrol-300"><path fill-rule="evenodd" clip-rule="evenodd" d="M1 4a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v4a3 3 0 0 1-3 3h-1.5l.31 1.242c.084.333.36.573.63.808.091.08.182.158.264.24A1 1 0 0 1 11 15H5a1 1 0 0 1-.704-1.71c.082-.082.173-.16.264-.24.27-.235.546-.475.63-.808L5.5 11H4a3 3 0 0 1-3-3V4Zm3-1a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1H4Z" /></svg></span>
+                            <span class="ml-3">System</span>
+                        </button>
+                    </el-menu>
+                </el-dropdown>
                 {{#if git_repository_url}}
-                <a href="{{ git_repository_url }}" class="inline-flex size-9 items-center justify-center rounded-md text-raven-500 hover:bg-raven-100 hover:text-raven-900 dark:text-raven-400 dark:hover:bg-raven-900 dark:hover:text-white" aria-label="Source code on GitHub">
-                    <span class="text-[1.15rem]">{{fa "brands" "github"}}</span>
+                <a href="{{ git_repository_url }}" class="group" aria-label="Source code on GitHub">
+                    <svg aria-hidden="true" viewBox="0 0 16 16" class="h-6 w-6 fill-raven-400 group-hover:fill-raven-500 dark:group-hover:fill-raven-300"><path d="M8 0C3.58 0 0 3.58 0 8C0 11.54 2.29 14.53 5.47 15.59C5.87 15.66 6.02 15.42 6.02 15.21C6.02 15.02 6.01 14.39 6.01 13.72C4 14.09 3.48 13.23 3.32 12.78C3.23 12.55 2.84 11.84 2.5 11.65C2.22 11.5 1.82 11.13 2.49 11.12C3.12 11.11 3.57 11.7 3.72 11.94C4.44 13.15 5.59 12.81 6.05 12.6C6.12 12.08 6.33 11.73 6.56 11.53C4.78 11.33 2.92 10.64 2.92 7.58C2.92 6.71 3.23 5.99 3.74 5.43C3.66 5.23 3.38 4.41 3.82 3.31C3.82 3.31 4.49 3.1 6.02 4.13C6.66 3.95 7.34 3.86 8.02 3.86C8.7 3.86 9.38 3.95 10.02 4.13C11.55 3.09 12.22 3.31 12.22 3.31C12.66 4.41 12.38 5.23 12.3 5.43C12.81 5.99 13.12 6.7 13.12 7.58C13.12 10.65 11.25 11.33 9.47 11.53C9.76 11.78 10.01 12.26 10.01 13.01C10.01 14.08 10 14.94 10 15.21C10 15.42 10.15 15.67 10.55 15.59C13.71 14.53 16 11.53 16 8C16 3.58 12.42 0 8 0Z" /></svg>
                 </a>
                 {{/if}}
-                <button id="rdb-theme-toggle" type="button" class="inline-flex size-9 items-center justify-center rounded-md text-raven-500 hover:bg-raven-100 hover:text-raven-900 dark:text-raven-400 dark:hover:bg-raven-900 dark:hover:text-white" aria-label="Use dark mode">
-                    <span class="text-[1rem] dark:hidden">{{fa "solid" "moon"}}</span>
-                    <span class="hidden text-[1rem] dark:inline">{{fa "solid" "sun"}}</span>
-                </button>
+            </div>
+        </header>
+
+        <div class="relative mx-auto flex w-full max-w-8xl flex-auto justify-center sm:px-2 lg:px-8 xl:px-12">
+            <div class="hidden lg:relative lg:block lg:flex-none print:hidden">
+                <div class="absolute inset-y-0 right-0 w-[50vw] bg-raven-50 dark:hidden"></div>
+                <div class="absolute top-16 right-0 bottom-0 hidden h-12 w-px bg-linear-to-t from-raven-800 dark:block"></div>
+                <div class="absolute top-28 right-0 bottom-0 hidden w-px bg-raven-800 dark:block"></div>
+                <nav id="rdb-sidebar" class="rdb-nav sticky top-header -ml-0.5 h-[calc(100vh-var(--spacing-header))] w-64 overflow-x-hidden overflow-y-auto py-16 pr-8 pl-0.5 text-sm xl:w-72 xl:pr-16" aria-label="Table of contents">
+                    <mdbook-sidebar-scrollbox class="block"></mdbook-sidebar-scrollbox>
+                    <noscript>
+                        <iframe class="h-[80vh] w-full border-0" src="{{ path_to_root }}toc.html" title="Table of contents"></iframe>
+                    </noscript>
+                </nav>
+            </div>
+
+            <main id="rdb-main" class="max-w-2xl min-w-0 flex-auto px-4 py-16 lg:max-w-none lg:pr-0 lg:pl-8 xl:px-16">
+                <div id="rdb-banner"></div>
+                <div id="mdbook-content">
+                    <article class="rdb-prose">
+                        {{{ content }}}
+                    </article>
+                </div>
+
+                <dl class="mt-12 flex border-t border-raven-200 pt-6 print:hidden dark:border-raven-800">
+                    {{#if previous}}
+                    <div>
+                        <dt class="text-sm font-medium text-raven-900 dark:text-white">Previous</dt>
+                        <dd class="mt-1">
+                            <a rel="prev" href="{{ path_to_root }}{{ previous.link }}" class="flex flex-row-reverse items-center gap-x-1 text-base font-semibold text-raven-500 hover:text-raven-600 dark:text-raven-400 dark:hover:text-raven-300" aria-keyshortcuts="ArrowLeft">
+                                {{ previous.title }}
+                                <svg viewBox="0 0 16 16" aria-hidden="true" class="h-4 w-4 flex-none -scale-x-100 fill-current"><path d="m9.182 13.423-1.17-1.16 3.505-3.505H3V7.065h8.517l-3.506-3.5L9.181 2.4l5.512 5.511-5.511 5.512Z" /></svg>
+                            </a>
+                        </dd>
+                    </div>
+                    {{/if}}
+                    {{#if next}}
+                    <div class="ml-auto text-right">
+                        <dt class="text-sm font-medium text-raven-900 dark:text-white">Next</dt>
+                        <dd class="mt-1">
+                            <a rel="next prefetch" href="{{ path_to_root }}{{ next.link }}" class="flex items-center gap-x-1 text-base font-semibold text-raven-500 hover:text-raven-600 dark:text-raven-400 dark:hover:text-raven-300" aria-keyshortcuts="ArrowRight">
+                                {{ next.title }}
+                                <svg viewBox="0 0 16 16" aria-hidden="true" class="h-4 w-4 flex-none fill-current"><path d="m9.182 13.423-1.17-1.16 3.505-3.505H3V7.065h8.517l-3.506-3.5L9.181 2.4l5.512 5.511-5.511 5.512Z" /></svg>
+                            </a>
+                        </dd>
+                    </div>
+                    {{/if}}
+                </dl>
+
+                <footer class="mt-12 space-y-3 text-sm text-raven-500 print:hidden dark:text-raven-400">
+                    {{#if git_repository_edit_url}}
+                    <a href="{{ git_repository_edit_url }}" rel="edit" class="inline-flex items-center gap-x-1.5 font-medium text-raven-600 hover:text-petrol-600 dark:text-raven-300 dark:hover:text-petrol-300">
+                        <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="h-4 w-4"><path d="m5.433 13.917 1.262-3.155A4 4 0 0 1 7.58 9.42l6.92-6.918a2.121 2.121 0 0 1 3 3l-6.92 6.918c-.383.383-.84.685-1.343.886l-3.154 1.262a.5.5 0 0 1-.65-.65Z" /><path d="M3.5 5.75c0-.69.56-1.25 1.25-1.25H10A.75.75 0 0 0 10 3H4.75A2.75 2.75 0 0 0 2 5.75v9.5A2.75 2.75 0 0 0 4.75 18h9.5A2.75 2.75 0 0 0 17 15.25V10a.75.75 0 0 0-1.5 0v5.25c0 .69-.56 1.25-1.25 1.25h-9.5c-.69 0-1.25-.56-1.25-1.25v-9.5Z" /></svg>
+                        Edit this page on GitHub
+                    </a>
+                    {{/if}}
+                    <p>An unofficial project, not affiliated with, endorsed by, or supported by RavenDB Ltd. “RavenDB” is a trademark of RavenDB Ltd.</p>
+                </footer>
+            </main>
+
+            <div class="hidden xl:sticky xl:top-header xl:-mr-6 xl:block xl:h-[calc(100vh-var(--spacing-header))] xl:flex-none xl:overflow-y-auto xl:py-16 xl:pr-6 print:hidden">
+                <nav id="rdb-toc-panel" aria-labelledby="rdb-toc-title" class="w-56" hidden>
+                    <h2 id="rdb-toc-title" class="text-sm font-medium text-raven-900 dark:text-white">On this page</h2>
+                    <ol id="rdb-toc" role="list" class="mt-4 space-y-3 text-sm"></ol>
+                </nav>
             </div>
         </div>
-    </header>
-
-    <div class="mx-auto max-w-[96rem] lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] xl:grid-cols-[17rem_minmax(0,1fr)_15rem]">
-        <div id="rdb-nav-backdrop" class="fixed inset-0 z-40 hidden bg-raven-950/40 backdrop-blur-[2px] lg:hidden" aria-hidden="true"></div>
-        <nav id="mdbook-sidebar" class="fixed inset-y-0 left-0 z-50 w-[19rem] max-w-[85vw] -translate-x-full overflow-y-auto overscroll-contain border-r border-raven-200 bg-white px-3 pt-4 transition-transform duration-200 print:hidden lg:sticky lg:top-header lg:z-auto lg:h-[calc(100vh-var(--spacing-header))] lg:w-auto lg:max-w-none lg:translate-x-0 lg:bg-transparent lg:px-4 lg:pt-6 lg:transition-none dark:border-raven-800 dark:bg-raven-950 lg:dark:bg-transparent" aria-label="Table of contents">
-            <div class="mb-2 flex items-center justify-between px-3 lg:hidden">
-                <span class="font-mono text-[0.9375rem] font-[640] text-raven-950 dark:text-white">ravendb-client</span>
-                <button id="rdb-nav-close" type="button" class="inline-flex size-9 items-center justify-center rounded-md text-raven-500 hover:bg-raven-100 hover:text-raven-900 dark:text-raven-400 dark:hover:bg-raven-900 dark:hover:text-white" aria-label="Close the table of contents">
-                    <span class="text-[1.1rem]">{{fa "solid" "xmark"}}</span>
-                </button>
-            </div>
-            <mdbook-sidebar-scrollbox class="block"></mdbook-sidebar-scrollbox>
-            <noscript>
-                <iframe class="h-[80vh] w-full border-0" src="{{ path_to_root }}toc.html" title="Table of contents"></iframe>
-            </noscript>
-        </nav>
-
-        <main id="rdb-main" class="min-w-0 px-5 pt-10 pb-20 sm:px-8 lg:px-12 xl:px-14 2xl:px-20">
-            <div id="rdb-banner"></div>
-            <div id="mdbook-content">
-                <article class="rdb-prose">
-                    {{{ content }}}
-                </article>
-            </div>
-
-            <nav class="mt-16 grid gap-3 border-t border-raven-200 pt-8 sm:grid-cols-2 print:hidden dark:border-raven-800" aria-label="Chapters">
-                {{#if previous}}
-                <a rel="prev" href="{{ path_to_root }}{{ previous.link }}" class="group flex flex-col rounded-lg px-4 py-3 ring-1 ring-raven-200 transition-colors hover:bg-raven-50 hover:ring-raven-300 dark:ring-raven-800 dark:hover:bg-raven-925 dark:hover:ring-raven-700" aria-keyshortcuts="ArrowLeft">
-                    <span class="flex items-center gap-1.5 text-[0.75rem] text-raven-500 dark:text-raven-400"><span class="text-[0.7rem]">{{fa "solid" "chevron-left"}}</span> Previous</span>
-                    <span class="mt-0.5 text-[0.9375rem] font-semibold text-raven-900 group-hover:text-petrol-700 dark:text-raven-100 dark:group-hover:text-petrol-200">{{ previous.title }}</span>
-                </a>
-                {{else}}
-                <span class="hidden sm:block"></span>
-                {{/if}}
-                {{#if next}}
-                <a rel="next prefetch" href="{{ path_to_root }}{{ next.link }}" class="group flex flex-col rounded-lg px-4 py-3 text-right ring-1 ring-raven-200 transition-colors hover:bg-raven-50 hover:ring-raven-300 sm:col-start-2 dark:ring-raven-800 dark:hover:bg-raven-925 dark:hover:ring-raven-700" aria-keyshortcuts="ArrowRight">
-                    <span class="flex items-center justify-end gap-1.5 text-[0.75rem] text-raven-500 dark:text-raven-400">Next <span class="text-[0.7rem]">{{fa "solid" "chevron-right"}}</span></span>
-                    <span class="mt-0.5 text-[0.9375rem] font-semibold text-raven-900 group-hover:text-petrol-700 dark:text-raven-100 dark:group-hover:text-petrol-200">{{ next.title }}</span>
-                </a>
-                {{/if}}
-            </nav>
-
-            <footer class="mt-12 flex flex-col gap-3 text-[0.8125rem] text-raven-500 print:hidden dark:text-raven-400">
-                {{#if git_repository_edit_url}}
-                <a href="{{ git_repository_edit_url }}" rel="edit" class="inline-flex w-fit items-center gap-2 font-medium text-raven-600 hover:text-petrol-700 dark:text-raven-300 dark:hover:text-petrol-200">
-                    <span class="text-[0.75rem]">{{fa "solid" "pencil"}}</span> Edit this page on GitHub
-                </a>
-                {{/if}}
-                <p class="max-w-[44rem] leading-relaxed">An unofficial project, not affiliated with, endorsed by, or supported by RavenDB Ltd. “RavenDB” is a trademark of RavenDB Ltd.</p>
-            </footer>
-        </main>
-
-        <aside class="hidden xl:block print:hidden" aria-label="On this page">
-            <div id="rdb-toc-panel" class="sticky top-header max-h-[calc(100vh-var(--spacing-header))] overflow-y-auto py-10 pr-6" hidden>
-                <p class="mb-3 text-[0.8125rem] font-semibold text-raven-900 dark:text-raven-100">On this page</p>
-                <nav id="rdb-toc" class="border-l border-raven-200 dark:border-raven-800"></nav>
-            </div>
-        </aside>
     </div>
+
+    <el-dialog>
+        <dialog id="rdb-mobile-nav" aria-label="Table of contents" class="fixed inset-0 size-auto max-h-none max-w-none overflow-hidden bg-transparent not-open:hidden backdrop:bg-transparent lg:hidden">
+            <el-dialog-backdrop class="absolute inset-0 bg-raven-950/50 backdrop-blur-sm transition-opacity duration-300 ease-out data-closed:opacity-0"></el-dialog-backdrop>
+            <div tabindex="0" class="absolute inset-0 flex pr-10 focus:outline-none">
+                <el-dialog-panel class="block min-h-full w-full max-w-xs transform overflow-y-auto bg-white px-4 pt-5 pb-12 transition duration-300 ease-out data-closed:-translate-x-full sm:px-6 dark:bg-raven-925">
+                    <div class="flex items-center">
+                        <button type="button" command="close" commandfor="rdb-mobile-nav" aria-label="Close the table of contents">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" class="h-6 w-6 stroke-raven-500"><path d="M5 5l14 14M19 5l-14 14" /></svg>
+                        </button>
+                        <a href="{{ path_to_root }}index.html" class="ml-6 flex items-center gap-2.5" aria-label="ravendb-client guide home">
+                            <img src="{{ resource "favicon.svg" }}" alt="" class="h-8 w-8">
+                            <span class="font-mono text-[1.0625rem] font-[640] text-raven-900 dark:text-white">ravendb-client</span>
+                        </a>
+                    </div>
+                    <div id="rdb-version-slot-mobile" class="mt-6 px-1 sm:hidden"></div>
+                    <nav class="rdb-nav mt-5 px-1 text-base" aria-label="Table of contents">
+                        <mdbook-sidebar-scrollbox class="block"></mdbook-sidebar-scrollbox>
+                    </nav>
+                </el-dialog-panel>
+            </div>
+        </dialog>
+    </el-dialog>
 
     {{#if search_enabled}}
     <div id="mdbook-search-wrapper" class="hidden fixed inset-0 z-50 print:hidden" role="dialog" aria-modal="true" aria-label="Search the guide">
-        <div id="rdb-search-backdrop" class="absolute inset-0 bg-raven-950/40 backdrop-blur-[2px]"></div>
-        <div class="relative mx-auto mt-[10vh] w-[calc(100%-2rem)] max-w-xl overflow-hidden rounded-xl bg-white shadow-2xl ring-1 ring-raven-900/10 dark:bg-raven-925 dark:ring-white/10">
-            <form id="mdbook-searchbar-outer" class="flex items-center gap-3 px-4" role="search">
-                <span class="text-[0.95rem] text-raven-400">{{fa "solid" "magnifying-glass"}}</span>
-                <label for="mdbook-searchbar" class="sr-only">Search the guide</label>
-                <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search the guide" autocomplete="off" spellcheck="false" class="h-14 flex-1 bg-transparent text-[1rem] text-raven-900 placeholder:text-raven-400 focus:outline-none dark:text-raven-50 [&::-webkit-search-cancel-button]:hidden" aria-controls="mdbook-searchresults-outer" aria-describedby="mdbook-searchresults-header">
-                <span class="rdb-search-spinner text-raven-400 opacity-0 transition-opacity motion-safe:animate-spin" aria-hidden="true">{{fa "solid" "spinner"}}</span>
-                <kbd class="rounded border border-raven-200 px-1.5 font-mono text-[0.6875rem] text-raven-500 dark:border-raven-700 dark:text-raven-400">Esc</kbd>
-            </form>
-            <div id="mdbook-searchresults-outer" class="hidden max-h-[min(60vh,32rem)] overflow-y-auto border-t border-raven-100 dark:border-raven-800">
-                <div id="mdbook-searchresults-header" aria-live="polite"></div>
-                <ul id="mdbook-searchresults" class="m-0 list-none p-0"></ul>
+        <div class="fixed inset-0 bg-raven-950/50 backdrop-blur-sm"></div>
+        <div id="rdb-search-scroller" class="fixed inset-0 overflow-y-auto px-4 py-4 sm:px-6 sm:py-20 md:py-32 lg:px-8 lg:py-[15vh]">
+            <div class="mx-auto transform-gpu overflow-hidden rounded-xl bg-white shadow-xl sm:max-w-xl dark:bg-raven-800 dark:ring-1 dark:ring-raven-700">
+                <form id="mdbook-searchbar-outer" class="group relative flex h-12" role="search">
+                    <svg aria-hidden="true" viewBox="0 0 20 20" class="pointer-events-none absolute top-0 left-4 h-full w-5 fill-raven-400 dark:fill-raven-500"><path d="M16.293 17.707a1 1 0 0 0 1.414-1.414l-1.414 1.414ZM9 14a5 5 0 0 1-5-5H2a7 7 0 0 0 7 7v-2ZM4 9a5 5 0 0 1 5-5V2a7 7 0 0 0-7 7h2Zm5-5a5 5 0 0 1 5 5h2a7 7 0 0 0-7-7v2Zm8.707 12.293-3.757-3.757-1.414 1.414 3.757 3.757 1.414-1.414ZM14 9a4.98 4.98 0 0 1-1.464 3.536l1.414 1.414A6.98 6.98 0 0 0 16 9h-2Zm-1.464 3.536A4.98 4.98 0 0 1 9 14v2a6.98 6.98 0 0 0 4.95-2.05l-1.414-1.414Z" /></svg>
+                    <label for="mdbook-searchbar" class="sr-only">Search the guide</label>
+                    <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Find something…" autocomplete="off" spellcheck="false" class="flex-auto appearance-none bg-transparent pr-12 pl-12 text-raven-900 outline-hidden placeholder:text-raven-400 focus:w-full focus:flex-none sm:text-sm dark:text-white [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden" aria-controls="mdbook-searchresults-outer" aria-describedby="mdbook-searchresults-header">
+                    <div class="rdb-search-spinner absolute inset-y-0 right-3 flex items-center opacity-0" aria-hidden="true">
+                        <svg viewBox="0 0 20 20" fill="none" class="h-6 w-6 animate-spin stroke-raven-200 text-raven-400 dark:stroke-raven-700 dark:text-raven-500"><circle cx="10" cy="10" r="5.5" stroke-linejoin="round" /><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" d="M15.5 10a5.5 5.5 0 1 0-5.5 5.5" /></svg>
+                    </div>
+                </form>
+                <div id="mdbook-searchresults-outer" class="hidden max-h-[min(60vh,36rem)] overflow-y-auto overscroll-contain border-t border-raven-200 bg-white px-2 py-3 dark:border-raven-400/10 dark:bg-raven-800">
+                    <div id="mdbook-searchresults-header" aria-live="polite"></div>
+                    <ul id="mdbook-searchresults" role="list" class="m-0 list-none p-0"></ul>
+                </div>
             </div>
         </div>
     </div>
     {{/if}}
 
-    <template id="rdb-icon-copy">{{fa "regular" "copy"}}</template>
-    <template id="rdb-icon-check">{{fa "solid" "check"}}</template>
-    <template id="rdb-icon-chevron">{{fa "solid" "chevron-down"}}</template>
+    <template id="rdb-icon-copy"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="h-4 w-4"><path d="M7 3.5A1.5 1.5 0 0 1 8.5 2h3.879a1.5 1.5 0 0 1 1.06.44l3.122 3.12A1.5 1.5 0 0 1 17 6.622V12.5a1.5 1.5 0 0 1-1.5 1.5h-1v-3.379a3 3 0 0 0-.879-2.121L10.5 5.379A3 3 0 0 0 8.379 4.5H7v-1Z" /><path d="M4.5 6A1.5 1.5 0 0 0 3 7.5v9A1.5 1.5 0 0 0 4.5 18h7a1.5 1.5 0 0 0 1.5-1.5v-5.879a1.5 1.5 0 0 0-.44-1.06L9.44 6.439A1.5 1.5 0 0 0 8.378 6H4.5Z" /></svg></template>
+    <template id="rdb-icon-check"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="h-4 w-4"><path fill-rule="evenodd" clip-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" /></svg></template>
+    <template id="rdb-icon-chevron"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="h-5 w-5"><path fill-rule="evenodd" clip-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" /></svg></template>
 
     {{#if live_reload_endpoint}}
     <script>

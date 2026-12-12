@@ -14,8 +14,9 @@
 //!   lychee is installed, runs rustdoc with `-D warnings`, and checks that the committed
 //!   theme assets match their sources when npm is installed.
 //! - `docs theme [--check]` builds the theme's generated assets (`book/theme/site.css`,
-//!   `highlight.js`, `fonts/`) from `book/tailwind` with npm: Tailwind CSS, highlight.js and
-//!   the Recursive font. They are committed, so building the guide needs no Node.js.
+//!   `highlight.js`, `elements.js`, `fonts/`) from `book/tailwind` with npm: Tailwind CSS,
+//!   highlight.js, Tailwind Plus Elements and the Recursive font. They are committed, so
+//!   building the guide needs no Node.js.
 //!
 //! `site` and `check` write the generated pages (`book/generated/`, gitignored) before
 //! building.
@@ -41,8 +42,8 @@ pub enum Cmd {
     /// The docs checks CI runs on every pull request: build this tree's guide, check its
     /// links (lychee), run rustdoc with `-D warnings` and check the theme assets.
     Check(CheckArgs),
-    /// Build the theme's generated assets (site.css, highlight.js, fonts) from book/tailwind
-    /// with npm.
+    /// Build the theme's generated assets (site.css, highlight.js, elements.js, fonts) from
+    /// book/tailwind with npm.
     Theme(ThemeArgs),
 }
 
@@ -341,6 +342,7 @@ const THEME_DIR: &str = "theme";
 const THEME_OUTPUTS: &[&str] = &[
     "site.css",
     "highlight.js",
+    "elements.js",
     "fonts/fonts.css",
     "fonts/OFL.txt",
     "fonts/recursive-latin-mono-normal.woff2",

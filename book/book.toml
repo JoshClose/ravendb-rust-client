@@ -20,9 +20,9 @@ git-repository-url = "https://github.com/JoshClose/ravendb-rust-client"
 # that line's branch. This default is for local builds of this branch.
 edit-url-template = "https://github.com/JoshClose/ravendb-rust-client/edit/v6.2/book/{path}"
 # `cargo xtask docs site` also sets `site-url` per line (/ravendb-rust-client/<line>/).
-# The theme (theme/index.hbs, book.js, site.css, fonts/) is built from book/tailwind with
-# `cargo xtask docs theme`; see book/tailwind/build.mjs.
-additional-js = ["theme/version-menu.js"]
+# The theme's template and scripts are in theme/; its CSS, highlight.js, elements.js and
+# fonts are built from book/tailwind with `cargo xtask docs theme`. See theme/README.md.
+additional-js = ["theme/elements.js", "theme/version-menu.js"]
 additional-css = ["theme/site.css"]
 # Keep file names as they are: fonts.css refers to the font files by name, and mdBook only
 # rewrites references to its own fonts. (GitHub Pages caches files for ten minutes, so

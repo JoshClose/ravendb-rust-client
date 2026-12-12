@@ -28,5 +28,6 @@ upstream/sync/*.md      linguist-generated=true
 Cargo.lock              linguist-generated=true
 book/theme/site.css     linguist-generated=true
 book/theme/highlight.js linguist-generated=true
+book/theme/elements.js  linguist-generated=true
 book/theme/fonts/**     linguist-generated=true
 book/tailwind/package-lock.json linguist-generated=true

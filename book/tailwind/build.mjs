@@ -3,6 +3,9 @@
 // - site.css: Tailwind CSS from site.css in this folder, scanning the theme's templates
 //   and scripts for class names.
 // - highlight.js: highlight.js's prebuilt bundle of common languages.
+// - elements.js: Tailwind Plus Elements (the dropdown and dialog custom elements), licensed
+//   to the maintainer under the Tailwind Plus license, not the repository's; see
+//   book/theme/README.md.
 // - fonts/: the Recursive variable font (sans and mono axes), its OFL license and fonts.css.
 //
 // The outputs are committed, so building the guide needs no Node.js. `cargo xtask docs
@@ -38,6 +41,19 @@ normalizeNewlines(join(out, "site.css"));
 // highlight.js: the "common" bundle has Rust, TOML (as ini), shell, JSON, C# and YAML.
 copyFileSync(join(modules, "@highlightjs/cdn-assets/highlight.min.js"), join(out, "highlight.js"));
 normalizeNewlines(join(out, "highlight.js"));
+
+// Tailwind Plus Elements. Its bundle is an ES module with no imports or exports; wrapped in
+// a function, it runs as a classic script, which also works for pages opened from disk, and
+// its top-level names stay out of the page's globals.
+const elements = readFileSync(join(modules, "@tailwindplus/elements/dist/index.js"), "utf8").replace(/\r\n/g, "\n");
+const banner = elements.match(/^\/\*![^]*?\*\/\n?/);
+if (!banner || /^\s*(import|export)\b/m.test(elements)) {
+    throw new Error("@tailwindplus/elements: unexpected bundle layout");
+}
+writeFileSync(
+    join(out, "elements.js"),
+    banner[0].trimEnd() + "\n(function () {\n" + elements.slice(banner[0].length).trim() + "\n})();\n",
+);
 
 // Fonts: the subsets with the MONO and wght axes, so one file serves prose and code.
 const fontDir = join(modules, "@fontsource-variable/recursive");

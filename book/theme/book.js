@@ -1,10 +1,11 @@
 // The documentation theme's page script; it replaces mdBook's book.js (see index.hbs).
 //
 // - code samples: highlight.js, a copy button
-// - light and dark mode
-// - the table of contents as a drawer on small screens
+// - the light, dark and system theme menu
+// - the header's background once the page scrolls
+// - the navigation drawer on small screens (a Tailwind Plus <el-dialog>, from elements.js)
 // - "On this page", from the page's headings
-// - the search dialog around mdBook's searcher.js
+// - the search dialog around mdBook's searcher.js, and Ctrl+K or Cmd+K to open it
 // - Left and Right arrow keys go to the previous and next chapter
 "use strict";
 
@@ -111,91 +112,113 @@ function mdbook_something_else_has_focus(e) {
     }
 
     // -----------------------------------------------------------------------------------
-    // Light and dark mode
+    // Light, dark or the system's choice. The page's head applies the stored choice before
+    // the first paint; this keeps it in step with the menu and the system setting.
 
     function initTheme() {
-        const button = document.getElementById("rdb-theme-toggle");
         const system = window.matchMedia("(prefers-color-scheme: dark)");
-        function label() {
-            if (button) {
-                button.setAttribute("aria-label", html.classList.contains("dark") ? "Use light mode" : "Use dark mode");
-            }
-        }
-        label();
-        if (button) {
-            button.addEventListener("click", function () {
-                const dark = !html.classList.contains("dark");
-                html.classList.toggle("dark", dark);
-                try {
-                    // Back to following the system when the choice matches it.
-                    if (dark === system.matches) {
-                        localStorage.removeItem("rdb-theme");
-                    } else {
-                        localStorage.setItem("rdb-theme", dark ? "dark" : "light");
-                    }
-                } catch (e) { /* storage disabled */ }
-                label();
+        const options = Array.from(document.querySelectorAll("[data-theme-choice]"));
+        function apply(choice) {
+            html.dataset.theme = choice;
+            html.classList.toggle("dark", choice === "dark" || (choice === "system" && system.matches));
+            options.forEach(function (option) {
+                if (option.dataset.themeChoice === choice) {
+                    option.setAttribute("data-selected", "");
+                    option.setAttribute("aria-checked", "true");
+                } else {
+                    option.removeAttribute("data-selected");
+                    option.setAttribute("aria-checked", "false");
+                }
             });
         }
-        system.addEventListener("change", function (e) {
-            let choice = null;
-            try { choice = localStorage.getItem("rdb-theme"); } catch (err) { /* storage disabled */ }
-            if (!choice) {
-                html.classList.toggle("dark", e.matches);
-                label();
+        options.forEach(function (option) {
+            option.setAttribute("role", "menuitemradio");
+            option.addEventListener("click", function () {
+                const choice = option.dataset.themeChoice;
+                try {
+                    if (choice === "system") {
+                        localStorage.removeItem("rdb-theme");
+                    } else {
+                        localStorage.setItem("rdb-theme", choice);
+                    }
+                } catch (e) { /* storage disabled */ }
+                apply(choice);
+            });
+        });
+        system.addEventListener("change", function () {
+            if (html.dataset.theme === "system") {
+                apply("system");
             }
         });
+        apply(html.dataset.theme || "system");
     }
 
     // -----------------------------------------------------------------------------------
-    // The table of contents drawer (below the lg breakpoint)
+    // The header: transparent over the page's top in dark mode, solid once it scrolls.
 
-    function initNav() {
-        const toggle = document.getElementById("rdb-nav-toggle");
-        const close = document.getElementById("rdb-nav-close");
-        const backdrop = document.getElementById("rdb-nav-backdrop");
-        const sidebar = document.getElementById("mdbook-sidebar");
-        if (!toggle || !sidebar) {
+    function initHeader() {
+        const header = document.getElementById("rdb-header");
+        if (!header) {
             return;
         }
-        function setOpen(open) {
-            html.classList.toggle("rdb-nav-open", open);
-            toggle.setAttribute("aria-expanded", String(open));
-            if (open) {
-                const active = sidebar.querySelector("a.active") || sidebar.querySelector("a");
+        function update() {
+            header.dataset.scrolled = String(window.scrollY > 0);
+        }
+        window.addEventListener("scroll", update, { passive: true });
+        update();
+    }
+
+    // -----------------------------------------------------------------------------------
+    // Navigation: the drawer below the lg breakpoint, the sidebar's scroll position above it.
+
+    function initNav() {
+        const drawer = document.getElementById("rdb-mobile-nav");
+        const wide = window.matchMedia("(min-width: 64rem)");
+        if (drawer) {
+            const element = drawer.closest("el-dialog");
+            // Show the current chapter when the drawer opens.
+            drawer.addEventListener("toggle", function () {
+                if (!drawer.open) {
+                    return;
+                }
+                const active = drawer.querySelector("a.active");
                 if (active) {
-                    active.focus({ preventScroll: true });
                     active.scrollIntoView({ block: "center" });
                 }
-            } else if (sidebar.contains(document.activeElement)) {
-                toggle.focus();
-            }
+            });
+            wide.addEventListener("change", function (e) {
+                if (e.matches && drawer.open) {
+                    if (element && typeof element.hide === "function") {
+                        element.hide({ restoreFocus: false });
+                    } else {
+                        drawer.close();
+                    }
+                }
+            });
         }
-        toggle.addEventListener("click", function () { setOpen(!html.classList.contains("rdb-nav-open")); });
-        if (close) {
-            close.addEventListener("click", function () { setOpen(false); });
+        // Desktop: the sidebar keeps its scroll position from page to page when a reader
+        // follows its links, and otherwise scrolls the current chapter into view, without
+        // moving the page.
+        const sidebar = document.getElementById("rdb-sidebar");
+        if (!sidebar) {
+            return;
         }
-        if (backdrop) {
-            backdrop.addEventListener("click", function () { setOpen(false); });
-        }
+        const key = "rdb-sidebar-scroll";
         sidebar.addEventListener("click", function (e) {
-            if (e.target.closest("a")) {
-                setOpen(false);
+            if (e.target.closest("a[href]")) {
+                try { sessionStorage.setItem(key, String(sidebar.scrollTop)); } catch (err) { /* storage disabled */ }
             }
         });
-        document.addEventListener("keydown", function (e) {
-            if (e.key === "Escape" && html.classList.contains("rdb-nav-open")) {
-                setOpen(false);
-            }
-        });
-        window.matchMedia("(min-width: 64rem)").addEventListener("change", function (e) {
-            if (e.matches) {
-                setOpen(false);
-            }
-        });
-        // Desktop: keep the current chapter in view in the sidebar.
+        let kept = null;
+        try {
+            kept = sessionStorage.getItem(key);
+            sessionStorage.removeItem(key);
+        } catch (err) { /* storage disabled */ }
+        if (kept !== null) {
+            sidebar.scrollTop = parseFloat(kept) || 0;
+        }
         const active = sidebar.querySelector("a.active");
-        if (active && window.matchMedia("(min-width: 64rem)").matches) {
+        if (active && wide.matches) {
             const box = sidebar.getBoundingClientRect();
             const rect = active.getBoundingClientRect();
             if (rect.bottom > box.bottom || rect.top < box.top) {
@@ -205,7 +228,7 @@ function mdbook_something_else_has_focus(e) {
     }
 
     // -----------------------------------------------------------------------------------
-    // On this page
+    // On this page: the page's h2 headings, each with its h3 headings beneath it.
 
     function initToc() {
         const panel = document.getElementById("rdb-toc-panel");
@@ -218,13 +241,30 @@ function mdbook_something_else_has_focus(e) {
         if (headings.length < 2) {
             return;
         }
-        const links = headings.map(function (heading) {
+        const linkClass = "text-raven-500 hover:text-raven-700 data-active:text-petrol-600 dark:text-raven-400 dark:hover:text-raven-300 dark:data-active:text-petrol-300";
+        const entries = [];
+        let section = null;
+        headings.forEach(function (heading) {
             const link = document.createElement("a");
             link.href = "#" + heading.id;
             link.textContent = heading.textContent.trim();
-            link.setAttribute("data-depth", heading.tagName.charAt(1));
-            toc.appendChild(link);
-            return link;
+            link.className = linkClass;
+            const item = document.createElement("li");
+            item.appendChild(link);
+            if (heading.tagName === "H3" && section) {
+                if (!section.list) {
+                    section.list = document.createElement("ol");
+                    section.list.setAttribute("role", "list");
+                    section.list.className = "mt-2 space-y-3 pl-5";
+                    section.item.appendChild(section.list);
+                }
+                section.list.appendChild(item);
+                entries.push({ heading: heading, link: link, parent: section });
+            } else {
+                toc.appendChild(item);
+                section = { item: item, link: link, list: null };
+                entries.push({ heading: heading, link: link, parent: null, section: section });
+            }
         });
         panel.hidden = false;
 
@@ -233,20 +273,23 @@ function mdbook_something_else_has_focus(e) {
             ticking = false;
             const threshold = parseFloat(getComputedStyle(html).scrollPaddingTop) || 100;
             let current = 0;
-            headings.forEach(function (heading, index) {
-                if (heading.getBoundingClientRect().top - threshold <= 1) {
+            entries.forEach(function (entry, index) {
+                if (entry.heading.getBoundingClientRect().top - threshold <= 1) {
                     current = index;
                 }
             });
             // At the very bottom, the last heading is current even if it can't reach the top.
             if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
-                current = headings.length - 1;
+                current = entries.length - 1;
             }
-            links.forEach(function (link, index) {
-                if (index === current) {
-                    link.setAttribute("aria-current", "true");
+            const active = entries[current];
+            entries.forEach(function (entry) {
+                const on = entry === active || (active.parent && entry.section === active.parent);
+                entry.link.toggleAttribute("data-active", on);
+                if (entry === active) {
+                    entry.link.setAttribute("aria-current", "location");
                 } else {
-                    link.removeAttribute("aria-current");
+                    entry.link.removeAttribute("aria-current");
                 }
             });
         }
@@ -269,49 +312,80 @@ function mdbook_something_else_has_focus(e) {
         if (!wrapper || !toggle || !input) {
             return;
         }
-        // searcher.js scrolls to the top when it opens the search bar; a dialog doesn't need
-        // that, so put the page back where it was.
-        let savedScroll = null;
-        function save() { savedScroll = window.scrollY; }
-        function restore() {
-            if (savedScroll !== null) {
-                window.scrollTo(0, savedScroll);
-                savedScroll = null;
+        // searcher.js scrolls the page to the top when it opens the search bar, and when it
+        // closes it or moves into the results it focuses a scratch element in the sticky
+        // header, which in Chrome scrolls to the top as well. A dialog needs none of that:
+        // the page stays where it was while the dialog is open and after it closes.
+        let pinned = null;
+        function pin() {
+            if (pinned === null && !searchIsOpen()) {
+                pinned = window.scrollY;
             }
         }
-        toggle.addEventListener("click", save, true);
-        toggle.addEventListener("click", restore);
+        toggle.addEventListener("click", pin, true);
         window.addEventListener("keydown", function (e) {
             if ((e.key === "/" || e.key === "s") && !anyModifier(e) && !mdbook_something_else_has_focus(e)) {
-                save();
+                pin();
             }
         }, true);
-        document.addEventListener("keydown", restore);
+        window.addEventListener("scroll", function () {
+            if (pinned !== null && searchIsOpen() && Math.abs(window.scrollY - pinned) > 1) {
+                window.scrollTo(0, pinned);
+            }
+        }, { passive: true });
 
+        // The observer runs after the searcher.js handler that opened or closed the dialog,
+        // so after its scrolling.
         let returnFocus = null;
         new MutationObserver(function () {
             const open = searchIsOpen();
             html.classList.toggle("overflow-hidden", open);
+            if (pinned === null && open) {
+                pinned = window.scrollY;
+            }
+            if (pinned !== null) {
+                window.scrollTo(0, pinned);
+            }
             if (open) {
                 returnFocus = returnFocus || document.activeElement;
                 window.requestAnimationFrame(function () { input.focus(); });
-            } else if (returnFocus) {
-                if (document.activeElement === document.body || wrapper.contains(document.activeElement)) {
-                    returnFocus.focus({ preventScroll: true });
+            } else {
+                pinned = null;
+                if (returnFocus) {
+                    if (document.activeElement === document.body || wrapper.contains(document.activeElement)) {
+                        returnFocus.focus({ preventScroll: true });
+                    }
+                    returnFocus = null;
                 }
-                returnFocus = null;
             }
         }).observe(wrapper, { attributes: true, attributeFilter: ["class"] });
 
         // searcher.js closes the dialog on Escape; this closes it on a click outside it too.
-        const backdrop = document.getElementById("rdb-search-backdrop");
-        if (backdrop) {
-            backdrop.addEventListener("click", function () {
-                if (searchIsOpen()) {
+        const scroller = document.getElementById("rdb-search-scroller");
+        if (scroller) {
+            scroller.addEventListener("click", function (e) {
+                if (e.target === scroller && searchIsOpen()) {
                     toggle.click();
                 }
             });
         }
+
+        // Ctrl+K, or Cmd+K on Apple systems, as well as searcher.js's own "/" and "S".
+        const apple = /(Mac|iPhone|iPod|iPad)/i.test(navigator.platform);
+        document.querySelectorAll("[data-rdb-modifier]").forEach(function (node) {
+            node.textContent = apple ? "⌘" : "Ctrl\u00a0";
+        });
+        window.addEventListener("keydown", function (e) {
+            if (e.key.toLowerCase() === "k" && (apple ? e.metaKey : e.ctrlKey) && !e.altKey && !e.shiftKey) {
+                e.preventDefault();
+                if (searchIsOpen()) {
+                    input.focus();
+                    input.select();
+                } else {
+                    toggle.click();
+                }
+            }
+        });
     }
 
     // -----------------------------------------------------------------------------------
@@ -341,6 +415,7 @@ function mdbook_something_else_has_focus(e) {
     }
 
     initTheme();
+    initHeader();
     initCode();
     initNav();
     initToc();

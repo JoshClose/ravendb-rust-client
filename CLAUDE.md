@@ -47,7 +47,7 @@ cargo test -p ravendb-book-examples       # docs samples
 | `upstream/` | `lines.toml` (read from the default branch), `upstream.toml` (this branch's pin), `port-map.toml`, `api/`, `sync/` |
 | `.upstream/` | Upstream and reference-client clones (gitignored) |
 | `book/src/`, `book/examples/` | Docs site pages and their compiled, tested samples |
-| `book/theme/`, `book/tailwind/` | The site's mdBook theme; its CSS, highlight.js and fonts are built from `book/tailwind` |
+| `book/theme/`, `book/tailwind/` | The site's mdBook theme; its CSS, highlight.js, elements.js and fonts are built from `book/tailwind`. Based on Tailwind Plus, so not MIT: see `book/theme/README.md` |
 | `docs/` | Porting guide and ADRs (not published) |
 | `.github/workflows/` | ci, nightly, upstream-check, docs, release |
 
