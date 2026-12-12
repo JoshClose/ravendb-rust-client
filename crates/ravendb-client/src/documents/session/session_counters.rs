@@ -6,7 +6,7 @@
 //! `RegisterMissingCounters`) and `BatchOperation.HandleCounters`.
 //!
 //! The session keeps the counter values it has seen per document (C#'s `CountersByDocId`):
-//! from reads, from counter includes of loads (and, with Phase 3, queries) and from the
+//! from reads, from counter includes of loads and queries, and from the
 //! results of `save_changes`. Reads answer from that cache when it is enough, with C#'s
 //! rules, and otherwise ask the server.
 
@@ -176,9 +176,7 @@ impl AdvancedSessionOperations {
     }
 
     /// Port of `RegisterCounters(resultCounters, countersToInclude)`: the counter includes
-    /// of a query, by document id (an empty list means every counter). The hook for
-    /// `QueryOperation` (Phase 3).
-    #[allow(dead_code, reason = "used by queries (Phase 3)")]
+    /// of a query, by document id (an empty list means every counter).
     pub(crate) fn register_counters_by_source(
         &mut self,
         result_counters: Option<&Value>,

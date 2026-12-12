@@ -7,16 +7,16 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Totals
 
-**864 of 1200 files done (72.0 %).**
+**1010 of 1200 files done (84.2 %).**
 
 | Status | Files |
 |---|---:|
-| todo | 286 |
-| ported | 652 |
-| partial | 40 |
-| merged | 69 |
-| n/a | 143 |
-| deferred | 10 |
+| todo | 145 |
+| ported | 787 |
+| partial | 38 |
+| merged | 71 |
+| n/a | 152 |
+| deferred | 7 |
 | **total** | **1200** |
 
 ## By area
@@ -28,16 +28,16 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | Documents/Attachments | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 100.0 % |
 | Documents/BulkInsert | 5 | 0 | 2 | 1 | 2 | 0 | 0 | 80.0 % |
 | Documents/Changes | 20 | 0 | 20 | 0 | 0 | 0 | 0 | 100.0 % |
-| Documents/Commands | 64 | 4 | 57 | 2 | 1 | 0 | 0 | 90.6 % |
+| Documents/Commands | 64 | 2 | 59 | 2 | 1 | 0 | 0 | 93.8 % |
 | Documents/Conventions | 2 | 1 | 0 | 1 | 0 | 0 | 0 | 0.0 % |
 | Documents/DataArchival | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 100.0 % |
 | Documents/Identity | 7 | 0 | 6 | 0 | 0 | 1 | 0 | 100.0 % |
-| Documents/Indexes | 73 | 0 | 41 | 5 | 12 | 13 | 2 | 90.4 % |
+| Documents/Indexes | 73 | 0 | 43 | 5 | 12 | 13 | 0 | 93.2 % |
 | Documents/Linq | 11 | 0 | 0 | 0 | 0 | 11 | 0 | 100.0 % |
-| Documents/Operations | 221 | 4 | 205 | 7 | 2 | 3 | 0 | 95.0 % |
-| Documents/Queries | 71 | 63 | 1 | 1 | 5 | 1 | 0 | 9.9 % |
+| Documents/Operations | 221 | 0 | 209 | 7 | 2 | 3 | 0 | 96.8 % |
+| Documents/Queries | 71 | 2 | 55 | 0 | 5 | 9 | 0 | 97.2 % |
 | Documents/Replication | 10 | 0 | 6 | 0 | 0 | 4 | 0 | 100.0 % |
-| Documents/Session | 191 | 76 | 58 | 8 | 46 | 2 | 1 | 55.5 % |
+| Documents/Session | 191 | 2 | 131 | 7 | 48 | 3 | 0 | 95.3 % |
 | Documents/Smuggler | 13 | 0 | 13 | 0 | 0 | 0 | 0 | 100.0 % |
 | Documents/Subscriptions | 13 | 0 | 7 | 6 | 0 | 0 | 0 | 53.8 % |
 | Documents/TimeSeries | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 100.0 % |
@@ -82,8 +82,6 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 - `src/Raven.Client/Documents/Indexes/IndexCreation.cs` (partial): no assembly scanning: callers list the tasks
 - `src/Raven.Client/Documents/Indexes/IndexDefinitionBuilder.cs` (partial): fields are named by string; the expression-keyed overloads are n/a (ADR-0003)
 - `src/Raven.Client/Documents/Indexes/IndexDefinitionHelper.cs` (partial): index type detection and query sources; the LINQ translation is n/a
-- `src/Raven.Client/Documents/Indexes/NumberUtil.cs` (deferred): used by queries; ported with Phase 3 (queries)
-- `src/Raven.Client/Documents/Indexes/Suggestions/SuggestionOptions.cs` (deferred): used by queries; ported with Phase 3 (queries)
 - `src/Raven.Client/Documents/Indexes/TimeSeries/TimeSeriesIndexDefinitionBuilder.cs` (partial): fields are named by string; the expression-keyed overloads are n/a (ADR-0003)
 - `src/Raven.Client/Documents/Operations/Backups/BackupProgress.cs` (partial): the SmugglerResult/SmugglerProgress base-class properties and SnapshotBackup are kept as JSON in the smuggler and snapshot_backup fields (Phase 7 ran beside Phase 6); typing them with the smuggler's ported result types is a follow-up
 - `src/Raven.Client/Documents/Operations/Backups/BackupResult.cs` (partial): the SmugglerResult/SmugglerProgress base-class properties and SnapshotBackup are kept as JSON in the smuggler and snapshot_backup fields (Phase 7 ran beside Phase 6); typing them with the smuggler's ported result types is a follow-up
@@ -92,16 +90,13 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 - `src/Raven.Client/Documents/Operations/OperationState.cs` (partial): results and progress of operations owned by later phases (indexes, smuggler, backups, sharding) arrive as the Other variant until those phases type them
 - `src/Raven.Client/Documents/Operations/PatchByQueryOperation.cs` (partial): the LINQ overloads are n/a; the sharded operation id comes with Phase 5 (server-wide, cluster, sharding)
 - `src/Raven.Client/Documents/Operations/Replication/UpdatePullReplicationAsSinkOperation.cs` (partial): C# loads CertificateWithPrivateKey and fails when it has no private key; without a PKCS#12 parser only the base64 check is done and the server rejects a certificate it can't use (not scheduled)
-- `src/Raven.Client/Documents/Queries/IndexQuery.cs` (partial): query text, parameters and the wait/skip flags; the rest comes with Phase 3 (queries)
-- `src/Raven.Client/Documents/Session/AsyncDocumentSession.Stream.cs` (partial): the LINQ overloads are n/a; streams take an IndexQuery or RQL, and the query-builder overloads come with Phase 3
-- `src/Raven.Client/Documents/Session/AsyncDocumentSession.TimeSeriesStream.cs` (deferred): needs the time-series query results (Phase 3)
+- `src/Raven.Client/Documents/Session/AsyncDocumentSession.TimeSeriesStream.cs` (partial): a time-series query streams through DocumentQuery::stream as StreamResult<TimeSeriesRawResult> or StreamResult<TimeSeriesAggregationResult>; the entries of each result are read with it, not one by one
 - `src/Raven.Client/Documents/Session/Events.cs` (partial): the executor's and the session's events; the query events come with Phase 3
 - `src/Raven.Client/Documents/Session/IAdvancedDocumentSessionOperations.cs` (partial): the query event (OnBeforeQuery) comes with Phase 3
-- `src/Raven.Client/Documents/Session/IAsyncAdvancedSessionOperations.Stream.cs` (partial): the LINQ overloads are n/a; streams take an IndexQuery or RQL, and the query-builder overloads come with Phase 3
 - `src/Raven.Client/Documents/Session/IAsyncAdvancedSessionOperations.cs` (partial): raw queries (AsyncRawQuery) come with Phase 3
 - `src/Raven.Client/Documents/Session/IMetadataDictionary.cs` (partial): a JSON map with typed getters; C#'s nested dictionaries and per-key dirty tracking are not ported
 - `src/Raven.Client/Documents/Session/Operations/Lazy/LazyGetCompareExchangeValuesOperation.cs` (partial): the keys form; the starts-with constructor has no public caller in 6.2
-- `src/Raven.Client/Documents/Session/Operations/StreamOperation.cs` (partial): time-series streams wait for the time-series query results (Phase 3)
+- `src/Raven.Client/Documents/Session/Operations/StreamOperation.cs` (partial): the entries of a time-series query result are read with the result (C#'s TimeSeriesStreamEnumerator streams them one by one); TimeSeriesStreamOperation, which streams one document's time series, isn't ported
 - `src/Raven.Client/Documents/Subscriptions/AbstractSubscriptionWorker.cs` (partial): the sharded worker's overrides and the ForTestingPurposes hooks are not ported
 - `src/Raven.Client/Documents/Subscriptions/DocumentSubscriptions.cs` (partial): the LINQ overloads are n/a (criteria take RQL strings); Enable/Disable use a private copy of ToggleOngoingTaskStateOperation's command
 - `src/Raven.Client/Documents/Subscriptions/SubscriptionBatch.cs` (partial): open_session() doesn't register counter or time-series includes in the session; the batch exposes them as returned

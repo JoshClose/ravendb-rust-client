@@ -68,3 +68,16 @@ GitHub Release notes.
   sorters; PostgreSQL integration, offline migration, compaction and OS information.
   `DatabaseRecord` is now fully typed, and `DatabaseRecordBuilder` covers indexes,
   analyzers, sorters, document settings, ongoing tasks and connection strings as C#'s does.
+- Queries (Phase 3): `session.query::<T>()`, `query_index`, `query_index_type` and
+  `raw_query` build RQL byte for byte as C#'s `DocumentQuery` does (checked against cases
+  generated with the C# client); conditions, full-text search, subclauses, ordering,
+  paging, `distinct`, includes, projections (`select_fields`, `project_into`, JavaScript
+  functions), group-by queries, filters, statistics, timings, explanations, highlighting,
+  `wait_for_non_stale_results` and the terminals (`first`, `single`, `count`, `any`, …);
+  facets (`aggregate_by`, `aggregate_using`), suggestions, spatial queries, more like this,
+  time-series projections (`select_time_series`) and the sharded query context. Lazy
+  queries (`lazily`, `count_lazily`, `long_count_lazily`, lazy facets and suggestions),
+  query includes of counters, time series, compare exchange values and revisions
+  (`with_includes`), streaming through the query builder (`stream`, `stream_into`,
+  `after_stream_executed`, time-series query streams), and the database-level sorter and
+  analyzer operations (`PutSortersOperation`, `PutAnalyzersOperation` and their deletes).

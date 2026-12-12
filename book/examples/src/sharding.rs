@@ -55,6 +55,43 @@ pub async fn documents_per_shard(store: &DocumentStore, shards: i32) -> Result<V
 }
 // ANCHOR_END: for_shard
 
+// ANCHOR: session
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Serialize, Deserialize, Document)]
+#[serde(rename_all = "PascalCase")]
+pub struct Order {
+    #[serde(default)]
+    pub id: Option<String>,
+    pub company: String,
+}
+
+/// Stores orders and queries them like on any database. The orchestrator sends a query to
+/// every shard, unless `shard_context` names the shards that hold some documents.
+pub async fn orders_near(store: &DocumentStore, company_id: &str) -> Result<(usize, usize)> {
+    let mut session = store.open_session()?;
+    for i in 1..=4 {
+        session
+            .store(Order {
+                id: None,
+                company: format!("companies/{}", i % 2),
+            })
+            .await?;
+    }
+    session.save_changes().await?;
+
+    let everywhere = session.query::<Order>().await?;
+    let on_one_shard = session
+        .query::<Order>()
+        // Only the shard that stores this document.
+        .shard_context(|s| {
+            s.by_document_id(company_id);
+        })
+        .await?;
+    Ok((everywhere.len(), on_one_shard.len()))
+}
+// ANCHOR_END: session
+
 // ANCHOR: prefixed
 use ravendb_client::server_wide::sharding::{
     AddPrefixedShardingSettingOperation, DeletePrefixedShardingSettingOperation,
@@ -129,6 +166,10 @@ mod tests {
             documents_per_shard(&store, 3).await?.iter().sum::<i64>(),
             20
         );
+        let (everywhere, on_one_shard) = orders_near(&store, "companies/1").await?;
+        assert_eq!(everywhere, 4);
+        assert!(on_one_shard <= everywhere);
+
         pin_european_customers(&store).await?;
         assert_eq!(add_shard(&store, &name).await?, 3);
 

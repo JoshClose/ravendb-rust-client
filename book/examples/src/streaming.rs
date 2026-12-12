@@ -92,6 +92,64 @@ pub async fn large_order_totals(store: &DocumentStore, minimum: f64) -> Result<V
 }
 // ANCHOR_END: raw_query
 
+// ANCHOR: document_query
+/// The query builder streams itself: `stream()` instead of awaiting the query.
+pub async fn orders_over(store: &DocumentStore, minimum: f64) -> Result<Vec<Order>> {
+    let mut session = store.open_session()?;
+    session
+        .query::<Order>()
+        .where_greater_than_or_equal("Total", minimum)
+        .order_by_descending_with("Total", OrderingType::Double)
+        .stream()
+        .await?
+        .map_ok(|result| result.document)
+        .try_collect()
+        .await
+}
+
+/// A projection streams into its own type; one selected field streams as the field's value.
+pub async fn companies_with_orders(store: &DocumentStore) -> Result<Vec<String>> {
+    let mut session = store.open_session()?;
+    session
+        .query::<Order>()
+        .select_fields::<String>(["Company"])
+        .distinct()
+        .stream()
+        .await?
+        .map_ok(|result| result.document)
+        .try_collect()
+        .await
+}
+// ANCHOR_END: document_query
+
+// ANCHOR: time_series
+use ravendb_client::documents::queries::time_series::TimeSeriesAggregationResult;
+
+/// The highest heart rate of each employee per day, streamed one employee at a time. Each
+/// result holds the employee's whole aggregation.
+pub async fn daily_heart_rate_maximums(store: &DocumentStore) -> Result<Vec<(String, Vec<f64>)>> {
+    let mut session = store.open_session()?;
+    session
+        .query_collection::<serde_json::Value>("Employees")
+        .select_time_series::<TimeSeriesAggregationResult>(
+            "from HeartRates group by '1 day' select max()",
+        )
+        .stream()
+        .await?
+        .map_ok(|result| {
+            let maximums = result
+                .document
+                .results
+                .iter()
+                .filter_map(|range| range.max.as_ref()?.first().copied())
+                .collect();
+            (result.id.unwrap_or_default(), maximums)
+        })
+        .try_collect()
+        .await
+}
+// ANCHOR_END: time_series
+
 // ANCHOR: into
 use tokio::io::AsyncWrite;
 
@@ -105,6 +163,19 @@ where
     session
         .advanced()
         .stream_into(IndexQuery::new("from Orders"), output)
+        .await
+}
+
+/// The same through the query builder: `stream_into` on the query.
+pub async fn export_orders_of<W>(store: &DocumentStore, company: &str, output: &mut W) -> Result<()>
+where
+    W: AsyncWrite + Unpin + Send,
+{
+    let mut session = store.open_session()?;
+    session
+        .query::<Order>()
+        .where_equals("Company", company)
+        .stream_into(output)
         .await
 }
 
@@ -152,6 +223,34 @@ mod tests {
         session.save_changes().await
     }
 
+    #[derive(Serialize, Deserialize, Document)]
+    #[serde(rename_all = "PascalCase")]
+    struct Employee {
+        #[serde(default)]
+        id: Option<String>,
+        name: String,
+    }
+
+    async fn store_heart_rates(store: &DocumentStore) -> Result<()> {
+        use ravendb_client::serde::parse_date_time;
+        use std::time::Duration;
+        let mut session = store.open_session()?;
+        session.store_with_id(
+            Employee {
+                id: None,
+                name: "Nancy".into(),
+            },
+            "employees/1",
+        )?;
+        let morning = parse_date_time("2026-03-01T08:00:00Z")?;
+        let hour = Duration::from_secs(3600);
+        let mut heart_rates = session.time_series_for("employees/1", "HeartRates")?;
+        heart_rates.append(morning, [70.0])?;
+        heart_rates.append(morning + hour, [80.0])?;
+        heart_rates.append(morning + hour * 24, [95.0])?;
+        session.save_changes().await
+    }
+
     #[tokio::test]
     #[ignore = "requires a RavenDB server"]
     async fn the_samples_run() -> std::result::Result<(), Box<dyn std::error::Error>> {
@@ -182,6 +281,22 @@ mod tests {
         export_orders(&store, &mut output).await?;
         let json: Value = serde_json::from_slice(&output)?;
         assert_eq!(json["Results"].as_array().map(Vec::len), Some(3));
+
+        let orders = orders_over(&store, 20.0).await?;
+        let totals: Vec<f64> = orders.iter().map(|o| o.total).collect();
+        assert_eq!(totals, [100.0, 25.5]);
+        let mut companies = companies_with_orders(&store).await?;
+        companies.sort();
+        assert_eq!(companies, ["companies/1", "companies/2"]);
+
+        let mut output = Vec::new();
+        export_orders_of(&store, "companies/2", &mut output).await?;
+        let json: Value = serde_json::from_slice(&output)?;
+        assert_eq!(json["Results"].as_array().map(Vec::len), Some(1));
+
+        store_heart_rates(&store).await?;
+        let maximums = daily_heart_rate_maximums(&store).await?;
+        assert_eq!(maximums, [("employees/1".to_owned(), vec![80.0, 95.0])]);
 
         let mut output = Vec::new();
         export_some_orders(&store, &["orders/1", "orders/3"], &mut output).await?;

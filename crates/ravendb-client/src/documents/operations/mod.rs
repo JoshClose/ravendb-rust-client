@@ -21,6 +21,7 @@
 //! and the ongoing tasks of Phase 7 (`backups`, `connection_strings`, `etl`, `ongoing_tasks`,
 //! `queue_sink`, `replication`).
 
+pub mod analyzers;
 pub mod attachments;
 pub mod backups;
 mod by_query;
@@ -57,6 +58,7 @@ pub(crate) mod results_response;
 pub mod revisions;
 #[cfg(test)]
 mod settings_fixture_tests;
+pub mod sorters;
 mod statistics;
 #[cfg(test)]
 pub(crate) mod task_fixtures;

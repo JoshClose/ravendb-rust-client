@@ -1,8 +1,9 @@
 //! The 21 scenarios of the session-model spike (`spikes/session-model/tests/a_tracked.rs`),
 //! against a live server. Same names and order as the spike; where the spike counted requests
 //! or batches on its fake server, these use the session's request count and the documents'
-//! change vectors. s10 used a query (Phase 3); it uses `load_starting_with` here, which goes
-//! through the same identity-map merge.
+//! change vectors. s10 used a query; it uses `load_starting_with` here, which goes through
+//! the same identity-map merge (queries merge results the same way, tested in
+//! `tests/queries`).
 
 use super::common::*;
 use ravendb_client::documents::commands::batches::PatchCommandData;

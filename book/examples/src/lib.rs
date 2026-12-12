@@ -22,6 +22,7 @@ pub mod getting_started;
 pub mod indexes;
 pub mod ongoing_tasks;
 pub mod operations;
+pub mod querying;
 pub mod revisions;
 pub mod security;
 pub mod server_operations;

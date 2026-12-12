@@ -1423,7 +1423,7 @@ async fn can_get_subscriptions_from_the_database() -> TestResult {
 }
 
 // Node SubscriptionsBasicTest: subscriptionsBatchSizeShouldIgnoreSkippedItems (with loads in
-// place of the query: queries come in Phase 3)
+// place of the query)
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn batch_sessions_save_changes() -> TestResult {

@@ -91,6 +91,56 @@ replacement: every builder method accepts anything that converts into a field pa
   projection type (its derive), matching C#'s `SelectFields<T>()`.
 - The query API is shared by both lines. Vector search (7.2 only) adds methods on `v7.2`.
 
+## Refinements made while building Phase 3
+
+- **One query type with a result mode.** `DocumentQuery<'s, T, M = Tracked>` borrows the
+  session mutably for `'s`. `M` is `Tracked`, whose results are tracked `Doc<T>`s, or
+  `Projected`, whose results are plain `T` values. A projection (`select_fields`,
+  `project_into`, `as_projection`, `group_by` selections) returns
+  `DocumentQuery<'s, P, Projected>`. `group_by` returns a `GroupByDocumentQuery` that only
+  offers the grouping selections, like C#'s `IGroupByDocumentQuery`. Raw RQL has its own
+  `RawDocumentQuery`. Facets and suggestions turn the query into an
+  `AggregationDocumentQuery` or a `SuggestionDocumentQuery`. This settles the typestate
+  question for `group_by` without splitting `DocumentQuery`.
+- **Out parameters are `&'s mut` borrows.** `statistics`, `timings`, `include_explanations`
+  and `highlight` take `&'s mut QueryStatistics` (and so on) and fill it in when the query
+  runs. The borrow checker keeps the caller from reading the value before then.
+- **Builder errors are deferred.** Builder methods return `Self`, never `Result`. The first
+  error (an unclosed subclause, `distinct` twice, a negative boost) is kept and
+  returned when the query runs or when `index_query()` is called. This keeps chains short,
+  and C# throws at the same calls.
+- **Values are `impl Serialize`.** A value becomes a typed `ParameterValue` (integer,
+  double, string, array, object, null), so integers stay integers and doubles are written
+  with .NET's round-trip format. There is no `QueryValue` trait. Dates must be passed in
+  the server's format (`ravendb_client::serde::format_date_time`), because a `chrono`
+  value serializes to RFC 3339 with up to 9 fraction digits, which the server reads as a
+  string. A crate-wide date format is an open question for ADR-0006.
+- **The query hash follows C#.** Parameters are hashed the way C# hashes them, so cache
+  keys match, except for object parameters (highlighting, explanation, facet, suggestion
+  and more-like-this options). C# hashes those as blittable bytes; Rust hashes their JSON
+  text. The hash is only a cache key.
+- **`Display` is pure.** `to_string()` returns the RQL without the paging parameters that
+  C#'s `ToString()` adds as a side effect.
+- **Projections.** `select_fields::<P>(fields)` takes the field list explicitly.
+  `project_into::<P>()` reads the field names from `P`'s `Deserialize` implementation, so
+  serde renames apply. A field named like `T`'s identity property is projected as `id()`
+  only when `P` has that field, matching C#, which checks the projection type.
+- **No LINQ glue.** `where_true` and the alias handling that C# needs for LINQ queries are
+  not public. C# offers the include builder (counters, time series, revisions and compare
+  exchange values) only through LINQ's `Include(Action<IQueryIncludeBuilder>)`; here
+  `with_includes(IncludeBuilder)` takes the session's include builder.
+- **Lazy queries and streams outlive the query's borrows.** `lazily()` returns a `'static`
+  `Lazy<T>`, and `stream()` a `StreamResults<T>` that doesn't borrow the session, so
+  neither can fill `&'s mut` out parameters or run `'s` callbacks later. A lazy query that
+  has out parameters or `after_query_executed` callbacks fails with
+  `Error::InvalidOperation` (C# fills them when the value is read); a stream fills none,
+  as in C#, and its `after_stream_executed` callbacks are `'static`. Queries borrow the
+  session, so they stream themselves (`query.stream()`) instead of being passed to
+  `session.Advanced.StreamAsync(query)`.
+- **Typed field paths are not built yet.** Every field argument is `impl Into<FieldPath>`,
+  and `&str` and `String` convert into it, so typed paths can be added later without
+  breaking calls.
+
 ## Validation
 
 - Unit tests compare generated RQL and parameters with the expected strings in the Node.js
@@ -102,7 +152,4 @@ replacement: every builder method accepts anything that converts into a field pa
 
 - How typed paths express nested objects and collections (`User::F.address.city`,
   `Order::F.lines.each().product`) and dictionary keys.
-- Whether `DocumentQuery<T>` stays one type, or splits into typestates (for example after
-  `group_by`) the way C# returns different interfaces.
-- How `where_equals` accepts values: `impl Serialize`, or a dedicated `QueryValue` trait so
-  dates and enums serialize as C# does.
+- How dates in query values should serialize (see the refinements above).
