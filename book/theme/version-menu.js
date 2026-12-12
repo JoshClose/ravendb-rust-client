@@ -1,20 +1,20 @@
 // Line switcher for the multi-line documentation site (PLAN.md §7.2).
 //
 // Each RavenDB line's guide is built into its own folder (`<site>/<line>/`). This script
-// reads the list of lines that `cargo xtask docs site` writes at the site root and adds a
-// menu to the menu bar that switches lines, staying on the current page when the other line
-// has it. Pages of a line whose status is `eol` get an "unsupported line" banner.
+// reads the list of lines that `cargo xtask docs site` writes at the site root and puts a
+// menu in the page header that switches lines, staying on the current page when the other
+// line has it. Pages of a line whose status is `eol` get an "unsupported line" banner.
 //
 // The list is read from `versions.json`. Browsers don't let pages opened from disk
 // (`file://`) fetch files, so the same data is also written to `versions.js`, which is
-// loaded with a script element there. Without either file (e.g. under `mdbook serve`)
-// the page simply has no menu.
+// loaded with a script element there. Without either file (e.g. under `mdbook serve` or
+// `cargo xtask docs check`) the page simply has no menu.
 (function () {
     "use strict";
 
-    // `path_to_root` is defined by mdBook's page template: the relative path from this page
-    // to the root of this line's guide ("" for top-level pages). 404.html sets a <base> to
-    // the line's site-url instead, which document.baseURI takes into account.
+    // `path_to_root` is defined by the page template: the relative path from this page to
+    // the root of this line's guide ("" for top-level pages). 404.html sets a <base> to the
+    // line's site-url instead, which document.baseURI takes into account.
     var toRoot = typeof path_to_root === "string" ? path_to_root : "";
     var bookRoot = new URL(toRoot || "./", document.baseURI);
     var siteRoot = new URL("../", bookRoot);
@@ -78,11 +78,6 @@
         return url.href;
     }
 
-    function lineLabel(line) {
-        var label = line.line + (line.kind ? " " + line.kind : "");
-        return line.status === "eol" ? label + " (unsupported)" : label;
-    }
-
     function el(tag, attributes, text) {
         var node = document.createElement(tag);
         Object.keys(attributes || {}).forEach(function (name) {
@@ -94,71 +89,164 @@
         return node;
     }
 
+    function icon(id) {
+        var node = document.getElementById(id);
+        var span = el("span", { "aria-hidden": "true" });
+        span.innerHTML = node ? node.innerHTML : "";
+        return span;
+    }
+
+    function pill(text, tone) {
+        var tones = {
+            neutral: "bg-raven-100 text-raven-600 dark:bg-raven-800 dark:text-raven-300",
+            accent: "bg-petrol-50 text-petrol-700 ring-1 ring-petrol-200 dark:bg-petrol-950 dark:text-petrol-200 dark:ring-petrol-800",
+            warn: "bg-amber-50 text-amber-800 ring-1 ring-amber-200 dark:bg-amber-950 dark:text-amber-200 dark:ring-amber-800"
+        };
+        return el("span", { class: "rounded-full px-1.5 py-px text-[0.6875rem] font-medium " + tones[tone] }, text);
+    }
+
     function renderMenu(data, current) {
-        var buttons = document.querySelector("#mdbook-menu-bar .right-buttons");
-        if (!buttons || document.getElementById("rdb-version-menu")) {
+        var slot = document.getElementById("rdb-version-slot");
+        if (!slot || document.getElementById("rdb-version-menu")) {
             return;
         }
-        var menu = el("span", { id: "rdb-version-menu", class: "rdb-version-menu" });
+        var menu = el("div", { id: "rdb-version-menu", class: "relative" });
 
-        var label = el("label", { for: "rdb-line-select", class: "rdb-visually-hidden" }, "RavenDB line");
-        var select = el("select", {
-            id: "rdb-line-select",
-            title: "Switch to the guide for another RavenDB line",
-            autocomplete: "off"
+        var button = el("button", {
+            id: "rdb-version-button",
+            type: "button",
+            class: "inline-flex h-8 items-center gap-1.5 rounded-full bg-raven-100 pr-2.5 pl-3 text-[0.8125rem] font-medium text-raven-700 transition-colors hover:bg-raven-200 hover:text-raven-900 aria-expanded:bg-raven-200 dark:bg-raven-900 dark:text-raven-200 dark:hover:bg-raven-800 dark:hover:text-white dark:aria-expanded:bg-raven-800",
+            "aria-haspopup": "menu",
+            "aria-expanded": "false",
+            "aria-controls": "rdb-version-list",
+            title: "Switch to the guide for another RavenDB line"
         });
-        var currentIndex = String(data.lines.indexOf(current));
-        data.lines.forEach(function (line, index) {
-            var option = el("option", { value: String(index) }, lineLabel(line));
-            option.selected = option.defaultSelected = line === current;
-            select.appendChild(option);
+        button.appendChild(el("span", { class: "max-sm:hidden" }, "RavenDB "));
+        button.appendChild(document.createTextNode(current.line));
+        var chevron = icon("rdb-icon-chevron");
+        chevron.className = "text-[0.6rem] text-raven-500 dark:text-raven-400";
+        button.appendChild(chevron);
+
+        var list = el("div", {
+            id: "rdb-version-list",
+            role: "menu",
+            "aria-labelledby": "rdb-version-button",
+            class: "absolute left-0 z-50 mt-2 w-72 rounded-xl bg-white p-1.5 shadow-lg ring-1 ring-raven-900/10 dark:bg-raven-925 dark:ring-white/10"
         });
-        select.addEventListener("change", function () {
-            var line = data.lines[Number(select.value)];
-            if (line && line !== current) {
-                window.location.href = targetFor(line);
+        list.hidden = true;
+        list.appendChild(el("p", { class: "px-3 pt-1.5 pb-2 text-[0.75rem] text-raven-500 dark:text-raven-400" },
+            "Pick the line that matches your server."));
+
+        data.lines.forEach(function (line) {
+            var isCurrent = line === current;
+            var item = el("a", {
+                role: "menuitem",
+                href: targetFor(line),
+                class: "group flex items-start gap-3 rounded-lg px-3 py-2 outline-none hover:bg-raven-50 focus-visible:bg-raven-50 dark:hover:bg-raven-900 dark:focus-visible:bg-raven-900"
+            });
+            if (isCurrent) {
+                item.setAttribute("aria-current", "page");
+            }
+            var text = el("span", { class: "flex min-w-0 flex-1 flex-col" });
+            var title = el("span", { class: "flex items-center gap-2 text-[0.875rem] font-semibold text-raven-900 dark:text-raven-100" });
+            title.appendChild(document.createTextNode("RavenDB " + line.line));
+            if (line.kind) {
+                title.appendChild(pill(line.kind, "neutral"));
+            }
+            if (line.line === data.latest) {
+                title.appendChild(pill("Latest", "accent"));
+            }
+            if (line.status === "eol") {
+                title.appendChild(pill("Unsupported", "warn"));
+            }
+            text.appendChild(title);
+            if (line.version) {
+                text.appendChild(el("span", { class: "mt-0.5 font-mono text-[0.75rem] text-raven-500 dark:text-raven-400" },
+                    "ravendb-client " + line.version));
+            }
+            item.appendChild(text);
+            var check = icon("rdb-icon-check");
+            check.className = "mt-1 text-[0.75rem] text-petrol-600 dark:text-petrol-300" + (isCurrent ? "" : " invisible");
+            item.appendChild(check);
+            list.appendChild(item);
+        });
+
+        menu.appendChild(button);
+        menu.appendChild(list);
+        slot.appendChild(menu);
+
+        var items = Array.prototype.slice.call(list.querySelectorAll("[role=menuitem]"));
+        function setOpen(open, focusItem) {
+            list.hidden = !open;
+            button.setAttribute("aria-expanded", String(open));
+            if (open && focusItem !== undefined && items[focusItem]) {
+                items[focusItem].focus();
+            }
+        }
+        button.addEventListener("click", function () {
+            setOpen(list.hidden, list.hidden ? Math.max(0, data.lines.indexOf(current)) : undefined);
+        });
+        button.addEventListener("keydown", function (e) {
+            if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                e.preventDefault();
+                setOpen(true, e.key === "ArrowDown" ? 0 : items.length - 1);
             }
         });
-        // Coming back with the Back button can restore the page with the other line chosen.
-        window.addEventListener("pageshow", function () {
-            select.value = currentIndex;
+        list.addEventListener("keydown", function (e) {
+            var index = items.indexOf(document.activeElement);
+            if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                e.preventDefault();
+                var step = e.key === "ArrowDown" ? 1 : -1;
+                items[(index + step + items.length) % items.length].focus();
+            } else if (e.key === "Home" || e.key === "End") {
+                e.preventDefault();
+                items[e.key === "Home" ? 0 : items.length - 1].focus();
+            } else if (e.key === "Escape") {
+                e.preventDefault();
+                e.stopPropagation();
+                setOpen(false);
+                button.focus();
+            } else if (e.key === "Tab") {
+                setOpen(false);
+            }
         });
-        menu.appendChild(label);
-        menu.appendChild(select);
+        document.addEventListener("click", function (e) {
+            if (!list.hidden && !menu.contains(e.target)) {
+                setOpen(false);
+            }
+        });
+        // Coming back with the Back button can restore the page with the menu open.
+        window.addEventListener("pageshow", function () { setOpen(false); });
 
-        if (current.version) {
-            menu.appendChild(el("span", {
-                class: "rdb-release",
-                title: "Crate version at the tip of the " + (current.branch || current.line) + " branch"
-            }, "v" + current.version));
+        var api = document.getElementById("rdb-api-link");
+        if (api && current.api) {
+            api.href = new URL(current.api, siteRoot).href;
         }
-        if (current.api) {
-            menu.appendChild(el("a", {
-                class: "rdb-api-link",
-                href: new URL(current.api, siteRoot).href,
-                title: "API reference (rustdoc) for this line"
-            }, "API"));
-        }
-        buttons.insertBefore(menu, buttons.firstChild);
     }
 
     function renderEolBanner(data, current) {
-        var main = document.querySelector("#mdbook-content main") || document.querySelector("main");
-        if (!main || document.getElementById("rdb-eol-banner")) {
+        var slot = document.getElementById("rdb-banner");
+        if (!slot || document.getElementById("rdb-eol-banner")) {
             return;
         }
-        var banner = el("div", { id: "rdb-eol-banner", class: "rdb-eol-banner", role: "note" });
-        var strong = el("strong", {}, "Unsupported line. ");
-        banner.appendChild(strong);
-        var text = "This guide is for the " + current.line + " line, which RavenDB no longer supports";
+        var banner = el("div", {
+            id: "rdb-eol-banner",
+            role: "note",
+            class: "mb-8 max-w-[44rem] rounded-lg bg-amber-50 px-4 py-3 text-[0.875rem] leading-relaxed text-amber-900 ring-1 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-100 dark:ring-amber-900"
+        });
+        banner.appendChild(el("strong", { class: "font-semibold" }, "This line is no longer supported. "));
+        var text = "This guide is for RavenDB " + current.line + ", which RavenDB no longer supports";
         text += current.end_of_support ? " (support ended on " + current.end_of_support + "). " : ". ";
         banner.appendChild(document.createTextNode(text));
         var latest = data.lines.filter(function (line) { return line.line === data.latest; })[0];
         if (latest && latest !== current) {
-            banner.appendChild(el("a", { href: targetFor(latest) }, "Switch to the " + latest.line + " guide"));
+            banner.appendChild(el("a", {
+                href: targetFor(latest),
+                class: "font-semibold underline underline-offset-2"
+            }, "Read the " + latest.line + " guide"));
             banner.appendChild(document.createTextNode("."));
         }
-        main.insertBefore(banner, main.firstChild);
+        slot.appendChild(banner);
     }
 
     function render(data) {

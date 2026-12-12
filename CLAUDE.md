@@ -28,7 +28,8 @@ cargo xtask upstream merge-forward        # merge the next older line into this 
 cargo xtask parity                        # regenerate PARITY.md
 cargo xtask api-dump <version>            # NuGet -> upstream/api/<version>.json (.NET 10 SDK)
 cargo xtask api-diff <from> <to>
-cargo xtask docs check                    # book build, link check, rustdoc -D warnings
+cargo xtask docs check                    # book build, link check, rustdoc -D warnings, theme
+cargo xtask docs theme                    # rebuild book/theme's CSS, highlight.js, fonts (npm)
 cargo test -p ravendb-book-examples       # docs samples
 ```
 
@@ -46,6 +47,7 @@ cargo test -p ravendb-book-examples       # docs samples
 | `upstream/` | `lines.toml` (read from the default branch), `upstream.toml` (this branch's pin), `port-map.toml`, `api/`, `sync/` |
 | `.upstream/` | Upstream and reference-client clones (gitignored) |
 | `book/src/`, `book/examples/` | Docs site pages and their compiled, tested samples |
+| `book/theme/`, `book/tailwind/` | The site's mdBook theme; its CSS, highlight.js and fonts are built from `book/tailwind` |
 | `docs/` | Porting guide and ADRs (not published) |
 | `.github/workflows/` | ci, nightly, upstream-check, docs, release |
 

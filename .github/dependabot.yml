@@ -22,6 +22,17 @@ updates:
       github-actions:
         patterns: ["*"]
 
+  # The documentation theme (Tailwind CSS, highlight.js, the Recursive font). A bump fails
+  # `cargo xtask docs check` until `cargo xtask docs theme` rebuilds book/theme in the PR.
+  - package-ecosystem: npm
+    directory: /book/tailwind
+    target-branch: v6.2
+    schedule:
+      interval: weekly
+    groups:
+      docs-theme:
+        patterns: ["*"]
+
   - package-ecosystem: nuget
     directory: /tools/api-extractor
     target-branch: v6.2

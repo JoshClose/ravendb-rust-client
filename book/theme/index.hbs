@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="{{ language }}" dir="{{ text_direction }}" class="bg-white antialiased dark:bg-raven-950">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ title }}</title>
+    {{#if is_print }}
+    <meta name="robots" content="noindex">
+    {{/if}}
+    {{#if base_url}}
+    <base href="{{ base_url }}">
+    {{/if}}
+    {{> head}}
+    <meta name="description" content="{{ description }}">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0c1417" media="(prefers-color-scheme: dark)">
+    {{#if favicon_svg}}
+    <link rel="icon" href="{{ resource "favicon.svg" }}" type="image/svg+xml">
+    {{/if}}
+    <link rel="stylesheet" href="{{ resource "fonts/fonts.css" }}">
+    {{#each additional_css}}
+    <link rel="stylesheet" href="{{ resource this }}">
+    {{/each}}
+    <script>
+        const path_to_root = "{{ path_to_root }}";
+        {{#if search_js}}
+        window.path_to_searchindex_js = "{{ resource "searchindex.js" }}";
+        {{/if}}
+        // Light or dark before the first paint: the reader's choice, else the system's.
+        (function () {
+            let choice = null;
+            try { choice = localStorage.getItem("rdb-theme"); } catch (e) { }
+            const dark = choice === "dark"
+                || (choice !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+            document.documentElement.classList.toggle("dark", dark);
+            document.documentElement.classList.add("js");
+        })();
+    </script>
+    <script src="{{ resource "toc.js" }}"></script>
+</head>
+<body class="min-h-screen font-sans text-raven-800 dark:text-raven-200">
+    <a href="#rdb-main" class="sr-only z-[60] rounded-md bg-petrol-600 px-3 py-2 text-sm font-medium text-white focus:not-sr-only focus:fixed focus:top-2 focus:left-2">Skip to content</a>
+
+    <header class="sticky top-0 z-40 border-b border-raven-200/80 bg-white/90 backdrop-blur supports-[backdrop-filter]:bg-white/75 print:hidden dark:border-raven-800/80 dark:bg-raven-950/90 dark:supports-[backdrop-filter]:bg-raven-950/75">
+        <div class="mx-auto flex h-header max-w-[96rem] items-center gap-3 px-4 sm:px-6">
+            <button id="rdb-nav-toggle" type="button" class="-ml-1.5 inline-flex size-9 items-center justify-center rounded-md text-raven-600 hover:bg-raven-100 hover:text-raven-900 lg:hidden dark:text-raven-400 dark:hover:bg-raven-900 dark:hover:text-raven-100" aria-controls="mdbook-sidebar" aria-expanded="false" aria-label="Open the table of contents">
+                <span class="text-[1.05rem]">{{fa "solid" "bars"}}</span>
+            </button>
+
+            <a href="{{ path_to_root }}index.html" class="group flex shrink-0 items-center gap-2.5 rounded-md">
+                <img src="{{ resource "favicon.svg" }}" alt="" class="size-7">
+                <span class="font-mono text-[0.9375rem] font-[640] tracking-[-0.01em] text-raven-950 dark:text-white">ravendb-client</span>
+                <span class="hidden text-[0.8125rem] text-raven-500 md:inline dark:text-raven-400">unofficial</span>
+            </a>
+
+            <div id="rdb-version-slot" class="ml-1 min-w-0"></div>
+
+            <div class="ml-auto flex items-center gap-1 sm:gap-2">
+                {{#if search_enabled}}
+                <button id="mdbook-search-toggle" type="button" class="group inline-flex h-9 items-center gap-2 rounded-lg text-raven-500 hover:text-raven-900 max-sm:size-9 max-sm:justify-center sm:w-56 sm:bg-raven-50 sm:pr-2 sm:pl-3 sm:ring-1 sm:ring-raven-200 sm:hover:ring-raven-300 md:w-64 dark:text-raven-400 dark:hover:text-raven-100 dark:sm:bg-raven-900 dark:sm:ring-raven-800 dark:sm:hover:ring-raven-700" aria-label="Search the guide" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-search-wrapper">
+                    <span class="text-[0.9rem]">{{fa "solid" "magnifying-glass"}}</span>
+                    <span class="hidden flex-1 text-left text-[0.875rem] sm:block">Search the guide</span>
+                    <kbd class="hidden rounded border border-raven-200 bg-white px-1.5 font-mono text-[0.6875rem] text-raven-500 sm:block dark:border-raven-700 dark:bg-raven-950 dark:text-raven-400">/</kbd>
+                </button>
+                {{/if}}
+                <a id="rdb-api-link" href="{{ path_to_root }}api/ravendb_client/index.html" class="hidden rounded-md px-2.5 py-1.5 text-[0.875rem] font-medium text-raven-600 hover:bg-raven-100 hover:text-raven-900 md:block dark:text-raven-300 dark:hover:bg-raven-900 dark:hover:text-white">API reference</a>
+                {{#if git_repository_url}}
+                <a href="{{ git_repository_url }}" class="inline-flex size-9 items-center justify-center rounded-md text-raven-500 hover:bg-raven-100 hover:text-raven-900 dark:text-raven-400 dark:hover:bg-raven-900 dark:hover:text-white" aria-label="Source code on GitHub">
+                    <span class="text-[1.15rem]">{{fa "brands" "github"}}</span>
+                </a>
+                {{/if}}
+                <button id="rdb-theme-toggle" type="button" class="inline-flex size-9 items-center justify-center rounded-md text-raven-500 hover:bg-raven-100 hover:text-raven-900 dark:text-raven-400 dark:hover:bg-raven-900 dark:hover:text-white" aria-label="Use dark mode">
+                    <span class="text-[1rem] dark:hidden">{{fa "solid" "moon"}}</span>
+                    <span class="hidden text-[1rem] dark:inline">{{fa "solid" "sun"}}</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div class="mx-auto max-w-[96rem] lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] xl:grid-cols-[17rem_minmax(0,1fr)_15rem]">
+        <div id="rdb-nav-backdrop" class="fixed inset-0 z-40 hidden bg-raven-950/40 backdrop-blur-[2px] lg:hidden" aria-hidden="true"></div>
+        <nav id="mdbook-sidebar" class="fixed inset-y-0 left-0 z-50 w-[19rem] max-w-[85vw] -translate-x-full overflow-y-auto overscroll-contain border-r border-raven-200 bg-white px-3 pt-4 transition-transform duration-200 print:hidden lg:sticky lg:top-header lg:z-auto lg:h-[calc(100vh-var(--spacing-header))] lg:w-auto lg:max-w-none lg:translate-x-0 lg:bg-transparent lg:px-4 lg:pt-6 lg:transition-none dark:border-raven-800 dark:bg-raven-950 lg:dark:bg-transparent" aria-label="Table of contents">
+            <div class="mb-2 flex items-center justify-between px-3 lg:hidden">
+                <span class="font-mono text-[0.9375rem] font-[640] text-raven-950 dark:text-white">ravendb-client</span>
+                <button id="rdb-nav-close" type="button" class="inline-flex size-9 items-center justify-center rounded-md text-raven-500 hover:bg-raven-100 hover:text-raven-900 dark:text-raven-400 dark:hover:bg-raven-900 dark:hover:text-white" aria-label="Close the table of contents">
+                    <span class="text-[1.1rem]">{{fa "solid" "xmark"}}</span>
+                </button>
+            </div>
+            <mdbook-sidebar-scrollbox class="block"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="h-[80vh] w-full border-0" src="{{ path_to_root }}toc.html" title="Table of contents"></iframe>
+            </noscript>
+        </nav>
+
+        <main id="rdb-main" class="min-w-0 px-5 pt-10 pb-20 sm:px-8 lg:px-12 xl:px-14 2xl:px-20">
+            <div id="rdb-banner"></div>
+            <div id="mdbook-content">
+                <article class="rdb-prose">
+                    {{{ content }}}
+                </article>
+            </div>
+
+            <nav class="mt-16 grid gap-3 border-t border-raven-200 pt-8 sm:grid-cols-2 print:hidden dark:border-raven-800" aria-label="Chapters">
+                {{#if previous}}
+                <a rel="prev" href="{{ path_to_root }}{{ previous.link }}" class="group flex flex-col rounded-lg px-4 py-3 ring-1 ring-raven-200 transition-colors hover:bg-raven-50 hover:ring-raven-300 dark:ring-raven-800 dark:hover:bg-raven-925 dark:hover:ring-raven-700" aria-keyshortcuts="ArrowLeft">
+                    <span class="flex items-center gap-1.5 text-[0.75rem] text-raven-500 dark:text-raven-400"><span class="text-[0.7rem]">{{fa "solid" "chevron-left"}}</span> Previous</span>
+                    <span class="mt-0.5 text-[0.9375rem] font-semibold text-raven-900 group-hover:text-petrol-700 dark:text-raven-100 dark:group-hover:text-petrol-200">{{ previous.title }}</span>
+                </a>
+                {{else}}
+                <span class="hidden sm:block"></span>
+                {{/if}}
+                {{#if next}}
+                <a rel="next prefetch" href="{{ path_to_root }}{{ next.link }}" class="group flex flex-col rounded-lg px-4 py-3 text-right ring-1 ring-raven-200 transition-colors hover:bg-raven-50 hover:ring-raven-300 sm:col-start-2 dark:ring-raven-800 dark:hover:bg-raven-925 dark:hover:ring-raven-700" aria-keyshortcuts="ArrowRight">
+                    <span class="flex items-center justify-end gap-1.5 text-[0.75rem] text-raven-500 dark:text-raven-400">Next <span class="text-[0.7rem]">{{fa "solid" "chevron-right"}}</span></span>
+                    <span class="mt-0.5 text-[0.9375rem] font-semibold text-raven-900 group-hover:text-petrol-700 dark:text-raven-100 dark:group-hover:text-petrol-200">{{ next.title }}</span>
+                </a>
+                {{/if}}
+            </nav>
+
+            <footer class="mt-12 flex flex-col gap-3 text-[0.8125rem] text-raven-500 print:hidden dark:text-raven-400">
+                {{#if git_repository_edit_url}}
+                <a href="{{ git_repository_edit_url }}" rel="edit" class="inline-flex w-fit items-center gap-2 font-medium text-raven-600 hover:text-petrol-700 dark:text-raven-300 dark:hover:text-petrol-200">
+                    <span class="text-[0.75rem]">{{fa "solid" "pencil"}}</span> Edit this page on GitHub
+                </a>
+                {{/if}}
+                <p class="max-w-[44rem] leading-relaxed">An unofficial project, not affiliated with, endorsed by, or supported by RavenDB Ltd. “RavenDB” is a trademark of RavenDB Ltd.</p>
+            </footer>
+        </main>
+
+        <aside class="hidden xl:block print:hidden" aria-label="On this page">
+            <div id="rdb-toc-panel" class="sticky top-header max-h-[calc(100vh-var(--spacing-header))] overflow-y-auto py-10 pr-6" hidden>
+                <p class="mb-3 text-[0.8125rem] font-semibold text-raven-900 dark:text-raven-100">On this page</p>
+                <nav id="rdb-toc" class="border-l border-raven-200 dark:border-raven-800"></nav>
+            </div>
+        </aside>
+    </div>
+
+    {{#if search_enabled}}
+    <div id="mdbook-search-wrapper" class="hidden fixed inset-0 z-50 print:hidden" role="dialog" aria-modal="true" aria-label="Search the guide">
+        <div id="rdb-search-backdrop" class="absolute inset-0 bg-raven-950/40 backdrop-blur-[2px]"></div>
+        <div class="relative mx-auto mt-[10vh] w-[calc(100%-2rem)] max-w-xl overflow-hidden rounded-xl bg-white shadow-2xl ring-1 ring-raven-900/10 dark:bg-raven-925 dark:ring-white/10">
+            <form id="mdbook-searchbar-outer" class="flex items-center gap-3 px-4" role="search">
+                <span class="text-[0.95rem] text-raven-400">{{fa "solid" "magnifying-glass"}}</span>
+                <label for="mdbook-searchbar" class="sr-only">Search the guide</label>
+                <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search the guide" autocomplete="off" spellcheck="false" class="h-14 flex-1 bg-transparent text-[1rem] text-raven-900 placeholder:text-raven-400 focus:outline-none dark:text-raven-50 [&::-webkit-search-cancel-button]:hidden" aria-controls="mdbook-searchresults-outer" aria-describedby="mdbook-searchresults-header">
+                <span class="rdb-search-spinner text-raven-400 opacity-0 transition-opacity motion-safe:animate-spin" aria-hidden="true">{{fa "solid" "spinner"}}</span>
+                <kbd class="rounded border border-raven-200 px-1.5 font-mono text-[0.6875rem] text-raven-500 dark:border-raven-700 dark:text-raven-400">Esc</kbd>
+            </form>
+            <div id="mdbook-searchresults-outer" class="hidden max-h-[min(60vh,32rem)] overflow-y-auto border-t border-raven-100 dark:border-raven-800">
+                <div id="mdbook-searchresults-header" aria-live="polite"></div>
+                <ul id="mdbook-searchresults" class="m-0 list-none p-0"></ul>
+            </div>
+        </div>
+    </div>
+    {{/if}}
+
+    <template id="rdb-icon-copy">{{fa "regular" "copy"}}</template>
+    <template id="rdb-icon-check">{{fa "solid" "check"}}</template>
+    <template id="rdb-icon-chevron">{{fa "solid" "chevron-down"}}</template>
+
+    {{#if live_reload_endpoint}}
+    <script>
+        const wsProtocol = location.protocol === "https:" ? "wss:" : "ws:";
+        const socket = new WebSocket(wsProtocol + "//" + location.host + "/" + "{{{live_reload_endpoint}}}");
+        socket.onmessage = function (event) {
+            if (event.data === "reload") {
+                socket.close();
+                location.reload();
+            }
+        };
+        window.onbeforeunload = function () { socket.close(); };
+    </script>
+    {{/if}}
+
+    {{#if search_js}}
+    <script src="{{ resource "elasticlunr.min.js" }}"></script>
+    <script src="{{ resource "mark.min.js" }}"></script>
+    <script src="{{ resource "searcher.js" }}"></script>
+    {{/if}}
+    <script src="{{ resource "highlight.js" }}"></script>
+    <script src="{{ resource "book.js" }}"></script>
+    {{#each additional_js}}
+    <script src="{{ resource this }}"></script>
+    {{/each}}
+
+    {{#if is_print}}
+    <script>
+        window.addEventListener("load", function () { window.setTimeout(window.print, 100); });
+    </script>
+    {{/if}}
+
+    {{#if fragment_map}}
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const fragmentMap = {{{fragment_map}}};
+            const target = fragmentMap[window.location.hash];
+            if (target) {
+                window.location.replace(new URL(target, window.location.href).href);
+            }
+        });
+    </script>
+    {{/if}}
+</body>
+</html>

@@ -164,7 +164,8 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: mdbook@0.5,lychee
-      # Book build, offline link check with lychee, rustdoc -D warnings.
+      # Book build, offline link check with lychee, rustdoc -D warnings, and the theme
+      # assets against book/tailwind (with the runner's Node.js).
       - run: cargo xtask docs check
       # Samples that need a server run in the integration job.
       - run: cargo test -p ravendb-book-examples --locked

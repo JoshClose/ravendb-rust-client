@@ -1,0 +1,17 @@
+{
+  "name": "ravendb-rust-client-docs-theme",
+  "private": true,
+  "description": "Builds the documentation site's theme assets in book/theme. Run through `cargo xtask docs theme`.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/recursive": "5.3.1",
+    "@highlightjs/cdn-assets": "11.12.0",
+    "@tailwindcss/cli": "4.3.5",
+    "@tailwindcss/typography": "0.5.20",
+    "tailwindcss": "4.3.5"
+  }
+}
