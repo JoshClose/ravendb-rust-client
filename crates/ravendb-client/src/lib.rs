@@ -38,9 +38,23 @@ pub mod server_wide;
 pub mod util;
 
 pub use crate::documents::conventions::DocumentConventions;
+pub use crate::documents::session::{Doc, Document, DocumentSession};
 pub use crate::documents::{DocumentStore, DocumentStoreBuilder};
 pub use crate::exceptions::{Error, Result};
 pub use crate::http::{Certificate, RavenCommand, RequestExecutor};
+/// `#[derive(Document)]`: implements [`Document`] for a struct or enum. See the trait for
+/// the attributes.
+pub use ravendb_client_derive::Document;
+
+// Lets `#[derive(Document)]` (which names `::ravendb_client`) work inside this crate's tests.
+extern crate self as ravendb_client;
+
+/// Items the derive macros expand to. Not public API.
+#[doc(hidden)]
+pub mod __private {
+    pub use crate::documents::session::IdentityField;
+    pub use serde;
+}
 
 /// The upstream `RavenDB.Client` version this crate is synced to.
 ///

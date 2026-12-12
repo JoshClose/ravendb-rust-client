@@ -1151,6 +1151,7 @@ dependencies = [
  "flate2",
  "futures-util",
  "http",
+ "ravendb-client-derive",
  "ravendb-test-driver",
  "regex",
  "reqwest",
@@ -1169,6 +1170,11 @@ dependencies = [
 [[package]]
 name = "ravendb-client-derive"
 version = "6.2.0-alpha.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
 
 [[package]]
 name = "ravendb-test-driver"
