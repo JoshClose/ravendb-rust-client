@@ -6,6 +6,7 @@
 //! each struct flattens and dereferences to. C#'s `ToJson` methods (used by the server) are
 //! the `Serialize` impls; their property order is kept.
 
+use crate::documents::data_archival::ArchivedDataProcessingBehavior;
 use crate::documents::operations::backups::{BackupType, BackupUploadMode, RetentionPolicy};
 use crate::documents::operations::etl::RavenEtlConfiguration;
 use crate::documents::operations::etl::elastic_search::ElasticSearchEtlConfiguration;
@@ -160,10 +161,9 @@ pub struct OngoingTaskSubscription {
     /// Port of `SubscriptionId`.
     #[serde(default)]
     pub subscription_id: i64,
-    /// Port of `ArchivedDataProcessingBehavior` (`ExcludeArchived`, `IncludeArchived`,
-    /// `ArchivedOnly`; the enum is ported with `Documents.DataArchival`).
+    /// Port of `ArchivedDataProcessingBehavior`.
     #[serde(default)]
-    pub archived_data_processing_behavior: Option<String>,
+    pub archived_data_processing_behavior: Option<ArchivedDataProcessingBehavior>,
     /// Port of `ChangeVectorForNextBatchStartingPoint`.
     #[serde(default)]
     pub change_vector_for_next_batch_starting_point: Option<String>,
@@ -852,8 +852,8 @@ mod tests {
         );
         assert_eq!(subscription.subscription_id, subscription.task_id);
         assert_eq!(
-            subscription.archived_data_processing_behavior.as_deref(),
-            Some("ExcludeArchived")
+            subscription.archived_data_processing_behavior,
+            Some(ArchivedDataProcessingBehavior::ExcludeArchived)
         );
     }
 
