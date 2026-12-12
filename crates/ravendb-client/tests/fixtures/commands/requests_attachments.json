@@ -13,6 +13,130 @@
     "timeout": null,
     "raft": false
   },
+  "put_attachment_remote": {
+    "method": "PUT",
+    "url": "http://127.0.0.1:8080/databases/db/attachments?id=users%2F1&name=a.png&remoteAt=2026-01-02T03%3A04%3A05.1234567Z&remoteIdentifier=S3%20Test%261",
+    "headers": {
+      "Content-Length": "1"
+    },
+    "body": "x",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "put_attachment_store_parameters": {
+    "method": "PUT",
+    "url": "http://127.0.0.1:8080/databases/db/attachments?id=users%2F1%20%C3%A9&name=doc%20%231.pdf&contentType=application%2Fpdf&remoteAt=2026-01-02T03%3A04%3A05.1234567Z&remoteIdentifier=Azure",
+    "headers": {
+      "If-Match": "\"A:2-y\"",
+      "Content-Length": "3"
+    },
+    "body": "pdf",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "put_attachment_store_parameters_plain": {
+    "method": "PUT",
+    "url": "http://127.0.0.1:8080/databases/db/attachments?id=users%2F1&name=a.txt",
+    "headers": {
+      "Content-Length": "3"
+    },
+    "body": "abc",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "store_attachment_parameters_blank_name": {
+    "error": "ArgumentNullException: Attachment name cannot be null or whitespace. (Parameter 'name')"
+  },
+  "delete_attachments": {
+    "method": "DELETE",
+    "url": "http://127.0.0.1:8080/databases/db/attachments/bulk",
+    "headers": {},
+    "body": "{\"Attachments\":[{\"DocumentId\":\"users/1\",\"Name\":\"a.txt\"},{\"DocumentId\":\"users/2 é\",\"Name\":\"b \\\"q\\\".png\"}]}",
+    "is_read_request": false,
+    "response_type": "Empty",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "delete_attachments_empty": {
+    "method": "DELETE",
+    "url": "http://127.0.0.1:8080/databases/db/attachments/bulk",
+    "headers": {},
+    "body": "{\"Attachments\":[]}",
+    "is_read_request": false,
+    "response_type": "Empty",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "configure_remote_attachments": {
+    "method": "PUT",
+    "url": "http://127.0.0.1:8080/databases/db/admin/attachments/remote/config",
+    "headers": {},
+    "body": "{\"Destinations\":{\"S3-Users\":{\"Disabled\":false,\"S3Settings\":{\"AwsAccessKey\":\"access\",\"AwsSecretKey\":\"secret\",\"AwsSessionToken\":\"token\",\"AwsRegionName\":\"eu-west-1\",\"RemoteFolderName\":\"folder/sub\",\"DisableChecksumValidation\":true,\"BucketName\":\"bucket\",\"CustomServerUrl\":\"http://localhost:9000\",\"ForcePathStyle\":true,\"StorageClass\":\"GlacierInstantRetrieval\"},\"AzureSettings\":null},\"Azure\":{\"Disabled\":true,\"S3Settings\":null,\"AzureSettings\":{\"StorageContainer\":\"container\",\"RemoteFolderName\":\"folder\",\"AccountName\":\"account\",\"AccountKey\":\"key\",\"SasToken\":\"sas\"}}},\"CheckFrequencyInSec\":300,\"MaxItemsToProcess\":1000,\"ConcurrentUploads\":5,\"Disabled\":false}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "configure_remote_attachments_minimal": {
+    "method": "PUT",
+    "url": "http://127.0.0.1:8080/databases/db/admin/attachments/remote/config",
+    "headers": {},
+    "body": "{\"Destinations\":{\"s3\":{\"Disabled\":false,\"S3Settings\":{\"AwsAccessKey\":\"access\",\"AwsSecretKey\":\"secret\",\"AwsSessionToken\":null,\"AwsRegionName\":\"us-east-1\",\"RemoteFolderName\":null,\"DisableChecksumValidation\":false,\"BucketName\":\"b\",\"CustomServerUrl\":null,\"ForcePathStyle\":false,\"StorageClass\":null},\"AzureSettings\":null}},\"CheckFrequencyInSec\":null,\"MaxItemsToProcess\":null,\"ConcurrentUploads\":null,\"Disabled\":false}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "configure_remote_attachments_empty": {
+    "method": "PUT",
+    "url": "http://127.0.0.1:8080/databases/db/admin/attachments/remote/config",
+    "headers": {},
+    "body": "{\"Destinations\":{},\"CheckFrequencyInSec\":null,\"MaxItemsToProcess\":null,\"ConcurrentUploads\":null,\"Disabled\":true}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "configure_remote_attachments_no_uploader": {
+    "error": "InvalidOperationException: Exactly one uploader for RemoteAttachmentsConfiguration must be configured."
+  },
+  "configure_remote_attachments_two_uploaders": {
+    "error": "InvalidOperationException: Only one uploader for RemoteAttachmentsConfiguration can be configured."
+  },
+  "configure_remote_attachments_bad_frequency": {
+    "error": "InvalidOperationException: Remote attachments check frequency must be greater than 0."
+  },
+  "configure_remote_attachments_bad_max_items": {
+    "error": "InvalidOperationException: Max items to process must be greater than 0."
+  },
+  "configure_remote_attachments_bad_concurrency": {
+    "error": "InvalidOperationException: Concurrent attachments uploads must be greater than 0."
+  },
+  "get_remote_attachments_configuration": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/admin/attachments/remote/config",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
   "put_attachment_plain": {
     "method": "PUT",
     "url": "http://127.0.0.1:8080/databases/db/attachments?id=users%2F1&name=notes.txt",

@@ -13,7 +13,8 @@ them) without a session. They live in
 `store.operations()`.
 
 > **Status.** Storing, reading (whole, partly, several at once, from a revision), checking
-> and deleting attachments work. Attachments through the session
+> and deleting attachments (one or several at once) work, and so do remote attachments.
+> Attachments through the session
 > (`session.advanced().attachments()`, and copy, move and rename in a batch) arrive with the
 > session in Phase 2.
 
@@ -23,6 +24,7 @@ them) without a session. They live in
 | `GetAttachmentOperation` | reads one attachment, streamed | `Option<AttachmentResult>` |
 | `GetAttachmentsOperation` | reads several attachments in one request | `AttachmentsEnumerator` |
 | `DeleteAttachmentOperation` | deletes an attachment | `()` |
+| `DeleteAttachmentsOperation` | deletes attachments of several documents in one request | `()` |
 | `HeadAttachmentCommand` (a raw command) | checks that an attachment exists | `Option<String>` (its change vector) |
 
 ## Storing an attachment
@@ -147,18 +149,75 @@ take a change vector the same way.
 {{#include ../../examples/src/attachments.rs:delete}}
 ```
 
+### Several attachments in one request
+
+`DeleteAttachmentsOperation` takes a list of `AttachmentRequest`s, which may name
+attachments of different documents. Attachments that don't exist are skipped. An empty list
+is sent as is, as C# does, and deletes nothing.
+
+```rust
+{{#include ../../examples/src/attachments.rs:delete_many}}
+```
+
+## Remote attachments
+
+A database can keep attachment content outside itself, in an Amazon S3 bucket or an Azure
+Blob Storage container. You name each storage location (a *destination*) in the database's
+remote-attachments configuration. An attachment stored with remote parameters stays in the
+database until the time you give, after which a background task on the server uploads its
+content to the named destination. The attachment keeps its name, hash and size, and reading
+it works as before. Remote attachments need a license that includes them; without one, the
+server answers `Error::LicenseLimit`.
+
+The configuration types are in `ravendb_client::documents::attachments`, and the operations
+that save and read it in `ravendb_client::documents::operations::attachments::remote`:
+
+| Operation | What it does | Result |
+|---|---|---|
+| `ConfigureRemoteAttachmentsOperation` | saves the configuration, replacing the previous one | `ConfigureRemoteAttachmentsOperationResult` |
+| `GetRemoteAttachmentsConfigurationOperation` | reads it | `Option<RemoteAttachmentsConfiguration>` |
+
+Each destination has exactly one of S3 or Azure settings. `ConfigureRemoteAttachmentsOperation::new`
+checks that, and that the check frequency, the batch size and the number of concurrent
+uploads are positive when set, and returns `Error::InvalidOperation` otherwise. Destination
+names are compared ignoring case. The settings' `Debug` output hides keys, secrets and
+tokens.
+
+```rust
+{{#include ../../examples/src/attachments.rs:remote_config}}
+```
+
+To store an attachment for upload, give `PutAttachmentOperation` a
+`RemoteAttachmentParameters` with the destination's name and the upload time (UTC). Reading
+the attachment returns the same parameters in `AttachmentDetails::remote_parameters`; it is
+`None` for content kept in the database.
+
+```rust
+{{#include ../../examples/src/attachments.rs:remote_put}}
+```
+
+`PutAttachmentOperation::from_parameters(id, StoreAttachmentParameters)` takes the name,
+content, content type, change vector and remote parameters in one value, as C#'s
+`StoreAttachmentParameters` does. `DetailedDatabaseStatistics::count_of_remote_attachments`
+counts the attachments already uploaded.
+
 ## Raw commands
 
 Each operation builds a public command that you can also run with
 `store.request_executor(None)?.execute(&mut command, None)`: `PutAttachmentCommand`,
-`GetAttachmentCommand`, `GetAttachmentsCommand` and `DeleteAttachmentCommand`. They check
+`GetAttachmentCommand`, `GetAttachmentsCommand`, `DeleteAttachmentCommand`,
+`DeleteAttachmentsCommand`, `ConfigureRemoteAttachmentsCommand` and
+`GetRemoteAttachmentsConfigurationCommand`. They check
 their arguments when created (a blank document ID or name is `Error::InvalidArgument`).
 
 ## Coming from C#
 
 | C# | Rust |
 |---|---|
-| `new PutAttachmentOperation(id, name, stream, contentType, changeVector)` | `PutAttachmentOperation::new(id, name, content).content_type(..).change_vector(..)` |
+| `new PutAttachmentOperation(id, name, stream, contentType, changeVector, remoteParameters)` | `PutAttachmentOperation::new(id, name, content).content_type(..).change_vector(..).remote_parameters(..)` |
+| `new PutAttachmentOperation(id, new StoreAttachmentParameters(name, stream) { .. })` | `PutAttachmentOperation::from_parameters(id, StoreAttachmentParameters::new(name, content)?.content_type(..))` |
+| `RemoteAttachmentsConfiguration.Destinations` (a case-insensitive dictionary) | `RemoteAttachmentsConfiguration::destinations` (an `IndexMap`), looked up ignoring case with `destination(name)` |
+| `RemoteAttachmentsS3Settings.StorageClass` (`S3StorageClass?`) | `storage_class: Option<String>` (the enum's name) |
 | `new GetAttachmentOperation(id, name, type, changeVector, from, to)` | `GetAttachmentOperation::new(id, name).attachment_type(..).change_vector(..).range(from, to)` |
 | `AttachmentResult.Stream`, disposed by the caller | `AttachmentResult::stream`, released when read or dropped |
 | `IEnumerator<AttachmentEnumeratorResult>` of `GetAttachmentsOperation` | `AttachmentsEnumerator::next()`, contents as `Bytes` |

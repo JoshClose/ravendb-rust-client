@@ -245,7 +245,7 @@
     "method": "POST",
     "url": "http://127.0.0.1:8080/databases/db/admin/revisions/config/enforce",
     "headers": {},
-    "body": "{\"IncludeForceCreated\":false,\"Collections\":null,\"ContinuationParameters\":null}",
+    "body": "{\"IncludeForceCreated\":false,\"MaxOpsPerSecond\":null,\"Collections\":null,\"ContinuationParameters\":null}",
     "is_read_request": false,
     "response_type": "Object",
     "selected_node_tag": null,
@@ -256,10 +256,35 @@
     "method": "POST",
     "url": "http://127.0.0.1:8080/databases/db/admin/revisions/config/enforce",
     "headers": {},
-    "body": "{\"IncludeForceCreated\":true,\"Collections\":[\"Users\",\"Orders\"],\"ContinuationParameters\":{\"StartFromEtags\":{\"db\":10},\"EtagBarriers\":{\"db\":100},\"NodeTags\":{\"db\":\"A\"}}}",
+    "body": "{\"IncludeForceCreated\":true,\"MaxOpsPerSecond\":null,\"Collections\":[\"Users\",\"Orders\"],\"ContinuationParameters\":{\"StartFromEtags\":{\"db\":10},\"EtagBarriers\":{\"db\":100},\"NodeTags\":{\"db\":\"A\"}}}",
     "is_read_request": false,
     "response_type": "Object",
     "selected_node_tag": "A",
+    "timeout": null,
+    "raft": false
+  },
+  "enforce_revisions_configuration_max_ops": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/admin/revisions/config/enforce",
+    "headers": {},
+    "body": "{\"IncludeForceCreated\":false,\"MaxOpsPerSecond\":100,\"Collections\":null,\"ContinuationParameters\":null}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "enforce_revisions_configuration_bad_max_ops": {
+    "error": "InvalidOperationException: MaxOpsPerSecond must be greater than 0"
+  },
+  "get_collection_revisions_statistics": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/revisions/collections/stats",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
     "timeout": null,
     "raft": false
   },

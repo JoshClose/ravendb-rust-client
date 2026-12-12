@@ -251,6 +251,40 @@ fn requests_match_csharp() {
         )),
         &node,
     );
+    // 7.2: MaxOpsPerSecond.
+    fixtures.check(
+        "enforce_revisions_configuration_max_ops",
+        &operation(EnforceRevisionsConfigurationOperation::with_parameters(
+            EnforceRevisionsConfigurationParameters::new()
+                .max_ops_per_second(Some(100))
+                .unwrap(),
+        )),
+        &node,
+    );
+    let error = EnforceRevisionsConfigurationParameters::new()
+        .max_ops_per_second(Some(0))
+        .unwrap_err();
+    assert_eq!(
+        fixtures.case("enforce_revisions_configuration_bad_max_ops")["error"],
+        format!("InvalidOperationException: {error}")
+    );
+    let mut direct = EnforceRevisionsConfigurationParameters::new();
+    direct.max_ops_per_second = Some(0);
+    assert_eq!(
+        operation_error(EnforceRevisionsConfigurationOperation::with_parameters(
+            direct
+        ))
+        .to_string(),
+        error.to_string()
+    );
+    fixtures.mark_checked("enforce_revisions_configuration_bad_max_ops");
+    fixtures.check(
+        "get_collection_revisions_statistics",
+        &maintenance(
+            crate::documents::operations::GetCollectionRevisionsStatisticsOperation::new(),
+        ),
+        &node,
+    );
     fixtures.check(
         "adopt_orphaned_revisions",
         &operation(AdoptOrphanedRevisionsOperation::new()),

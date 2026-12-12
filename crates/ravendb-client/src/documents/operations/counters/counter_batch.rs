@@ -26,8 +26,9 @@ pub struct CounterBatch {
     pub reply_with_all_nodes_values: bool,
     /// Port of `Documents`.
     pub documents: Vec<DocumentCountersOperation>,
-    /// Port of `FromEtl`: set by ETL processes.
-    pub from_etl: bool,
+    /// Port of the internal `FromEtl`, which RavenDB.Client 7.2 no longer sends (the batch
+    /// is serialized without internal fields; 6.2 wrote `"FromEtl":false`).
+    pub(crate) from_etl: bool,
 }
 
 impl CounterBatch {
@@ -60,10 +61,9 @@ impl Serialize for CounterBatch {
             }
         }
         let documents: Vec<Document<'_>> = self.documents.iter().map(Document).collect();
-        let mut batch = serializer.serialize_struct("CounterBatch", 3)?;
+        let mut batch = serializer.serialize_struct("CounterBatch", 2)?;
         batch.serialize_field("ReplyWithAllNodesValues", &self.reply_with_all_nodes_values)?;
         batch.serialize_field("Documents", &documents)?;
-        batch.serialize_field("FromEtl", &self.from_etl)?;
         batch.end()
     }
 }
@@ -225,7 +225,7 @@ mod tests {
                 &CounterBatch::new(vec![operation]).reply_with_all_nodes_values(true)
             )
             .unwrap(),
-            r#"{"ReplyWithAllNodesValues":true,"Documents":[{"Operations":[{"Type":"Increment","CounterName":"likes","Delta":5},{"Type":"Delete","CounterName":"dislikes","Delta":1}],"DocumentId":"users/1"}],"FromEtl":false}"#
+            r#"{"ReplyWithAllNodesValues":true,"Documents":[{"Operations":[{"Type":"Increment","CounterName":"likes","Delta":5},{"Type":"Delete","CounterName":"dislikes","Delta":1}],"DocumentId":"users/1"}]}"#
         );
     }
 }

@@ -4,13 +4,24 @@
 //! |---|---|
 //! | `AttachmentType` | [`AttachmentType`] |
 //! | `RemoteAttachmentFlags` | [`RemoteAttachmentFlags`] |
+//! | `RemoteAttachmentsConfiguration`, `RemoteAttachmentsDestinationConfiguration` | [`RemoteAttachmentsConfiguration`], [`RemoteAttachmentsDestinationConfiguration`] |
+//! | `RemoteAttachmentsS3Settings`, `RemoteAttachmentsAzureSettings` | [`RemoteAttachmentsS3Settings`], [`RemoteAttachmentsAzureSettings`] |
+//!
+//! `IRemoteAttachmentsSettings` (the folder name both settings have) is not ported. The
+//! remote-attachments operations are in
+//! [`operations::attachments::remote`](crate::documents::operations::attachments::remote).
 //!
 //! The operations that read and write attachments are in
 //! [`operations::attachments`](crate::documents::operations::attachments).
 
 mod remote_attachment_flags;
+mod remote_attachments_configuration;
 
 pub use remote_attachment_flags::RemoteAttachmentFlags;
+pub use remote_attachments_configuration::{
+    RemoteAttachmentsAzureSettings, RemoteAttachmentsConfiguration,
+    RemoteAttachmentsDestinationConfiguration, RemoteAttachmentsS3Settings,
+};
 
 use serde::{Deserialize, Serialize};
 use std::fmt;

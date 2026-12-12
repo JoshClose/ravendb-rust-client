@@ -10,6 +10,7 @@
 //! Not ported: the server-side logic (`AddIndex`, `DeleteIndex`, `GetDestinations`,
 //! `WhoseTaskIsIt`, task-name helpers, `ReorderMembers`) and the internal sharding helpers.
 
+use crate::documents::attachments::RemoteAttachmentsConfiguration;
 use crate::documents::indexes::analysis::AnalyzerDefinition;
 use crate::documents::indexes::{
     AutoIndexDefinition, IndexDefinition, RollingIndex, RollingIndexDeployment,
@@ -241,9 +242,9 @@ pub struct DatabaseRecord {
     /// Port of `DataArchival`.
     #[serde(default)]
     pub data_archival: Option<DataArchivalConfiguration>,
-    /// Port of `RemoteAttachments` (`RemoteAttachmentsConfiguration`, Phase 4).
+    /// Port of `RemoteAttachments` (7.2): where attachment content is uploaded.
     #[serde(default)]
-    pub remote_attachments: Option<Value>,
+    pub remote_attachments: Option<RemoteAttachmentsConfiguration>,
     /// Port of `Integrations` (`IntegrationConfigurations`, Phase 5).
     #[serde(default)]
     pub integrations: Option<Value>,

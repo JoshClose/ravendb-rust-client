@@ -1,9 +1,11 @@
 //! Port of `Raven.Client/Documents/Operations/Attachments/GetAttachmentOperation.cs`.
 
 use super::attachment_details::require_not_blank;
-use super::{AttachmentDetails, AttachmentResult, AttachmentStream};
+use super::{AttachmentDetails, AttachmentResult, AttachmentStream, RemoteAttachmentParameters};
+use crate::constants::headers;
 use crate::documents::DocumentStore;
 use crate::documents::attachments::AttachmentType;
+use crate::documents::attachments::RemoteAttachmentFlags;
 use crate::documents::conventions::DocumentConventions;
 use crate::documents::operations::Operation;
 use crate::exceptions::{Error, Result};
@@ -11,7 +13,7 @@ use crate::http::{
     HttpCache, RavenCommand, RavenRequest, RavenResponse, RequestBody, ResponseDisposeHandling,
     ResponseType, ServerNode,
 };
-use crate::util::escape_data_string;
+use crate::util::{escape_data_string, unescape_data_string};
 use http::StatusCode;
 use serde::Serialize;
 
@@ -180,6 +182,53 @@ fn bound(value: Option<u64>) -> String {
     value.map(|v| v.to_string()).unwrap_or_default()
 }
 
+impl GetAttachmentCommand {
+    /// The `Attachment-RemoteParameters-*` headers 7.2 sends for an attachment with remote
+    /// parameters (C# 7.2's `GetAttachmentCommand.ProcessResponse`).
+    fn remote_parameters<'a>(
+        &self,
+        header: impl Fn(&str) -> Option<&'a str>,
+    ) -> Result<Option<RemoteAttachmentParameters>> {
+        let identifier = header(headers::ATTACHMENT_REMOTE_PARAMETERS_IDENTIFIER)
+            .map(unescape_data_string)
+            .filter(|identifier| !identifier.is_empty());
+        let Some(identifier) = identifier else {
+            return Ok(None);
+        };
+        let at_header = headers::ATTACHMENT_REMOTE_PARAMETERS_AT;
+        let at = header(at_header).ok_or_else(|| self.missing_header(at_header))?;
+        let at =
+            crate::serde::parse_date_time(at.trim()).map_err(|_| self.bad_header(at_header, at))?;
+        let flags_header = headers::ATTACHMENT_REMOTE_PARAMETERS_FLAGS;
+        let flags = header(flags_header).ok_or_else(|| self.missing_header(flags_header))?;
+        // Enum.TryParse: the name or the number.
+        let flags = match flags.trim() {
+            "None" | "0" => RemoteAttachmentFlags::None,
+            "Remote" | "1" => RemoteAttachmentFlags::Remote,
+            _ => return Err(self.bad_header(flags_header, flags)),
+        };
+        Ok(Some(RemoteAttachmentParameters {
+            at,
+            identifier,
+            flags,
+        }))
+    }
+
+    fn missing_header(&self, header: &str) -> Error {
+        Error::invalid_operation(format!(
+            "Attachment remote parameters header '{header}' is missing for attachment '{}' on document '{}'.",
+            self.name, self.document_id
+        ))
+    }
+
+    fn bad_header(&self, header: &str, value: &str) -> Error {
+        Error::invalid_operation(format!(
+            "Attachment remote parameters header '{header}' has invalid value '{value}' for attachment '{}' on document '{}'.",
+            self.name, self.document_id
+        ))
+    }
+}
+
 impl RavenCommand for GetAttachmentCommand {
     type Result = Option<AttachmentResult>;
 
@@ -237,6 +286,7 @@ impl RavenCommand for GetAttachmentCommand {
             size,
             change_vector: response.etag_header().unwrap_or_default(),
             document_id: self.document_id.clone(),
+            remote_parameters: self.remote_parameters(|name| response.header(name))?,
         };
         self.result = Some(AttachmentResult {
             details,
@@ -349,6 +399,93 @@ mod tests {
         );
         assert_eq!(result.details.size, 3);
         assert_eq!(&result.stream.bytes().await.unwrap()[..], [1, 2, 3]);
+    }
+
+    async fn remote_parameters_of(
+        pairs: &[(&'static str, &'static str)],
+    ) -> Result<Option<RemoteAttachmentParameters>> {
+        let mut headers = HeaderMap::new();
+        for (name, value) in pairs {
+            headers.insert(*name, value.parse().unwrap());
+        }
+        let mut command = command();
+        command
+            .process_response(
+                &HttpCache::new(1024),
+                RavenResponse::from_bytes("u", StatusCode::OK, headers, ""),
+                "u",
+            )
+            .await?;
+        Ok(command.into_result().unwrap().details.remote_parameters)
+    }
+
+    // C# 7.2's GetAttachmentCommand reads the remote parameters from three headers and
+    // fails when the identifier comes without the other two.
+    #[tokio::test]
+    async fn reads_remote_parameters_from_the_headers() {
+        let remote = remote_parameters_of(&[
+            ("Attachment-RemoteParameters-Identifier", "S3%20Test%261"),
+            (
+                "Attachment-RemoteParameters-At",
+                "2026-01-02T03:04:05.1234567Z",
+            ),
+            ("Attachment-RemoteParameters-Flags", "Remote"),
+        ])
+        .await
+        .unwrap()
+        .unwrap();
+        assert_eq!(remote.identifier, "S3 Test&1");
+        assert_eq!(
+            crate::serde::format_date_time(&remote.at),
+            "2026-01-02T03:04:05.1234567Z"
+        );
+        assert_eq!(remote.flags, RemoteAttachmentFlags::Remote);
+
+        assert_eq!(remote_parameters_of(&[]).await.unwrap(), None);
+        assert_eq!(
+            remote_parameters_of(&[("Attachment-RemoteParameters-Identifier", "")])
+                .await
+                .unwrap(),
+            None
+        );
+
+        let error = remote_parameters_of(&[("Attachment-RemoteParameters-Identifier", "S3")])
+            .await
+            .unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            "Attachment remote parameters header 'Attachment-RemoteParameters-At' is missing for attachment 'a.png' on document 'users/1'."
+        );
+        let error = remote_parameters_of(&[
+            ("Attachment-RemoteParameters-Identifier", "S3"),
+            ("Attachment-RemoteParameters-At", "yesterday"),
+            ("Attachment-RemoteParameters-Flags", "None"),
+        ])
+        .await
+        .unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            "Attachment remote parameters header 'Attachment-RemoteParameters-At' has invalid value 'yesterday' for attachment 'a.png' on document 'users/1'."
+        );
+        let error = remote_parameters_of(&[
+            ("Attachment-RemoteParameters-Identifier", "S3"),
+            ("Attachment-RemoteParameters-At", "2026-01-02T03:04:05Z"),
+        ])
+        .await
+        .unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("'Attachment-RemoteParameters-Flags' is missing")
+        );
+        let error = remote_parameters_of(&[
+            ("Attachment-RemoteParameters-Identifier", "S3"),
+            ("Attachment-RemoteParameters-At", "2026-01-02T03:04:05Z"),
+            ("Attachment-RemoteParameters-Flags", "Elsewhere"),
+        ])
+        .await
+        .unwrap_err();
+        assert!(error.to_string().contains("has invalid value 'Elsewhere'"));
     }
 
     #[tokio::test]

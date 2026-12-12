@@ -7,7 +7,7 @@ use super::{RevisionsOperationContinuationParameters, RevisionsOperationParamete
 use crate::documents::DocumentStore;
 use crate::documents::conventions::DocumentConventions;
 use crate::documents::operations::{Operation, OperationIdResult};
-use crate::exceptions::Result;
+use crate::exceptions::{Error, Result};
 use crate::http::{HttpCache, RavenCommand, RavenRequest, RequestBody, ServerNode};
 use serde::Serialize;
 
@@ -31,6 +31,11 @@ pub struct EnforceRevisionsConfigurationParameters {
     /// Port of `IncludeForceCreated`: also apply the configuration to revisions created by
     /// force (default `false`).
     pub include_force_created: bool,
+    /// Port of `MaxOpsPerSecond` (7.2): throttles the operation to this many documents per
+    /// second; `None` (the default) doesn't throttle. Must be positive: set it with
+    /// [`max_ops_per_second`](Self::max_ops_per_second), which checks it as C#'s setter does
+    /// (a value set directly is checked when the operation's command is built).
+    pub max_ops_per_second: Option<i32>,
     /// Port of `Collections`: the collections to process. `None` processes all of them.
     pub collections: Option<Vec<String>>,
     /// Port of `ContinuationParameters`: where a previous run stopped.
@@ -48,6 +53,14 @@ impl EnforceRevisionsConfigurationParameters {
     pub fn include_force_created(mut self, include: bool) -> Self {
         self.include_force_created = include;
         self
+    }
+
+    /// Sets [`max_ops_per_second`](Self::max_ops_per_second). Fails with
+    /// [`Error::InvalidOperation`] unless it is positive.
+    pub fn max_ops_per_second(mut self, max_ops_per_second: Option<i32>) -> Result<Self> {
+        check_max_ops_per_second(max_ops_per_second)?;
+        self.max_ops_per_second = max_ops_per_second;
+        Ok(self)
     }
 
     /// Sets [`collections`](Self::collections).
@@ -81,10 +94,21 @@ impl From<RevisionsOperationParameters> for EnforceRevisionsConfigurationParamet
     fn from(parameters: RevisionsOperationParameters) -> Self {
         Self {
             include_force_created: false,
+            max_ops_per_second: None,
             collections: parameters.collections,
             continuation_parameters: parameters.continuation_parameters,
         }
     }
+}
+
+/// The check of C#'s `MaxOpsPerSecond` setter.
+fn check_max_ops_per_second(value: Option<i32>) -> Result<()> {
+    if value.is_some_and(|v| v <= 0) {
+        return Err(Error::invalid_operation(
+            "MaxOpsPerSecond must be greater than 0",
+        ));
+    }
+    Ok(())
 }
 
 impl EnforceRevisionsConfigurationOperation {
@@ -108,6 +132,7 @@ impl Operation for EnforceRevisionsConfigurationOperation {
         _conventions: &DocumentConventions,
         _cache: &HttpCache,
     ) -> Result<EnforceRevisionsConfigurationCommand> {
+        check_max_ops_per_second(self.parameters.max_ops_per_second)?;
         Ok(EnforceRevisionsConfigurationCommand {
             inner: ContinuableCommand::new(
                 "/admin/revisions/config/enforce",
@@ -171,5 +196,25 @@ mod tests {
         assert!(!parameters.include_force_created);
         assert_eq!(parameters.collections, Some(vec!["Users".to_owned()]));
         assert_eq!(parameters.node_tag("db"), Some("A"));
+        assert_eq!(parameters.max_ops_per_second, None);
+    }
+
+    // Java's EnforceRevisionsMaxOpsPerSecondTest (MIT): positive and null values are taken,
+    // zero and negative ones rejected.
+    #[test]
+    fn max_ops_per_second_must_be_positive() {
+        let parameters = EnforceRevisionsConfigurationParameters::new()
+            .max_ops_per_second(Some(100))
+            .unwrap();
+        assert_eq!(parameters.max_ops_per_second, Some(100));
+        let parameters = parameters.max_ops_per_second(None).unwrap();
+        assert_eq!(parameters.max_ops_per_second, None);
+        for value in [0, -5] {
+            let error = EnforceRevisionsConfigurationParameters::new()
+                .max_ops_per_second(Some(value))
+                .unwrap_err();
+            assert!(matches!(error, Error::InvalidOperation { .. }));
+            assert_eq!(error.to_string(), "MaxOpsPerSecond must be greater than 0");
+        }
     }
 }

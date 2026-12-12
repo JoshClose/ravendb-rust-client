@@ -13,6 +13,7 @@
 //! | `OperationState`, `IOperationResult`, `IOperationProgress` | [`OperationState`], [`OperationResult`], [`OperationProgress`] |
 //! | `GetEssentialStatisticsOperation`, `GetDetailedStatisticsOperation` | [`GetEssentialStatisticsOperation`], [`GetDetailedStatisticsOperation`] |
 //! | `GetCollectionStatisticsOperation`, `GetDetailedCollectionStatisticsOperation` | [`GetCollectionStatisticsOperation`], [`GetDetailedCollectionStatisticsOperation`] |
+//! | `GetCollectionRevisionsStatisticsOperation`, `CollectionRevisionsStatistics` (7.2) | [`GetCollectionRevisionsStatisticsOperation`], [`CollectionRevisionsStatistics`] |
 //! | `PatchOperation`, `PatchOperation<TEntity>`, `PatchResult`, `PatchStatus` | [`PatchOperation`] (with [`OperationExecutor::send_patch`] and [`send_patch_for`](OperationExecutor::send_patch_for)), [`PatchResult`], [`PatchStatus`] |
 //! | `JsonPatchOperation`, `JsonPatchResult` | [`JsonPatchOperation`], [`JsonPatchResult`] |
 //!
@@ -21,6 +22,7 @@
 
 pub mod attachments;
 mod by_query;
+mod collection_revisions_statistics;
 mod collection_statistics;
 pub mod compare_exchange;
 pub mod configuration;
@@ -54,6 +56,10 @@ pub mod transactions_recording;
 
 pub use by_query::{
     DeleteByQueryCommand, DeleteByQueryOperation, PatchByQueryCommand, PatchByQueryOperation,
+};
+pub use collection_revisions_statistics::{
+    CollectionRevisionsStatistics, GetCollectionRevisionsStatisticsCommand,
+    GetCollectionRevisionsStatisticsOperation,
 };
 pub use collection_statistics::{
     CollectionDetails, CollectionStatistics, DetailedCollectionStatistics,

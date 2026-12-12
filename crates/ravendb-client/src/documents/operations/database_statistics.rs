@@ -104,6 +104,10 @@ pub struct DetailedDatabaseStatistics {
     /// Port of `CountOfTimeSeriesDeletedRanges`.
     #[serde(default)]
     pub count_of_time_series_deleted_ranges: i64,
+    /// Port of `CountOfRemoteAttachments` (7.2): the attachments whose content was uploaded
+    /// to remote storage.
+    #[serde(default)]
+    pub count_of_remote_attachments: i64,
 }
 
 impl Deref for DetailedDatabaseStatistics {
@@ -318,7 +322,7 @@ mod tests {
         let mut command = GetDetailedStatisticsCommand::new(None);
         command
             .set_response(
-                Some(br#"{"CountOfDocuments":9,"CountOfTombstones":1,"CountOfIdentities":2,"CountOfCompareExchange":1,"CountOfCompareExchangeTombstones":0,"CountOfTimeSeriesDeletedRanges":1,"Indexes":[],"SizeOnDisk":{"HumaneSize":"1 MBytes","SizeInBytes":1048576},"Is64Bit":true}"#),
+                Some(br#"{"CountOfDocuments":9,"CountOfTombstones":1,"CountOfIdentities":2,"CountOfCompareExchange":1,"CountOfCompareExchangeTombstones":0,"CountOfTimeSeriesDeletedRanges":1,"CountOfRemoteAttachments":4,"Indexes":[],"SizeOnDisk":{"HumaneSize":"1 MBytes","SizeInBytes":1048576},"Is64Bit":true}"#),
                 false,
             )
             .unwrap();
@@ -328,6 +332,7 @@ mod tests {
         assert_eq!(stats.count_of_identities, 2);
         assert_eq!(stats.count_of_compare_exchange, 1);
         assert_eq!(stats.count_of_time_series_deleted_ranges, 1);
+        assert_eq!(stats.count_of_remote_attachments, 4);
         assert!(stats.is_64_bit);
         assert_eq!(stats.size_on_disk.unwrap().size_in_bytes, 1048576);
 

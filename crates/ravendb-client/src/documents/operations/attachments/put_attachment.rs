@@ -1,13 +1,14 @@
 //! Port of `Raven.Client/Documents/Operations/Attachments/PutAttachmentOperation.cs`.
 
-use super::AttachmentDetails;
 use super::attachment_details::require_not_blank;
+use super::{AttachmentDetails, RemoteAttachmentParameters, StoreAttachmentParameters};
 use crate::documents::DocumentStore;
 use crate::documents::conventions::DocumentConventions;
 use crate::documents::operations::Operation;
 use crate::exceptions::{Error, Result};
 use crate::http::raven_command::take_result;
 use crate::http::{HttpCache, RavenCommand, RavenRequest, RequestBody, ServerNode, StreamBody};
+use crate::serde::format_date_time;
 use crate::util::escape_data_string;
 use bytes::Bytes;
 
@@ -95,6 +96,7 @@ pub struct PutAttachmentOperation {
     content: AttachmentContent,
     content_type: Option<String>,
     change_vector: Option<String>,
+    remote_parameters: Option<RemoteAttachmentParameters>,
 }
 
 impl PutAttachmentOperation {
@@ -111,7 +113,33 @@ impl PutAttachmentOperation {
             content: content.into(),
             content_type: None,
             change_vector: None,
+            remote_parameters: None,
         }
+    }
+
+    /// Port of `PutAttachmentOperation(documentId, parameters)` (7.2): the name, content and
+    /// options from a [`StoreAttachmentParameters`].
+    pub fn from_parameters(
+        document_id: impl Into<String>,
+        parameters: StoreAttachmentParameters,
+    ) -> Self {
+        Self {
+            document_id: document_id.into(),
+            name: parameters.name,
+            content: parameters.content,
+            content_type: parameters.content_type,
+            change_vector: parameters.change_vector,
+            remote_parameters: parameters.remote_parameters,
+        }
+    }
+
+    /// Port of the `remoteParameters` argument (7.2): upload the content to the remote
+    /// storage destination `parameters.identifier` names, at `parameters.at`. The database
+    /// needs a remote-attachments configuration with that destination.
+    #[must_use]
+    pub fn remote_parameters(mut self, parameters: RemoteAttachmentParameters) -> Self {
+        self.remote_parameters = Some(parameters);
+        self
     }
 
     /// Port of the `contentType` argument: the MIME type stored with the attachment. A blank
@@ -140,13 +168,17 @@ impl Operation for PutAttachmentOperation {
         _conventions: &DocumentConventions,
         _cache: &HttpCache,
     ) -> Result<PutAttachmentCommand> {
-        PutAttachmentCommand::new(
+        let command = PutAttachmentCommand::new(
             self.document_id.clone(),
             self.name.clone(),
             self.content.clone(),
             self.content_type.as_deref(),
             self.change_vector.as_deref(),
-        )
+        )?;
+        Ok(match &self.remote_parameters {
+            Some(parameters) => command.with_remote_parameters(parameters.clone()),
+            None => command,
+        })
     }
 }
 
@@ -164,6 +196,7 @@ pub struct PutAttachmentCommand {
     content: AttachmentContent,
     content_type: Option<String>,
     change_vector: Option<String>,
+    remote_parameters: Option<RemoteAttachmentParameters>,
     result: Option<AttachmentDetails>,
 }
 
@@ -183,7 +216,7 @@ impl PutAttachmentCommand {
         require_not_blank(&document_id, "documentId")?;
         require_not_blank(&name, "name")?;
         let content = content.into();
-        // Port of PutAttachmentCommandHelper.ValidateStream.
+        // Port of PutAttachmentCommandHelper.TryValidateStream (7.2; ValidateStream in 6.2).
         if content.is_consumed() {
             return Err(stream_was_already_used());
         }
@@ -193,8 +226,17 @@ impl PutAttachmentCommand {
             content,
             content_type: content_type.map(str::to_owned),
             change_vector: change_vector.map(str::to_owned),
+            remote_parameters: None,
             result: None,
         })
+    }
+
+    /// Port of the `remoteParameters` argument of C# 7.2's `PutAttachmentCommand`: sends
+    /// `remoteAt` and `remoteIdentifier` with the request.
+    #[must_use]
+    pub fn with_remote_parameters(mut self, parameters: RemoteAttachmentParameters) -> Self {
+        self.remote_parameters = Some(parameters);
+        self
     }
 }
 
@@ -228,6 +270,12 @@ impl RavenCommand for PutAttachmentCommand {
         {
             url.push_str("&contentType=");
             url.push_str(&escape_data_string(content_type));
+        }
+        if let Some(remote) = &self.remote_parameters {
+            url.push_str("&remoteAt=");
+            url.push_str(&escape_data_string(&format_date_time(&remote.at)));
+            url.push_str("&remoteIdentifier=");
+            url.push_str(&escape_data_string(&remote.identifier));
         }
         let body = match &self.content {
             AttachmentContent::Bytes(bytes) => RequestBody::Bytes(bytes.clone()),
@@ -308,6 +356,62 @@ mod tests {
         ));
         let error = PutAttachmentCommand::new("users/2", "a", body, None, None).unwrap_err();
         assert!(matches!(error, Error::InvalidOperation { .. }));
+    }
+
+    // Node.js PutAttachmentOperationRemoteTest.ts (MIT), "PutAttachmentCommand remote
+    // parameters". Node's "leaves remoteAt out when upload time is not set" has no Rust
+    // counterpart: RemoteAttachmentParameters always has a time.
+    fn query(url: &str, name: &str) -> Option<String> {
+        let query = url.split_once('?')?.1;
+        query.split('&').find_map(|pair| {
+            let (key, value) = pair.split_once('=')?;
+            (key == name).then(|| crate::util::unescape_data_string(value))
+        })
+    }
+
+    #[test]
+    fn sends_remote_at_and_remote_identifier_in_the_url() {
+        use chrono::{TimeZone, Utc};
+        let at = Utc.with_ymd_and_hms(2026, 1, 2, 3, 4, 5).unwrap();
+        let command = PutAttachmentCommand::new("users/1", "a.png", vec![1], None, None)
+            .unwrap()
+            .with_remote_parameters(RemoteAttachmentParameters::new("S3 Test&1", at).unwrap());
+        let url = command.create_request(&node()).unwrap().url;
+        assert_eq!(
+            query(&url, "remoteAt").as_deref(),
+            Some("2026-01-02T03:04:05.0000000Z")
+        );
+        assert_eq!(
+            query(&url, "remoteIdentifier").as_deref(),
+            Some("S3 Test&1")
+        );
+
+        let command = PutAttachmentCommand::new("users/1", "a.png", vec![1], None, None).unwrap();
+        let url = command.create_request(&node()).unwrap().url;
+        assert_eq!(query(&url, "remoteAt"), None);
+        assert_eq!(query(&url, "remoteIdentifier"), None);
+    }
+
+    #[test]
+    fn passes_store_attachment_parameters_to_the_command() {
+        use crate::documents::operations::fixture_support::operation;
+        use chrono::{TimeZone, Utc};
+        let at = Utc.with_ymd_and_hms(2026, 1, 2, 3, 4, 5).unwrap();
+        let command = operation(PutAttachmentOperation::from_parameters(
+            "users/1",
+            StoreAttachmentParameters::new("a.png", vec![1])
+                .unwrap()
+                .content_type("image/png")
+                .remote_parameters(RemoteAttachmentParameters::new("S3", at).unwrap()),
+        ));
+        let url = command.create_request(&node()).unwrap().url;
+        assert_eq!(query(&url, "name").as_deref(), Some("a.png"));
+        assert_eq!(query(&url, "contentType").as_deref(), Some("image/png"));
+        assert_eq!(
+            query(&url, "remoteAt").as_deref(),
+            Some("2026-01-02T03:04:05.0000000Z")
+        );
+        assert_eq!(query(&url, "remoteIdentifier").as_deref(), Some("S3"));
     }
 
     #[test]

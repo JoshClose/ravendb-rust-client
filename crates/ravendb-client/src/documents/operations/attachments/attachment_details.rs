@@ -1,9 +1,10 @@
-//! Port of `Raven.Client/Documents/Operations/Attachments/AttachmentDetails.cs`
-//! (`AttachmentName`, `AttachmentDetails`, `AttachmentRequest`).
+//! Port of `Raven.Client/Documents/Operations/Attachments/AttachmentDetails.cs`,
+//! `AttachmentName.cs` and `AttachmentRequest.cs` (one file in RavenDB.Client 6.2).
 //!
 //! `AttachmentNameWithCount` is internal to C# (the server's replication and smuggler
 //! formats) and is not ported.
 
+use super::RemoteAttachmentParameters;
 use crate::exceptions::{Error, Result};
 use serde::{Deserialize, Serialize};
 
@@ -25,6 +26,11 @@ pub struct AttachmentName {
     /// The size of the content in bytes.
     #[serde(default)]
     pub size: i64,
+    /// Port of `RemoteParameters` (7.2): where and when the content is uploaded to remote
+    /// storage; `None` for content stored in the database. Written only when set, as C#'s
+    /// `ToJson` does.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub remote_parameters: Option<RemoteAttachmentParameters>,
 }
 
 /// Port of `AttachmentDetails`: an attachment with the document it belongs to and its change
@@ -51,6 +57,10 @@ pub struct AttachmentDetails {
     /// The ID of the document the attachment belongs to.
     #[serde(default)]
     pub document_id: String,
+    /// Port of `RemoteParameters` (7.2, from `AttachmentName`): where and when the content
+    /// is uploaded to remote storage; `None` for content stored in the database.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub remote_parameters: Option<RemoteAttachmentParameters>,
 }
 
 impl From<AttachmentDetails> for AttachmentName {
@@ -60,6 +70,7 @@ impl From<AttachmentDetails> for AttachmentName {
             hash: details.hash,
             content_type: details.content_type,
             size: details.size,
+            remote_parameters: details.remote_parameters,
         }
     }
 }
@@ -133,6 +144,7 @@ mod tests {
         assert_eq!(details.change_vector, "A:2-x");
         assert_eq!(details.content_type.as_deref(), Some("image/png"));
         assert_eq!(details.size, 3);
+        assert_eq!(details.remote_parameters, None);
         let name = AttachmentName::from(details);
         assert_eq!(
             serde_json::to_value(&name).unwrap(),
@@ -142,6 +154,22 @@ mod tests {
                 "ContentType": "image/png",
                 "Size": 3
             })
+        );
+    }
+
+    #[test]
+    fn reads_remote_parameters() {
+        let name: AttachmentName = serde_json::from_str(
+            r#"{"Name":"a.png","Hash":"h","ContentType":"","Size":3,"RemoteParameters":{"At":"2026-01-02T03:04:05.0000000Z","Identifier":"S3","Flags":"Remote"}}"#,
+        )
+        .unwrap();
+        let remote = name.remote_parameters.as_ref().unwrap();
+        assert_eq!(remote.identifier, "S3");
+        assert!(remote.is_remote_storage_attachment());
+        // Written back as C#'s ToJson writes it.
+        assert_eq!(
+            serde_json::to_string(&name).unwrap(),
+            r#"{"Name":"a.png","Hash":"h","ContentType":"","Size":3,"RemoteParameters":{"At":"2026-01-02T03:04:05.0000000Z","Identifier":"S3","Flags":"Remote"}}"#
         );
     }
 

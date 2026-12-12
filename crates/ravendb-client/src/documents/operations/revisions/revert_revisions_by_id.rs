@@ -44,7 +44,8 @@ impl RevertRevisionsByIdOperation {
         }
     }
 
-    /// Port of `RevertRevisionsByIdOperation(id, cv)`: one document. Neither may be empty.
+    /// Port of `RevertRevisionsByIdOperation(id, changeVector)`: one document. Neither may
+    /// be empty.
     pub fn for_document(id: impl Into<String>, change_vector: impl Into<String>) -> Self {
         Self {
             request: Request::One {

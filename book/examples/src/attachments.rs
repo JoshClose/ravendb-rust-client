@@ -168,6 +168,75 @@ pub async fn delete_photo(
 }
 // ANCHOR_END: delete
 
+// ANCHOR: delete_many
+use ravendb_client::documents::operations::attachments::DeleteAttachmentsOperation;
+
+/// Deletes the pictures of several users in one request.
+pub async fn delete_photos(store: &DocumentStore, user_ids: &[&str]) -> Result<()> {
+    let requests = user_ids
+        .iter()
+        .map(|id| AttachmentRequest::new(*id, "photo.png"))
+        .collect::<Result<Vec<_>>>()?;
+    // Attachments that don't exist are skipped.
+    store
+        .operations()
+        .send(DeleteAttachmentsOperation::new(requests))
+        .await
+}
+// ANCHOR_END: delete_many
+
+// ANCHOR: remote_config
+use ravendb_client::documents::attachments::{
+    RemoteAttachmentsConfiguration, RemoteAttachmentsDestinationConfiguration,
+    RemoteAttachmentsS3Settings,
+};
+use ravendb_client::documents::operations::attachments::remote::ConfigureRemoteAttachmentsOperation;
+
+/// Lets the database upload attachments to an S3 bucket, under the name "archive".
+pub async fn configure_archive(
+    store: &DocumentStore,
+    access_key: &str,
+    secret_key: &str,
+) -> Result<()> {
+    let s3 = RemoteAttachmentsS3Settings::new("my-company-attachments")
+        .credentials(access_key, secret_key)
+        .region("eu-west-1")
+        .remote_folder_name("production");
+    let mut configuration = RemoteAttachmentsConfiguration::new()
+        .with_destination("archive", RemoteAttachmentsDestinationConfiguration::s3(s3));
+    // Look for attachments that are due every ten minutes.
+    configuration.check_frequency_in_sec = Some(600);
+    // The configuration is checked here, before anything is sent.
+    let operation = ConfigureRemoteAttachmentsOperation::new(configuration)?;
+    store.maintenance().send(operation).await?;
+    Ok(())
+}
+// ANCHOR_END: remote_config
+
+// ANCHOR: remote_put
+use ravendb_client::documents::operations::attachments::RemoteAttachmentParameters;
+use std::time::{Duration, SystemTime};
+
+/// Stores a scan and has the server move it to the "archive" destination in 30 days.
+pub async fn store_scan_for_archiving(
+    store: &DocumentStore,
+    contract_id: &str,
+    pdf: Vec<u8>,
+) -> Result<AttachmentDetails> {
+    // The time is a chrono `DateTime<Utc>`, which converts from a `SystemTime`.
+    let in_30_days = SystemTime::now() + Duration::from_secs(30 * 24 * 60 * 60);
+    let remote = RemoteAttachmentParameters::new("archive", in_30_days.into())?;
+    store
+        .operations()
+        .send(
+            PutAttachmentOperation::new(contract_id, "scan.pdf", pdf)
+                .content_type("application/pdf")
+                .remote_parameters(remote),
+        )
+        .await
+}
+// ANCHOR_END: remote_put
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -225,6 +294,27 @@ mod tests {
         assert!(photo_change_vector(&store, "users/1").await?.is_some());
         delete_photo(&store, "users/1", &replaced).await?;
         assert_eq!(photo_change_vector(&store, "users/1").await?, None);
+
+        store_photo(&store, "users/1", vec![1]).await?;
+        store_photo(&store, "users/2", vec![2]).await?;
+        delete_photos(&store, &["users/1", "users/2", "users/3"]).await?;
+        assert_eq!(photo_change_vector(&store, "users/1").await?, None);
+        assert_eq!(photo_change_vector(&store, "users/2").await?, None);
+
+        // Remote attachments need a license that includes them.
+        match configure_archive(&store, "access-key", "secret-key").await {
+            Err(Error::LicenseLimit { .. }) => return Ok(()),
+            other => other?,
+        }
+        let details = store_scan_for_archiving(&store, "users/1", b"%PDF".to_vec()).await?;
+        assert_eq!(details.size, 4);
+        let scan = store
+            .operations()
+            .send(GetAttachmentOperation::new("users/1", "scan.pdf"))
+            .await?
+            .expect("the scan");
+        let remote = scan.details.remote_parameters.expect("remote parameters");
+        assert_eq!(remote.identifier, "archive");
         Ok(())
     }
 }

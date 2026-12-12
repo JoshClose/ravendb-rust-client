@@ -18,6 +18,7 @@ This page covers the operations and raw commands. Reading revisions through the 
 | Revert documents | `RevertRevisionsByIdOperation` | `store.operations().send` |
 | Apply the configuration to old revisions | `EnforceRevisionsConfigurationOperation` | `store.operations().start` |
 | Move orphaned revisions into the bin | `AdoptOrphanedRevisionsOperation` | `store.operations().start` |
+| Count revisions per collection | `GetCollectionRevisionsStatisticsOperation` | `store.maintenance().send` |
 
 The operations are in `ravendb_client::documents::operations::revisions`, the commands in
 `ravendb_client::documents::commands`.
@@ -144,6 +145,14 @@ A completed operation's result is an `OperationResult::Other`; convert it with
 documents and revisions were scanned, and where the run stopped. `collections` limits the run
 to some collections, and `include_force_created` includes revisions created on demand.
 
+`max_ops_per_second` throttles the run. Set it with the method of the same name, which
+returns `Error::InvalidOperation` unless the value is positive (a value assigned to the field
+directly is checked when the operation is sent):
+
+```rust
+{{#include ../../examples/src/revisions.rs:throttle}}
+```
+
 ### Resuming a run
 
 A run that was stopped can continue where it left off. Fill
@@ -155,6 +164,19 @@ the first one; when `node_tags` names a node for the database, the operation is 
 ```rust
 {{#include ../../examples/src/revisions.rs:resume}}
 ```
+
+## Revisions per collection
+
+`GetCollectionRevisionsStatisticsOperation` returns the database's number of revisions and
+the number in each collection:
+
+```rust
+{{#include ../../examples/src/revisions.rs:collection_stats}}
+```
+
+The operations module re-exports it as
+`ravendb_client::documents::operations::GetCollectionRevisionsStatisticsOperation`, next to
+the other statistics operations.
 
 ## Orphaned revisions
 

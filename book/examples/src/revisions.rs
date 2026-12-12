@@ -251,6 +251,41 @@ pub async fn adopt_orphans(store: &DocumentStore) -> Result<i32> {
 }
 // ANCHOR_END: adopt
 
+// ANCHOR: throttle
+/// Applies the configuration to every collection, at most 500 documents a second, so a large
+/// database isn't slowed down while it runs.
+pub async fn enforce_slowly(store: &DocumentStore) -> Result<i32> {
+    let parameters =
+        EnforceRevisionsConfigurationParameters::new().max_ops_per_second(Some(500))?;
+    let operation = store
+        .operations()
+        .start(EnforceRevisionsConfigurationOperation::with_parameters(
+            parameters,
+        ))
+        .await?;
+    match operation.wait_for_completion().await? {
+        Some(result) => Ok(EnforceConfigurationResult::try_from(result)?.removed_revisions),
+        None => Ok(0),
+    }
+}
+// ANCHOR_END: throttle
+
+// ANCHOR: collection_stats
+use ravendb_client::documents::operations::GetCollectionRevisionsStatisticsOperation;
+
+/// Prints how many revisions each collection has.
+pub async fn print_revision_counts(store: &DocumentStore) -> Result<i64> {
+    let stats = store
+        .maintenance()
+        .send(GetCollectionRevisionsStatisticsOperation::new())
+        .await?;
+    for (collection, count) in &stats.collections {
+        println!("{collection}: {count} revisions");
+    }
+    Ok(stats.count_of_revisions)
+}
+// ANCHOR_END: collection_stats
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -329,6 +364,9 @@ mod tests {
         let first = EnforceConfigurationResult::try_from(first)?;
         let resumed = resume_enforcement(&store, &first).await?.expect("a result");
         assert_eq!(resumed.removed_revisions, 0);
+        assert_eq!(enforce_slowly(&store).await?, 0);
+        // orders/1: three revisions and the one restore added; orders/2: one left.
+        assert_eq!(print_revision_counts(&store).await?, 5);
 
         let mut delete = DeleteDocumentCommand::new("orders/2", None);
         store

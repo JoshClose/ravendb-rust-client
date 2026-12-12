@@ -3,7 +3,8 @@
 //! enforce-configuration and adopt-orphaned operations.
 //!
 //! Ported from the MIT clients' tests: the Node.js client's `test/Ported/RevisionsTest.ts`
-//! and the Python client's `ravendb/tests/jvm_migrated_tests/client_tests/revisions_tests/
+//! and `test/Ported/Issues/RavenDB_14963.ts` (7.2's collection revisions statistics), and the
+//! Python client's `ravendb/tests/jvm_migrated_tests/client_tests/revisions_tests/
 //! test_revisions_operations.py`. Each test names its source. Documents are written with raw
 //! commands until the session exists. Revisions are turned on per collection, which a server
 //! without a license accepts; a test that the license refuses is skipped with a note.
@@ -12,6 +13,7 @@ use ravendb_client::documents::commands::{
     DeleteDocumentCommand, GetDocumentsCommand, GetRevisionsBinEntryCommand, GetRevisionsCommand,
     PutDocumentCommand,
 };
+use ravendb_client::documents::operations::GetCollectionRevisionsStatisticsOperation;
 use ravendb_client::documents::operations::revisions::{
     AdoptOrphanedRevisionsOperation, AdoptOrphanedRevisionsResult,
     ConfigureRevisionsBinCleanerOperation, ConfigureRevisionsOperation, DeleteRevisionsOperation,
@@ -669,5 +671,74 @@ async fn collection_names_ignore_case() -> TestResult {
         ))
         .await;
     assert!(duplicate.is_err(), "{duplicate:?}");
+    Ok(())
+}
+
+// Node RavenDB_14963 "getCollectionRevisionsStatistics" (7.2).
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn can_get_the_revisions_statistics_of_each_collection() -> TestResult {
+    let db = ravendb_test_driver::database().await?;
+    let store = db.store()?;
+    if !configure(
+        &store,
+        RevisionsConfiguration::new()
+            .collection("Users", RevisionsCollectionConfiguration::new())
+            .collection("Companies", RevisionsCollectionConfiguration::new()),
+    )
+    .await?
+    {
+        return Ok(());
+    }
+    for (id, collection, name, new_name) in [
+        ("Users/1", "Users", "1", "11"),
+        ("Users/2", "Users", "2", "22"),
+        ("Company/1", "Companies", "1", "11"),
+        ("Company/2", "Companies", "2", "22"),
+        ("Company/11", "Companies", "11", "1111"),
+    ] {
+        put(&store, id, collection, name).await?;
+        put(&store, id, collection, new_name).await?;
+    }
+
+    let stats = store
+        .maintenance()
+        .send(GetCollectionRevisionsStatisticsOperation::new())
+        .await?;
+    assert_eq!(stats.count_of_revisions, 10);
+    assert_eq!(stats.collections.len(), 2);
+    assert_eq!(stats.collections["Users"], 4);
+    assert_eq!(stats.collections["Companies"], 6);
+    Ok(())
+}
+
+// 7.2's MaxOpsPerSecond, on the enforce test above (Python "test_enforce_revisions_
+// configuration_with_parameters"): the server takes the throttle and still purges.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn can_enforce_the_configuration_with_a_throttle() -> TestResult {
+    let db = ravendb_test_driver::database().await?;
+    let store = db.store()?;
+    if !configure_collection(&store, "Companies", None).await? {
+        return Ok(());
+    }
+    company_with_revisions(&store, "companies/1", 4).await?;
+    if !configure_collection(&store, "Companies", Some(1)).await? {
+        return Ok(());
+    }
+
+    let operation = store
+        .operations()
+        .start(EnforceRevisionsConfigurationOperation::with_parameters(
+            EnforceRevisionsConfigurationParameters::new()
+                .collections(["Companies"])
+                .max_ops_per_second(Some(1000))?,
+        ))
+        .await?;
+    let result = EnforceConfigurationResult::try_from(
+        operation.wait_for_completion().await?.expect("a result"),
+    )?;
+    assert_eq!(result.removed_revisions, 4);
+    assert_eq!(revision_count(&store, "companies/1").await?, 1);
     Ok(())
 }

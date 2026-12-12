@@ -20,7 +20,7 @@ using Raven.Client.Documents.Operations;
 using Raven.Client.Documents.Operations.Attachments;
 using Raven.Client;
 using Raven.Client.Documents.Attachments;
-using Raven.Client.Documents.Operations.Attachments;
+using Raven.Client.Documents.Operations.Attachments.Remote;
 using Raven.Client.Documents.Operations.CompareExchange;
 using Raven.Client.Documents.Operations.Counters;
 using Raven.Client.Documents.Operations.DataArchival;
@@ -427,7 +427,76 @@ await Case("patch_by_query", () => new PatchByQueryOperation("from Users update 
 // ---------------------------------------------------------------- attachments
 Area("requests_attachments.json");
 MemoryStream Text(string text) => new MemoryStream(Encoding.UTF8.GetBytes(text));
-await Case("put_attachment", () => new PutAttachmentOperation("users/1 é", "photo #1.png", Text("hello"), "image/png", "A:1-x").GetCommand(null, conventions, ctx, null));
+await Case("put_attachment", () => new PutAttachmentOperation("users/1 é", "photo #1.png", Text("hello"), "image/png", changeVector: "A:1-x").GetCommand(null, conventions, ctx, null));
+// 7.2: remote attachment parameters and StoreAttachmentParameters.
+var remoteAt = new DateTime(2026, 1, 2, 3, 4, 5, utc).AddTicks(1234567);
+await Case("put_attachment_remote", () => new PutAttachmentOperation("users/1", "a.png", Text("x"), null, new RemoteAttachmentParameters("S3 Test&1", remoteAt)).GetCommand(null, conventions, ctx, null));
+await Case("put_attachment_store_parameters", () => new PutAttachmentOperation("users/1 é", new StoreAttachmentParameters("doc #1.pdf", Text("pdf"))
+{
+    ContentType = "application/pdf",
+    ChangeVector = "A:2-y",
+    RemoteParameters = new RemoteAttachmentParameters("Azure", remoteAt),
+}).GetCommand(null, conventions, ctx, null));
+await Case("put_attachment_store_parameters_plain", () => new PutAttachmentOperation("users/1", new StoreAttachmentParameters("a.txt", Text("abc"))).GetCommand(null, conventions, ctx, null));
+await Case("store_attachment_parameters_blank_name", () => new PutAttachmentOperation("users/1", new StoreAttachmentParameters(" ", Text("abc"))).GetCommand(null, conventions, ctx, null));
+await Case("delete_attachments", () => new DeleteAttachmentsOperation(new[] { new AttachmentRequest("users/1", "a.txt"), new AttachmentRequest("users/2 é", "b \"q\".png") }).GetCommand(null, conventions, ctx, null));
+await Case("delete_attachments_empty", () => new DeleteAttachmentsOperation(Array.Empty<AttachmentRequest>()).GetCommand(null, conventions, ctx, null));
+RemoteAttachmentsS3Settings S3(string bucket) => new RemoteAttachmentsS3Settings { BucketName = bucket, AwsAccessKey = "access", AwsSecretKey = "secret", AwsRegionName = "us-east-1" };
+await Case("configure_remote_attachments", () => new ConfigureRemoteAttachmentsOperation(new RemoteAttachmentsConfiguration
+{
+    Destinations =
+    {
+        ["S3-Users"] = new RemoteAttachmentsDestinationConfiguration
+        {
+            S3Settings = new RemoteAttachmentsS3Settings
+            {
+                BucketName = "bucket",
+                AwsAccessKey = "access",
+                AwsSecretKey = "secret",
+                AwsSessionToken = "token",
+                AwsRegionName = "eu-west-1",
+                RemoteFolderName = "folder/sub",
+                CustomServerUrl = "http://localhost:9000",
+                ForcePathStyle = true,
+                DisableChecksumValidation = true,
+                StorageClass = Raven.Client.Documents.Operations.Backups.S3StorageClass.GlacierInstantRetrieval,
+            },
+        },
+        ["Azure"] = new RemoteAttachmentsDestinationConfiguration
+        {
+            Disabled = true,
+            AzureSettings = new RemoteAttachmentsAzureSettings
+            {
+                StorageContainer = "container",
+                RemoteFolderName = "folder",
+                AccountName = "account",
+                AccountKey = "key",
+                SasToken = "sas",
+            },
+        },
+    },
+    CheckFrequencyInSec = 300,
+    MaxItemsToProcess = 1000,
+    ConcurrentUploads = 5,
+    Disabled = false,
+}).GetCommand(conventions, ctx));
+await Case("configure_remote_attachments_minimal", () => new ConfigureRemoteAttachmentsOperation(new RemoteAttachmentsConfiguration
+{
+    Destinations = { ["s3"] = new RemoteAttachmentsDestinationConfiguration { S3Settings = S3("b") } },
+}).GetCommand(conventions, ctx));
+await Case("configure_remote_attachments_empty", () => new ConfigureRemoteAttachmentsOperation(new RemoteAttachmentsConfiguration { Disabled = true }).GetCommand(conventions, ctx));
+await Case("configure_remote_attachments_no_uploader", () => new ConfigureRemoteAttachmentsOperation(new RemoteAttachmentsConfiguration
+{
+    Destinations = { ["x"] = new RemoteAttachmentsDestinationConfiguration { S3Settings = new RemoteAttachmentsS3Settings { BucketName = " " } } },
+}).GetCommand(conventions, ctx));
+await Case("configure_remote_attachments_two_uploaders", () => new ConfigureRemoteAttachmentsOperation(new RemoteAttachmentsConfiguration
+{
+    Destinations = { ["x"] = new RemoteAttachmentsDestinationConfiguration { S3Settings = S3("b"), AzureSettings = new RemoteAttachmentsAzureSettings { StorageContainer = "c" } } },
+}).GetCommand(conventions, ctx));
+await Case("configure_remote_attachments_bad_frequency", () => new ConfigureRemoteAttachmentsOperation(new RemoteAttachmentsConfiguration { CheckFrequencyInSec = 0 }).GetCommand(conventions, ctx));
+await Case("configure_remote_attachments_bad_max_items", () => new ConfigureRemoteAttachmentsOperation(new RemoteAttachmentsConfiguration { MaxItemsToProcess = -1 }).GetCommand(conventions, ctx));
+await Case("configure_remote_attachments_bad_concurrency", () => new ConfigureRemoteAttachmentsOperation(new RemoteAttachmentsConfiguration { ConcurrentUploads = 0 }).GetCommand(conventions, ctx));
+await Case("get_remote_attachments_configuration", () => new GetRemoteAttachmentsConfigurationOperation().GetCommand(conventions, ctx));
 await Case("put_attachment_plain", () => new PutAttachmentOperation("users/1", "notes.txt", Text("abc")).GetCommand(null, conventions, ctx, null));
 await Case("put_attachment_blank_content_type", () => new PutAttachmentOperation("users/1", "notes.txt", Text("abc"), "  ").GetCommand(null, conventions, ctx, null));
 await Case("put_attachment_blank_name", () => new PutAttachmentOperation("users/1", " ", Text("abc")).GetCommand(null, conventions, ctx, null));
@@ -723,6 +792,16 @@ await Case("enforce_revisions_configuration_parameters", () => new EnforceRevisi
         NodeTags = new Dictionary<string, string> { ["db"] = "A" },
     },
 }).GetCommand(revisionsStore, conventions, ctx, null));
+// 7.2: MaxOpsPerSecond.
+await Case("enforce_revisions_configuration_max_ops", () => new EnforceRevisionsConfigurationOperation(new EnforceRevisionsConfigurationOperation.Parameters
+{
+    MaxOpsPerSecond = 100,
+}).GetCommand(revisionsStore, conventions, ctx, null));
+await Case("enforce_revisions_configuration_bad_max_ops", () => new EnforceRevisionsConfigurationOperation(new EnforceRevisionsConfigurationOperation.Parameters
+{
+    MaxOpsPerSecond = 0,
+}).GetCommand(revisionsStore, conventions, ctx, null));
+await Case("get_collection_revisions_statistics", () => new GetCollectionRevisionsStatisticsOperation().GetCommand(conventions, ctx));
 await Case("adopt_orphaned_revisions", () => new AdoptOrphanedRevisionsOperation().GetCommand(revisionsStore, conventions, ctx, null));
 await Case("adopt_orphaned_revisions_parameters", () => new AdoptOrphanedRevisionsOperation(new AdoptOrphanedRevisionsOperation.Parameters
 {
