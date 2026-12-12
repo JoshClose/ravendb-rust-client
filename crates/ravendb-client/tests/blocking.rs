@@ -15,6 +15,8 @@
 //!
 //! The test database comes from the async test driver, created on a short-lived runtime.
 
+#![cfg_attr(not(feature = "licensed-tests"), allow(unused_imports, dead_code))]
+
 use ravendb_client::blocking::DocumentStoreBuilder;
 use ravendb_client::blocking::documents::indexes::IndexCreation;
 use ravendb_client::blocking::prelude::*;
@@ -601,6 +603,8 @@ fn time_series_in_the_session() -> TestResult {
 }
 
 // Node RevisionsTest.ts "revisions"
+// Needs a license: an unlicensed server allows at most 2 minimum revisions to keep per collection.
+#[cfg(feature = "licensed-tests")]
 #[test]
 #[ignore = "requires a RavenDB server"]
 fn revisions_in_the_session() -> TestResult {
