@@ -60,4 +60,9 @@ pub use session_info::SessionInfo;
 pub use session_options::{
     ForceRevisionStrategy, SessionOptions, ShardedBatchBehavior, TransactionMode,
 };
+pub use session_time_series::{
+    SessionDocumentIncrementalTimeSeries, SessionDocumentRollupTypedTimeSeries,
+    SessionDocumentTimeSeries, SessionDocumentTypedIncrementalTimeSeries,
+    SessionDocumentTypedTimeSeries, TimeSeriesGetBuilder,
+};
 pub use tracked_entities::EntityInfo;
