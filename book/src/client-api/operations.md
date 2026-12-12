@@ -16,12 +16,12 @@ Each executor has two ways to run an operation:
   operation id, and you get an `OperationHandle` to wait on. C# overloads `Send` for
   this; Rust has a separate method.
 
-> **Status.** The executors, operation handles, statistics, identities, delete and patch by
-> query, and database create, read, list and delete work. Index operations are on the
-> [Indexes](../querying/indexes.md) page, the other maintenance operations on
-> [Document operations](document-operations.md), the ongoing tasks on
-> [Ongoing tasks](../ongoing-tasks.md), and server and cluster operations on
-> [their own page](server-operations.md).
+This page covers the executors, operation handles, statistics, identities, delete and patch
+by query, and creating, reading, listing and deleting databases. Index operations are on the
+[Indexes](../querying/indexes.md) page, the other maintenance operations on
+[Document operations](document-operations.md), the ongoing tasks on
+[Ongoing tasks](../ongoing-tasks.md), and server and cluster operations on
+[their own page](server-operations.md).
 
 ## Database operations
 

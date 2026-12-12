@@ -3,8 +3,8 @@
 //! Ported from the Node.js client's tests (MIT): `test/Documents/Operations/
 //! DeleteByQueryTest.ts` ("can delete by query"), `test/Documents/Commands/
 //! GetStatisticsCommandTests.ts` ("canGetStatsForCountersAndTimeSeries") and
-//! `test/Ported/NextAndSeedIdentitiesTest.ts`. Documents are written with raw commands until
-//! the session exists (Phase 2).
+//! `test/Ported/NextAndSeedIdentitiesTest.ts`. Documents are written with raw commands, so
+//! these tests depend only on the operations.
 
 use ravendb_client::documents::commands::batches::{
     CommandData, CountersBatchCommandData, PutCommandData, SingleNodeBatchCommand,

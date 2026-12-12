@@ -14,8 +14,8 @@
 //!   `test_subscribe_to_index_and_document`) for the counter, time-series and operation
 //!   variants.
 //!
-//! Documents are written with raw commands, and the index with a minimal private command,
-//! until the session (Phase 2) and the index operations (Phase 4) exist.
+//! Documents are written with raw commands, and the index with a minimal private command, so
+//! these tests depend only on the Changes API.
 
 use futures_util::StreamExt;
 use ravendb_client::documents::changes::{
@@ -78,8 +78,8 @@ async fn batch(store: &DocumentStore, commands: Vec<Box<dyn CommandData>>) -> Re
         .await
 }
 
-/// A minimal command for what the client can't send yet: `PUT /admin/indexes` (Phase 4's
-/// `PutIndexesOperation`) and `POST /indexes/set-priority`.
+/// A minimal command for `PUT /admin/indexes` and `POST /indexes/set-priority`, so these tests
+/// don't depend on the index operations.
 struct RawCommand {
     method: http::Method,
     path: &'static str,

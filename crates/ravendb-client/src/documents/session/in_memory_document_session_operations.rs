@@ -363,19 +363,11 @@ impl AdvancedSessionOperations {
 
     /// The tracking data of the document with this id (for features that change a tracked
     /// document's state: attachments, counters, revisions).
-    #[allow(
-        dead_code,
-        reason = "extension point for the session features of later phases"
-    )]
     pub(crate) fn info_by_id(&self, id: &str) -> Option<&DocumentInfo> {
         self.tracked_key(id)
             .and_then(|key| self.documents_by_entity.get(&key))
     }
 
-    #[allow(
-        dead_code,
-        reason = "extension point for the session features of later phases"
-    )]
     pub(crate) fn info_by_id_mut(&mut self, id: &str) -> Option<&mut DocumentInfo> {
         let key = self.tracked_key(id)?;
         self.documents_by_entity.get_mut(&key)

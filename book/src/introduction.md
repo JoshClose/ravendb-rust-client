@@ -12,12 +12,12 @@ written as idiomatic, async-first Rust on [tokio](https://tokio.rs).
 
 ## Status
 
-The project is at the very beginning (Phase 0 of the
-[roadmap](https://github.com/JoshClose/ravendb-rust-client/blob/HEAD/PLAN.md#9-roadmap)):
-the repository, the tooling that keeps the port in sync with upstream, and this site exist,
-but the client can't talk to a server yet. Most pages of this guide say what is coming and
-in which phase. [Feature parity](parity.md) shows exactly how much of the C# client has been
-ported so far.
+The client covers the C# client's API: the document store and request executor, sessions,
+queries, indexes, operations, attachments, counters, time series, revisions, the Changes API,
+bulk insert, streaming, subscriptions, export and import, ongoing tasks, and server and
+cluster operations. LINQ is replaced by the query builder, and the .NET-specific plumbing
+isn't needed. [Feature parity](parity.md) lists, file by file, what is ported. Nothing is on
+crates.io yet: the first release will be `6.2.0`, with `7.2.0` for RavenDB 7.2.
 
 ## One release series per RavenDB line
 

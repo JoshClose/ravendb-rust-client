@@ -1,9 +1,9 @@
 //! HiLo id generation against a live server.
 //!
 //! Ported from the Node.js client's `test/Ported/HiLoTest.ts` and the Java client's
-//! `src/test/java/net/ravendb/client/test/client/HiLoTest.java` (both MIT). Until the session
-//! exists (Phase 2), HiLo documents are written with raw commands and ids are generated
-//! through the conventions, which is what `session.store` does.
+//! `src/test/java/net/ravendb/client/test/client/HiLoTest.java` (both MIT). HiLo documents are
+//! written with raw commands and ids are generated through the conventions, which is what
+//! `session.store` does, so the generator is tested on its own.
 
 use ravendb_client::DocumentConventions;
 use ravendb_client::documents::commands::{

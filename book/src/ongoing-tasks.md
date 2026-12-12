@@ -16,9 +16,8 @@ namespaces:
 | `documents::operations::connection_strings` | the connection strings tasks use | `…Operations.ConnectionStrings` |
 | `documents::operations::ongoing_tasks` | read, enable, disable and delete any task | `…Operations.OngoingTasks` |
 
-> **Status.** Every task type of the 6.2 client is ported. Server-wide backup and
-> replication tasks (`ServerWide.Operations.OngoingTasks`) are on the
-> [Server and cluster operations](client-api/server-operations.md) page.
+Server-wide backup and replication tasks (`ServerWide.Operations.OngoingTasks`) are on the
+[Server and cluster operations](client-api/server-operations.md) page.
 
 > **Licenses.** Most tasks need a license. Without one, the server answers with
 > `Error::LicenseLimit`, which names the limit in `limit_type`. A server without a license

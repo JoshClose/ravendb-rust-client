@@ -2,9 +2,9 @@
 //!
 //! Ported from the Node.js client's tests (MIT): `test/Ported/Core/Commands/Batches.ts`,
 //! `test/Documents/Commands/DeletePrefixedCommandDataTest.ts` and
-//! `test/Documents/Commands/BatchPatchCommandDataTest.ts`. Sessions are replaced by raw
-//! commands until Phase 2; the other command types follow the same pattern (write in a batch,
-//! check the document's metadata).
+//! `test/Documents/Commands/BatchPatchCommandDataTest.ts`, with raw commands where those
+//! use a session, to test the command layer itself. The other command types follow the same
+//! pattern (write in a batch, check the document's metadata).
 
 use ravendb_client::documents::commands::GetDocumentsCommand;
 use ravendb_client::documents::commands::batches::{

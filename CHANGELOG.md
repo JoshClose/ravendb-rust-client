@@ -93,3 +93,7 @@ later 6.x releases with. When it is released, this section becomes `## 6.2.0 (<d
   `BulkOperationResult::details` holds `BulkOperationDetails` (`PatchDetails`,
   `DeleteDetails`) instead of JSON. `BackupResult::from_operation_result` reads the new
   variant, so code matching `OperationResult::Other` for backups and restores needs updating.
+- Smaller Phase 8 changes: the `sharding_batch_behavior` convention (C#'s
+  `Conventions.Sharding.BatchBehavior`), which sessions use unless their options set
+  `sharded_batch_behavior`; `EssentialIndexInformation` types its lock mode, priority, type and
+  source type with the `documents::indexes` enums, as `IndexInformation` does.

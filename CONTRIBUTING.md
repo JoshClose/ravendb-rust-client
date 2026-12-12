@@ -1,7 +1,7 @@
 # Contributing
 
-Thanks for helping. This is an unofficial, community port of the RavenDB C# client, and it is
-early: see the status in the [README](README.md) and the roadmap in [PLAN.md](PLAN.md).
+Thanks for helping. This is an unofficial, community port of the RavenDB C# client: see the
+status in the [README](README.md) and the roadmap in [PLAN.md](PLAN.md).
 
 Before writing code, read:
 

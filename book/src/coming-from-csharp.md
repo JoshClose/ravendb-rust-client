@@ -1,6 +1,7 @@
 # Coming from C#
 
-*Coming in stages, complete in Phase 8:* how C# client concepts map to this crate (LINQ versus the query builder, sync versus async, overloads versus builders, exceptions versus `Error`).
+How C# client concepts map to this crate: sessions, LINQ versus the query builder, sync
+versus async, overloads versus builders, and exceptions versus `Error`.
 
 ## Sessions
 
@@ -86,4 +87,50 @@ for the same calls. See [Querying](querying/querying.md) for the details.
 Field names are strings: the names in the JSON documents, such as `"Address.City"`.
 LINQ's method translation (`string.IsNullOrEmpty`, arithmetic in `Where`, `let`) has no
 counterpart. Write that logic as RQL in a `raw_query`, a filter or a JavaScript projection.
+
+## One async API
+
+C# has a synchronous and an asynchronous twin of most methods (`Load` and `LoadAsync`,
+`IDocumentSession` and `IAsyncDocumentSession`). Here each pair is one `async` method with
+the plain name: no `Async` suffix, and no separate synchronous session type. Run it on a
+Tokio runtime.
+
+## Overloads and options become builders
+
+Rust has no overloads or optional arguments. Where C# offers several overloads or an
+options class, the Rust method takes the required arguments and returns a builder for the
+rest. Request builders implement `IntoFuture`, so `.await` sends them:
+
+| C# | Rust |
+|---|---|
+| `LoadAsync<User>(id)` / `LoadAsync<User>(id, includes => …)` | `session.load::<User>(id).await?` / `session.load::<User>(id).include("CompanyId").await?` |
+| `new QueryOperationOptions { AllowStale = true }` | `QueryOperationOptions::new().allow_stale(true)` |
+| `store.Maintenance.Send(op)` / `SendAsync(op)` | `store.maintenance().send(op).await?` |
+| `store.Operations.SendAsync(op)` returning an `Operation` | `store.operations().start(op).await?` (an `OperationHandle`) |
+| `await operation.WaitForCompletionAsync(timeout)` | `handle.wait_for_completion_with_timeout(timeout).await?` |
+
+## Exceptions become `Error`
+
+Every fallible call returns `ravendb_client::Result<T>`. The error is one `Error` enum with a
+variant for each exception the server or the C# client can raise: the server's error types
+are mapped as C#'s `ExceptionDispatcher` maps them. Match the variants you handle and pass
+the rest on with `?`; the enum is `#[non_exhaustive]`, so keep a catch-all arm.
+
+| C# | Rust |
+|---|---|
+| `catch (ConcurrencyException e)` | `Err(Error::Concurrency { .. })` |
+| `catch (DatabaseDoesNotExistException)` | `Err(Error::DatabaseDoesNotExist { .. })` |
+| `catch (AllTopologyNodesDownException)` | `Err(Error::AllTopologyNodesDown { .. })` |
+| `catch (TimeoutException)` | `Err(Error::Timeout { .. })` |
+| `catch (RavenException e)` for any other server error | the remaining variants, or `Error::Server` for a type the client doesn't know |
+
+## Names
+
+C# names become Rust names: methods are `snake_case`, getters drop `Get` (`GetMetadataFor`
+is `metadata_for`), interfaces lose their `I` (`IDocumentStore` is `DocumentStore`), and
+acronyms are words (`EtlConfiguration`). Operation and command types keep their C# names,
+`…Operation` and `…Command` included, so `PutIndexesOperation` is still
+`PutIndexesOperation`. Modules follow C#'s namespaces:
+`Raven.Client.Documents.Operations.Counters` is
+`ravendb_client::documents::operations::counters`.
 

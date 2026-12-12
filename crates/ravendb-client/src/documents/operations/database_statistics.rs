@@ -4,12 +4,12 @@
 //! `EssentialIndexInformation.cs`.
 //!
 //! As in [`IndexInformation`](super::IndexInformation), the index enums of
-//! `EssentialIndexInformation` (`IndexLockMode`, `IndexPriority`, `IndexType`,
-//! `IndexSourceType`) are the strings the server sends; they belong to `Documents.Indexes`.
+//! `EssentialIndexInformation` are those of [`documents::indexes`](crate::documents::indexes).
 
 use super::{DatabaseStatistics, MaintenanceOperation};
 use crate::documents::conventions::DocumentConventions;
 use crate::documents::data_archival::ArchivedDataProcessingBehavior;
+use crate::documents::indexes::{IndexLockMode, IndexPriority, IndexSourceType, IndexType};
 use crate::exceptions::{Error, Result};
 use crate::http::raven_command::take_result;
 use crate::http::{RavenCommand, RavenRequest, ServerNode};
@@ -66,18 +66,18 @@ pub struct EssentialIndexInformation {
     /// Port of `Name`.
     #[serde(default)]
     pub name: String,
-    /// Port of `LockMode` (`Unlock`, `LockedIgnore`, `LockedError`).
+    /// Port of `LockMode`.
     #[serde(default)]
-    pub lock_mode: Option<String>,
-    /// Port of `Priority` (`Low`, `Normal`, `High`).
+    pub lock_mode: IndexLockMode,
+    /// Port of `Priority`.
     #[serde(default)]
-    pub priority: Option<String>,
-    /// Port of `Type` (`Map`, `MapReduce`, `AutoMap`, …).
+    pub priority: IndexPriority,
+    /// Port of `Type`.
     #[serde(default, rename = "Type")]
-    pub index_type: Option<String>,
-    /// Port of `SourceType` (`Documents`, `Counters`, `TimeSeries`).
+    pub index_type: IndexType,
+    /// Port of `SourceType`.
     #[serde(default)]
-    pub source_type: Option<String>,
+    pub source_type: IndexSourceType,
     /// Port of `ArchivedDataProcessingBehavior`.
     #[serde(default)]
     pub archived_data_processing_behavior: Option<ArchivedDataProcessingBehavior>,
@@ -310,6 +310,10 @@ mod tests {
         let stats = command.into_result();
         assert_eq!(stats.count_of_documents, 9);
         assert_eq!(stats.indexes[0].name, "Users/ByName");
+        assert_eq!(stats.indexes[0].lock_mode, IndexLockMode::Unlock);
+        assert_eq!(stats.indexes[0].priority, IndexPriority::Normal);
+        assert_eq!(stats.indexes[0].index_type, IndexType::Map);
+        assert_eq!(stats.indexes[0].source_type, IndexSourceType::Documents);
         assert_eq!(
             stats.indexes[0].archived_data_processing_behavior,
             Some(ArchivedDataProcessingBehavior::ExcludeArchived)

@@ -13,9 +13,6 @@ a message, a job) and drop it when the work is done; sessions are cheap.
 takes [`SessionOptions`](#session-options): another database, no tracking, no caching, a
 change-tracking mode.
 
-> **Phase 2 status.** Everything on this page works, and so do
-> [queries](../querying/querying.md).
-
 ## Document types
 
 The session stores types that implement `Document`. Derive it next to serde's traits:
