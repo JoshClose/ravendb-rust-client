@@ -684,6 +684,17 @@ impl<'s, T, M> DocumentQuery<'s, T, M> {
         self
     }
 
+    /// Port of `AfterStreamExecuted`: `action` sees each raw result of `stream()` before it
+    /// is converted. It is `'static` because the stream outlives the query's borrows.
+    /// Queries that aren't streamed don't run it, and neither does `stream_into`.
+    pub fn after_stream_executed(
+        mut self,
+        action: impl FnMut(&serde_json::Value) + Send + 'static,
+    ) -> Self {
+        self.inner.after_stream_executed.push(Box::new(action));
+        self
+    }
+
     /// Port of `Customize`: applies several customizations at once.
     pub fn customize(
         mut self,
@@ -995,7 +1006,7 @@ impl<'s, T, M: QueryResultMode<T>> DocumentQuery<'s, T, M> {
     /// ```
     ///
     /// C# fills the out parameters ([`statistics`](Self::statistics),
-    /// [`timings`](Self::timings), [`explanations`](Self::explanations),
+    /// [`timings`](Self::timings), [`include_explanations`](Self::include_explanations),
     /// [`highlight`](Self::highlight)) and runs the `after_query_executed` callbacks when the
     /// lazy value is evaluated. They borrow from the query, which the [`Lazy`] outlives, so
     /// here a lazy query that has any of them fails with

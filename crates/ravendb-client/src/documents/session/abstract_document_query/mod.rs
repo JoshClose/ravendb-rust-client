@@ -51,6 +51,9 @@ use std::time::Duration;
 pub(crate) type BeforeQueryCallback<'s> = Box<dyn FnMut(&mut IndexQuery) + Send + 's>;
 /// A callback run on the [`QueryResult`] after the query ran (C#'s `AfterQueryExecuted`).
 pub(crate) type AfterQueryCallback<'s> = Box<dyn FnMut(&QueryResult) + Send + 's>;
+/// A callback run on each raw result of a stream (C#'s `AfterStreamExecuted`). `'static`,
+/// because a stream outlives the query's borrows.
+pub(crate) type AfterStreamCallback = Box<dyn FnMut(&serde_json::Value) + Send + 'static>;
 
 /// Port of `WhereParams`: a `where` condition with its options.
 ///
@@ -203,6 +206,7 @@ pub(crate) struct AbstractDocumentQuery<'s> {
     pub(crate) outputs: QueryOutputs<'s>,
     pub(crate) before_query_executed: Vec<BeforeQueryCallback<'s>>,
     pub(crate) after_query_executed: Vec<AfterQueryCallback<'s>>,
+    pub(crate) after_stream_executed: Vec<AfterStreamCallback>,
     error: Option<Error>,
 }
 
@@ -269,6 +273,7 @@ impl<'s> AbstractDocumentQuery<'s> {
             outputs: QueryOutputs::default(),
             before_query_executed: Vec::new(),
             after_query_executed: Vec::new(),
+            after_stream_executed: Vec::new(),
             error: None,
         }
     }

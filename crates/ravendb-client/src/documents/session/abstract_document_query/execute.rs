@@ -1,7 +1,7 @@
 //! Running a document query: port of `InitializeQueryOperation`, `InitAsync` and
 //! `ExecuteActualQueryAsync`.
 
-use super::AbstractDocumentQuery;
+use super::{AbstractDocumentQuery, AfterStreamCallback};
 use crate::documents::queries::{IndexQuery, QueryResult};
 use crate::documents::session::AdvancedSessionOperations;
 use crate::documents::session::operations::query_operation::QueryOperation;
@@ -45,12 +45,14 @@ pub(crate) struct QueryStreamParts<'s> {
     pub(crate) index_name: Option<String>,
     pub(crate) fields_to_fetch: Option<FieldsToFetchToken>,
     pub(crate) is_project_into: bool,
+    pub(crate) after_stream_executed: Vec<AfterStreamCallback>,
 }
 
 impl<'s> AbstractDocumentQuery<'s> {
     /// The query as a stream sends it (`GetIndexQuery`, with the `BeforeQueryExecuted`
-    /// callbacks), and what converting its results needs. C# fills no out parameters and
-    /// runs no `AfterQueryExecuted` callbacks for streams.
+    /// callbacks), and what converting its results needs, with the `AfterStreamExecuted`
+    /// callbacks. C# fills no out parameters and runs no `AfterQueryExecuted` callbacks for
+    /// streams.
     pub(crate) fn into_stream_parts(mut self) -> Result<QueryStreamParts<'s>> {
         if let Some(error) = self.take_error() {
             return Err(error);
@@ -65,6 +67,7 @@ impl<'s> AbstractDocumentQuery<'s> {
             index_name: self.index_name.take(),
             fields_to_fetch: self.fields_to_fetch_token.take(),
             is_project_into: self.is_project_into,
+            after_stream_executed: std::mem::take(&mut self.after_stream_executed),
         })
     }
 

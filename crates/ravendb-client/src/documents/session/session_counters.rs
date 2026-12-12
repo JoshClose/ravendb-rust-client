@@ -6,7 +6,7 @@
 //! `RegisterMissingCounters`) and `BatchOperation.HandleCounters`.
 //!
 //! The session keeps the counter values it has seen per document (C#'s `CountersByDocId`):
-//! from reads, from counter includes of loads (and, with Phase 3, queries) and from the
+//! from reads, from counter includes of loads and queries, and from the
 //! results of `save_changes`. Reads answer from that cache when it is enough, with C#'s
 //! rules, and otherwise ask the server.
 

@@ -136,6 +136,17 @@ impl<'s, T, M> RawDocumentQuery<'s, T, M> {
         self
     }
 
+    /// Port of `AfterStreamExecuted`: `action` sees each raw result of `stream()` before it
+    /// is converted. It is `'static` because the stream outlives the query's borrows.
+    /// Queries that aren't streamed don't run it, and neither does `stream_into`.
+    pub fn after_stream_executed(
+        mut self,
+        action: impl FnMut(&serde_json::Value) + Send + 'static,
+    ) -> Self {
+        self.inner.after_stream_executed.push(Box::new(action));
+        self
+    }
+
     /// Returns the results as untracked `P` values (for projections, map-reduce results
     /// and anything else that isn't an entity).
     pub fn as_projection<P>(self) -> RawDocumentQuery<'s, P, Projected> {

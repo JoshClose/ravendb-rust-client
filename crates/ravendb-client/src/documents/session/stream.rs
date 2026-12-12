@@ -34,7 +34,7 @@
 //!   entities (`select_fields::<P>`), as for queries.
 
 use super::AdvancedSessionOperations;
-use super::abstract_document_query::QueryStreamParts;
+use super::abstract_document_query::{AfterStreamCallback, QueryStreamParts};
 use super::document::{Document, entity_type_of};
 use super::entity_to_json::deserialize_entity;
 use super::events::{
@@ -113,10 +113,10 @@ impl AdvancedSessionOperations {
     /// Await the builder for a [`StreamResults`], whose
     /// [`statistics`](StreamResults::statistics) are read before the first result.
     ///
-    /// This is the entry point the query builder streams through: it passes the query's
-    /// [`IndexQuery`] and, with [`index_name`](StreamQueryBuilder::index_name), the index the
-    /// query reads. Counts as a session request. Queries that wait for non-stale results
-    /// can't be streamed ([`Error::NotSupported`]).
+    /// It takes an [`IndexQuery`] and, with [`index_name`](StreamQueryBuilder::index_name),
+    /// the index the query reads; a query from the query builder streams itself with
+    /// [`DocumentQuery::stream`](super::DocumentQuery::stream). Counts as a session request.
+    /// Queries that wait for non-stale results can't be streamed ([`Error::NotSupported`]).
     ///
     /// ```no_run
     /// # use ravendb_client::Document;
@@ -317,12 +317,14 @@ pub(crate) async fn stream_entities<T: Document>(
         index_name,
         fields_to_fetch,
         is_project_into,
+        after_stream_executed,
     } = parts;
     let results = session
         .start_query_stream(index_query, index_name.as_deref())
         .await?;
-    let conversion =
-        EntityConversion::new(session).with_projection(fields_to_fetch, is_project_into);
+    let conversion = EntityConversion::new(session)
+        .with_projection(fields_to_fetch, is_project_into)
+        .with_after_stream(after_stream_executed);
     Ok(StreamResults::new(results, conversion))
 }
 
@@ -336,12 +338,14 @@ pub(crate) async fn stream_projections<T: DeserializeOwned + Send + 'static>(
         index_name,
         fields_to_fetch,
         is_project_into,
+        after_stream_executed,
     } = parts;
     let results = session
         .start_query_stream(index_query, index_name.as_deref())
         .await?;
-    let conversion =
-        EntityConversion::new(session).with_projection(fields_to_fetch, is_project_into);
+    let conversion = EntityConversion::new(session)
+        .with_projection(fields_to_fetch, is_project_into)
+        .with_after_stream(after_stream_executed);
     Ok(StreamResults::new_projected(results, conversion))
 }
 
@@ -632,11 +636,16 @@ pub struct StreamResults<T> {
 }
 
 impl<T: Document> StreamResults<T> {
-    fn new(results: YieldStreamResults, conversion: EntityConversion) -> Self {
+    fn new(results: YieldStreamResults, mut conversion: EntityConversion) -> Self {
         let statistics = results.statistics().cloned();
         let inner = results
             .into_stream()
-            .map(move |document| document.and_then(|document| conversion.convert(document)))
+            .map(move |document| {
+                document.and_then(|document| {
+                    conversion.after_stream_executed(&document);
+                    conversion.convert(document)
+                })
+            })
             .boxed();
         Self {
             inner: Mutex::new(inner),
@@ -646,12 +655,15 @@ impl<T: Document> StreamResults<T> {
 }
 
 impl<T: DeserializeOwned + Send + 'static> StreamResults<T> {
-    fn new_projected(results: YieldStreamResults, conversion: EntityConversion) -> Self {
+    fn new_projected(results: YieldStreamResults, mut conversion: EntityConversion) -> Self {
         let statistics = results.statistics().cloned();
         let inner = results
             .into_stream()
             .map(move |document| {
-                document.and_then(|document| conversion.convert_projection(document))
+                document.and_then(|document| {
+                    conversion.after_stream_executed(&document);
+                    conversion.convert_projection(document)
+                })
             })
             .boxed();
         Self {
@@ -699,6 +711,8 @@ struct EntityConversion {
     /// field.
     fields_to_fetch: Option<FieldsToFetchToken>,
     is_project_into: bool,
+    /// The query builder's `AfterStreamExecuted` callbacks, run on each raw result.
+    after_stream: Vec<AfterStreamCallback>,
 }
 
 /// The parts of a result's `@metadata` a stream result keeps.
@@ -717,6 +731,7 @@ impl EntityConversion {
             after: session.events.after_conversion_to_entity.snapshot(),
             fields_to_fetch: None,
             is_project_into: false,
+            after_stream: Vec::new(),
         }
     }
 
@@ -729,6 +744,19 @@ impl EntityConversion {
         self.fields_to_fetch = fields_to_fetch;
         self.is_project_into = is_project_into;
         self
+    }
+
+    fn with_after_stream(mut self, callbacks: Vec<AfterStreamCallback>) -> Self {
+        self.after_stream = callbacks;
+        self
+    }
+
+    /// Port of `InvokeAfterStreamExecuted`: runs the callbacks on a result before it is
+    /// converted.
+    fn after_stream_executed(&mut self, document: &Value) {
+        for callback in &mut self.after_stream {
+            callback(document);
+        }
     }
 
     /// Reads the metadata of a result (map-reduce results have no `@id` and no

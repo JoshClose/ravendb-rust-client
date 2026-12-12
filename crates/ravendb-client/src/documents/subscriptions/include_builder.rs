@@ -5,7 +5,8 @@
 //! `IncludesUtil.RequiresQuotes`, `QueryToken.IsKeyword`).
 //!
 //! The expression overloads (`IncludeDocuments(x => x.Supplier)`) aren't ported: paths are
-//! strings. The query and load include builders are the query builder's (Phase 3).
+//! strings. The load and query include builder is
+//! [`session::IncludeBuilder`](crate::documents::session::IncludeBuilder).
 
 use crate::constants;
 use crate::exceptions::{Error, Result};

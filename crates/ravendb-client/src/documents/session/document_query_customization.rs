@@ -42,6 +42,16 @@ impl<'q, 's> DocumentQueryCustomization<'q, 's> {
         self
     }
 
+    /// Port of `AfterStreamExecuted`: see
+    /// [`DocumentQuery::after_stream_executed`](super::DocumentQuery::after_stream_executed).
+    pub fn after_stream_executed(
+        &mut self,
+        action: impl FnMut(&serde_json::Value) + Send + 'static,
+    ) -> &mut Self {
+        self.query.after_stream_executed.push(Box::new(action));
+        self
+    }
+
     /// Port of `NoTracking`.
     pub fn no_tracking(&mut self) -> &mut Self {
         self.query.no_tracking();

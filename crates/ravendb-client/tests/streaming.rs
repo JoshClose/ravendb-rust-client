@@ -33,8 +33,8 @@ use ravendb_client::prelude::*;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeSet, HashMap};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 type TestResult = std::result::Result<(), Box<dyn std::error::Error>>;
@@ -520,6 +520,72 @@ async fn can_stream_document_query_results() -> TestResult {
         .await?;
     assert_eq!(raw.len(), 11);
     assert_eq!(session.advanced().number_of_requests(), 3);
+    store.close().await;
+    Ok(())
+}
+
+// Node IDocumentQueryCustomizationMethodsTest "afterStreamExecuted is raised for every
+// streamed result".
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn after_stream_executed_runs_for_every_streamed_result() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    store_users(&store, 3).await?;
+
+    let mut session = store.open_session()?;
+    let raw_results = Arc::new(Mutex::new(Vec::<Value>::new()));
+    let seen = Arc::clone(&raw_results);
+    let names: Vec<Option<String>> = session
+        .query::<User>()
+        .after_stream_executed(move |result| seen.lock().unwrap().push(result.clone()))
+        .stream()
+        .await?
+        .map_ok(|result| result.document.name)
+        .try_collect()
+        .await?;
+    assert_eq!(names.len(), 3);
+    let raw_results = std::mem::take(&mut *raw_results.lock().unwrap());
+    assert_eq!(raw_results.len(), 3);
+    let mut raw_names: Vec<_> = raw_results
+        .iter()
+        .map(|result| result["name"].as_str().map(str::to_owned))
+        .collect();
+    raw_names.sort();
+    let mut names = names;
+    names.sort();
+    assert_eq!(raw_names, names);
+    assert!(
+        raw_results
+            .iter()
+            .all(|result| result["@metadata"].is_object())
+    );
+
+    // On a raw query, and through customize; an awaited query doesn't run it.
+    let count = Arc::new(AtomicUsize::new(0));
+    let counter = Arc::clone(&count);
+    let streamed: Vec<_> = session
+        .raw_query::<User>("from Users")
+        .after_stream_executed(move |_| {
+            counter.fetch_add(1, Ordering::SeqCst);
+        })
+        .stream()
+        .await?
+        .try_collect()
+        .await?;
+    assert_eq!(streamed.len(), 3);
+    assert_eq!(count.load(Ordering::SeqCst), 3);
+    let counter = Arc::clone(&count);
+    let users = session
+        .query::<User>()
+        .customize(|c| {
+            c.after_stream_executed(move |_| {
+                counter.fetch_add(1, Ordering::SeqCst);
+            });
+        })
+        .await?;
+    assert_eq!(users.len(), 3);
+    assert_eq!(count.load(Ordering::SeqCst), 3);
     store.close().await;
     Ok(())
 }
