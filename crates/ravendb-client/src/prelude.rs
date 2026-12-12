@@ -3,9 +3,28 @@
 pub use crate::documents::DocumentStore;
 pub use crate::documents::conventions::DocumentConventions;
 pub use crate::documents::indexes::IndexCreationTask;
+pub use crate::documents::indexes::spatial::{SpatialRelation, SpatialUnits};
 pub use crate::documents::operations::{MaintenanceOperation, Operation};
+pub use crate::documents::queries::explanation::{ExplanationOptions, Explanations};
+pub use crate::documents::queries::facets::{
+    Facet, FacetOptions, FacetResult, FacetSetup, RangeBuilder, RangeFacet,
+};
+pub use crate::documents::queries::highlighting::{HighlightingOptions, Highlightings};
+pub use crate::documents::queries::more_like_this::{
+    MoreLikeThisBase, MoreLikeThisOptions, MoreLikeThisStopWords,
+};
+pub use crate::documents::queries::spatial::{
+    DynamicSpatialField, SpatialCriteria, SpatialCriteriaFactory,
+};
+pub use crate::documents::queries::suggestions::{SuggestionOptions, SuggestionResult};
+pub use crate::documents::queries::timings::QueryTimings;
+pub use crate::documents::queries::{
+    FieldPath, GroupBy, ProjectionBehavior, QueryData, QueryOperator, SearchOperator,
+};
 pub use crate::documents::session::{
-    AdvancedSessionOperations, Doc, Document, DocumentSession, SessionOptions,
+    AdvancedSessionOperations, AggregationDocumentQuery, CmpXchg, Doc, Document, DocumentQuery,
+    DocumentSession, GroupByDocumentQuery, GroupByField, OrderingType, Projected, QueryStatistics,
+    RawDocumentQuery, SessionOptions, SuggestionDocumentQuery, Tracked, WhereParams,
 };
 pub use crate::exceptions::{Error, Result};
 pub use crate::http::{Certificate, RavenCommand, RequestExecutor};

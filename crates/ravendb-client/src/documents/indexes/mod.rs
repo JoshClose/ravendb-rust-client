@@ -23,8 +23,8 @@
 //! Not ported (LINQ or server-side only): `ExpressionStringBuilder`,
 //! `ExpressionOperatorPrecedence`, `JSBeautify`, `RavenMethodAttribute`, `IAttachmentObject`,
 //! `IJsonObject`, `BoostedValue`, `CreateFieldOptions`, `CounterEntry`, `TimeSeriesSegment`,
-//! and the internal `IndexingOperation` and `IndexProgress`. `NumberUtil` and
-//! `Suggestions.SuggestionOptions` come with queries.
+//! and the internal `IndexingOperation` and `IndexProgress`. `NumberUtil` (internal) and
+//! `Suggestions.SuggestionOptions` ([`suggestions::SuggestionOptions`]) came with queries.
 //!
 //! The index operations (put, get, delete, reset, statistics, …) are in
 //! [`operations::indexes`](crate::documents::operations::indexes).
@@ -47,10 +47,12 @@ mod index_failure_information;
 mod index_stats;
 mod indexing_status;
 pub mod map_reduce;
+pub(crate) mod number_util;
 mod performance;
 mod put_index_result;
 mod rolling_index;
 pub mod spatial;
+pub mod suggestions;
 #[cfg(test)]
 pub(crate) mod test_tasks;
 pub mod time_series;

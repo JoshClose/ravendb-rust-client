@@ -21,6 +21,7 @@
 //! | `RevertRevisionsByIdCommand` | [`RevertRevisionsByIdCommand`] |
 //! | `StreamCommand`, `StreamResult`, `StreamResult<T>` | [`StreamCommand`], [`StreamResultResponse`], [`StreamResult`] |
 //! | `QueryStreamCommand` | [`QueryStreamCommand`] |
+//! | `QueryCommand`, `ExplainQueryCommand` | [`QueryCommand`], [`ExplainQueryCommand`] |
 //! | `Batches.*` | [`batches`] |
 //! | `CreateSubscriptionCommand`, `UpdateSubscriptionCommand`, `DeleteSubscriptionCommand`, `DropSubscriptionConnectionCommand`, `GetSubscriptionsCommand`, `GetSubscriptionStateCommand` | [`CreateSubscriptionCommand`], [`UpdateSubscriptionCommand`], [`DeleteSubscriptionCommand`], [`DropSubscriptionConnectionCommand`], [`GetSubscriptionsCommand`], [`GetSubscriptionStateCommand`] |
 //! | `GetTcpInfoForRemoteTaskCommand`, `GetRemoteTaskTopologyCommand` (internal in C#) | [`GetTcpInfoForRemoteTaskCommand`], [`GetRemoteTaskTopologyCommand`] |
@@ -34,6 +35,7 @@ mod delete_document;
 mod delete_revisions;
 mod delete_subscription;
 mod drop_subscription_connection;
+mod explain_query;
 #[cfg(test)]
 mod fixture_tests;
 mod get_collection_fields;
@@ -57,6 +59,7 @@ pub(crate) mod next_hilo;
 mod next_identity_for;
 mod preview_collection;
 mod put_document;
+mod query;
 mod query_stream;
 mod revert_revisions_by_id;
 mod seed_identity_for;
@@ -69,6 +72,7 @@ pub use delete_document::DeleteDocumentCommand;
 pub use delete_revisions::DeleteRevisionsCommand;
 pub use delete_subscription::DeleteSubscriptionCommand;
 pub use drop_subscription_connection::DropSubscriptionConnectionCommand;
+pub use explain_query::{ExplainQueryCommand, ExplainQueryResult};
 pub use get_collection_fields::GetCollectionFieldsCommand;
 pub use get_conflicts::{Conflict, GetConflictsCommand, GetConflictsResult};
 pub use get_document_size::{DocumentSizeDetails, GetDocumentSizeCommand};
@@ -90,6 +94,7 @@ pub use next_hilo::NextHiLoCommand;
 pub use next_identity_for::NextIdentityForCommand;
 pub use preview_collection::PreviewCollectionCommand;
 pub use put_document::PutDocumentCommand;
+pub use query::QueryCommand;
 pub use query_stream::QueryStreamCommand;
 pub use revert_revisions_by_id::RevertRevisionsByIdCommand;
 pub use seed_identity_for::SeedIdentityForCommand;

@@ -23,6 +23,16 @@ struct IncludePath<'a> {
     is_prefix: bool,
 }
 
+/// Port of `IncludesUtil.RequiresQuotes`: an include path with characters other than
+/// letters, digits, `_` and `.` is quoted in RQL; this returns it with `'` escaped, or
+/// `None` when it needs no quotes.
+pub(crate) fn requires_quotes(include: &str) -> Option<String> {
+    include
+        .chars()
+        .any(|ch| !ch.is_alphanumeric() && ch != '_' && ch != '.')
+        .then(|| include.replace('\'', "\\'"))
+}
+
 /// Calls `load_id` with every id that `include` selects in `document`.
 pub(crate) fn include(
     document: &Value,

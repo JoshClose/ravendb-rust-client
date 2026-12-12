@@ -11,37 +11,57 @@
 //! [`DocumentSession::advanced`]). The sync `DocumentSession` twin is merged into the one
 //! async API.
 
+mod abstract_document_query;
 mod advanced;
+mod aggregation_document_query;
 mod blittable_operation;
 pub(crate) mod cluster_transaction;
 mod doc;
 mod document;
 mod document_info;
+mod document_query;
+mod document_query_customization;
+mod document_query_more_like_this;
+mod document_query_spatial;
 mod document_session;
 mod documents_changes;
 mod entity_to_json;
 pub(crate) mod events;
 mod external_loaded;
+mod field_names;
+mod group_by_document_query;
 pub(crate) mod in_memory_document_session_operations;
 mod include_builder;
 mod includes_util;
 mod lazy;
 mod loaders;
 mod metadata;
+mod method_call;
 pub(crate) mod operations;
+#[cfg(test)]
+mod query_fixture_tests;
+mod query_result_mode;
+mod query_statistics;
+pub mod querying;
+mod raw_document_query;
 mod response_time_information;
 mod session_attachments;
 pub(crate) mod session_counters;
 mod session_info;
 mod session_options;
 mod session_patch;
+mod session_query;
 pub(crate) mod session_revisions;
 pub(crate) mod session_time_series;
 mod stream;
 mod stream_query_statistics;
+mod suggestion_document_query;
+pub mod tokens;
 mod tracked_entities;
 
+pub use abstract_document_query::WhereParams;
 pub use advanced::{AdvancedSessionOperations, ConditionalLoadResult};
+pub use aggregation_document_query::AggregationDocumentQuery;
 pub use cluster_transaction::{
     ClusterTransactionOperations, CompareExchangeSessionValue, CompareExchangeValuesStartingWith,
     LazyClusterTransactionOperations,
@@ -51,6 +71,8 @@ pub use doc::{Doc, DocMut, DocRef};
 pub use document::IdentityField;
 pub use document::{Document, DocumentDescriptor};
 pub use document_info::ConcurrencyCheckMode;
+pub use document_query::{DocumentQuery, FilterFactory};
+pub use document_query_customization::DocumentQueryCustomization;
 pub use document_session::DocumentSession;
 pub use documents_changes::{ChangeType, DocumentsChanges};
 pub use events::{
@@ -58,6 +80,7 @@ pub use events::{
     BeforeConversionToDocumentEvent, BeforeConversionToEntityEvent, BeforeDeleteEvent,
     BeforeStoreEvent, SessionCreatedEvent, SessionDisposingEvent,
 };
+pub use group_by_document_query::{GroupByDocumentQuery, GroupByField};
 pub use include_builder::IncludeBuilder;
 pub use lazy::{
     EagerSessionOperations, Lazy, LazyLoadStartingWithBuilder, LazyMultiLoaderWithInclude,
@@ -65,6 +88,10 @@ pub use lazy::{
 };
 pub use loaders::{LoadBuilder, LoadManyBuilder, LoadStartingWithBuilder, MultiLoaderWithInclude};
 pub use metadata::MetadataDictionary;
+pub use method_call::{CmpXchg, MethodCall};
+pub use query_result_mode::{Projected, QueryResultMode, Tracked};
+pub use query_statistics::{OrderingType, QueryStatistics};
+pub use raw_document_query::RawDocumentQuery;
 pub use response_time_information::{ResponseTimeInformation, ResponseTimeItem};
 pub use session_attachments::AttachmentsSessionOperations;
 pub use session_counters::SessionDocumentCounters;
@@ -87,4 +114,5 @@ pub use stream::{
     StreamStartsWithBuilder,
 };
 pub use stream_query_statistics::StreamQueryStatistics;
+pub use suggestion_document_query::SuggestionDocumentQuery;
 pub use tracked_entities::EntityInfo;
