@@ -90,8 +90,13 @@ with parameters. `QueryOperationOptions` controls how the server runs them:
 | `retrieve_details` | Return the id of each affected document in the result |
 | `index_patch_options` | Wait for indexes to catch up after the changes |
 
-The query builder arrives with the session's queries in Phase 3; LINQ-style overloads
+To write the query with the [query builder](../querying/querying.md), pass its
+`index_query()?` (C#'s `GetIndexQuery()`). The C# overloads that take a LINQ expression
 aren't ported.
+
+```rust
+{{#include ../../examples/src/operations.rs:by_query_builder}}
+```
 
 ## Server operations
 

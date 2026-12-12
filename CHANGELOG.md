@@ -75,4 +75,9 @@ GitHub Release notes.
   functions), group-by queries, filters, statistics, timings, explanations, highlighting,
   `wait_for_non_stale_results` and the terminals (`first`, `single`, `count`, `any`, …);
   facets (`aggregate_by`, `aggregate_using`), suggestions, spatial queries, more like this,
-  time-series projections (`select_time_series`) and the sharded query context.
+  time-series projections (`select_time_series`) and the sharded query context. Lazy
+  queries (`lazily`, `count_lazily`, `long_count_lazily`, lazy facets and suggestions),
+  query includes of counters, time series, compare exchange values and revisions
+  (`with_includes`), streaming through the query builder (`stream`, `stream_into`,
+  `after_stream_executed`, time-series query streams), and the database-level sorter and
+  analyzer operations (`PutSortersOperation`, `PutAnalyzersOperation` and their deletes).

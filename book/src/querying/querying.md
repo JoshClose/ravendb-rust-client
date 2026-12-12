@@ -113,6 +113,18 @@ Loading them afterwards costs no request:
 {{#include ../../examples/src/querying.rs:includes}}
 ```
 
+`with_includes(IncludeBuilder)` includes more than documents: counters, time series,
+compare exchange values and revisions. They go into the session like the includes of a
+load, so reading them afterwards costs no request:
+
+```rust
+{{#include ../../examples/src/querying.rs:query_includes}}
+```
+
+`include_counter_at(path, name)` and the other `_at` methods include the counters or time
+series of the documents a field refers to. In a session with tracking turned off
+(`SessionOptions::no_tracking`), `with_includes` fails with `Error::InvalidOperation`.
+
 ## Grouping
 
 `group_by` turns a collection query into a map-reduce query. RavenDB builds an auto
@@ -205,11 +217,49 @@ raw values. Both are in `ravendb_client::documents::queries::time_series`. The R
 inside of C#'s `RavenQuery.TimeSeries(...)`, such as `from HeartRate between $start and
 $end group by '1 hour' select max()`.
 
-## Not yet available
+## Lazy queries
 
-- Lazy queries (`Lazily`, `CountLazily`) arrive with lazy session operations.
-- Streaming query results arrives with streaming in Phase 6.
-- Including counters, time series, revisions and compare exchange values in a query
-  arrives with the session's include builder.
+`lazily()`, `count_lazily()` and `long_count_lazily()` queue a query instead of sending
+it, like the [lazy loads](../client-api/session.md#lazy-operations) of the session. The first
+`value(&mut session)` sends every queued query and load in one request. Facet and
+suggestion queries have `execute_lazy()`:
+
+```rust
+{{#include ../../examples/src/querying.rs:lazy}}
+```
+
+- `lazily_with(callback)` and `execute_lazy_with(callback)` run `callback` on the results
+  when they arrive.
+- A lazy query can't fill out-parameters (`statistics`, `timings`, `highlight`,
+  `include_explanations`) or run `after_query_executed` callbacks, because the `Lazy` value
+  outlives the query's borrows. The value fails with `Error::InvalidOperation` if the query
+  has any. `before_query_executed` callbacks run when the query is queued.
+- A lazy query's results are cached like an eager query's: when nothing changed, the server
+  answers `304 Not Modified` and the results come from the cache.
+
+## Streaming
+
+`stream()` sends a query and reads its results while the server sends them, without paging
+and without tracking. See [Streaming](../client-api/streaming.md#streaming-a-query-from-the-query-builder).
+
+## Custom sorters and analyzers
+
+`order_by_sorter(field, sorter)` orders by a custom sorter: C# code that the server
+compiles. `PutSortersOperation` deploys sorters to a database and
+`DeleteSorterOperation` removes them. Both are in
+`ravendb_client::documents::operations::sorters`:
+
+```rust
+{{#include ../../examples/src/querying.rs:sorters}}
+```
+
+`PutAnalyzersOperation` and `DeleteAnalyzerOperation`, in
+`ravendb_client::documents::operations::analyzers`, do the same for the analyzers that
+index fields name with `analyze(field, analyzer)`. The server-wide versions are in
+[Server operations](../client-api/server-operations.md).
+
+## Not in this version
+
 - Typed field paths from `#[derive(Document)]` are planned. Field names are strings for
   now.
+- LINQ isn't ported: the query builder takes field names as strings.

@@ -7,16 +7,16 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Totals
 
-**803 of 1200 files done (66.9 %).**
+**818 of 1200 files done (68.2 %).**
 
 | Status | Files |
 |---|---:|
-| todo | 347 |
-| ported | 589 |
-| partial | 42 |
+| todo | 334 |
+| ported | 604 |
+| partial | 41 |
 | merged | 71 |
 | n/a | 143 |
-| deferred | 8 |
+| deferred | 7 |
 | **total** | **1200** |
 
 ## By area
@@ -34,10 +34,10 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | Documents/Identity | 7 | 0 | 6 | 0 | 0 | 1 | 0 | 100.0 % |
 | Documents/Indexes | 73 | 0 | 43 | 5 | 12 | 13 | 0 | 93.2 % |
 | Documents/Linq | 11 | 0 | 0 | 0 | 0 | 11 | 0 | 100.0 % |
-| Documents/Operations | 221 | 90 | 124 | 5 | 2 | 0 | 0 | 57.0 % |
+| Documents/Operations | 221 | 86 | 128 | 5 | 2 | 0 | 0 | 58.8 % |
 | Documents/Queries | 71 | 2 | 55 | 0 | 5 | 9 | 0 | 97.2 % |
 | Documents/Replication | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
-| Documents/Session | 191 | 7 | 124 | 8 | 48 | 3 | 1 | 91.6 % |
+| Documents/Session | 191 | 2 | 131 | 7 | 48 | 3 | 0 | 95.3 % |
 | Documents/Smuggler | 13 | 0 | 13 | 0 | 0 | 0 | 0 | 100.0 % |
 | Documents/Subscriptions | 13 | 0 | 7 | 6 | 0 | 0 | 0 | 53.8 % |
 | Documents/TimeSeries | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 100.0 % |
@@ -48,7 +48,7 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | Properties | 3 | 0 | 0 | 0 | 0 | 3 | 0 | 100.0 % |
 | ServerWide | 6 | 3 | 0 | 3 | 0 | 0 | 0 | 0.0 % |
 | ServerWide/Commands | 14 | 8 | 6 | 0 | 0 | 0 | 0 | 42.9 % |
-| ServerWide/Operations | 84 | 74 | 8 | 2 | 0 | 0 | 0 | 9.5 % |
+| ServerWide/Operations | 84 | 70 | 12 | 2 | 0 | 0 | 0 | 14.3 % |
 | ServerWide/Sharding | 13 | 13 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | ServerWide/Tcp | 4 | 0 | 3 | 1 | 0 | 0 | 0 | 75.0 % |
 | Util | 27 | 20 | 4 | 1 | 1 | 1 | 0 | 22.2 % |
@@ -88,15 +88,13 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 - `src/Raven.Client/Documents/Operations/MaintenanceOperationExecutor.cs` (partial): ForShard comes with Phase 5 (server-wide, cluster, sharding)
 - `src/Raven.Client/Documents/Operations/OperationState.cs` (partial): results and progress of operations owned by later phases (indexes, smuggler, backups, sharding) arrive as the Other variant until those phases type them
 - `src/Raven.Client/Documents/Operations/PatchByQueryOperation.cs` (partial): the LINQ overloads are n/a; the sharded operation id comes with Phase 5 (server-wide, cluster, sharding)
-- `src/Raven.Client/Documents/Session/AsyncDocumentSession.Stream.cs` (partial): the LINQ overloads are n/a; streams take an IndexQuery or RQL, and the query-builder overloads come with Phase 3
-- `src/Raven.Client/Documents/Session/AsyncDocumentSession.TimeSeriesStream.cs` (deferred): needs the time-series query results (Phase 3)
+- `src/Raven.Client/Documents/Session/AsyncDocumentSession.TimeSeriesStream.cs` (partial): a time-series query streams through DocumentQuery::stream as StreamResult<TimeSeriesRawResult> or StreamResult<TimeSeriesAggregationResult>; the entries of each result are read with it, not one by one
 - `src/Raven.Client/Documents/Session/Events.cs` (partial): the executor's and the session's events; the query events come with Phase 3
 - `src/Raven.Client/Documents/Session/IAdvancedDocumentSessionOperations.cs` (partial): the query event (OnBeforeQuery) comes with Phase 3
-- `src/Raven.Client/Documents/Session/IAsyncAdvancedSessionOperations.Stream.cs` (partial): the LINQ overloads are n/a; streams take an IndexQuery or RQL, and the query-builder overloads come with Phase 3
 - `src/Raven.Client/Documents/Session/IAsyncAdvancedSessionOperations.cs` (partial): raw queries (AsyncRawQuery) come with Phase 3
 - `src/Raven.Client/Documents/Session/IMetadataDictionary.cs` (partial): a JSON map with typed getters; C#'s nested dictionaries and per-key dirty tracking are not ported
 - `src/Raven.Client/Documents/Session/Operations/Lazy/LazyGetCompareExchangeValuesOperation.cs` (partial): the keys form; the starts-with constructor has no public caller in 6.2
-- `src/Raven.Client/Documents/Session/Operations/StreamOperation.cs` (partial): time-series streams wait for the time-series query results (Phase 3)
+- `src/Raven.Client/Documents/Session/Operations/StreamOperation.cs` (partial): the entries of a time-series query result are read with the result (C#'s TimeSeriesStreamEnumerator streams them one by one); TimeSeriesStreamOperation, which streams one document's time series, isn't ported
 - `src/Raven.Client/Documents/Subscriptions/AbstractSubscriptionWorker.cs` (partial): the sharded worker's overrides and the ForTestingPurposes hooks are not ported
 - `src/Raven.Client/Documents/Subscriptions/DocumentSubscriptions.cs` (partial): the LINQ overloads are n/a (criteria take RQL strings); Enable/Disable use a private copy of ToggleOngoingTaskStateOperation's command
 - `src/Raven.Client/Documents/Subscriptions/SubscriptionBatch.cs` (partial): open_session() doesn't register counter or time-series includes in the session; the batch exposes them as returned

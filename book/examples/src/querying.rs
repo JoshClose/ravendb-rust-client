@@ -168,6 +168,36 @@ pub async fn with_managers(store: &DocumentStore, city: &str) -> Result<Vec<Stri
 }
 // ANCHOR_END: includes
 
+// ANCHOR: query_includes
+use ravendb_client::documents::session::IncludeBuilder;
+
+/// The employees of a city with their managers and their "Likes" counters, in one request.
+pub async fn with_managers_and_likes(store: &DocumentStore, city: &str) -> Result<i64> {
+    let mut session = store.open_session()?;
+    let employees = session
+        .query::<Employee>()
+        .where_equals("Address.City", city)
+        .with_includes(
+            IncludeBuilder::new()
+                .include_documents("ManagerId")
+                .include_counter("Likes"),
+        )
+        .await?;
+    let mut likes = 0;
+    for employee in &employees {
+        let id = employee.read().id.clone().unwrap_or_default();
+        // Included: no request.
+        likes += session
+            .counters_for(id)
+            .get("Likes")
+            .await?
+            .unwrap_or_default();
+    }
+    assert_eq!(session.advanced().number_of_requests(), 1);
+    Ok(likes)
+}
+// ANCHOR_END: query_includes
+
 // ANCHOR: statistics
 /// A page of employees and the total number of matches.
 pub async fn page_with_total(
@@ -326,6 +356,69 @@ pub async fn did_you_mean(store: &DocumentStore, last_name: &str) -> Result<Vec<
         .unwrap_or_default())
 }
 // ANCHOR_END: suggestions
+
+// ANCHOR: lazy
+/// Three queries in one request: the queries run when the first value is read.
+pub async fn dashboard(store: &DocumentStore) -> Result<(usize, i32, usize)> {
+    let mut session = store.open_session()?;
+    let managers = session
+        .query::<Employee>()
+        .where_equals("Title", "Sales Manager")
+        .lazily();
+    let representatives = session
+        .query::<Employee>()
+        .where_equals("Title", "Sales Representative")
+        .count_lazily();
+    let titles = session
+        .query_index_type::<EmployeesForFacets, Employee>()
+        .aggregate_by(|f| f.by_field("Title"))
+        .execute_lazy();
+
+    let managers = managers.value(&mut session).await?;
+    // Already fetched with the first one.
+    let representatives = representatives.value(&mut session).await?;
+    let titles = titles.value(&mut session).await?;
+    assert_eq!(session.advanced().number_of_requests(), 1);
+    Ok((
+        managers.len(),
+        representatives,
+        titles["Title"].values.len(),
+    ))
+}
+// ANCHOR_END: lazy
+
+// ANCHOR: sorters
+use ravendb_client::documents::operations::sorters::{DeleteSorterOperation, PutSortersOperation};
+use ravendb_client::documents::queries::sorting::SorterDefinition;
+
+/// Deploys a custom sorter to the database. `code` is the C# source of a Lucene
+/// `FieldComparator` class named like the sorter.
+pub async fn deploy_sorter(store: &DocumentStore, name: &str, code: &str) -> Result<()> {
+    store
+        .maintenance()
+        .send(PutSortersOperation::new([SorterDefinition::new(
+            name, code,
+        )])?)
+        .await
+}
+
+/// Orders the employees with the sorter. Custom sorters run on Lucene indexes.
+pub async fn by_custom_sorter(store: &DocumentStore, sorter: &str) -> Result<Vec<Doc<Employee>>> {
+    let mut session = store.open_session()?;
+    session
+        .query_index::<Employee>("Employees/ByLastName")
+        .order_by_sorter("LastName", sorter)
+        .await
+}
+
+/// Removes the sorter from the database.
+pub async fn remove_sorter(store: &DocumentStore, name: &str) -> Result<()> {
+    store
+        .maintenance()
+        .send(DeleteSorterOperation::new(name))
+        .await
+}
+// ANCHOR_END: sorters
 
 // ANCHOR: spatial
 /// Shops within 5 km of a point, nearest first, from latitude and longitude fields.
@@ -492,6 +585,78 @@ mod tests {
         assert_eq!(london.len(), 2);
         EmployeesForFacets.execute(&store).await?;
         facets(&store).await?;
+
+        {
+            let mut session = store.open_session()?;
+            session.counters_for("employees/4").increment("Likes", 2)?;
+            session.counters_for("employees/5").increment("Likes", 3)?;
+            session.save_changes().await?;
+        }
+        assert_eq!(with_managers_and_likes(&store, "London").await?, 5);
+
+        // Sales Manager, Sales Representative, Vice President.
+        assert_eq!(dashboard(&store).await?, (1, 3, 3));
+
+        sorter_sample(&store).await?;
+        Ok(())
+    }
+
+    /// A sorter that fails on purpose, to show that the query reaches it.
+    const FAILING_SORTER: &str = r#"
+using System;
+using System.Collections.Generic;
+using Lucene.Net.Index;
+using Lucene.Net.Search;
+using Lucene.Net.Store;
+
+namespace Samples
+{
+    public class MySorter : FieldComparator
+    {
+        public MySorter(string fieldName, int numHits, int sortPos, bool reversed, List<string> diagnostics)
+        {
+        }
+
+        public override int Compare(int slot1, int slot2) => throw new InvalidOperationException("MySorter ran");
+        public override void SetBottom(int slot) => throw new InvalidOperationException("MySorter ran");
+        public override int CompareBottom(int doc, IState state) => throw new InvalidOperationException("MySorter ran");
+        public override void Copy(int slot, int doc, IState state) => throw new InvalidOperationException("MySorter ran");
+        public override void SetNextReader(IndexReader reader, int docBase, IState state) => throw new InvalidOperationException("MySorter ran");
+        public override IComparable this[int slot] => throw new InvalidOperationException("MySorter ran");
+    }
+}
+"#;
+
+    async fn sorter_sample(
+        store: &DocumentStore,
+    ) -> std::result::Result<(), Box<dyn std::error::Error>> {
+        use ravendb_client::documents::indexes::SearchEngineType;
+        use ravendb_client::documents::operations::indexes::PutIndexesOperation;
+        store
+            .maintenance()
+            .send(PutIndexesOperation::new([IndexDefinition::builder(
+                "Employees/ByLastName",
+            )
+            .map("from e in docs.Employees select new { e.LastName }")
+            .search_engine_type(SearchEngineType::Lucene)
+            .build()?]))
+            .await?;
+        deploy_sorter(store, "MySorter", FAILING_SORTER).await?;
+        let mut session = store.open_session()?;
+        session
+            .query_index::<Employee>("Employees/ByLastName")
+            .wait_for_non_stale_results(None)
+            .await?;
+        let error = by_custom_sorter(store, "MySorter").await.unwrap_err();
+        assert!(error.to_string().contains("MySorter ran"), "{error}");
+        remove_sorter(store, "MySorter").await?;
+        let error = by_custom_sorter(store, "MySorter").await.unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("There is no sorter with 'MySorter' name"),
+            "{error}"
+        );
         Ok(())
     }
 }
