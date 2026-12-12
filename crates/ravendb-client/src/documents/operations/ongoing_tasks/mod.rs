@@ -22,7 +22,7 @@ pub use get_pull_replication_hub_tasks_info::{
     GetPullReplicationTasksInfoCommand, GetPullReplicationTasksInfoOperation,
 };
 pub use task_info::{
-    ModifyOngoingTaskResult, NextBackup, NodeId, OngoingTask, OngoingTaskBackup,
+    ModifyOngoingTaskResult, NextBackup, OngoingTask, OngoingTaskBackup,
     OngoingTaskCdcSink, OngoingTaskCommon, OngoingTaskConnectionStatus,
     OngoingTaskElasticSearchEtl, OngoingTaskEmbeddingsGeneration, OngoingTaskGenAi,
     OngoingTaskOlapEtl, OngoingTaskPullReplicationAsHub, OngoingTaskPullReplicationAsSink,
@@ -31,6 +31,11 @@ pub use task_info::{
     OngoingTaskType, RunningBackup,
 };
 pub use toggle_state::{ToggleOngoingTaskStateOperation, ToggleTaskStateCommand};
+
+/// The node responsible for a task ([`OngoingTaskCommon::responsible_node`]): C#'s
+/// `Raven.Client.ServerWide.Operations.NodeId`, re-exported from
+/// [`server_wide::operations`](crate::server_wide::operations).
+pub use crate::server_wide::operations::NodeId;
 
 #[cfg(test)]
 mod fixture_tests;

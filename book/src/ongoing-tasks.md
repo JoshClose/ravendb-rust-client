@@ -21,7 +21,8 @@ namespaces:
 > **Phase 7 status.** Every task type of the 7.2 client is ported. Snowflake ETL, the Amazon
 > SQS and Azure Service Bus brokers, CDC sinks and the AI tasks are new in RavenDB 7.2 and
 > exist only in the `7.2.x` series. Server-wide backup and replication tasks
-> (`ServerWide.Operations.OngoingTasks`) arrive with the other server operations in Phase 5.
+> (`ServerWide.Operations.OngoingTasks`) are on the
+> [Server and cluster operations](client-api/server-operations.md) page.
 
 > **Licenses.** Most tasks need a license. Without one, the server answers with
 > `Error::LicenseLimit`, which names the limit in `limit_type`. A server without a license
@@ -147,6 +148,14 @@ lists the sinks connected to it. `GetOngoingTaskInfoOperation::new` refuses
 
 The database record also holds every task, typed. `GetDatabaseRecordOperation` returns them
 in `periodic_backups`, `external_replications`, `raven_etls` and the other task fields.
+A new database can start with its tasks: `DatabaseRecordBuilder` adds them to the record
+it builds (C#'s `WithEtls`, `WithBackups`, `WithReplication` and `WithConnectionStrings`
+become `add_raven_etl`, `add_periodic_backup`, `add_external_replication`,
+`add_raven_connection_string` and their siblings):
+
+```rust
+{{#include ../examples/src/ongoing_tasks.rs:record_builder}}
+```
 
 ## Differences from C#
 

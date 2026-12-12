@@ -7,15 +7,15 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Totals
 
-**869 of 1363 files done (63.8 %).**
+**964 of 1363 files done (70.7 %).**
 
 | Status | Files |
 |---|---:|
-| todo | 399 |
-| ported | 629 |
-| partial | 51 |
+| todo | 307 |
+| ported | 722 |
+| partial | 48 |
 | merged | 73 |
-| n/a | 167 |
+| n/a | 169 |
 | deferred | 44 |
 | **total** | **1363** |
 
@@ -35,7 +35,7 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | Documents/Identity | 7 | 0 | 6 | 0 | 0 | 1 | 0 | 100.0 % |
 | Documents/Indexes | 79 | 0 | 46 | 5 | 12 | 14 | 2 | 91.1 % |
 | Documents/Linq | 11 | 0 | 0 | 0 | 0 | 11 | 0 | 100.0 % |
-| Documents/Operations | 329 | 13 | 266 | 8 | 6 | 10 | 26 | 85.7 % |
+| Documents/Operations | 329 | 11 | 268 | 8 | 6 | 10 | 26 | 86.3 % |
 | Documents/Queries | 74 | 66 | 1 | 1 | 5 | 1 | 0 | 9.5 % |
 | Documents/Replication | 10 | 0 | 6 | 0 | 0 | 4 | 0 | 100.0 % |
 | Documents/Session | 192 | 77 | 57 | 9 | 46 | 2 | 1 | 54.7 % |
@@ -48,12 +48,12 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | Json | 43 | 14 | 2 | 1 | 0 | 26 | 0 | 65.1 % |
 | Logging | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 100.0 % |
 | Properties | 3 | 0 | 0 | 0 | 0 | 3 | 0 | 100.0 % |
-| ServerWide | 6 | 3 | 0 | 3 | 0 | 0 | 0 | 0.0 % |
-| ServerWide/Commands | 14 | 8 | 6 | 0 | 0 | 0 | 0 | 42.9 % |
-| ServerWide/Operations | 88 | 77 | 9 | 2 | 0 | 0 | 0 | 10.2 % |
-| ServerWide/Sharding | 13 | 13 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
+| ServerWide | 6 | 1 | 3 | 1 | 0 | 1 | 0 | 66.7 % |
+| ServerWide/Commands | 14 | 0 | 14 | 0 | 0 | 0 | 0 | 100.0 % |
+| ServerWide/Operations | 88 | 11 | 75 | 1 | 0 | 1 | 0 | 86.4 % |
+| ServerWide/Sharding | 13 | 0 | 13 | 0 | 0 | 0 | 0 | 100.0 % |
 | ServerWide/Tcp | 4 | 0 | 3 | 1 | 0 | 0 | 0 | 75.0 % |
-| Util | 30 | 20 | 4 | 1 | 1 | 4 | 0 | 30.0 % |
+| Util | 30 | 19 | 5 | 1 | 1 | 4 | 0 | 33.3 % |
 | Sparrow | 28 | 18 | 0 | 1 | 0 | 9 | 0 | 32.1 % |
 | Sparrow/Backups | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Sparrow/Binary | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
@@ -155,10 +155,7 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 - `src/Raven.Client/Http/Behaviors/DefaultCommandResponseBehavior.cs` (partial): the default response behavior is inlined; replaceable behaviors (used by sharding) come with Phase 5 (server-wide, cluster, sharding)
 - `src/Raven.Client/Http/IRavenHttpClientFactory.cs` (partial): the factory is built in; a user-supplied factory (C#'s HttpClientFactory convention) can follow in Phase 8
 - `src/Raven.Client/Json/MetadataAsDictionary.cs` (partial): a JSON map with typed getters; C#'s nested dictionaries and per-key dirty tracking are not ported
-- `src/Raven.Client/ServerWide/CompactSettings.cs` (partial): the compaction result is untyped until Phase 5 (server-wide, cluster, sharding)
 - `src/Raven.Client/ServerWide/DatabaseRecord.cs` (partial): the fields whose types aren't ported yet (sharding, conflict solver, schema validation, sorters, integrations, client and studio configuration) are serde_json::Value until their areas type them; the server-side helpers are not part of the client
-- `src/Raven.Client/ServerWide/DatabaseTopology.cs` (partial): the topology DTO is complete; the server-side helpers (WhoseTaskIsIt and others) are not part of the client
-- `src/Raven.Client/ServerWide/Operations/CompactDatabaseOperation.cs` (partial): the compaction result is untyped until Phase 5 (server-wide, cluster, sharding)
 - `src/Raven.Client/ServerWide/Operations/DatabaseRecordBuilder.cs` (partial): regular databases only; sharded databases and later-phase configuration come with Phase 5 (server-wide, cluster, sharding)
 - `src/Raven.Client/ServerWide/Tcp/TcpConnectionHeader.cs` (partial): DetailedReplicationHubAccess (replication only) is not modelled
 - `src/Raven.Client/Util/TcpUtils.cs` (partial): the subscription connection only; the replication helpers are server-side uses
