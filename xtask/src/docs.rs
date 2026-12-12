@@ -822,7 +822,13 @@ fn write_generated_pages(
             project.repository
         ),
     )?;
-    write("cargo-release.toml", format!("{CRATE} = \"~{name}\"\n"))?;
+    write(
+        "cargo-release.toml",
+        format!(
+            "{CRATE} = \"{}\"\n",
+            requirement(name, line.meta.crate_version.as_deref())
+        ),
+    )?;
 
     let parity = match fs::read_to_string(tree.join("PARITY.md")) {
         Ok(text) => with_title(&rewrite_relative_links(&text, &blob_base), "Feature parity"),
@@ -843,6 +849,16 @@ fn write_generated_pages(
         ),
     };
     write("changelog.md", changelog)
+}
+
+/// The version requirement a user writes for a line: the exact version while the line's crate
+/// version is a pre-release (Cargo only picks a pre-release when the requirement names one),
+/// and a tilde requirement on the line (`~6.2`) from its first stable release on.
+fn requirement(line: &str, crate_version: Option<&str>) -> String {
+    match crate_version {
+        Some(version) if version.contains('-') => version.to_string(),
+        _ => format!("~{line}"),
+    }
 }
 
 /// The table of lines for "Choosing a version", newest first.
@@ -877,14 +893,14 @@ fn lines_table(lines: &[Line], current: &str, built: &BTreeSet<String>) -> Strin
         };
         let _ = writeln!(
             table,
-            "| {} | {} | {status} | {end} | `{CRATE} = \"~{}\"` | {} | {} | {guide} |",
+            "| {} | {} | {status} | {end} | `{CRATE} = \"{}\"` | {} | {} | {guide} |",
             entry.line,
             if entry.kind.is_empty() {
                 "–"
             } else {
                 &entry.kind
             },
-            entry.line,
+            requirement(&entry.line, line.meta.crate_version.as_deref()),
             code(&line.meta.crate_version),
             code(&line.meta.upstream_version),
         );
@@ -1409,6 +1425,15 @@ mod tests {
         let mut lines = vec!["7.2", "10.0", "6.2", "7.10"];
         lines.sort_by(|a, b| compare_lines(a, b));
         assert_eq!(lines, ["6.2", "7.2", "7.10", "10.0"]);
+    }
+
+    #[test]
+    fn requirement_names_a_pre_release_exactly_and_a_stable_line_with_a_tilde() {
+        assert_eq!(requirement("6.2", Some("6.2.0-alpha.1")), "6.2.0-alpha.1");
+        assert_eq!(requirement("7.2", Some("7.2.0-beta.2")), "7.2.0-beta.2");
+        assert_eq!(requirement("6.2", Some("6.2.0")), "~6.2");
+        assert_eq!(requirement("7.2", Some("7.2.3")), "~7.2");
+        assert_eq!(requirement("7.2", None), "~7.2");
     }
 
     #[test]

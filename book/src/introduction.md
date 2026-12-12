@@ -18,8 +18,8 @@ The client covers the C# client's API: the document store and request executor, 
 queries, indexes, operations, attachments, counters, time series, revisions, the Changes API,
 bulk insert, streaming, subscriptions, export and import, ongoing tasks, and server and
 cluster operations. LINQ is replaced by the query builder, and the .NET-specific plumbing
-isn't needed. [Feature parity](parity.md) lists, file by file, what is ported. Nothing is on
-crates.io yet: the first release will be `6.2.0`, with `7.2.0` for RavenDB 7.2.
+isn't needed. [Feature parity](parity.md) lists, file by file, what is ported. The first releases
+on crates.io are pre-releases, `6.2.0-alpha.1` and `7.2.0-alpha.1`; `6.2.0` and `7.2.0` follow.
 
 ## One release series per RavenDB line
 

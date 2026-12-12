@@ -1361,7 +1361,7 @@ dependencies = [
 
 [[package]]
 name = "ravendb-book-examples"
-version = "6.2.0-alpha.0"
+version = "6.2.0-alpha.1"
 dependencies = [
  "futures-util",
  "ravendb-client",
@@ -1374,7 +1374,7 @@ dependencies = [
 
 [[package]]
 name = "ravendb-client"
-version = "6.2.0-alpha.0"
+version = "6.2.0-alpha.1"
 dependencies = [
  "bytes",
  "chrono",
@@ -1403,7 +1403,7 @@ dependencies = [
 
 [[package]]
 name = "ravendb-client-derive"
-version = "6.2.0-alpha.0"
+version = "6.2.0-alpha.1"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1412,7 +1412,7 @@ dependencies = [
 
 [[package]]
 name = "ravendb-embedded"
-version = "6.2.0-alpha.0"
+version = "6.2.0-alpha.1"
 dependencies = [
  "bzip2",
  "ravendb-client",
@@ -1430,7 +1430,7 @@ dependencies = [
 
 [[package]]
 name = "ravendb-test-driver"
-version = "6.2.0-alpha.0"
+version = "6.2.0-alpha.1"
 dependencies = [
  "ravendb-client",
  "reqwest",
@@ -2602,7 +2602,7 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 
 [[package]]
 name = "xtask"
-version = "6.2.0-alpha.0"
+version = "6.2.0-alpha.1"
 dependencies = [
  "anyhow",
  "clap",
