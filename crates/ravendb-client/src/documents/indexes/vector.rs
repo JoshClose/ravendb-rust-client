@@ -29,6 +29,7 @@
 //! `VectorOptionsFactory.Default`, which the client never uses.
 
 use crate::exceptions::{Error, Result};
+use crate::util::macros::server_enum;
 use serde::{Deserialize, Deserializer, Serialize};
 
 server_enum! {

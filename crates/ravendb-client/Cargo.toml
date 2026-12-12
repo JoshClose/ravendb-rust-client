@@ -25,6 +25,9 @@ chrono = { version = "0.4.46", features = ["serde"] }
 flate2 = "1.1.11"
 futures-util = { version = "0.3.34", features = ["sink"] }
 http = "1.6.0"
+# NFD normalization for AI task identifiers, as C#'s `Normalize(NormalizationForm.FormD)`
+# (already in the dependency tree through url's idna).
+icu_normalizer = { version = "2.4.0", default-features = false, features = ["compiled_data"] }
 indexmap = { version = "2.14.2", features = ["serde"] }
 # `#[derive(Document)]`, re-exported as `ravendb_client::Document`. A path dependency like the
 # test driver's; versioned internal dependencies come with the release work (Phase 8).

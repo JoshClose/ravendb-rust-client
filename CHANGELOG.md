@@ -86,3 +86,17 @@ GitHub Release notes.
   `on_state_changed` (`SubscriptionWorkerState`, `SubscriptionWorkerStatus`), with
   `on_established` public; batch sessions with `WritesAndReads` check the batch's
   documents; and the 7.2 replication TCP versions.
+- Ongoing tasks (Phase 7): periodic and one-time backups to every destination, restore,
+  external and hub/sink pull replication, ETL to RavenDB, SQL, OLAP, Elasticsearch and
+  queues, connection strings, queue sinks, and the operations that read, toggle and delete
+  ongoing tasks. `DatabaseRecord` types its backup, replication, ETL, connection string,
+  queue sink, CDC sink and AI fields. Synced to RavenDB.Client 7.2.11, with its additions:
+  Snowflake ETL and connection strings; the Amazon SQS and Azure Service Bus brokers (Service
+  Bus as a queue sink source, with `AzureServiceBusSinkSource`); CDC sinks
+  (`documents::operations::cdc_sink`: configuration, add and update, task information); AI
+  integrations (`documents::operations::ai`): AI connection strings for every provider,
+  embeddings generation and GenAI tasks with `StartingPointChangeVector`, AI agent
+  configuration and its operations, and `store.ai()` for agents; `UpdateEtlOperation::
+  reset_transformations`; `skip_overwrite_if_unchanged` for Raven ETL;
+  `disable_checksum_validation` for S3 backups; and the connection strings' `UsedBy`. Not
+  yet: conversations with AI agents, and the CDC sink schema and test operations.

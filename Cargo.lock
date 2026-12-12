@@ -1265,6 +1265,7 @@ dependencies = [
  "flate2",
  "futures-util",
  "http",
+ "icu_normalizer",
  "indexmap",
  "ravendb-client-derive",
  "ravendb-test-driver",

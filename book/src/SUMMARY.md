@@ -36,6 +36,7 @@
 - [Data subscriptions](subscriptions.md)
 - [Compare exchange](compare-exchange.md)
 - [Ongoing tasks](ongoing-tasks.md)
+- [AI integrations](ai.md)
 - [Sharding](sharding.md)
 
 # Reference
