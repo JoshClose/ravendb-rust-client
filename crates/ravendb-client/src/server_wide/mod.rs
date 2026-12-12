@@ -6,6 +6,7 @@ mod compact_settings;
 mod database_record;
 pub mod operations;
 mod rachis_state;
+pub mod tcp;
 
 pub use compact_settings::CompactSettings;
 pub use database_record::{

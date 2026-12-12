@@ -1,0 +1,850 @@
+//! Streaming documents and query results through the session, against a live server.
+//!
+//! Ported from the MIT reference clients' tests:
+//! - Java `test/core/streaming/DocumentStreamingTest.java`, Node.js
+//!   `test/Ported/Core/Streaming/DocumentStreaming.ts` and Python
+//!   `jvm_migrated_tests/client_tests/streaming_tests/test_document_streaming.py`;
+//! - Java `test/core/streaming/QueryStreamingTest.java`, Node.js
+//!   `test/Ported/Core/Streaming/QueryStreaming.ts` and Python `test_query_streaming.py`;
+//! - Java `test/client/LoadIntoStreamTest.java` and Node.js `test/Ported/LoadIntoStreamTest.ts`;
+//! - Java `test/issues/RavenDB_14109Test.java` (statistics before the first result),
+//!   `RavenDB_14272Test.java` (streaming a projection) and `RavenDB_16321Test.java`
+//!   (streaming from a missing index).
+//!
+//! The query builder arrives in Phase 3, so queries are written as RQL (`IndexQuery`).
+
+use futures_util::{StreamExt, TryStreamExt};
+use ravendb_client::documents::commands::StreamResult;
+use ravendb_client::documents::commands::batches::{
+    CommandData, SingleNodeBatchCommand, TimeSeriesBatchCommandData,
+};
+use ravendb_client::documents::indexes::{
+    FieldIndexing, FieldStorage, IndexCreationTask, IndexDefinition, IndexState, SearchEngineType,
+};
+use ravendb_client::documents::operations::GetStatisticsOperation;
+use ravendb_client::documents::operations::indexes::GetIndexErrorsOperation;
+use ravendb_client::documents::operations::time_series::AppendOperation;
+use ravendb_client::documents::queries::IndexQuery;
+use ravendb_client::prelude::*;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::collections::{BTreeSet, HashMap};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::{Duration, Instant};
+
+type TestResult = std::result::Result<(), Box<dyn std::error::Error>>;
+
+/// At most this many test databases are created at once: a freshly started server times out
+/// (`408`) on many simultaneous database creations.
+static CREATING: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(4);
+
+async fn database() -> ravendb_test_driver::Result<ravendb_test_driver::TestDatabase> {
+    let _permit = CREATING.acquire().await;
+    let mut attempts = 0;
+    loop {
+        match ravendb_test_driver::database().await {
+            Err(ravendb_test_driver::Error::Server { status: 408, .. }) if attempts < 3 => {
+                attempts += 1;
+            }
+            result => return result,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, Document)]
+#[serde(rename_all = "camelCase")]
+struct User {
+    #[serde(default)]
+    id: Option<String>,
+    #[serde(default)]
+    name: Option<String>,
+    #[serde(default)]
+    last_name: Option<String>,
+}
+
+impl User {
+    fn named(i: usize) -> Self {
+        User {
+            id: None,
+            name: Some(format!("jon{i}")),
+            last_name: Some(format!("snow{i}")),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, Document)]
+#[serde(rename_all = "camelCase")]
+struct Company {
+    #[serde(default)]
+    id: Option<String>,
+    #[serde(default)]
+    name: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, Document)]
+#[serde(rename_all = "camelCase")]
+struct Employee {
+    #[serde(default)]
+    id: Option<String>,
+    first_name: String,
+}
+
+/// The reference clients' `Users_ByName`.
+struct UsersByName;
+
+impl IndexCreationTask for UsersByName {
+    fn index_name(&self) -> String {
+        "Users/ByName".into()
+    }
+
+    fn create_index_definition(&self, _: &DocumentConventions) -> Result<IndexDefinition> {
+        IndexDefinition::builder(self.index_name())
+            .map("from u in docs.Users select new { u.name, lastName = u.lastName.Boost(10) }")
+            .index("name", FieldIndexing::Search)
+            .suggestion("name")
+            .store("name", FieldStorage::Yes)
+            .build()
+    }
+
+    // Corax doesn't support boosting in the index; the reference tests run on Lucene.
+    fn search_engine_type(&self) -> Option<SearchEngineType> {
+        Some(SearchEngineType::Lucene)
+    }
+}
+
+/// A map-reduce index, whose results have no id.
+struct UsersCountByLastName;
+
+impl IndexCreationTask for UsersCountByLastName {
+    fn index_name(&self) -> String {
+        "Users/CountByLastName".into()
+    }
+
+    fn create_index_definition(&self, _: &DocumentConventions) -> Result<IndexDefinition> {
+        IndexDefinition::builder(self.index_name())
+            .map("from u in docs.Users select new { u.lastName, count = 1 }")
+            .reduce(
+                "from r in results group r by r.lastName into g select new { lastName = g.Key, count = g.Sum(x => x.count) }",
+            )
+            .build()
+    }
+
+    fn is_map_reduce(&self) -> bool {
+        true
+    }
+}
+
+async fn store_users(store: &DocumentStore, count: usize) -> Result<()> {
+    let mut session = store.open_session()?;
+    for i in 0..count {
+        session.store(User::named(i)).await?;
+    }
+    session.save_changes().await
+}
+
+/// Port of the reference test drivers' `waitForIndexing`.
+async fn wait_for_indexing(store: &DocumentStore) -> Result<()> {
+    let deadline = Instant::now() + Duration::from_secs(60);
+    loop {
+        let statistics = store
+            .maintenance()
+            .send(GetStatisticsOperation::new())
+            .await?;
+        let indexes: Vec<_> = statistics
+            .indexes
+            .iter()
+            .filter(|i| i.state != IndexState::Disabled)
+            .collect();
+        if let Some(errored) = indexes.iter().find(|i| i.state == IndexState::Error) {
+            let errors = store
+                .maintenance()
+                .send(GetIndexErrorsOperation::for_indexes([errored
+                    .name
+                    .as_str()]))
+                .await?;
+            panic!("index {} is in the error state: {errors:?}", errored.name);
+        }
+        if indexes.iter().all(|i| !i.is_stale) {
+            return Ok(());
+        }
+        assert!(Instant::now() < deadline, "indexes still stale after 60s");
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+}
+
+/// Node's `assertStreamResultEntry`.
+fn assert_stream_result_entry(entry: &StreamResult<User>) {
+    assert!(entry.change_vector.is_some());
+    let id = entry.id.as_deref().expect("an id");
+    assert_eq!(entry.metadata["@id"], id);
+    assert!(entry.metadata.contains_key("@last-modified"));
+    assert_eq!(entry.metadata["@collection"], "Users");
+    // The identity field is filled from the metadata.
+    assert_eq!(entry.document.id.as_deref(), Some(id));
+    assert!(entry.document.name.is_some());
+    assert!(entry.document.last_name.is_some());
+}
+
+// Java DocumentStreamingTest.canStreamDocumentsStartingWith, Node "can stream documents
+// starting with", Python test_can_stream_documents_starting_with.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn can_stream_documents_starting_with() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    store_users(&store, 200).await?;
+
+    let mut session = store.open_session()?;
+    let mut stream = session
+        .advanced()
+        .stream_starts_with::<User>("users/")
+        .await?;
+    assert!(stream.statistics().is_none());
+    let mut count = 0;
+    while let Some(entry) = stream.try_next().await? {
+        assert_stream_result_entry(&entry);
+        count += 1;
+    }
+    assert_eq!(count, 200);
+    // Document streams don't count as session requests, and nothing is tracked.
+    assert_eq!(session.advanced().number_of_requests(), 0);
+    assert!(!session.advanced().is_loaded("users/1-A"));
+
+    // The stream doesn't borrow the session: it can be used while a stream is read.
+    let mut stream = session
+        .advanced()
+        .stream_starts_with::<User>("users/")
+        .page_size(10)
+        .await?;
+    let first = stream.try_next().await?.expect("a result");
+    let loaded = session
+        .load::<User>(first.id.as_deref().expect("an id"))
+        .await?;
+    assert!(loaded.is_some());
+    assert_eq!(stream.try_collect::<Vec<_>>().await?.len(), 9);
+    store.close().await;
+    Ok(())
+}
+
+// Java DocumentStreamingTest.streamWithoutIterationDoesntLeakConnection, Node "can stream
+// without iteration does not leak connection".
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn stream_without_iteration_does_not_leak_connection() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    store_users(&store, 200).await?;
+    for _ in 0..5 {
+        let mut session = store.open_session()?;
+        let stream = session
+            .advanced()
+            .stream_starts_with::<User>("users/")
+            .await?;
+        drop(stream);
+    }
+    // The connections went back to the pool: a normal request still works.
+    let mut session = store.open_session()?;
+    assert!(session.load::<User>("users/1-A").await?.is_some());
+    store.close().await;
+    Ok(())
+}
+
+// Node's "[TODO] can stream starting with prefix using opts": matches, start, page size and
+// start after, as for load_starting_with.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn can_stream_starting_with_options() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    {
+        let mut session = store.open_session()?;
+        for i in 1..=12 {
+            session.store_with_id(User::named(i), format!("users/{i:02}"))?;
+        }
+        session.store_with_id(Company::default(), "companies/1")?;
+        session.save_changes().await?;
+    }
+    let ids = |results: Vec<StreamResult<User>>| -> Vec<String> {
+        results.into_iter().filter_map(|r| r.id).collect()
+    };
+    let mut session = store.open_session()?;
+
+    let all = session
+        .advanced()
+        .stream_starts_with::<User>("users/")
+        .await?;
+    assert_eq!(all.try_collect::<Vec<_>>().await?.len(), 12);
+
+    let matching = session
+        .advanced()
+        .stream_starts_with::<User>("users/")
+        .matches("1*")
+        .await?
+        .try_collect()
+        .await?;
+    assert_eq!(ids(matching), ["users/10", "users/11", "users/12"]);
+
+    let page = session
+        .advanced()
+        .stream_starts_with::<User>("users/")
+        .start(2)
+        .page_size(3)
+        .await?
+        .try_collect()
+        .await?;
+    assert_eq!(ids(page), ["users/03", "users/04", "users/05"]);
+
+    let after = session
+        .advanced()
+        .stream_starts_with::<User>("users/")
+        .start_after("users/10")
+        .await?
+        .try_collect()
+        .await?;
+    assert_eq!(ids(after), ["users/11", "users/12"]);
+
+    // An empty prefix streams every document.
+    let everything = session
+        .advanced()
+        .stream_starts_with::<Value>("")
+        .await?
+        .try_collect::<Vec<_>>()
+        .await?;
+    assert_eq!(everything.len(), 13);
+    store.close().await;
+    Ok(())
+}
+
+// Java QueryStreamingTest.canStreamQueryResults, Node "can stream query results", Python
+// test_can_stream_query_results.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn can_stream_query_results() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    UsersByName.execute(&store).await?;
+    store_users(&store, 200).await?;
+    wait_for_indexing(&store).await?;
+
+    let mut session = store.open_session()?;
+    let stream = session
+        .advanced()
+        .stream_query::<User>(IndexQuery::new("from index 'Users/ByName'"))
+        .index_name("Users/ByName")
+        .await?;
+    let results: Vec<_> = stream.try_collect().await?;
+    assert_eq!(results.len(), 200);
+    results.iter().for_each(assert_stream_result_entry);
+    // Query streams count as a session request.
+    assert_eq!(session.advanced().number_of_requests(), 1);
+    store.close().await;
+    Ok(())
+}
+
+// Java QueryStreamingTest.canStreamQueryResultsWithQueryStatistics, Node "can stream query
+// results with query statistics", Python test_can_stream_query_results_with_query_statistics.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn can_stream_query_results_with_query_statistics() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    UsersByName.execute(&store).await?;
+    store_users(&store, 100).await?;
+    wait_for_indexing(&store).await?;
+
+    let mut session = store.open_session()?;
+    let mut stream = session
+        .advanced()
+        .stream_query::<User>(IndexQuery::new("from index 'Users/ByName'"))
+        .await?;
+    let mut count = 0;
+    while let Some(entry) = stream.try_next().await? {
+        assert_stream_result_entry(&entry);
+        count += 1;
+    }
+    assert_eq!(count, 100);
+    let statistics = stream.statistics().expect("query statistics");
+    assert_eq!(statistics.index_name.as_deref(), Some("Users/ByName"));
+    assert!(!statistics.is_stale);
+    assert_eq!(statistics.total_results, 100);
+    assert_eq!(
+        statistics.index_timestamp.date_naive(),
+        chrono::Utc::now().date_naive()
+    );
+    store.close().await;
+    Ok(())
+}
+
+// Java QueryStreamingTest.canStreamRawQueryResults and
+// canStreamRawQueryResultsWithQueryStatistics, Node "can stream raw query results" and "can
+// stream raw query results with query statistics", Python test_can_stream_raw_query_results*.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn can_stream_raw_query_results_with_query_statistics() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    UsersByName.execute(&store).await?;
+    store_users(&store, 200).await?;
+    wait_for_indexing(&store).await?;
+
+    let mut session = store.open_session()?;
+    let stream = session
+        .advanced()
+        .stream_raw_query::<User>("from index 'Users/ByName' where startsWith(name, $prefix)")
+        .add_parameter("prefix", "jon1")
+        .await?;
+    let statistics = stream.statistics().cloned().expect("query statistics");
+    let results: Vec<_> = stream.try_collect().await?;
+    // jon1, jon10..jon19, jon100..jon199
+    assert_eq!(results.len(), 111);
+    results.iter().for_each(assert_stream_result_entry);
+    assert_eq!(statistics.index_name.as_deref(), Some("Users/ByName"));
+    assert_eq!(statistics.total_results, 111);
+    store.close().await;
+    Ok(())
+}
+
+// Java RavenDB_14109Test.queryStatsShouldBeFilledBeforeCallingMoveNext: a collection query.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn query_statistics_are_filled_before_the_first_result() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    {
+        let mut session = store.open_session()?;
+        session.store(Company::default()).await?;
+        session.store(Company::default()).await?;
+        session.save_changes().await?;
+    }
+    let mut session = store.open_session()?;
+    let mut stream = session
+        .advanced()
+        .stream_query::<Company>(IndexQuery::new("from Companies"))
+        .await?;
+    let total = stream.statistics().expect("query statistics").total_results;
+    assert_eq!(total, 2);
+    let mut count = 0;
+    while stream.try_next().await?.is_some() {
+        count += 1;
+    }
+    assert_eq!(count, total);
+    store.close().await;
+    Ok(())
+}
+
+// Java QueryStreamingTest.canStreamRawQueryIntoStream and canStreamQueryIntoStream, Node
+// "can stream raw query into stream".
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn can_stream_query_into_stream() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    UsersByName.execute(&store).await?;
+    store_users(&store, 10).await?;
+    wait_for_indexing(&store).await?;
+
+    let mut session = store.open_session()?;
+    let mut output: Vec<u8> = Vec::new();
+    session
+        .advanced()
+        .stream_into(IndexQuery::new("from index 'Users/ByName'"), &mut output)
+        .index_name("Users/ByName")
+        .await?;
+    let result: Value = serde_json::from_slice(&output)?;
+    assert!(result.is_object());
+    assert_eq!(result["IndexName"], "Users/ByName");
+    let results = result["Results"].as_array().expect("Results");
+    assert_eq!(results.len(), 10);
+    assert!(results[0]["name"].is_string());
+
+    // Into a file, through tokio's AsyncWrite.
+    let path = std::env::temp_dir().join(format!("phase6b-stream-{}.json", db.name()));
+    let mut file = tokio::fs::File::create(&path).await?;
+    session
+        .advanced()
+        .stream_into(IndexQuery::new("from Users"), &mut file)
+        .await?;
+    drop(file);
+    let written: Value = serde_json::from_slice(&std::fs::read(&path)?)?;
+    std::fs::remove_file(&path)?;
+    assert_eq!(written["Results"].as_array().map(Vec::len), Some(10));
+    assert_eq!(session.advanced().number_of_requests(), 2);
+    store.close().await;
+    Ok(())
+}
+
+// Java RavenDB_16321Test.streamingOnIndexThatDoesNotExistShouldThrow.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn streaming_on_an_index_that_does_not_exist_fails() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    let mut session = store.open_session()?;
+    let error = session
+        .advanced()
+        .stream_query::<Employee>(IndexQuery::new(
+            "from index 'Does_Not_Exist' where firstName = 'Robert'",
+        ))
+        .index_name("Does_Not_Exist")
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(&error, Error::IndexDoesNotExist { message, .. } if message.contains("Does_Not_Exist")),
+        "{error:?}"
+    );
+    let error = session
+        .advanced()
+        .stream_raw_query::<Employee>("from index 'Does_Not_Exist'")
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(error, Error::IndexDoesNotExist { .. }),
+        "{error:?}"
+    );
+    let mut output = Vec::new();
+    let error = session
+        .advanced()
+        .stream_into(IndexQuery::new("from index 'Does_Not_Exist'"), &mut output)
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(error, Error::IndexDoesNotExist { .. }),
+        "{error:?}"
+    );
+    assert!(output.is_empty());
+    store.close().await;
+    Ok(())
+}
+
+// An invalid query fails with the server's error before any result (a parse error the
+// client has no type for, so a generic server error, as C#'s RavenException).
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn an_invalid_query_fails_the_stream() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    let mut session = store.open_session()?;
+    let error = session
+        .advanced()
+        .stream_raw_query::<User>("from Users where")
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(&error, Error::Server { status, message, .. } if status.as_u16() == 500 && message.contains("Unable to parse")),
+        "{error:?}"
+    );
+    // Streams never wait for indexing.
+    let error = session
+        .advanced()
+        .stream_query::<User>(IndexQuery::new("from Users").wait_for_non_stale_results(None))
+        .await
+        .unwrap_err();
+    assert!(matches!(error, Error::NotSupported { .. }), "{error:?}");
+    store.close().await;
+    Ok(())
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, Document)]
+#[serde(rename_all = "camelCase")]
+struct UserTalk {
+    #[serde(default)]
+    id: Option<String>,
+    user_defs: HashMap<String, TalkUserDef>,
+    name: String,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct TalkUserDef {
+    a: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, Document)]
+#[serde(rename_all = "camelCase")]
+#[ravendb(no_identity)]
+struct TalkUserIds {
+    user_defs: HashMap<String, TalkUserDef>,
+}
+
+// Java RavenDB_14272Test.streaming_query_projection and streaming_document_query_projection,
+// with the projection written in RQL.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn can_stream_a_projection() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    let user_defs: HashMap<String, TalkUserDef> = [
+        ("test1".to_owned(), TalkUserDef::default()),
+        ("test2".to_owned(), TalkUserDef::default()),
+    ]
+    .into();
+    {
+        let mut session = store.open_session()?;
+        session
+            .store(UserTalk {
+                id: None,
+                user_defs: user_defs.clone(),
+                name: "Grisha".into(),
+            })
+            .await?;
+        session.save_changes().await?;
+    }
+    let mut session = store.open_session()?;
+    let mut stream = session
+        .advanced()
+        .stream_raw_query::<TalkUserIds>("from UserTalks select userDefs")
+        .await?;
+    let mut count = 0;
+    while let Some(result) = stream.try_next().await? {
+        assert_eq!(result.metadata["@projection"], true);
+        let keys: BTreeSet<_> = result.document.user_defs.keys().cloned().collect();
+        assert_eq!(keys, user_defs.keys().cloned().collect());
+        count += 1;
+    }
+    assert_eq!(count, 1);
+
+    // A JavaScript projection, streamed as dynamic documents.
+    let names: Vec<Value> = session
+        .advanced()
+        .stream_raw_query::<Value>("from UserTalks as u select { Upper: u.name.toUpperCase() }")
+        .await?
+        .map_ok(|result| result.document)
+        .try_collect()
+        .await?;
+    assert_eq!(names.len(), 1);
+    assert_eq!(names[0]["Upper"], "GRISHA");
+    store.close().await;
+    Ok(())
+}
+
+// Map-reduce results have no id or change vector.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn can_stream_map_reduce_results() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    UsersCountByLastName.execute(&store).await?;
+    {
+        let mut session = store.open_session()?;
+        for (i, last_name) in ["snow", "stark", "snow"].into_iter().enumerate() {
+            session
+                .store(User {
+                    id: None,
+                    name: Some(format!("jon{i}")),
+                    last_name: Some(last_name.into()),
+                })
+                .await?;
+        }
+        session.save_changes().await?;
+    }
+    wait_for_indexing(&store).await?;
+    let mut session = store.open_session()?;
+    let results: Vec<StreamResult<Value>> = session
+        .advanced()
+        .stream_raw_query::<Value>("from index 'Users/CountByLastName' order by lastName")
+        .await?
+        .try_collect()
+        .await?;
+    assert_eq!(results.len(), 2);
+    assert!(
+        results
+            .iter()
+            .all(|r| r.id.is_none() && r.change_vector.is_none())
+    );
+    assert_eq!(results[0].document["lastName"], "snow");
+    assert_eq!(results[0].document["count"], 2);
+    store.close().await;
+    Ok(())
+}
+
+// Node "can stream query results with time series", with the time series selected in RQL.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn can_stream_query_results_with_time_series() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    store_users(&store, 20).await?;
+    let now = chrono::Utc::now();
+    let commands: Vec<Box<dyn CommandData>> = (1..=20)
+        .map(|i| -> Box<dyn CommandData> {
+            Box::new(
+                TimeSeriesBatchCommandData::new(
+                    format!("users/{i}-A"),
+                    "Heartrate",
+                    vec![AppendOperation::new(now, vec![f64::from(i)])],
+                    Vec::new(),
+                )
+                .expect("a time series command"),
+            )
+        })
+        .collect();
+    let mut batch = SingleNodeBatchCommand::new(store.conventions(), commands);
+    store
+        .request_executor(None)?
+        .execute(&mut batch, None)
+        .await?;
+
+    let mut session = store.open_session()?;
+    let results: Vec<StreamResult<Value>> = session
+        .advanced()
+        .stream_raw_query::<Value>("from Users select timeseries(from Heartrate) as heartrate")
+        .await?
+        .try_collect()
+        .await?;
+    assert_eq!(results.len(), 20);
+    for result in &results {
+        let entries = result.document["heartrate"]
+            .as_array()
+            .unwrap_or_else(|| panic!("entries in {result:?}"));
+        assert_eq!(entries.len(), 1);
+    }
+    store.close().await;
+    Ok(())
+}
+
+// Many results are read as they arrive; the conversion events run for each one.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn can_stream_a_large_result_set() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    const COUNT: usize = 10_000;
+    {
+        let mut session = store.open_session()?;
+        for i in 0..COUNT {
+            session.store_with_id(User::named(i), format!("users/{i:05}"))?;
+        }
+        session.save_changes().await?;
+    }
+    let mut session = store.open_session()?;
+    let converted = Arc::new(AtomicUsize::new(0));
+    let counter = converted.clone();
+    let _registration = session
+        .advanced()
+        .on_after_conversion_to_entity(move |event| {
+            if event.entity::<User>().is_some() {
+                counter.fetch_add(1, Ordering::Relaxed);
+            }
+        });
+    let mut stream = session
+        .advanced()
+        .stream_starts_with::<User>("users/")
+        .await?;
+    let mut previous: Option<String> = None;
+    let mut count = 0;
+    while let Some(result) = stream.next().await {
+        let id = result?.id.expect("an id");
+        assert!(
+            previous.as_deref() < Some(id.as_str()),
+            "results come in id order"
+        );
+        previous = Some(id);
+        count += 1;
+    }
+    assert_eq!(count, COUNT);
+    assert_eq!(converted.load(Ordering::Relaxed), COUNT);
+
+    // The same through a collection query.
+    let stream = session
+        .advanced()
+        .stream_raw_query::<User>("from Users")
+        .await?;
+    assert_eq!(
+        stream.statistics().map(|s| s.total_results),
+        Some(i32::try_from(COUNT)?)
+    );
+    assert_eq!(stream.try_collect::<Vec<_>>().await?.len(), COUNT);
+    store.close().await;
+    Ok(())
+}
+
+async fn insert_employees(store: &DocumentStore) -> Result<()> {
+    let mut session = store.open_session()?;
+    for name in [
+        "Aviv", "Iftah", "Tal", "Maxim", "Karmel", "Grisha", "Michael",
+    ] {
+        session
+            .store(Employee {
+                id: None,
+                first_name: name.into(),
+            })
+            .await?;
+    }
+    session.save_changes().await
+}
+
+fn first_names(output: &[u8]) -> BTreeSet<String> {
+    let json: Value = serde_json::from_slice(output).expect("JSON");
+    json["Results"]
+        .as_array()
+        .expect("Results")
+        .iter()
+        .map(|r| r["firstName"].as_str().expect("a name").to_owned())
+        .collect()
+}
+
+// Java LoadIntoStreamTest.canLoadByIdsIntoStream, Node "can load by ids into stream".
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn can_load_by_ids_into_stream() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    insert_employees(&store).await?;
+
+    let mut session = store.open_session()?;
+    let mut output = Vec::new();
+    session
+        .advanced()
+        .load_into_stream(
+            ["employees/1-A", "employees/4-A", "employees/7-A"],
+            &mut output,
+        )
+        .await?;
+    assert_eq!(
+        first_names(&output),
+        ["Aviv", "Maxim", "Michael"].map(str::to_owned).into()
+    );
+    // Nothing is tracked, and it counts as a request.
+    assert!(!session.advanced().is_loaded("employees/1-A"));
+    assert_eq!(session.advanced().number_of_requests(), 1);
+    store.close().await;
+    Ok(())
+}
+
+// Java LoadIntoStreamTest.canLoadStartingWithIntoStream, Node "can load starting with into
+// stream".
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn can_load_starting_with_into_stream() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    insert_employees(&store).await?;
+
+    let mut session = store.open_session()?;
+    let mut output = Vec::new();
+    session
+        .advanced()
+        .load_starting_with_into_stream("employees/", &mut output)
+        .await?;
+    assert_eq!(
+        first_names(&output),
+        [
+            "Aviv", "Iftah", "Tal", "Maxim", "Karmel", "Grisha", "Michael"
+        ]
+        .map(str::to_owned)
+        .into()
+    );
+
+    let mut page = Vec::new();
+    session
+        .advanced()
+        .load_starting_with_into_stream("employees/", &mut page)
+        .start(1)
+        .page_size(2)
+        .await?;
+    let json: Value = serde_json::from_slice(&page)?;
+    assert_eq!(json["Results"].as_array().map(Vec::len), Some(2));
+    store.close().await;
+    Ok(())
+}

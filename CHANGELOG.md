@@ -46,3 +46,11 @@ GitHub Release notes.
   cluster-wide transactions with compare-exchange values
   (`advanced().cluster_transaction()`). Sessions take the conventions'
   `disable_atomic_document_writes_in_cluster_wide_transaction`.
+- Bulk insert, streaming, export/import and subscriptions (Phase 6): `store.bulk_insert()`
+  with counters, time series and attachments in the same stream; `advanced().stream()`,
+  `stream_starting_with`, `stream_query` and `load_into_stream`, with statistics before the
+  first result; `store.smuggler()` export and import (files or streams, incremental
+  imports, database-to-database); data subscriptions over RavenDB's TCP protocol (TLS
+  included) with `store.subscriptions()` (create, update, enable, disable, drop, delete,
+  state) and workers for documents and revisions, with batches tracked by sessions
+  (ADR-0011).
