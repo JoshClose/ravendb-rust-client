@@ -3,11 +3,8 @@
 //! `DocumentsCompressionConfiguration`) and `DatabaseTopology.cs` (with `LeaderStamp` and
 //! `DatabasePromotionStatus`).
 //!
-//! Partial: every field is present and serialized in C#'s order (nulls written), so a record
-//! round-trips byte for byte. The index fields (`IndexHistoryEntry` is defined here, as in
-//! C#), the document settings of Phase 4 and the ongoing tasks and connection strings of
-//! Phase 7 are typed; the types of other later phases are raw JSON ([`serde_json::Value`])
-//! until those phases port them, and each such field names its phase.
+//! Every field is present, typed and serialized in C#'s order (nulls written), so a record
+//! round-trips byte for byte. `IndexHistoryEntry` is defined here, as in C#.
 //! Not ported: the server-side logic (`AddIndex`, `DeleteIndex`, `GetDestinations`,
 //! `WhoseTaskIsIt`, task-name helpers, `ReorderMembers`) and the internal sharding helpers
 //! other than `Topologies`.
@@ -17,6 +14,7 @@ use crate::documents::indexes::{
     AutoIndexDefinition, IndexDefinition, RollingIndex, RollingIndexDeployment,
 };
 use crate::documents::operations::backups::PeriodicBackupConfiguration;
+use crate::documents::operations::configuration::{ClientConfiguration, StudioConfiguration};
 use crate::documents::operations::data_archival::DataArchivalConfiguration;
 use crate::documents::operations::etl::elastic_search::{
     ElasticSearchConnectionString, ElasticSearchEtlConfiguration,
@@ -39,7 +37,6 @@ use crate::documents::queries::sorting::SorterDefinition;
 use crate::util::macros::server_enum;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 
 server_enum! {
@@ -233,13 +230,13 @@ pub struct DatabaseRecord {
     /// Port of `QueueSinks`.
     #[serde(default, deserialize_with = "null_as_default")]
     pub queue_sinks: Vec<QueueSinkConfiguration>,
-    /// Port of `Client` (`ClientConfiguration`, ported with the request executor's client
-    /// configuration support).
+    /// Port of `Client`: the client configuration of the database, which overrides the
+    /// server-wide one.
     #[serde(default)]
-    pub client: Option<Value>,
-    /// Port of `Studio` (`StudioConfiguration`, ported with the client configuration).
+    pub client: Option<ClientConfiguration>,
+    /// Port of `Studio`: the Studio settings of the database.
     #[serde(default)]
-    pub studio: Option<Value>,
+    pub studio: Option<StudioConfiguration>,
     /// Port of `TruncatedClusterTransactionCommandsCount`.
     #[serde(default)]
     pub truncated_cluster_transaction_commands_count: i64,
@@ -620,6 +617,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::Value;
 
     const DEFAULT: &str =
         include_str!("../../tests/fixtures/commands/database_record_default.json");

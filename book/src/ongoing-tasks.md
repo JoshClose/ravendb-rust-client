@@ -125,6 +125,14 @@ lists the sinks connected to it. `GetOngoingTaskInfoOperation::new` refuses
 
 The database record also holds every task, typed. `GetDatabaseRecordOperation` returns them
 in `periodic_backups`, `external_replications`, `raven_etls` and the other task fields.
+A new database can start with its tasks: `DatabaseRecordBuilder` adds them to the record
+it builds (C#'s `WithEtls`, `WithBackups`, `WithReplication` and `WithConnectionStrings`
+become `add_raven_etl`, `add_periodic_backup`, `add_external_replication`,
+`add_raven_connection_string` and their siblings):
+
+```rust
+{{#include ../examples/src/ongoing_tasks.rs:record_builder}}
+```
 
 ## Differences from C#
 

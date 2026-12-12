@@ -98,7 +98,9 @@ aren't ported.
 ### Create a database
 
 `CreateDatabaseOperation::new` takes a `DatabaseRecord` or a `DatabaseRecordBuilder`. The
-builder covers the common settings; set other fields on the `DatabaseRecord` itself.
+builder covers what C#'s does: topology, settings, indexes, analyzers and sorters,
+revisions, expiration, refresh and time-series settings, ongoing tasks and connection
+strings, client and Studio configuration, and integrations.
 
 ```rust
 {{#include ../../examples/src/operations.rs:create_database}}
@@ -110,9 +112,9 @@ builder covers the common settings; set other fields on the `DatabaseRecord` its
 - `GetDatabaseRecordOperation` returns `None` when the database doesn't exist. The record
   comes with its etag.
 
-`DatabaseRecord` serializes every field in the same order as C#. Fields whose types later
-phases port (indexes, revisions, ETL, backups, …) hold raw JSON (`serde_json::Value`) until
-then, so a record read from the server can be written back unchanged.
+`DatabaseRecord` types every field (indexes, revisions, ETL, backups, sharding, …) and
+serializes them in the same order as C#, so a record read from the server can be written
+back unchanged.
 
 ### Delete a database
 
