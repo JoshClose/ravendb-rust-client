@@ -14,6 +14,7 @@ using Raven.Client.Documents;
 using Raven.Client.Documents.Commands;
 using Raven.Client.Documents.Queries;
 using Raven.Client.Documents.Queries.Explanation;
+using Raven.Client.Documents.Queries.Facets;
 using Raven.Client.Documents.Queries.Highlighting;
 using Raven.Client.Documents.Queries.TimeSeries;
 using Raven.Client.Documents.Operations.TimeSeries;
@@ -21,6 +22,7 @@ using Sparrow;
 using Raven.Client.Documents.Queries.MoreLikeThis;
 using Raven.Client.Documents.Queries.Spatial;
 using Raven.Client.Documents.Indexes.Spatial;
+using Raven.Client.Documents.Queries.Suggestions;
 using Raven.Client.Documents.Session;
 using Raven.Client.Documents.Session.Loaders;
 using Raven.Client.Http;
@@ -277,6 +279,121 @@ await Record("mlt_and_where", s => Articles(s).MoreLikeThis(b => b.UsingDocument
 await Record("mlt_implicit_operator", s => Articles(s).MoreLikeThis(b => b.UsingDocument(x => x.WhereEquals("id()", "articles/1"))).WhereEquals("Category", "news"));
 await Record("where_then_mlt", s => Articles(s).WhereEquals("Category", "news").MoreLikeThis(b => b.UsingDocument("{}")));
 await Record("mlt_not_where_or", s => Articles(s).Not.WhereEquals("Category", "old").OrElse().MoreLikeThis(b => b.UsingDocument(x => x.WhereEquals("id()", "articles/1"))));
+// ---- facets and suggestions ---------------------------------------------------------------
+// The aggregation and suggestion queries run the document query they were made from, so the
+// cases record that query.
+IAsyncDocumentQuery<User> Facets(IAsyncDocumentSession s, Action<IAsyncDocumentQuery<User>> build)
+{
+    var q = Users(s);
+    build(q);
+    return q;
+}
+
+await Record("facet_by_field", s => Facets(s, q => q.AggregateBy(f => f.ByField("Region"))));
+await Record("facet_display_name", s => Facets(s, q => q.AggregateBy(f => f.ByField("Region").WithDisplayName("Area"))));
+await Record("facet_display_name_same", s => Facets(s, q => q.AggregateBy(f => f.ByField("Region").WithDisplayName("Region"))));
+await Record("facet_display_name_escaped", s => Facets(s, q => q.AggregateBy(f => f.ByField("Region").WithDisplayName("The Area"))));
+await Record("facet_keyword_field", s => Facets(s, q => q.AggregateBy(f => f.ByField("Order"))));
+await Record("facet_escaped_field", s => Facets(s, q => q.AggregateBy(f => f.ByField("First Name"))));
+await Record("facet_all_results", s => Facets(s, q => q.AggregateBy(f => f.AllResults())));
+await Record("facet_options", s => Facets(s, q => q.AggregateBy(f => f.ByField("Region").WithOptions(new FacetOptions
+{
+    TermSortMode = FacetTermSortMode.CountDesc,
+    Start = 1,
+    PageSize = 5,
+    IncludeRemainingTerms = true,
+}))));
+await Record("facet_default_options", s => Facets(s, q => q.AggregateBy(f => f.ByField("Region").WithOptions(new FacetOptions()))));
+await Record("facet_aggregations", s => Facets(s, q => q.AggregateBy(f => f.ByField("Region")
+    .SumOn(x => x.Age).MinOn(x => x.Age).MaxOn(x => x.Score, "MaxScore").AverageOn(x => x.Score))));
+await Record("facet_aggregations_grouped", s => Facets(s, q => q.AggregateBy(f => f.ByField("Region")
+    .SumOn(x => x.Age).MinOn(x => x.Age).SumOn(x => x.Score).SumOn(x => x.Age))));
+await Record("facet_aggregation_keyword_name", s => Facets(s, q => q.AggregateBy(f => f.ByField("Region").SumOn(x => x.Age, "Order"))));
+await Record("facet_all_results_aggregation", s => Facets(s, q => q.AggregateBy(f => f.AllResults().SumOn(x => x.Age))));
+await Record("facet_ranges", s => Facets(s, q => q.AggregateBy(f => f.ByRanges(
+    x => x.Age < 18,
+    x => x.Age >= 18 && x.Age < 65,
+    x => x.Age >= 65))));
+await Record("facet_ranges_between", s => Facets(s, q => q.AggregateBy(f => f.ByRanges(x => x.Age >= 18 && x.Age <= 65))));
+await Record("facet_ranges_reversed", s => Facets(s, q => q.AggregateBy(f => f.ByRanges(x => x.Age < 65 && x.Age > 18))));
+await Record("facet_ranges_inclusive_mixed", s => Facets(s, q => q.AggregateBy(f => f.ByRanges(x => x.Age > 18 && x.Age <= 65, x => x.Age <= 18))));
+await Record("facet_ranges_double", s => Facets(s, q => q.AggregateBy(f => f.ByRanges(x => x.Score > 1.5, x => x.Score <= 1.5))));
+await Record("facet_ranges_display_aggregation", s => Facets(s, q => q.AggregateBy(f => f.ByRanges(x => x.Age < 18, x => x.Age >= 18)
+    .WithDisplayName("Ages").SumOn(x => x.Score).AverageOn(x => x.Score, "AvgScore"))));
+await Record("facet_ranges_invalid", s => Facets(s, q => q.AggregateBy(f => f.ByRanges(x => x.Age > 65 && x.Age < 18))));
+await Record("facet_range_strings", s => Facets(s, q => q.AggregateBy(new RangeFacet { Ranges = { "Age < 18", "Age >= 18" }, DisplayFieldName = "Ages" })));
+await Record("facet_object", s => Facets(s, q => q.AggregateBy(new Facet
+{
+    FieldName = "Region",
+    DisplayFieldName = "R",
+    Options = new FacetOptions { TermSortMode = FacetTermSortMode.ValueDesc },
+})));
+await Record("facet_object_keyword", s => Facets(s, q => q.AggregateBy(new Facet { FieldName = "Order" })));
+await Record("facet_object_aggregations", s => Facets(s, q =>
+{
+    var facet = new Facet { FieldName = "Region" };
+    facet.Aggregations[FacetAggregation.Max] = new HashSet<FacetAggregationField> { new FacetAggregationField { Name = "Age", DisplayName = "Oldest" } };
+    facet.Aggregations[FacetAggregation.Min] = new HashSet<FacetAggregationField> { new FacetAggregationField { Name = "Age" } };
+    q.AggregateBy(facet);
+}));
+await Record("facet_multiple", s => Facets(s, q => q.AggregateBy(f => f.ByField("Region")).AndAggregateBy(f => f.ByRanges(x => x.Age < 18)).AndAggregateBy(new Facet { FieldName = "Tags" })));
+await Record("facet_list", s => Facets(s, q => q.AggregateBy(new FacetBase[] { new Facet { FieldName = "Region" }, new RangeFacet { Ranges = { "Age < 1" } } })));
+await Record("facet_using_setup", s => Facets(s, q => q.AggregateUsing("facets/1")));
+await Record("facet_using_setup_and_facet", s => Facets(s, q => q.AggregateUsing("facets/1").AndAggregateBy(f => f.ByField("Region"))));
+await Record("facet_where", s => Facets(s, q => q.WhereEquals("Name", "A").AggregateBy(f => f.ByField("Region"))));
+await Record("facet_index", s =>
+{
+    var q = s.Advanced.AsyncDocumentQuery<User>("UsersByRegion");
+    q.AggregateBy(f => f.ByField("Region"));
+    return q;
+});
+await Record("facet_after_select", s =>
+{
+    var q = Users(s).SelectFields<NameAndAge>("Name");
+    q.AggregateBy(f => f.ByField("Region"));
+    return q;
+});
+await Record("facet_after_distinct", s => Facets(s, q => q.Distinct().AggregateBy(f => f.ByField("Region"))));
+await Record("facet_raw", s => s.Advanced.AsyncRawQuery<User>("from Users select facet(Region)").WaitForNonStaleResults());
+
+await Record("suggest_term", s => Facets(s, q => q.SuggestUsing(b => b.ByField("Name", "jhon"))));
+await Record("suggest_terms", s => Facets(s, q => q.SuggestUsing(b => b.ByField("Name", new[] { "jhon", "jon" }))));
+await Record("suggest_display_name", s => Facets(s, q => q.SuggestUsing(b => b.ByField("Name", "jhon").WithDisplayName("NameSuggestions"))));
+await Record("suggest_display_name_escaped", s => Facets(s, q => q.SuggestUsing(b => b.ByField("Name", "jhon").WithDisplayName("Name Suggestions"))));
+await Record("suggest_display_name_same", s => Facets(s, q => q.SuggestUsing(b => b.ByField("Name", "jhon").WithDisplayName("Name"))));
+await Record("suggest_options", s => Facets(s, q => q.SuggestUsing(b => b.ByField("Name", "jhon").WithOptions(new SuggestionOptions
+{
+    Accuracy = 0.4f,
+    PageSize = 20,
+    Distance = StringDistanceTypes.JaroWinkler,
+    SortMode = SuggestionSortMode.Popularity,
+}))));
+await Record("suggest_default_options", s => Facets(s, q => q.SuggestUsing(b => b.ByField("Name", "jhon").WithOptions(new SuggestionOptions()))));
+await Record("suggest_options_nulls", s => Facets(s, q => q.SuggestUsing(b => b.ByField("Name", "jhon").WithOptions(new SuggestionOptions
+{
+    Distance = null,
+    Accuracy = null,
+    SortMode = SuggestionSortMode.None,
+}))));
+await Record("suggest_object", s => Facets(s, q => q.SuggestUsing(new SuggestionWithTerm("Name") { Term = "jhon", DisplayField = "Names" })));
+await Record("suggest_object_terms", s => Facets(s, q => q.SuggestUsing(new SuggestionWithTerms("Name") { Terms = new[] { "a", "b" }, Options = new SuggestionOptions { PageSize = 3 } })));
+await Record("suggest_multiple", s => Facets(s, q => q.SuggestUsing(b => b.ByField("Name", "jhon")).AndSuggestUsing(b => b.ByField("Tags", "x"))));
+await Record("suggest_index", s =>
+{
+    var q = s.Advanced.AsyncDocumentQuery<User>("UsersByName");
+    q.SuggestUsing(b => b.ByField("Name", "jhon"));
+    return q;
+});
+await Record("suggest_after_where", s => Facets(s, q => q.WhereEquals("Name", "a").SuggestUsing(b => b.ByField("Name", "jhon"))));
+await Record("suggest_same_field", s => Facets(s, q => q.SuggestUsing(b => b.ByField("Name", "jhon")).AndSuggestUsing(b => b.ByField("Name", "x"))));
+await Record("suggest_after_select", s =>
+{
+    var q = Users(s).SelectFields<NameAndAge>("Name");
+    q.SuggestUsing(b => b.ByField("Name", "jhon"));
+    return q;
+});
+await Record("suggest_after_order_by", s => Facets(s, q => q.OrderBy("Name").SuggestUsing(b => b.ByField("Name", "jhon"))));
+await Record("suggest_empty_terms", s => Facets(s, q => q.SuggestUsing(b => b.ByField("Name", Array.Empty<string>()))));
 
 // ---- builder errors ----------------------------------------------------------------------
 await Record("error_and_after_or", s => Users(s).WhereEquals("Name", "A").OrElse().AndAlso());

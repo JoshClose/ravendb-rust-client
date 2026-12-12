@@ -874,6 +874,240 @@
     "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=18025011115420280627",
     "body": "{\"Query\":\"from index 'Articles/ByBody' where Category != $p0 or moreLikeThis(id() = $p1)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"old\",\"p1\":\"articles/1\"}}"
   },
+  "facet_by_field": {
+    "rql": "from 'Users' select facet(Region)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=4006803782298619810",
+    "body": "{\"Query\":\"from 'Users' select facet(Region)\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "facet_display_name": {
+    "rql": "from 'Users' select facet(Region) as Area",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=5492573068785379186",
+    "body": "{\"Query\":\"from 'Users' select facet(Region) as Area\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "facet_display_name_same": {
+    "rql": "from 'Users' select facet(Region)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=4006803782298619810",
+    "body": "{\"Query\":\"from 'Users' select facet(Region)\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "facet_display_name_escaped": {
+    "rql": "from 'Users' select facet(Region) as 'The Area'",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=1741960789836998750",
+    "body": "{\"Query\":\"from 'Users' select facet(Region) as 'The Area'\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "facet_keyword_field": {
+    "rql": "from 'Users' select facet('Order')",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=10148107051649429438",
+    "body": "{\"Query\":\"from 'Users' select facet('Order')\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "facet_escaped_field": {
+    "rql": "from 'Users' select facet('First Name')",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=4341294992684077069",
+    "body": "{\"Query\":\"from 'Users' select facet('First Name')\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "facet_all_results": {
+    "rql": "from 'Users' select facet()",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=13577235590597625800",
+    "body": "{\"Query\":\"from 'Users' select facet()\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "facet_options": {
+    "rql": "from 'Users' select facet(Region, $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=16103346460416033115",
+    "body": "{\"Query\":\"from 'Users' select facet(Region, $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":{\"TermSortMode\":\"CountDesc\",\"IncludeRemainingTerms\":true,\"Start\":1,\"PageSize\":5}}}"
+  },
+  "facet_default_options": {
+    "rql": "from 'Users' select facet(Region, $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=4549931866647234813",
+    "body": "{\"Query\":\"from 'Users' select facet(Region, $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":{\"PageSize\":2147483647}}}"
+  },
+  "facet_aggregations": {
+    "rql": "from 'Users' select facet(Region, sum(Age), min(Age), max(Score) as MaxScore, avg(Score))",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=2694291785609834215",
+    "body": "{\"Query\":\"from 'Users' select facet(Region, sum(Age), min(Age), max(Score) as MaxScore, avg(Score))\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "facet_aggregations_grouped": {
+    "rql": "from 'Users' select facet(Region, sum(Age), sum(Score), min(Age))",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=10445225124743995778",
+    "body": "{\"Query\":\"from 'Users' select facet(Region, sum(Age), sum(Score), min(Age))\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "facet_aggregation_keyword_name": {
+    "rql": "from 'Users' select facet(Region, sum(Age) as 'Order')",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=3515573504832828178",
+    "body": "{\"Query\":\"from 'Users' select facet(Region, sum(Age) as 'Order')\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "facet_all_results_aggregation": {
+    "rql": "from 'Users' select facet(sum(Age))",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=16045717899076755755",
+    "body": "{\"Query\":\"from 'Users' select facet(sum(Age))\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "facet_ranges": {
+    "rql": "from 'Users' select facet(Age < $p0, Age >= $p1 and Age < $p2, Age >= $p3)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=16193094020291037730",
+    "body": "{\"Query\":\"from 'Users' select facet(Age < $p0, Age >= $p1 and Age < $p2, Age >= $p3)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":18,\"p1\":18,\"p2\":65,\"p3\":65}}"
+  },
+  "facet_ranges_between": {
+    "rql": "from 'Users' select facet(Age between $p0 and $p1)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=10667975744214596821",
+    "body": "{\"Query\":\"from 'Users' select facet(Age between $p0 and $p1)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":18,\"p1\":65}}"
+  },
+  "facet_ranges_reversed": {
+    "rql": "from 'Users' select facet(Age > $p0 and Age < $p1)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=17065468526822557188",
+    "body": "{\"Query\":\"from 'Users' select facet(Age > $p0 and Age < $p1)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":18,\"p1\":65}}"
+  },
+  "facet_ranges_inclusive_mixed": {
+    "rql": "from 'Users' select facet(Age > $p0 and Age <= $p1, Age <= $p2)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=15612348348832671789",
+    "body": "{\"Query\":\"from 'Users' select facet(Age > $p0 and Age <= $p1, Age <= $p2)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":18,\"p1\":65,\"p2\":18}}"
+  },
+  "facet_ranges_double": {
+    "rql": "from 'Users' select facet(Score > $p0, Score <= $p1)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=6272009619012103547",
+    "body": "{\"Query\":\"from 'Users' select facet(Score > $p0, Score <= $p1)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":1.5,\"p1\":1.5}}"
+  },
+  "facet_ranges_display_aggregation": {
+    "rql": "from 'Users' select facet(Age < $p0, Age >= $p1, sum(Score), avg(Score) as AvgScore) as Ages",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=2256407931316776577",
+    "body": "{\"Query\":\"from 'Users' select facet(Age < $p0, Age >= $p1, sum(Score), avg(Score) as AvgScore) as Ages\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":18,\"p1\":18}}"
+  },
+  "facet_ranges_invalid": {
+    "error": "Invalid range: 65..18"
+  },
+  "facet_range_strings": {
+    "rql": "from 'Users' select facet(Age < 18, Age >= 18) as Ages",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=11571137506883220158",
+    "body": "{\"Query\":\"from 'Users' select facet(Age < 18, Age >= 18) as Ages\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "facet_object": {
+    "rql": "from 'Users' select facet(Region, $p0) as R",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=8113913078497728299",
+    "body": "{\"Query\":\"from 'Users' select facet(Region, $p0) as R\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":{\"TermSortMode\":\"ValueDesc\",\"PageSize\":2147483647}}}"
+  },
+  "facet_object_keyword": {
+    "rql": "from 'Users' select facet(Order)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=5951852317581181812",
+    "body": "{\"Query\":\"from 'Users' select facet(Order)\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "facet_object_aggregations": {
+    "rql": "from 'Users' select facet(Region, max(Age) as Oldest, min(Age))",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=2285664171416772742",
+    "body": "{\"Query\":\"from 'Users' select facet(Region, max(Age) as Oldest, min(Age))\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "facet_multiple": {
+    "rql": "from 'Users' select facet(Region), facet(Age < $p0), facet(Tags)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=14754031658309745801",
+    "body": "{\"Query\":\"from 'Users' select facet(Region), facet(Age < $p0), facet(Tags)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":18}}"
+  },
+  "facet_list": {
+    "rql": "from 'Users' select facet(Region), facet(Age < 1)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=15447034629670080257",
+    "body": "{\"Query\":\"from 'Users' select facet(Region), facet(Age < 1)\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "facet_using_setup": {
+    "rql": "from 'Users' select facet(id('facets/1'))",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=12143455430092416835",
+    "body": "{\"Query\":\"from 'Users' select facet(id('facets/1'))\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "facet_using_setup_and_facet": {
+    "rql": "from 'Users' select facet(id('facets/1')), facet(Region)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=15529377735253376896",
+    "body": "{\"Query\":\"from 'Users' select facet(id('facets/1')), facet(Region)\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "facet_where": {
+    "rql": "from 'Users' where Name = $p0 select facet(Region)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=9958970095944077348",
+    "body": "{\"Query\":\"from 'Users' where Name = $p0 select facet(Region)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"A\"}}"
+  },
+  "facet_index": {
+    "rql": "from index 'UsersByRegion' select facet(Region)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=2059628513937886894",
+    "body": "{\"Query\":\"from index 'UsersByRegion' select facet(Region)\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "facet_after_select": {
+    "error": "Aggregation query can select only facets while it got FieldsToFetchToken token"
+  },
+  "facet_after_distinct": {
+    "error": "Aggregation query can select only facets while it got DistinctToken token"
+  },
+  "facet_raw": {
+    "rql": "from Users select facet(Region)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=18422621625294900661",
+    "body": "{\"Query\":\"from Users select facet(Region)\",\"WaitForNonStaleResults\":true,\"WaitForNonStaleResultsTimeout\":\"00:00:15\",\"SkipStatistics\":true,\"QueryParameters\":{}}"
+  },
+  "suggest_term": {
+    "rql": "from 'Users' select suggest(Name, $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=10009239367351155063",
+    "body": "{\"Query\":\"from 'Users' select suggest(Name, $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"jhon\"}}"
+  },
+  "suggest_terms": {
+    "rql": "from 'Users' select suggest(Name, $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=4881536699317276455",
+    "body": "{\"Query\":\"from 'Users' select suggest(Name, $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":[\"jhon\",\"jon\"]}}"
+  },
+  "suggest_display_name": {
+    "rql": "from 'Users' select suggest(Name, $p0) as NameSuggestions",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=13184601356214170962",
+    "body": "{\"Query\":\"from 'Users' select suggest(Name, $p0) as NameSuggestions\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"jhon\"}}"
+  },
+  "suggest_display_name_escaped": {
+    "rql": "from 'Users' select suggest(Name, $p0) as 'Name Suggestions'",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=15221014576344331762",
+    "body": "{\"Query\":\"from 'Users' select suggest(Name, $p0) as 'Name Suggestions'\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"jhon\"}}"
+  },
+  "suggest_display_name_same": {
+    "rql": "from 'Users' select suggest(Name, $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=10009239367351155063",
+    "body": "{\"Query\":\"from 'Users' select suggest(Name, $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"jhon\"}}"
+  },
+  "suggest_options": {
+    "rql": "from 'Users' select suggest(Name, $p0, $p1)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=3008337953488568204",
+    "body": "{\"Query\":\"from 'Users' select suggest(Name, $p0, $p1)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"jhon\",\"p1\":{\"PageSize\":20,\"Distance\":\"JaroWinkler\",\"Accuracy\":0.4000000059604645,\"SortMode\":\"Popularity\"}}}"
+  },
+  "suggest_default_options": {
+    "rql": "from 'Users' select suggest(Name, $p0, $p1)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=10693857704791810271",
+    "body": "{\"Query\":\"from 'Users' select suggest(Name, $p0, $p1)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"jhon\",\"p1\":{\"PageSize\":15,\"Distance\":\"Levenshtein\",\"Accuracy\":0.5,\"SortMode\":\"Popularity\"}}}"
+  },
+  "suggest_options_nulls": {
+    "rql": "from 'Users' select suggest(Name, $p0, $p1)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=12228875024205380402",
+    "body": "{\"Query\":\"from 'Users' select suggest(Name, $p0, $p1)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"jhon\",\"p1\":{\"PageSize\":15}}}"
+  },
+  "suggest_object": {
+    "rql": "from 'Users' select suggest(Name, $p0) as Names",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=11251792025667296504",
+    "body": "{\"Query\":\"from 'Users' select suggest(Name, $p0) as Names\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"jhon\"}}"
+  },
+  "suggest_object_terms": {
+    "rql": "from 'Users' select suggest(Name, $p0, $p1)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=2148748107477998180",
+    "body": "{\"Query\":\"from 'Users' select suggest(Name, $p0, $p1)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":[\"a\",\"b\"],\"p1\":{\"PageSize\":3,\"Distance\":\"Levenshtein\",\"Accuracy\":0.5,\"SortMode\":\"Popularity\"}}}"
+  },
+  "suggest_multiple": {
+    "rql": "from 'Users' select suggest(Name, $p0), suggest(Tags, $p1)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=11300416364554895873",
+    "body": "{\"Query\":\"from 'Users' select suggest(Name, $p0), suggest(Tags, $p1)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"jhon\",\"p1\":\"x\"}}"
+  },
+  "suggest_index": {
+    "rql": "from index 'UsersByName' select suggest(Name, $p0)",
+    "url": "http://127.0.0.1:8080/databases/db/queries?queryHash=15943847973976749209",
+    "body": "{\"Query\":\"from index 'UsersByName' select suggest(Name, $p0)\",\"SkipStatistics\":true,\"QueryParameters\":{\"p0\":\"jhon\"}}"
+  },
+  "suggest_after_where": {
+    "error": "Cannot add suggest when WHERE statements are present."
+  },
+  "suggest_same_field": {
+    "error": "Cannot add suggest for the same field again."
+  },
+  "suggest_after_select": {
+    "error": "Cannot add suggest when SELECT statements are present."
+  },
+  "suggest_after_order_by": {
+    "error": "Cannot add suggest when ORDER BY statements are present."
+  },
+  "suggest_empty_terms": {
+    "error": "Value cannot be an empty collection. (Parameter 'terms')"
+  },
   "error_and_after_or": {
     "error": "Cannot add AND, previous token was already an operator token."
   },
