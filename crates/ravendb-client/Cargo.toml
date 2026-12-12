@@ -12,8 +12,9 @@ categories = ["database", "asynchronous"]
 readme = "../../README.md"
 # The integration tests need a server and the test driver, an unversioned dev-dependency that
 # cargo drops when packaging, so they can't run from the published crate; leave them and their
-# fixtures out (about half the package). LICENSE and NOTICE are copies of the root files.
-exclude = ["/tests"]
+# fixtures out (about half the package). The benchmarks stay in the repository too. LICENSE and
+# NOTICE are copies of the root files.
+exclude = ["/tests", "/benches"]
 
 [package.metadata.ravendb]
 # The upstream RavenDB.Client version this crate is synced to. Updated by `cargo xtask upstream bump`.
@@ -57,5 +58,11 @@ xxhash-rust = { version = "0.8.21", features = ["xxh32", "xxh64"] }
 zstd = "0.14.5"
 
 [dev-dependencies]
+# Benchmarks only (`benches/`, see CONTRIBUTING.md); no HTML reports or plots.
+criterion = { version = "0.8.2", default-features = false, features = ["cargo_bench_support"] }
 ravendb-test-driver = { workspace = true }
 tokio = { version = "1.54.1", features = ["macros", "net", "rt-multi-thread", "test-util"] }
+
+[[bench]]
+name = "client"
+harness = false

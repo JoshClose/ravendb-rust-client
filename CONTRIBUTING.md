@@ -52,6 +52,29 @@ In the pull request, list the upstream C# files the change ports, if any.
   from. The upstream C# tests are AGPL-licensed: use them to understand behavior, but write
   your own test code.
 
+## Benchmarks
+
+`crates/ravendb-client/benches/client.rs` is a [criterion](https://docs.rs/criterion) suite
+for the client's CPU-bound work. It needs no server:
+
+| Group | What it measures |
+|---|---|
+| `rql/` | building a query with the query builder and writing its RQL |
+| `index_query/` | `IndexQuery::query_hash`, the HTTP cache key of a query |
+| `documents/` | writing 300 documents with `@metadata` into a batch request, and reading a load response of 300 documents back into entities |
+| `session/` | storing 300 entities in a session, `what_changed` over them, and `has_changes` after editing some |
+
+```sh
+cargo bench -p ravendb-client                                  # everything
+cargo bench -p ravendb-client -- session/                      # one group (a name filter)
+cargo bench -p ravendb-client -- --save-baseline before        # keep a run to compare with
+cargo bench -p ravendb-client -- --baseline before             # compare with it
+cargo bench -p ravendb-client --no-run                         # build only
+```
+
+Results go to `target/criterion/`. Compare runs on the same machine; the numbers are for
+spotting regressions in a change, not for publishing.
+
 ## Port map and parity
 
 Ported code updates its entries in `upstream/port-map.toml` (status and Rust paths), then runs
