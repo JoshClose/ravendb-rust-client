@@ -1,13 +1,16 @@
 //! Port of `Raven.Client/ServerWide/Operations/DatabaseRecordBuilder.cs`.
 //!
-//! Partial: regular databases with their topology, replication factor, state, lock mode,
-//! document compression and settings. Sharded databases (`Sharded`, Phase 5) and the
-//! configurations of later phases (sorters, analyzers, indexes, revisions, client and studio
-//! configuration, refresh, expiration and time series in Phase 4; integrations in Phase 5;
-//! ETL, backups, replication and connection strings in Phase 7) are not ported yet; set
-//! those fields on the [`DatabaseRecord`] directly.
+//! Partial: regular and sharded databases with their topology, replication factor, state,
+//! lock mode, document compression and settings. The configurations of later phases
+//! (sorters, analyzers, indexes, revisions, client and studio configuration, refresh,
+//! expiration and time series in Phase 4; ETL, backups, replication and connection strings in
+//! Phase 7) and `ConfigureIntegrations` are not ported yet; set those fields on the
+//! [`DatabaseRecord`] directly.
 
 use crate::exceptions::{Error, Result};
+use crate::server_wide::sharding::{
+    OrchestratorConfiguration, OrchestratorTopology, ShardingConfiguration,
+};
 use crate::server_wide::{
     DatabaseLockMode, DatabaseRecord, DatabaseTopology, DocumentsCompressionConfiguration,
 };
@@ -42,6 +45,45 @@ impl DatabaseRecordBuilder {
         let mut record = DatabaseRecord::default();
         record.database_name = database_name;
         Ok(Self { record })
+    }
+
+    /// Port of `Sharded(databaseName, builder)`: a sharded database, with its shards and
+    /// orchestrators. Fails if the name isn't valid or no shard was added.
+    ///
+    /// ```
+    /// use ravendb_client::server_wide::operations::DatabaseRecordBuilder;
+    ///
+    /// let record = DatabaseRecordBuilder::sharded("Orders", |s| {
+    ///     s.orchestrator(|o| o.add_node("A"))?
+    ///         .add_shard(0, |t| t.add_node("A"))?
+    ///         .add_shard(1, |t| t.add_node("A"))
+    /// })?
+    /// .to_database_record();
+    /// assert!(record.is_sharded());
+    /// # Ok::<(), ravendb_client::Error>(())
+    /// ```
+    pub fn sharded(
+        database_name: impl Into<String>,
+        configure: impl FnOnce(
+            ShardedTopologyConfigurationBuilder,
+        ) -> Result<ShardedTopologyConfigurationBuilder>,
+    ) -> Result<Self> {
+        let mut builder = Self::regular(database_name)?;
+        let configured = configure(ShardedTopologyConfigurationBuilder {
+            sharding: ShardingConfiguration::new(),
+        })?;
+        if configured
+            .sharding
+            .shards
+            .as_ref()
+            .is_none_or(|shards| shards.is_empty())
+        {
+            return Err(Error::invalid_operation(
+                "At least one shard is required. Use 'AddShard' to add a shard to the topology.",
+            ));
+        }
+        builder.record.sharding = Some(configured.sharding);
+        Ok(builder)
     }
 
     /// Port of `WithTopology(DatabaseTopology)`.
@@ -124,7 +166,73 @@ impl From<DatabaseRecordBuilder> for DatabaseRecord {
     }
 }
 
-/// Configures a database topology (C#'s `ITopologyConfigurationBuilder`); see
+/// Configures the shards and orchestrators of a sharded database (C#'s
+/// `IShardedTopologyConfigurationBuilder`); see [`DatabaseRecordBuilder::sharded`].
+#[derive(Debug)]
+#[must_use]
+pub struct ShardedTopologyConfigurationBuilder {
+    sharding: ShardingConfiguration,
+}
+
+impl ShardedTopologyConfigurationBuilder {
+    /// Port of `Orchestrator(OrchestratorTopology)`.
+    pub fn orchestrator_topology(mut self, topology: OrchestratorTopology) -> Self {
+        self.sharding
+            .orchestrator
+            .get_or_insert_with(OrchestratorConfiguration::default)
+            .topology = Some(topology);
+        self
+    }
+
+    /// Port of `Orchestrator(Action<IOrchestratorTopologyConfigurationBuilder>)`: adds nodes to
+    /// the orchestrator topology.
+    pub fn orchestrator(
+        mut self,
+        configure: impl FnOnce(TopologyConfigurationBuilder) -> Result<TopologyConfigurationBuilder>,
+    ) -> Result<Self> {
+        let orchestrator = self
+            .sharding
+            .orchestrator
+            .get_or_insert_with(OrchestratorConfiguration::default);
+        let topology = orchestrator.topology.take().map(|t| t.topology);
+        let configured = configure(TopologyConfigurationBuilder { topology })?;
+        orchestrator.topology = configured.topology.map(OrchestratorTopology::from);
+        Ok(self)
+    }
+
+    /// Port of `AddShard(shardNumber, DatabaseTopology)`. Fails if the shard was already
+    /// added.
+    pub fn add_shard_topology(
+        mut self,
+        shard_number: i32,
+        topology: DatabaseTopology,
+    ) -> Result<Self> {
+        let shards = self.sharding.shards.get_or_insert_with(Default::default);
+        if shards.contains_key(&shard_number) {
+            return Err(Error::invalid_argument(format!(
+                "An item with the same key has already been added. Key: {shard_number}"
+            )));
+        }
+        shards.insert(shard_number, topology);
+        Ok(self)
+    }
+
+    /// Port of `AddShard(shardNumber, Action<IShardTopologyConfigurationBuilder>)`: adds a
+    /// shard and its nodes. Fails if the shard was already added.
+    pub fn add_shard(
+        self,
+        shard_number: i32,
+        configure: impl FnOnce(TopologyConfigurationBuilder) -> Result<TopologyConfigurationBuilder>,
+    ) -> Result<Self> {
+        let configured = configure(TopologyConfigurationBuilder {
+            topology: Some(DatabaseTopology::new()),
+        })?;
+        self.add_shard_topology(shard_number, configured.topology.unwrap_or_default())
+    }
+}
+
+/// Configures a database topology (C#'s `ITopologyConfigurationBuilder`, and the
+/// orchestrator and shard builders of a sharded database); see
 /// [`DatabaseRecordBuilder::with_topology`].
 #[derive(Debug)]
 #[must_use]
@@ -186,6 +294,41 @@ mod tests {
                 .unwrap()
                 .with_topology(|t| t.add_node(""))
                 .is_err()
+        );
+    }
+
+    #[test]
+    fn builds_sharded_records() {
+        let record = DatabaseRecordBuilder::sharded("db", |s| {
+            s.orchestrator(|o| o.add_node("A")?.add_node("B"))?
+                .add_shard(0, |t| t.add_node("A"))?
+                .add_shard_topology(1, DatabaseTopology::new())?
+                .add_shard(2, Ok)
+        })
+        .unwrap()
+        .to_database_record();
+        assert!(record.is_sharded());
+        assert!(record.topology.is_none());
+        let sharding = record.sharding.as_ref().unwrap();
+        let orchestrator = sharding
+            .orchestrator
+            .as_ref()
+            .unwrap()
+            .topology
+            .as_ref()
+            .unwrap();
+        assert_eq!(orchestrator.members, ["A", "B"]);
+        assert_eq!(sharding.shards.as_ref().unwrap().len(), 3);
+        assert!(!record.validate_topology_nodes());
+        assert_eq!(record.topologies()[0].0, "db$0");
+
+        let error = DatabaseRecordBuilder::sharded("db", Ok).unwrap_err();
+        assert!(error.to_string().contains("At least one shard is required"));
+        assert!(
+            DatabaseRecordBuilder::sharded("db", |s| s.add_shard(0, Ok)?.add_shard(0, Ok)).is_err()
+        );
+        assert!(
+            DatabaseRecordBuilder::sharded("db", |s| s.add_shard(0, |t| t.add_node(""))).is_err()
         );
     }
 }
