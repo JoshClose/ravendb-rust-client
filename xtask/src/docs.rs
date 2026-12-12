@@ -2,17 +2,24 @@
 //!
 //! - `docs site [--out <dir>]` builds the whole multi-line site: for every line in
 //!   `upstream/lines.toml`, the mdBook guide into `<out>/<line>/` and the rustdoc API
-//!   reference into `<out>/<line>/api/`, plus the landing page, `versions.json` (read by the
-//!   version menu, `book/theme/version-menu.js`) and the `latest/` redirect.
+//!   reference into `<out>/<line>/api/`, plus `versions.json` (read by the version menu,
+//!   `book/theme/version-menu.js`) and the redirects to the latest line: the site root and
+//!   `latest/`.
 //!   The line of the current checkout (from its `upstream/upstream.toml`) is built from the
 //!   working tree, uncommitted files included. Every other line is built from its branch
 //!   (local, else `origin/<branch>`) in a temporary `git worktree`, and skipped with a
 //!   warning when there is no such branch or the branch has no `book/` yet.
 //! - `docs check` is what CI runs on every pull request: it builds this tree's guide
 //!   (failing on missing files, includes and anchors), checks its links with lychee when
-//!   lychee is installed, and runs rustdoc with `-D warnings`.
+//!   lychee is installed, runs rustdoc with `-D warnings`, and checks that the committed
+//!   theme assets match their sources when npm is installed.
+//! - `docs theme [--check]` builds the theme's generated assets (`book/theme/site.css`,
+//!   `highlight.js`, `elements.js`, `fonts/`) from `book/tailwind` with npm: Tailwind CSS,
+//!   highlight.js, Tailwind Plus Elements and the Recursive font. They are committed, so
+//!   building the guide needs no Node.js.
 //!
-//! Both write the generated pages (`book/generated/`, gitignored) before building.
+//! `site` and `check` write the generated pages (`book/generated/`, gitignored) before
+//! building.
 
 use std::collections::BTreeSet;
 use std::env;
@@ -29,12 +36,15 @@ use crate::util::workspace_root;
 
 #[derive(Debug, Subcommand)]
 pub enum Cmd {
-    /// Build the whole multi-line site: each line's guide and API reference, the landing
-    /// page, versions.json and the latest/ redirect.
+    /// Build the whole multi-line site: each line's guide and API reference, versions.json
+    /// and the redirects to the latest line (the site root and latest/).
     Site(SiteArgs),
     /// The docs checks CI runs on every pull request: build this tree's guide, check its
-    /// links (lychee) and run rustdoc with `-D warnings`.
+    /// links (lychee), run rustdoc with `-D warnings` and check the theme assets.
     Check(CheckArgs),
+    /// Build the theme's generated assets (site.css, highlight.js, elements.js, fonts) from
+    /// book/tailwind with npm.
+    Theme(ThemeArgs),
 }
 
 #[derive(Debug, Args)]
@@ -52,17 +62,29 @@ pub struct CheckArgs {
     online: bool,
 }
 
+#[derive(Debug, Args)]
+pub struct ThemeArgs {
+    /// Build into a scratch folder and fail when the committed assets differ, instead of
+    /// writing them.
+    #[arg(long)]
+    check: bool,
+}
+
 pub fn run(cmd: Cmd) -> Result<()> {
     match cmd {
         Cmd::Site(args) => site(args),
         Cmd::Check(args) => check(args),
+        Cmd::Theme(args) => theme(args),
     }
 }
 
-/// The crate whose API reference the site carries.
+/// The client crate: the guide is about it, and its API reference is the one linked first.
 const CRATE: &str = "ravendb-client";
-/// The folder rustdoc writes the crate's pages to.
+/// The folder rustdoc writes the client crate's pages to.
 const CRATE_DOC_DIR: &str = "ravendb_client";
+/// Every crate whose API reference the site carries, with its folder in `crates/`. A line
+/// whose tree doesn't have one of them yet is documented without it.
+const API_CRATES: &[&str] = &["ravendb-client", "ravendb-test-driver", "ravendb-embedded"];
 /// The guide's folder in every line's tree.
 const BOOK_DIR: &str = "book";
 /// Where the generated pages go, relative to the guide's folder. Gitignored.
@@ -150,7 +172,7 @@ fn site(args: SiteArgs) -> Result<()> {
         latest: latest.clone(),
         lines: site_lines,
     };
-    write_site_root(&out, &project, &lines, &versions)?;
+    write_site_root(&out, &project, &versions)?;
 
     step(&format!("site written to {}", out.display()));
     for line in &versions.lines {
@@ -162,7 +184,7 @@ fn site(args: SiteArgs) -> Result<()> {
         );
     }
     if let Some(latest) = &latest {
-        eprintln!("  latest/ -> {latest}/");
+        eprintln!("  index.html, latest/ -> {latest}/");
     }
     for line in lines.iter().filter(|l| l.source.is_none()) {
         eprintln!("  {}: skipped", line.entry.line);
@@ -198,13 +220,9 @@ fn latest_line(lines: &[SiteLine]) -> Option<String> {
     newest(Some("supported")).or_else(|| newest(None))
 }
 
-/// Writes everything at the site root: versions.json and .js, index.html, latest/, 404.html.
-fn write_site_root(
-    out: &Path,
-    project: &Project,
-    lines: &[Line],
-    versions: &Versions,
-) -> Result<()> {
+/// Writes everything at the site root: versions.json and .js, index.html and latest/ (both
+/// redirect to the latest line's guide), 404.html.
+fn write_site_root(out: &Path, project: &Project, versions: &Versions) -> Result<()> {
     let json = serde_json::to_string_pretty(versions)?;
     fs::write(out.join("versions.json"), format!("{json}\n"))?;
     // For pages opened from disk, where browsers block fetch(): see version-menu.js.
@@ -212,24 +230,30 @@ fn write_site_root(
         out.join("versions.js"),
         format!("window.RAVENDB_DOCS_VERSIONS = {json};\n"),
     )?;
-    fs::write(
-        out.join("index.html"),
-        landing_page(project, lines, versions),
-    )?;
     fs::write(out.join(".nojekyll"), "")?;
 
-    if let Some(latest) = &versions.latest {
+    let latest = versions
+        .latest
+        .as_deref()
+        .context("no line to point the site root and latest/ at")?;
+    let canonical = format!("{}{latest}/", project.site_url);
+    fs::write(
+        out.join("index.html"),
+        redirect_page(&format!("{latest}/index.html"), Some(&canonical)),
+    )?;
+    {
         let dir = out.join("latest");
         fs::create_dir_all(&dir)?;
-        fs::write(dir.join("index.html"), latest_redirect(project, latest))?;
+        fs::write(
+            dir.join("index.html"),
+            redirect_page(&format!("../{latest}/index.html"), Some(&canonical)),
+        )?;
         // GitHub Pages serves /404.html for every missing page. The latest line's 404 page
         // uses absolute links (its site-url), so it works from the site root too.
         let not_found = out.join(latest).join("404.html");
         if not_found.is_file() {
             fs::copy(not_found, out.join("404.html"))?;
         }
-    } else {
-        warn("no line to point latest/ at");
     }
     Ok(())
 }
@@ -271,6 +295,7 @@ fn check(args: CheckArgs) -> Result<()> {
     build_api(&root, &target_dir, &dest.join("api"), ApiMode::DenyWarnings)?;
 
     check_links(&root, &dest, args.online)?;
+    check_theme(&root)?;
     step(&format!("docs check passed ({})", dest.display()));
     Ok(())
 }
@@ -304,6 +329,127 @@ fn check_links(root: &Path, book: &Path, online: bool) -> Result<()> {
     }
     cmd.arg(book);
     run_cmd(&mut cmd).context("broken links in the guide (see lychee's report above)")
+}
+
+// ---------------------------------------------------------------------------------------
+// docs theme
+
+/// The npm project that builds the theme's generated assets, in the guide's folder.
+const THEME_SRC_DIR: &str = "tailwind";
+/// The theme folder mdBook reads, in the guide's folder.
+const THEME_DIR: &str = "theme";
+/// What `book/tailwind/build.mjs` writes, relative to the theme folder.
+const THEME_OUTPUTS: &[&str] = &[
+    "site.css",
+    "highlight.js",
+    "elements.js",
+    "fonts/fonts.css",
+    "fonts/OFL.txt",
+    "fonts/recursive-latin-mono-normal.woff2",
+    "fonts/recursive-latin-ext-mono-normal.woff2",
+];
+
+fn theme(args: ThemeArgs) -> Result<()> {
+    let root = workspace_root();
+    ensure!(
+        tool_available_with(npm(), &["--version"]),
+        "npm is not installed: the theme is built with Node.js (https://nodejs.org)"
+    );
+    if args.check {
+        return compare_theme(&root);
+    }
+    let src = root.join(BOOK_DIR).join(THEME_SRC_DIR);
+    npm_install(&src)?;
+    step("building the theme assets");
+    run_cmd(Command::new("node").arg("build.mjs").current_dir(&src))?;
+    step(&format!(
+        "theme assets written to {}",
+        root.join(BOOK_DIR).join(THEME_DIR).display()
+    ));
+    Ok(())
+}
+
+/// The theme part of `docs check`: skipped, with a notice, without npm.
+fn check_theme(root: &Path) -> Result<()> {
+    if !tool_available_with(npm(), &["--version"]) {
+        notice(
+            "npm is not installed, so the theme assets were not checked against their \
+             sources in book/tailwind (install Node.js to check them)",
+        );
+        return Ok(());
+    }
+    compare_theme(root)
+}
+
+/// Builds the theme assets into a scratch folder and fails when the committed ones differ.
+fn compare_theme(root: &Path) -> Result<()> {
+    let src = root.join(BOOK_DIR).join(THEME_SRC_DIR);
+    let committed = root.join(BOOK_DIR).join(THEME_DIR);
+    npm_install(&src)?;
+    step("theme: checking the committed assets against book/tailwind");
+    let scratch = target_base(root).join("docs-theme-check");
+    if scratch.exists() {
+        fs::remove_dir_all(&scratch)?;
+    }
+    run_cmd(
+        Command::new("node")
+            .arg("build.mjs")
+            .arg("--out")
+            .arg(&scratch)
+            .current_dir(&src),
+    )?;
+    let stale: Vec<&str> = THEME_OUTPUTS
+        .iter()
+        .copied()
+        .filter(|file| {
+            let read = |dir: &Path| fs::read(dir.join(file)).ok().map(normalize_newlines);
+            read(&scratch) != read(&committed) || read(&committed).is_none()
+        })
+        .collect();
+    ensure!(
+        stale.is_empty(),
+        "the theme assets in book/theme don't match book/tailwind: run `cargo xtask docs theme` \
+         and commit the result ({})",
+        stale.join(", ")
+    );
+    Ok(())
+}
+
+/// Installs the theme's npm packages when `node_modules` is missing or older than the lock file.
+fn npm_install(src: &Path) -> Result<()> {
+    let modified = |path: PathBuf| fs::metadata(path).and_then(|m| m.modified()).ok();
+    let lock = modified(src.join("package-lock.json"));
+    let installed = modified(src.join("node_modules").join(".package-lock.json"));
+    if installed.is_some() && installed >= lock {
+        return Ok(());
+    }
+    step("theme: installing npm packages (npm ci)");
+    run_cmd(
+        Command::new(npm())
+            .args(["ci", "--no-audit", "--no-fund"])
+            .current_dir(src),
+    )
+}
+
+/// npm is a batch file on Windows, which `Command` only finds by its full name.
+fn npm() -> &'static str {
+    if cfg!(windows) { "npm.cmd" } else { "npm" }
+}
+
+/// Text outputs compare equal whatever line endings the checkout gave them.
+fn normalize_newlines(bytes: Vec<u8>) -> Vec<u8> {
+    if bytes.contains(&0) {
+        return bytes;
+    }
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut iter = bytes.into_iter().peekable();
+    while let Some(byte) = iter.next() {
+        if byte == b'\r' && iter.peek() == Some(&b'\n') {
+            continue;
+        }
+        out.push(byte);
+    }
+    out
 }
 
 // ---------------------------------------------------------------------------------------
@@ -748,11 +894,15 @@ fn lines_table(lines: &[Line], current: &str, built: &BTreeSet<String>) -> Strin
 
 /// Makes sure a page starts with a level-1 heading.
 fn with_title(markdown: &str, title: &str) -> String {
-    let first = markdown
-        .lines()
-        .find(|l| !l.trim().is_empty())
-        .unwrap_or("");
-    if first.starts_with("# ") {
+    // Leading HTML comments (generated-file notices) don't count as content.
+    let mut rest = markdown.trim_start();
+    while let Some(comment) = rest.strip_prefix("<!--") {
+        rest = comment
+            .split_once("-->")
+            .map_or("", |(_, after)| after)
+            .trim_start();
+    }
+    if rest.starts_with("# ") {
         markdown.to_string()
     } else {
         format!("# {title}\n\n{markdown}")
@@ -984,10 +1134,15 @@ enum ApiMode {
     DenyWarnings,
 }
 
-/// Builds the crate's rustdoc in `tree` and copies it to `dest`.
+/// Builds the rustdoc of the crates in [`API_CRATES`] that `tree` has and copies it to `dest`.
 fn build_api(tree: &Path, target_dir: &Path, dest: &Path, mode: ApiMode) -> Result<()> {
     let manifest = tree.join("Cargo.toml");
     let doc_dir = target_dir.join("doc");
+    let packages: Vec<&str> = API_CRATES
+        .iter()
+        .copied()
+        .filter(|name| tree.join("crates").join(name).join("Cargo.toml").is_file())
+        .collect();
     let cargo_doc = |nightly: bool, rustdocflags: &str| {
         // Start from an empty output folder so pages of removed items don't linger.
         if doc_dir.exists() {
@@ -1004,8 +1159,11 @@ fn build_api(tree: &Path, target_dir: &Path, dest: &Path, mode: ApiMode) -> Resu
         } else {
             Command::new(env::var_os("CARGO").unwrap_or_else(|| "cargo".into()))
         };
-        cmd.args(["doc", "--no-deps", "--all-features", "--package", CRATE])
-            .arg("--manifest-path")
+        cmd.args(["doc", "--no-deps", "--all-features"]);
+        for package in &packages {
+            cmd.args(["--package", package]);
+        }
+        cmd.arg("--manifest-path")
             .arg(&manifest)
             .arg("--target-dir")
             .arg(target_dir)
@@ -1085,135 +1243,6 @@ struct SiteLine {
     api: String,
     /// The guide's pages, relative to `path`. The menu uses it to stay on the same page.
     pages: Vec<String>,
-}
-
-fn landing_page(project: &Project, lines: &[Line], versions: &Versions) -> String {
-    let mut items = String::new();
-    for line in lines {
-        let entry = &line.entry;
-        let name = html_escape(&entry.line);
-        let kind = if entry.kind.is_empty() {
-            String::new()
-        } else {
-            format!(" <span class=\"tag\">{}</span>", html_escape(&entry.kind))
-        };
-        let latest = if versions.latest.as_deref() == Some(entry.line.as_str()) {
-            " <span class=\"tag latest\">latest</span>"
-        } else {
-            ""
-        };
-        let support = match (entry.status.as_str(), entry.end_of_support.as_str()) {
-            ("eol", "") => "Past end of support".to_string(),
-            ("eol", date) => format!("Past end of support (ended {})", html_escape(date)),
-            (_, "") => "Supported; end of support not announced yet".to_string(),
-            (_, date) => format!("Supported until {}", html_escape(date)),
-        };
-        let release = match (&line.meta.crate_version, &line.meta.upstream_version) {
-            (Some(crate_version), Some(upstream)) => format!(
-                "<p class=\"meta\">Crate <code>{}</code>, synced to RavenDB.Client <code>{}</code></p>",
-                html_escape(crate_version),
-                html_escape(upstream)
-            ),
-            _ => String::new(),
-        };
-        let links = if versions.lines.iter().any(|l| l.line == entry.line) {
-            format!(
-                "<a class=\"button\" href=\"{name}/index.html\">Guide</a> \
-                 <a class=\"button secondary\" href=\"{name}/api/{CRATE_DOC_DIR}/index.html\">API reference</a>"
-            )
-        } else {
-            "<span class=\"meta\">The guide for this line isn't published yet.</span>".to_string()
-        };
-        let _ = write!(
-            items,
-            "\n      <li class=\"line{eol}\">\n        <h3>RavenDB {name}{kind}{latest}</h3>\n        \
-             <p>{support}. Use <code>{CRATE} = \"~{name}\"</code>.</p>\n        {release}\n        \
-             <p class=\"links\">{links}</p>\n      </li>",
-            eol = if entry.status == "eol" { " eol" } else { "" },
-        );
-    }
-
-    let repo = html_escape(&project.repository);
-    format!(
-        r#"<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>RavenDB Rust Client (unofficial)</title>
-  <meta name="description" content="Guide and API reference for ravendb-client, an unofficial Rust client for RavenDB.">
-  <link rel="canonical" href="{site}">
-  <style>
-    :root {{ color-scheme: light dark; --fg: #1d1f21; --muted: #5c6166; --bg: #ffffff; --card: #f6f7f8;
-            --border: #d8dbde; --accent: #20609f; --accent-fg: #ffffff; --warn: #b35c00; }}
-    @media (prefers-color-scheme: dark) {{
-      :root {{ --fg: #e3e5e8; --muted: #a0a6ad; --bg: #15181c; --card: #1e2227; --border: #343a41;
-              --accent: #4b9fe0; --accent-fg: #0b0d10; --warn: #ff9f40; }}
-    }}
-    * {{ box-sizing: border-box; }}
-    body {{ margin: 0; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-           color: var(--fg); background: var(--bg); }}
-    main {{ max-width: 46rem; margin: 0 auto; padding: 3rem 1.25rem 2rem; }}
-    h1 {{ font-size: 2rem; line-height: 1.2; margin: 0 0 0.25rem; }}
-    h2 {{ font-size: 1.15rem; margin: 2.5rem 0 0.75rem; }}
-    h3 {{ font-size: 1.1rem; margin: 0 0 0.25rem; }}
-    p {{ margin: 0.4rem 0; }}
-    a {{ color: var(--accent); }}
-    code {{ font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.92em; }}
-    .subtitle {{ color: var(--muted); margin: 0 0 1.5rem; }}
-    .notice {{ border-inline-start: 4px solid var(--warn); background: var(--card); padding: 0.75rem 1rem;
-              border-radius: 4px; }}
-    ul.lines {{ list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem; }}
-    li.line {{ border: 1px solid var(--border); border-radius: 8px; padding: 1rem 1.25rem; background: var(--card); }}
-    li.line.eol {{ border-color: var(--warn); }}
-    .tag {{ display: inline-block; font-size: 0.75rem; font-weight: 600; padding: 0 0.5rem; border-radius: 999px;
-           border: 1px solid var(--border); vertical-align: middle; color: var(--muted); }}
-    .tag.latest {{ color: var(--accent); border-color: var(--accent); }}
-    .meta {{ color: var(--muted); font-size: 0.9rem; }}
-    .links {{ margin-top: 0.75rem; }}
-    .button {{ display: inline-block; padding: 0.35rem 0.9rem; border-radius: 6px; text-decoration: none;
-              background: var(--accent); color: var(--accent-fg); font-weight: 600; margin: 0 0.4rem 0.4rem 0; }}
-    .button.secondary {{ background: transparent; color: var(--accent); border: 1px solid var(--accent); }}
-    .button:focus-visible, a:focus-visible {{ outline: 2px solid var(--accent); outline-offset: 2px; }}
-    ul.elsewhere {{ padding-inline-start: 1.25rem; }}
-    footer {{ color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--border); margin-top: 3rem; padding-top: 1rem; }}
-  </style>
-</head>
-<body>
-  <main>
-    <h1>RavenDB Rust Client</h1>
-    <p class="subtitle">Unofficial async Rust client for RavenDB, ported from the official C# client.</p>
-    <p class="notice">This project is pre-alpha: the client can't connect to a server yet.
-      Each guide says what is coming and in which phase.</p>
-
-    <h2>Pick your RavenDB line</h2>
-    <p>There is one release series of <code>{CRATE}</code> for each RavenDB line that RavenDB supports.
-      Use the series that matches your server.</p>
-    <ul class="lines">{items}
-    </ul>
-
-    <h2>Elsewhere</h2>
-    <ul class="elsewhere">
-      <li><a href="https://crates.io/crates/{CRATE}">{CRATE} on crates.io</a></li>
-      <li><a href="https://docs.rs/{CRATE}">API reference for every release on docs.rs</a></li>
-      <li><a href="{repo}">Source code and issues on GitHub</a></li>
-    </ul>
-
-    <footer>
-      <p>This is an unofficial project. It is not affiliated with, endorsed by, or supported by RavenDB Ltd.
-        "RavenDB" is a trademark of RavenDB Ltd.</p>
-    </footer>
-  </main>
-</body>
-</html>
-"#,
-        site = html_escape(&project.site_url),
-    )
-}
-
-fn latest_redirect(project: &Project, latest: &str) -> String {
-    let canonical = format!("{}{latest}/", project.site_url);
-    redirect_page(&format!("../{latest}/index.html"), Some(&canonical))
 }
 
 /// A page that sends the browser to `target` (relative), keeping any `#fragment`.
@@ -1368,6 +1397,14 @@ mod tests {
     use super::*;
 
     #[test]
+    fn theme_comparison_ignores_line_endings_but_not_binary_files() {
+        assert_eq!(normalize_newlines(b"a\r\nb\n".to_vec()), b"a\nb\n".to_vec());
+        assert_eq!(normalize_newlines(b"a\rb".to_vec()), b"a\rb".to_vec());
+        let binary = b"\0\r\n".to_vec();
+        assert_eq!(normalize_newlines(binary.clone()), binary);
+    }
+
+    #[test]
     fn lines_order_numerically() {
         let mut lines = vec!["7.2", "10.0", "6.2", "7.10"];
         lines.sort_by(|a, b| compare_lines(a, b));
@@ -1444,6 +1481,8 @@ mod tests {
             "# Parity\n\nx\n"
         );
         assert_eq!(with_title("x\n", "Changelog"), "# Changelog\n\nx\n");
+        let generated = "<!-- Generated. -->\n\n# Feature parity\n";
+        assert_eq!(with_title(generated, "Feature parity"), generated);
     }
 
     #[test]
