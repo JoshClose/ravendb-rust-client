@@ -97,8 +97,19 @@ fn register_document<T: Document>(
 pub(crate) struct BatchFromServer {
     pub(crate) messages: Vec<ServerMessage>,
     pub(crate) includes: Vec<Map<String, Value>>,
-    pub(crate) counter_includes: Vec<(Map<String, Value>, HashMap<String, Vec<String>>)>,
+    pub(crate) counter_includes: Vec<CounterIncludes>,
     pub(crate) time_series_includes: Vec<Map<String, Value>>,
+}
+
+/// One counter include message of a batch (C#'s `BatchFromServer.CounterIncludes` entry).
+#[derive(Debug, Clone, Default)]
+#[non_exhaustive]
+pub struct CounterIncludes {
+    /// The counters, by document id: arrays of counter details (`CounterName`,
+    /// `TotalValue`, …), `null` for a missing counter.
+    pub counters: Map<String, Value>,
+    /// The counter names the subscription asked for, by document id.
+    pub included_counter_names: HashMap<String, Vec<String>>,
 }
 
 /// Port of `SubscriptionBatch<T>`: the documents of one batch from the server, given to a
@@ -115,7 +126,7 @@ struct BatchInner<T> {
     items: Vec<SubscriptionBatchItem<T>>,
     last_sent_change_vector_in_batch: Option<String>,
     includes: Vec<Map<String, Value>>,
-    counter_includes: Vec<(Map<String, Value>, HashMap<String, Vec<String>>)>,
+    counter_includes: Vec<CounterIncludes>,
     time_series_includes: Vec<Map<String, Value>>,
     store: DocumentStore,
     database: String,
@@ -237,9 +248,9 @@ impl<T> SubscriptionBatch<T> {
         &self.inner.includes
     }
 
-    /// The included counters, one entry per counter include message: the counters by
-    /// document id and the counter names asked for (C# keeps them for the session only).
-    pub fn counter_includes(&self) -> &[(Map<String, Value>, HashMap<String, Vec<String>>)] {
+    /// The included counters, one entry per counter include message (C# keeps them for the
+    /// session only).
+    pub fn counter_includes(&self) -> &[CounterIncludes] {
         &self.inner.counter_includes
     }
 

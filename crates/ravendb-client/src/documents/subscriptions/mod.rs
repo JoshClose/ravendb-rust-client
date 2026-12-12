@@ -32,7 +32,7 @@ mod state;
 mod worker;
 mod worker_options;
 
-pub use batch::{SubscriptionBatch, SubscriptionBatchItem};
+pub use batch::{CounterIncludes, SubscriptionBatch, SubscriptionBatchItem};
 pub use criteria::{Revision, SubscriptionCreationOptions, SubscriptionUpdateOptions};
 pub use document_subscriptions::DocumentSubscriptions;
 pub(crate) use document_subscriptions::SubscriptionRegistry;

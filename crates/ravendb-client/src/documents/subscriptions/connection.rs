@@ -15,7 +15,6 @@ use crate::server_wide::tcp::{
 use crate::util::tcp_json_stream::JsonStream;
 use crate::util::tcp_utils::Negotiator;
 use serde::Serialize;
-use std::future::Future;
 
 /// Port of `NegotiateProtocolVersionForSubscriptionAsync`.
 pub(crate) struct SubscriptionNegotiator<'a> {
@@ -29,13 +28,13 @@ pub(crate) struct SubscriptionNegotiator<'a> {
 }
 
 impl Negotiator for SubscriptionNegotiator<'_> {
-    fn negotiate<'a>(
-        &'a mut self,
-        url: &'a str,
-        info: &'a TcpConnectionInfo,
-        stream: &'a mut JsonStream,
-    ) -> impl Future<Output = Result<SupportedFeatures>> + Send + 'a {
-        async move {
+    async fn negotiate(
+        &mut self,
+        url: &str,
+        info: &TcpConnectionInfo,
+        stream: &mut JsonStream,
+    ) -> Result<SupportedFeatures> {
+        {
             let parameters = TcpNegotiateParameters {
                 operation: OperationTypes::Subscription,
                 authorize_info: None,

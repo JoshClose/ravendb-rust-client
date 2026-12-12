@@ -5,7 +5,7 @@
 //! Not ported: the sharded worker's overrides (`TrySetRedirectNodeOnConnectToServerAsync` is
 //! a no-op for a regular database) and the `ForTestingPurposes` hooks.
 
-use super::batch::{BatchFromServer, ItemOps, SubscriptionBatch};
+use super::batch::{BatchFromServer, CounterIncludes, ItemOps, SubscriptionBatch};
 use super::connection::SubscriptionNegotiator;
 use super::document_subscriptions::WorkerControl;
 use super::messages::{
@@ -832,10 +832,12 @@ impl<T: Send + Sync + 'static> WorkerShared<T> {
                 ServerMessageType::Includes => {
                     batch.includes.push(message.includes.unwrap_or_default());
                 }
-                ServerMessageType::CounterIncludes => batch.counter_includes.push((
-                    message.counter_includes.unwrap_or_default(),
-                    message.included_counter_names.unwrap_or_else(HashMap::new),
-                )),
+                ServerMessageType::CounterIncludes => {
+                    batch.counter_includes.push(CounterIncludes {
+                        counters: message.counter_includes.unwrap_or_default(),
+                        included_counter_names: message.included_counter_names.unwrap_or_default(),
+                    })
+                }
                 ServerMessageType::TimeSeriesIncludes => batch
                     .time_series_includes
                     .push(message.time_series_includes.unwrap_or_default()),

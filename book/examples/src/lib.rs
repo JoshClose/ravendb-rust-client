@@ -25,5 +25,6 @@ pub mod security;
 pub mod session;
 pub mod smuggler;
 pub mod streaming;
+pub mod subscriptions;
 pub mod testing;
 pub mod time_series;
