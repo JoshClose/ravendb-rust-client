@@ -8,7 +8,9 @@
 #   - On crates.io, add a trusted publisher to each crate: this repository, workflow
 #     `release.yml`, environment `crates-io`. crates.io only offers this for a crate that
 #     already exists, so the very first version of each crate may need a token-based publish.
-#   - Add new publishable crates to CRATES below, in dependency order.
+#   - Add new publishable crates to CRATES below, in dependency order. A crate that another
+#     published crate depends on needs a versioned entry in the root [workspace.dependencies]
+#     (and in xtask's bump table, so `upstream bump` and `merge-forward` keep it per line).
 name: Release
 
 on:
@@ -87,6 +89,14 @@ jobs:
                   errors.append(f"{name} is at version {v}, but the tag is {tag}")
           if set(publishable) != set(crates):
               errors.append(f"publishable crates {sorted(publishable)} differ from CRATES {sorted(crates)}")
+
+          # Versioned internal dependencies carry the same version (`upstream bump --crate-version`
+          # writes them; the test driver, only a dev-dependency, has none).
+          with open("Cargo.toml", "rb") as f:
+              workspace_deps = tomllib.load(f)["workspace"].get("dependencies", {})
+          for name, spec in sorted(workspace_deps.items()):
+              if isinstance(spec, dict) and "path" in spec and "version" in spec and spec["version"] != version:
+                  errors.append(f"[workspace.dependencies] {name} has version {spec['version']}, but the tag is {tag}")
 
           # The branch's pin is for the tag's line, and the tagged commit is on that line's branch.
           with open("upstream/upstream.toml", "rb") as f:

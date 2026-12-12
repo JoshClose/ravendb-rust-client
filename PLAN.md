@@ -327,7 +327,7 @@ Blob SHAs are content hashes. Equal blobs on two branches therefore mean the fil
 | `upstream fetch <ver>` | Makes partial clones (`--filter=blob:none`, sparse to the tracked paths) of `ravendb/ravendb` and the reference clients in `.upstream/`, then checks out the tags |
 | `upstream drift <ver>` | Writes `upstream/sync/<ver>.md` (contents listed below this table) |
 | `upstream mark <paths…>` | Stamps entries with the new blob SHA after porting. It refuses entries still marked `todo`. |
-| `upstream bump <ver>` | Updates the pin, the test image, the crate metadata and the version constant |
+| `upstream bump <ver>` | Updates the pin, the test image, the crate metadata and the version constant; with `--crate-version`, also the crate version and the internal dependency versions |
 | `upstream verify` | The CI guard described in §5.6 |
 | `parity` | Regenerates `PARITY.md` |
 | `api-dump <ver>` | Runs the API extractor |

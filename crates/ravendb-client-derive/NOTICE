@@ -1,0 +1,11 @@
+ravendb-rust-client
+===================
+
+This is an unofficial project. It is not affiliated with, endorsed by, or supported
+by RavenDB Ltd. "RavenDB" is a trademark of RavenDB Ltd., used here only to describe
+the database this software communicates with.
+
+Portions of this software are derived from the official RavenDB C# client
+(RavenDB.Client, https://github.com/ravendb/ravendb, src/Raven.Client),
+Copyright (c) RavenDB Ltd., which RavenDB Ltd. licenses under the MIT license for
+the purpose of communicating with RavenDB.

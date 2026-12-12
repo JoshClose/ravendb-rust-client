@@ -7,6 +7,9 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
+keywords = ["ravendb", "derive", "database"]
+categories = ["database"]
+readme = "README.md"
 
 [lib]
 proc-macro = true
