@@ -5,10 +5,12 @@
 use super::abstract_document_query::{
     AbstractDocumentQuery, ExecutedQuery, WhereParams, WhereValue,
 };
+use super::document::Document;
 use super::document_query_customization::DocumentQueryCustomization;
 use super::group_by_document_query::GroupByDocumentQuery;
 use super::method_call::MethodCall;
 use super::query_result_mode::{Projected, QueryResultMode, Tracked};
+use super::stream::{StreamResults, stream_entities, stream_projections, stream_query_into};
 use super::tokens::WhereOperator;
 use super::{Lazy, OrderingType, QueryStatistics};
 use crate::documents::queries::explanation::{ExplanationOptions, Explanations};
@@ -27,6 +29,7 @@ use std::fmt;
 use std::future::IntoFuture;
 use std::marker::PhantomData;
 use std::time::Duration;
+use tokio::io::AsyncWrite;
 
 /// Port of `IAsyncDocumentQuery<T>`: a query built method by method, run when awaited.
 ///
@@ -1024,6 +1027,63 @@ impl<'s, T, M: QueryResultMode<T>> DocumentQuery<'s, T, M> {
         }
         self.inner.take(0);
         Ok(self.inner.execute(None).await?.total_results() > 0)
+    }
+}
+
+/// Streaming.
+impl<'s, T: Document> DocumentQuery<'s, T, Tracked> {
+    /// Port of `Advanced.StreamAsync(query)` (and its `out StreamQueryStatistics`): streams
+    /// the results, read while the response arrives. The entities aren't tracked; the
+    /// [`StreamResults`] don't borrow the session and have the query's
+    /// [`statistics`](StreamResults::statistics). Counts as a session request.
+    ///
+    /// ```no_run
+    /// # use ravendb_client::prelude::*;
+    /// # #[derive(Debug, serde::Serialize, serde::Deserialize, Document)]
+    /// # struct User { id: Option<String>, name: String, age: i32 }
+    /// use futures_util::TryStreamExt;
+    ///
+    /// # async fn demo(session: &mut DocumentSession) -> ravendb_client::Result<()> {
+    /// let mut users = session.query::<User>().where_greater_than("age", 17).stream().await?;
+    /// while let Some(user) = users.try_next().await? {
+    ///     println!("{:?}: {}", user.id, user.document.name);
+    /// }
+    /// # Ok(())
+    /// # }
+    /// ```
+    ///
+    /// C# takes the query (`session.Advanced.StreamAsync(query)`); a query here borrows the
+    /// session, so it streams itself. Streams fill no out parameters
+    /// ([`statistics`](Self::statistics), …) and run no `after_query_executed` callbacks, as
+    /// in C#. Queries that wait for non-stale results can't be streamed
+    /// ([`Error::NotSupported`]).
+    pub async fn stream(self) -> Result<StreamResults<T>> {
+        stream_entities(self.inner.into_stream_parts()?).await
+    }
+}
+
+impl<'s, P: DeserializeOwned + Send + 'static> DocumentQuery<'s, P, Projected> {
+    /// Port of `Advanced.StreamAsync(query)` for a projection
+    /// ([`select_fields`](DocumentQuery::select_fields),
+    /// [`select_time_series`](DocumentQuery::select_time_series), …): see the
+    /// [entity version](DocumentQuery::stream). A time-series query streams
+    /// [`TimeSeriesRawResult`](crate::documents::queries::time_series::TimeSeriesRawResult)s
+    /// or [`TimeSeriesAggregationResult`](crate::documents::queries::time_series::TimeSeriesAggregationResult)s
+    /// (C#'s `TimeSeriesStreamResult`).
+    pub async fn stream(self) -> Result<StreamResults<P>> {
+        stream_projections(self.inner.into_stream_parts()?).await
+    }
+}
+
+impl<'s, T, M> DocumentQuery<'s, T, M> {
+    /// Port of `Advanced.StreamIntoAsync(query, output)`: writes the raw stream response
+    /// (the JSON object with the statistics and `Results`) to `output` as it arrives.
+    /// Counts as a session request.
+    pub async fn stream_into<W>(self, output: &mut W) -> Result<()>
+    where
+        W: AsyncWrite + Unpin + Send + ?Sized,
+    {
+        stream_query_into(self.inner.into_stream_parts()?, output).await
     }
 }
 

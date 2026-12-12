@@ -8,10 +8,21 @@
 //! request (query streams count it; document streams don't, as in C#). Streamed entities are
 //! never tracked.
 //!
-//! In C# the query overloads take a LINQ or document query. Here they take an
-//! [`IndexQuery`] (or raw RQL); the query builder hands its `IndexQuery` and index name to
+//! In C# the query overloads take a LINQ or document query (`Advanced.StreamAsync(query)`).
+//! A [`DocumentQuery`](super::DocumentQuery) borrows the session, so here the query builder
+//! streams itself: [`DocumentQuery::stream`](super::DocumentQuery::stream),
+//! [`RawDocumentQuery::stream`](super::RawDocumentQuery::stream) and their `stream_into`.
 //! [`AdvancedSessionOperations::stream_query`] and
-//! [`StreamQueryBuilder::index_name`].
+//! [`stream_raw_query`](AdvancedSessionOperations::stream_raw_query) take an [`IndexQuery`] or
+//! RQL.
+//!
+//! A time-series query ([`select_time_series`](super::DocumentQuery::select_time_series))
+//! streams as the other projections do: each [`StreamResult`] holds a
+//! [`TimeSeriesRawResult`](crate::documents::queries::time_series::TimeSeriesRawResult) or
+//! [`TimeSeriesAggregationResult`](crate::documents::queries::time_series::TimeSeriesAggregationResult)
+//! (port of `AsyncDocumentSession.TimeSeriesStream.cs`). C# streams the entries of each
+//! result one by one too (`TimeSeriesStreamEnumerator`); here the entries of one result are
+//! read with it.
 //!
 //! Differences from C#:
 //! - Each result is a new value. C# returns the session's instance when the session already
@@ -19,10 +30,11 @@
 //!   used while a stream is read.
 //! - The conversion events (`on_before_conversion_to_entity`,
 //!   `on_after_conversion_to_entity`) registered when the stream starts run for each result.
-//! - Projections are deserialized as a whole; picking a single projected field (C#'s
-//!   `FieldsToFetchToken`) comes with the query builder.
+//! - The conversion events don't run for the results of projections into types that aren't
+//!   entities (`select_fields::<P>`), as for queries.
 
 use super::AdvancedSessionOperations;
+use super::abstract_document_query::QueryStreamParts;
 use super::document::{Document, entity_type_of};
 use super::entity_to_json::deserialize_entity;
 use super::events::{
@@ -31,9 +43,12 @@ use super::events::{
 };
 use super::operations::load_operation::LoadOperation;
 use super::operations::load_starting_with_operation::LoadStartingWithOperation;
+use super::operations::query_operation::deserialize_projection;
 use super::operations::stream_operation::{StreamOperation, YieldStreamResults};
 use super::stream_query_statistics::StreamQueryStatistics;
+use super::tokens::FieldsToFetchToken;
 use crate::constants::documents::metadata;
+use crate::constants::time_series::QUERY_FUNCTION;
 use crate::documents::commands::{GetDocumentsCommand, StreamResult};
 use crate::documents::conventions::DocumentConventions;
 use crate::documents::queries::IndexQuery;
@@ -44,7 +59,8 @@ use futures_util::future::BoxFuture;
 use futures_util::stream::BoxStream;
 use futures_util::{Stream, StreamExt};
 use serde::Serialize;
-use serde_json::Value;
+use serde::de::DeserializeOwned;
+use serde_json::{Map, Value};
 use std::fmt;
 use std::future::IntoFuture;
 use std::marker::PhantomData;
@@ -246,6 +262,16 @@ impl AdvancedSessionOperations {
         query: IndexQuery,
         index_name: Option<&str>,
     ) -> Result<StreamResults<T>> {
+        let results = self.start_query_stream(query, index_name).await?;
+        Ok(StreamResults::new(results, EntityConversion::new(self)))
+    }
+
+    /// Sends a query stream request and reads up to the first result (the statistics).
+    async fn start_query_stream(
+        &mut self,
+        query: IndexQuery,
+        index_name: Option<&str>,
+    ) -> Result<YieldStreamResults> {
         let mut operation = StreamOperation::new();
         let mut command = operation.create_query_request(self, query)?;
         let executor = Arc::clone(&self.request_executor);
@@ -253,9 +279,86 @@ impl AdvancedSessionOperations {
             .execute(&mut command, Some(&self.session_info))
             .await?;
         let response = StreamOperation::ensure_is_acceptable(index_name, command.into_result())?;
-        let results = operation.set_result(response).await?;
-        Ok(StreamResults::new(results, EntityConversion::new(self)))
+        operation.set_result(response).await
     }
+
+    /// Port of `StreamIntoAsync(query, output)`.
+    async fn query_stream_into<W>(
+        &mut self,
+        query: IndexQuery,
+        index_name: Option<&str>,
+        output: &mut W,
+    ) -> Result<()>
+    where
+        W: AsyncWrite + Unpin + Send + ?Sized,
+    {
+        let mut operation = StreamOperation::new();
+        let mut command = operation.create_query_request(self, query)?;
+        let executor = Arc::clone(&self.request_executor);
+        executor
+            .execute(&mut command, Some(&self.session_info))
+            .await?;
+        let response = StreamOperation::ensure_is_acceptable(index_name, command.into_result())?;
+        let mut body = response.into_stream();
+        while let Some(chunk) = body.next().await {
+            write_all(output, &chunk?).await?;
+        }
+        flush(output).await
+    }
+}
+
+/// Port of `PerformQueryStreamOperation` for a query builder whose results are entities.
+pub(crate) async fn stream_entities<T: Document>(
+    parts: QueryStreamParts<'_>,
+) -> Result<StreamResults<T>> {
+    let QueryStreamParts {
+        session,
+        index_query,
+        index_name,
+        fields_to_fetch,
+        is_project_into,
+    } = parts;
+    let results = session
+        .start_query_stream(index_query, index_name.as_deref())
+        .await?;
+    let conversion =
+        EntityConversion::new(session).with_projection(fields_to_fetch, is_project_into);
+    Ok(StreamResults::new(results, conversion))
+}
+
+/// Port of `PerformQueryStreamOperation` for a query builder's projection.
+pub(crate) async fn stream_projections<T: DeserializeOwned + Send + 'static>(
+    parts: QueryStreamParts<'_>,
+) -> Result<StreamResults<T>> {
+    let QueryStreamParts {
+        session,
+        index_query,
+        index_name,
+        fields_to_fetch,
+        is_project_into,
+    } = parts;
+    let results = session
+        .start_query_stream(index_query, index_name.as_deref())
+        .await?;
+    let conversion =
+        EntityConversion::new(session).with_projection(fields_to_fetch, is_project_into);
+    Ok(StreamResults::new_projected(results, conversion))
+}
+
+/// Port of `StreamIntoAsync(query, output)` for a query builder.
+pub(crate) async fn stream_query_into<W>(parts: QueryStreamParts<'_>, output: &mut W) -> Result<()>
+where
+    W: AsyncWrite + Unpin + Send + ?Sized,
+{
+    let QueryStreamParts {
+        session,
+        index_query,
+        index_name,
+        ..
+    } = parts;
+    session
+        .query_stream_into(index_query, index_name.as_deref(), output)
+        .await
 }
 
 /// A stream of documents by id prefix: [`AdvancedSessionOperations::stream_starts_with`].
@@ -432,21 +535,9 @@ where
                 index_name,
                 output,
             } = self;
-            let mut operation = StreamOperation::new();
-            let mut command = operation.create_query_request(session, query)?;
-            let executor = Arc::clone(&session.request_executor);
-            executor
-                .execute(&mut command, Some(&session.session_info))
-                .await?;
-            let response = StreamOperation::ensure_is_acceptable(
-                index_name.as_deref(),
-                command.into_result(),
-            )?;
-            let mut body = response.into_stream();
-            while let Some(chunk) = body.next().await {
-                write_all(output, &chunk?).await?;
-            }
-            flush(output).await
+            session
+                .query_stream_into(query, index_name.as_deref(), output)
+                .await
         })
     }
 }
@@ -554,6 +645,22 @@ impl<T: Document> StreamResults<T> {
     }
 }
 
+impl<T: DeserializeOwned + Send + 'static> StreamResults<T> {
+    fn new_projected(results: YieldStreamResults, conversion: EntityConversion) -> Self {
+        let statistics = results.statistics().cloned();
+        let inner = results
+            .into_stream()
+            .map(move |document| {
+                document.and_then(|document| conversion.convert_projection(document))
+            })
+            .boxed();
+        Self {
+            inner: Mutex::new(inner),
+            statistics,
+        }
+    }
+}
+
 impl<T> StreamResults<T> {
     /// Port of the `out StreamQueryStatistics` of C#'s query `StreamAsync`: the query's
     /// statistics, read before the first result. `None` for document streams.
@@ -588,6 +695,18 @@ struct EntityConversion {
     conventions: DocumentConventions,
     before: Vec<Arc<BeforeConversionToEntityHandler>>,
     after: Vec<Arc<AfterConversionToEntityHandler>>,
+    /// The query builder's projection (C#'s `FieldsToFetchToken`), for a single projected
+    /// field.
+    fields_to_fetch: Option<FieldsToFetchToken>,
+    is_project_into: bool,
+}
+
+/// The parts of a result's `@metadata` a stream result keeps.
+struct ResultMetadata {
+    metadata: Map<String, Value>,
+    id: Option<String>,
+    change_vector: Option<String>,
+    projection: bool,
 }
 
 impl EntityConversion {
@@ -596,13 +715,25 @@ impl EntityConversion {
             conventions: session.conventions.clone(),
             before: session.events.before_conversion_to_entity.snapshot(),
             after: session.events.after_conversion_to_entity.snapshot(),
+            fields_to_fetch: None,
+            is_project_into: false,
         }
     }
 
-    /// Port of `CreateStreamResult<T>` with `QueryOperation.Deserialize` and the no-tracking
-    /// path of `TrackEntity`: the conversion events run, and documents (not projections)
-    /// with an id get it in their identity field.
-    fn convert<T: Document>(&self, mut document: Value) -> Result<StreamResult<T>> {
+    /// The projection of the query builder that streams.
+    fn with_projection(
+        mut self,
+        fields_to_fetch: Option<FieldsToFetchToken>,
+        is_project_into: bool,
+    ) -> Self {
+        self.fields_to_fetch = fields_to_fetch;
+        self.is_project_into = is_project_into;
+        self
+    }
+
+    /// Reads the metadata of a result (map-reduce results have no `@id` and no
+    /// `@change-vector`) and runs `TrackEntity`'s check.
+    fn metadata_of(document: &Value) -> Result<ResultMetadata> {
         let metadata = match document.get(metadata::KEY) {
             Some(Value::Object(metadata)) => metadata.clone(),
             _ => {
@@ -612,7 +743,6 @@ impl EntityConversion {
                 )));
             }
         };
-        // Map-reduce results have no @id and no @change-vector.
         let id = metadata
             .get(metadata::ID)
             .and_then(Value::as_str)
@@ -625,13 +755,83 @@ impl EntityConversion {
             .get(metadata::PROJECTION)
             .and_then(Value::as_bool)
             .unwrap_or(false);
-        let id_text = id.as_deref().unwrap_or_default();
-        if !projection && !id_text.is_empty() && change_vector.is_none() {
+        if let Some(id) = id.as_deref()
+            && !projection
+            && !id.is_empty()
+            && change_vector.is_none()
+        {
             // Port of TrackEntity's check.
             return Err(Error::invalid_operation(format!(
-                "Document {id_text} must have Change Vector"
+                "Document {id} must have Change Vector"
             )));
         }
+        Ok(ResultMetadata {
+            metadata,
+            id,
+            change_vector,
+            projection,
+        })
+    }
+
+    /// Deserializes a projected result, picking the field of a single-field projection
+    /// (`QueryOperation.Deserialize`). A time-series stream sends a result's entries as an
+    /// array (`TimeSeriesStreamEnumerator`); they become the `Results` of the time-series
+    /// result.
+    fn deserialize_projection<T: DeserializeOwned>(
+        &self,
+        id: Option<&str>,
+        mut document: Value,
+    ) -> Result<T> {
+        if let Value::Object(fields) = &mut document {
+            for (name, value) in fields.iter_mut() {
+                if name.starts_with(QUERY_FUNCTION) && value.is_array() {
+                    let entries = value.take();
+                    let count = entries.as_array().map_or(0, Vec::len);
+                    *value = serde_json::json!({ "Count": count, "Results": entries });
+                }
+            }
+        }
+        deserialize_projection(
+            self.fields_to_fetch.as_ref(),
+            self.is_project_into,
+            id,
+            document,
+        )
+    }
+
+    /// Port of `CreateStreamResult<T>` for a projection type (`select_fields::<P>`,
+    /// `as_projection::<P>`): no conversion events, as for query projections.
+    fn convert_projection<T: DeserializeOwned>(&self, document: Value) -> Result<StreamResult<T>> {
+        let ResultMetadata {
+            metadata,
+            id,
+            change_vector,
+            projection,
+        } = Self::metadata_of(&document)?;
+        let value = if projection {
+            self.deserialize_projection(id.as_deref(), document)?
+        } else {
+            deserialize_entity(&document, id.as_deref().unwrap_or_default())?
+        };
+        Ok(StreamResult {
+            id,
+            change_vector,
+            metadata,
+            document: value,
+        })
+    }
+
+    /// Port of `CreateStreamResult<T>` with `QueryOperation.Deserialize` and the no-tracking
+    /// path of `TrackEntity`: the conversion events run, and documents (not projections)
+    /// with an id get it in their identity field.
+    fn convert<T: Document>(&self, mut document: Value) -> Result<StreamResult<T>> {
+        let ResultMetadata {
+            metadata,
+            id,
+            change_vector,
+            projection,
+        } = Self::metadata_of(&document)?;
+        let id_text = id.as_deref().unwrap_or_default();
 
         if !self.before.is_empty() {
             let entity_type = entity_type_of::<T>();
@@ -643,7 +843,11 @@ impl EntityConversion {
                 });
             }
         }
-        let mut entity: T = deserialize_entity(&document, id_text)?;
+        let mut entity: T = if projection && self.fields_to_fetch.is_some() {
+            self.deserialize_projection(id.as_deref(), document.clone())?
+        } else {
+            deserialize_entity(&document, id_text)?
+        };
         // TrySetIdentity, as GenerateEntityIdOnTheClient.TrySetIdentity does for loads.
         if !projection
             && !id_text.is_empty()

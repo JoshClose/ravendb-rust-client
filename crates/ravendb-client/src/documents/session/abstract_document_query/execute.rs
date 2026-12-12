@@ -2,10 +2,11 @@
 //! `ExecuteActualQueryAsync`.
 
 use super::AbstractDocumentQuery;
-use crate::documents::queries::QueryResult;
+use crate::documents::queries::{IndexQuery, QueryResult};
 use crate::documents::session::AdvancedSessionOperations;
 use crate::documents::session::operations::query_operation::QueryOperation;
 use crate::documents::session::query_result_mode::QueryResultMode;
+use crate::documents::session::tokens::FieldsToFetchToken;
 use crate::exceptions::Result;
 use crate::http::RavenCommand;
 use std::sync::Arc;
@@ -36,7 +37,37 @@ impl ExecutedQuery<'_> {
     }
 }
 
+/// What streaming a query needs (the start of C#'s `PerformQueryStreamOperation`): the
+/// session, the index query and how to convert the results.
+pub(crate) struct QueryStreamParts<'s> {
+    pub(crate) session: &'s mut AdvancedSessionOperations,
+    pub(crate) index_query: IndexQuery,
+    pub(crate) index_name: Option<String>,
+    pub(crate) fields_to_fetch: Option<FieldsToFetchToken>,
+    pub(crate) is_project_into: bool,
+}
+
 impl<'s> AbstractDocumentQuery<'s> {
+    /// The query as a stream sends it (`GetIndexQuery`, with the `BeforeQueryExecuted`
+    /// callbacks), and what converting its results needs. C# fills no out parameters and
+    /// runs no `AfterQueryExecuted` callbacks for streams.
+    pub(crate) fn into_stream_parts(mut self) -> Result<QueryStreamParts<'s>> {
+        if let Some(error) = self.take_error() {
+            return Err(error);
+        }
+        let mut index_query = self.index_query()?;
+        for callback in &mut self.before_query_executed {
+            callback(&mut index_query);
+        }
+        Ok(QueryStreamParts {
+            session: self.session,
+            index_query,
+            index_name: self.index_name.take(),
+            fields_to_fetch: self.fields_to_fetch_token.take(),
+            is_project_into: self.is_project_into,
+        })
+    }
+
     /// Port of `ExecuteQueryOperationInternal(take)`: limits the page to `take` (unless a
     /// smaller page was asked for), then runs the query.
     pub(crate) async fn execute(mut self, take: Option<i64>) -> Result<ExecutedQuery<'s>> {

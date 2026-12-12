@@ -17,7 +17,7 @@ mod more_like_this;
 mod spatial;
 mod suggestions;
 
-pub(crate) use execute::ExecutedQuery;
+pub(crate) use execute::{ExecutedQuery, QueryStreamParts};
 pub(crate) use includes::QueryIncludes;
 
 use crate::constants::documents::indexing::fields::DOCUMENT_ID_FIELD_NAME;

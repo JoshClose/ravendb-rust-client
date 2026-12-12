@@ -11,7 +11,10 @@
 //!   `RavenDB_14272Test.java` (streaming a projection) and `RavenDB_16321Test.java`
 //!   (streaming from a missing index).
 //!
-//! The query builder arrives in Phase 3, so queries are written as RQL (`IndexQuery`).
+//! - Node.js `test/Ported/TimeSeries/TimeSeriesStreamingTest.ts` (time-series queries).
+//!
+//! Most tests stream an `IndexQuery` or RQL through the session; the "query builder" section
+//! streams `DocumentQuery` and `RawDocumentQuery` (C#'s `Advanced.StreamAsync(query)`).
 
 use futures_util::{StreamExt, TryStreamExt};
 use ravendb_client::documents::commands::StreamResult;
@@ -25,6 +28,7 @@ use ravendb_client::documents::operations::GetStatisticsOperation;
 use ravendb_client::documents::operations::indexes::GetIndexErrorsOperation;
 use ravendb_client::documents::operations::time_series::AppendOperation;
 use ravendb_client::documents::queries::IndexQuery;
+use ravendb_client::documents::queries::time_series::TimeSeriesRawResult;
 use ravendb_client::prelude::*;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -474,6 +478,238 @@ async fn can_stream_query_into_stream() -> TestResult {
     Ok(())
 }
 
+// --- the query builder ------------------------------------------------------------------------
+
+// Java QueryStreamingTest.canStreamQueryResults and canStreamQueryResultsWithQueryStatistics,
+// which stream `session.query(User.class, Users_ByName.class)`.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn can_stream_document_query_results() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    UsersByName.execute(&store).await?;
+    store_users(&store, 100).await?;
+    wait_for_indexing(&store).await?;
+
+    let mut session = store.open_session()?;
+    let stream = session.query_index::<User>("Users/ByName").stream().await?;
+    let statistics = stream.statistics().cloned().expect("query statistics");
+    let results: Vec<_> = stream.try_collect().await?;
+    assert_eq!(results.len(), 100);
+    results.iter().for_each(assert_stream_result_entry);
+    assert_eq!(statistics.index_name.as_deref(), Some("Users/ByName"));
+    assert_eq!(statistics.total_results, 100);
+    assert_eq!(session.advanced().number_of_requests(), 1);
+
+    // A collection query with a condition, and a raw query with a parameter.
+    let filtered: Vec<_> = session
+        .query::<User>()
+        .where_starts_with("name", "jon1")
+        .stream()
+        .await?
+        .try_collect()
+        .await?;
+    // jon1, jon10..jon19
+    assert_eq!(filtered.len(), 11);
+    let raw: Vec<_> = session
+        .raw_query::<User>("from index 'Users/ByName' where startsWith(name, $prefix)")
+        .add_parameter("prefix", "jon2")
+        .stream()
+        .await?
+        .try_collect()
+        .await?;
+    assert_eq!(raw.len(), 11);
+    assert_eq!(session.advanced().number_of_requests(), 3);
+    store.close().await;
+    Ok(())
+}
+
+// Java QueryStreamingTest.canStreamQueryIntoStream, through the query builder.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn can_stream_a_document_query_into_a_stream() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    UsersByName.execute(&store).await?;
+    store_users(&store, 10).await?;
+    wait_for_indexing(&store).await?;
+
+    let mut session = store.open_session()?;
+    let mut output: Vec<u8> = Vec::new();
+    session
+        .query_index::<User>("Users/ByName")
+        .stream_into(&mut output)
+        .await?;
+    let result: Value = serde_json::from_slice(&output)?;
+    assert_eq!(result["IndexName"], "Users/ByName");
+    assert_eq!(result["Results"].as_array().map(Vec::len), Some(10));
+
+    let mut output: Vec<u8> = Vec::new();
+    session
+        .raw_query::<User>("from Users where name = $name")
+        .add_parameter("name", "jon3")
+        .stream_into(&mut output)
+        .await?;
+    let result: Value = serde_json::from_slice(&output)?;
+    assert_eq!(result["Results"].as_array().map(Vec::len), Some(1));
+    assert_eq!(session.advanced().number_of_requests(), 2);
+    store.close().await;
+    Ok(())
+}
+
+// Java RavenDB_14272Test.streaming_query_projection and streaming_document_query_projection.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn can_stream_a_document_query_projection() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    let user_defs: HashMap<String, TalkUserDef> = [
+        ("test1".to_owned(), TalkUserDef::default()),
+        ("test2".to_owned(), TalkUserDef::default()),
+    ]
+    .into();
+    {
+        let mut session = store.open_session()?;
+        session
+            .store(UserTalk {
+                id: None,
+                user_defs: user_defs.clone(),
+                name: "Grisha".into(),
+            })
+            .await?;
+        session.save_changes().await?;
+    }
+    let mut session = store.open_session()?;
+    let results: Vec<_> = session
+        .query::<UserTalk>()
+        .select_fields::<TalkUserIds>(["userDefs"])
+        .stream()
+        .await?
+        .try_collect()
+        .await?;
+    assert_eq!(results.len(), 1);
+    let keys: BTreeSet<_> = results[0].document.user_defs.keys().cloned().collect();
+    assert_eq!(keys, user_defs.keys().cloned().collect());
+
+    // A single projected field of a scalar type is the field's value.
+    let names: Vec<String> = session
+        .query::<UserTalk>()
+        .select_fields::<String>(["name"])
+        .stream()
+        .await?
+        .map_ok(|result| result.document)
+        .try_collect()
+        .await?;
+    assert_eq!(names, ["Grisha"]);
+    store.close().await;
+    Ok(())
+}
+
+// Java RavenDB_16321Test.streamingOnIndexThatDoesNotExistShouldThrow, through the query
+// builder: the index name comes from the query.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn streaming_a_document_query_on_a_missing_index_fails() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    let mut session = store.open_session()?;
+    let error = session
+        .query_index::<Employee>("Does_Not_Exist")
+        .where_equals("firstName", "Robert")
+        .stream()
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(&error, Error::IndexDoesNotExist { message, .. } if message.contains("Does_Not_Exist")),
+        "{error:?}"
+    );
+    // Streams don't wait for non-stale results.
+    let error = session
+        .query::<Employee>()
+        .wait_for_non_stale_results(None)
+        .stream()
+        .await
+        .unwrap_err();
+    assert!(matches!(error, Error::NotSupported { .. }), "{error:?}");
+    store.close().await;
+    Ok(())
+}
+
+/// A user with an age, for the time-series query of TimeSeriesStreamingTest.ts.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, Document)]
+#[serde(rename_all = "camelCase")]
+#[ravendb(collection = "Users")]
+struct AgedUser {
+    #[serde(default)]
+    id: Option<String>,
+    name: String,
+    age: i32,
+}
+
+// Node TimeSeriesStreamingTest.canQueryTimeSeriesUsingDocumentQuery.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn can_stream_a_time_series_query() -> TestResult {
+    use chrono::{Duration as Span, Months, TimeZone, Utc};
+    use ravendb_client::documents::queries::time_series::TimeSeriesAggregationResult;
+    use ravendb_client::serde::format_date_time;
+
+    let db = database().await?;
+    let store = db.store()?;
+    let baseline = Utc.with_ymd_and_hms(2026, 1, 1, 0, 0, 0).unwrap();
+    let month_later = |t: chrono::DateTime<Utc>| t + Months::new(1);
+    {
+        let mut session = store.open_session()?;
+        session.store_with_id(
+            AgedUser {
+                id: None,
+                name: "Oren".into(),
+                age: 35,
+            },
+            "users/ayende",
+        )?;
+        let mut tsf = session.time_series_for("users/ayende", "Heartrate")?;
+        let at = |minutes| baseline + Span::minutes(minutes);
+        tsf.append_with_tag(at(61), [59.0], "watches/fitbit")?;
+        tsf.append_with_tag(at(62), [79.0], "watches/apple")?;
+        tsf.append_with_tag(at(63), [69.0], "watches/fitbit")?;
+        tsf.append_with_tag(month_later(at(61)), [159.0], "watches/apple")?;
+        tsf.append_with_tag(month_later(at(62)), [179.0], "watches/apple")?;
+        tsf.append_with_tag(month_later(at(63)), [169.0], "watches/fitbit")?;
+        session.save_changes().await?;
+    }
+
+    let mut session = store.open_session()?;
+    let docs: Vec<_> = session
+        .query::<AgedUser>()
+        .where_greater_than("age", 21)
+        .select_time_series::<TimeSeriesAggregationResult>(
+            "from Heartrate between $start and $end \
+             where Tag = 'watches/fitbit' \
+             group by '1 month' \
+             select min(), max(), avg()",
+        )
+        // Dates go in .NET's round-trip format (ADR-0006), which time-series ranges require.
+        .add_parameter("start", format_date_time(&baseline))
+        .add_parameter("end", format_date_time(&(baseline + Months::new(3))))
+        .stream()
+        .await?
+        .try_collect()
+        .await?;
+    assert_eq!(docs.len(), 1);
+    assert_eq!(docs[0].id.as_deref(), Some("users/ayende"));
+    let results = &docs[0].document.results;
+    assert_eq!(results.len(), 2);
+    assert_eq!(results[0].max.as_deref(), Some(&[69.0][..]));
+    assert_eq!(results[0].min.as_deref(), Some(&[59.0][..]));
+    assert_eq!(results[0].average.as_deref(), Some(&[64.0][..]));
+    assert_eq!(results[1].max.as_deref(), Some(&[169.0][..]));
+    assert_eq!(results[1].min.as_deref(), Some(&[169.0][..]));
+    assert_eq!(results[1].average.as_deref(), Some(&[169.0][..]));
+    store.close().await;
+    Ok(())
+}
+
 // Java RavenDB_16321Test.streamingOnIndexThatDoesNotExistShouldThrow.
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
@@ -698,6 +934,26 @@ async fn can_stream_query_results_with_time_series() -> TestResult {
             .as_array()
             .unwrap_or_else(|| panic!("entries in {result:?}"));
         assert_eq!(entries.len(), 1);
+    }
+
+    // The same through the query builder: one raw result per user.
+    let results: Vec<_> = session
+        .query::<User>()
+        .select_time_series::<TimeSeriesRawResult>("from Heartrate")
+        .stream()
+        .await?
+        .try_collect()
+        .await?;
+    assert_eq!(results.len(), 20);
+    for result in &results {
+        assert!(
+            result
+                .id
+                .as_deref()
+                .is_some_and(|id| id.starts_with("users/"))
+        );
+        assert_eq!(result.document.count, 1);
+        assert_eq!(result.document.results.len(), 1);
     }
     store.close().await;
     Ok(())

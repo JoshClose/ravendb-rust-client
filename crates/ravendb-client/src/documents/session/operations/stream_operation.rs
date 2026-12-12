@@ -14,8 +14,10 @@
 //! property doesn't break it. An `Error` property, before or after the results, fails the
 //! stream with the server's message.
 //!
-//! `TimeSeriesStreamOperation` and the time-series parts (`SetResultForTimeSeries`,
-//! `TimeSeriesStreamEnumerator`) come with time-series streaming.
+//! A time-series query result is read as a whole, its entries included; C#'s
+//! `SetResultForTimeSeries` and `TimeSeriesStreamEnumerator` stream the entries of each result
+//! one by one. `TimeSeriesStreamOperation` (streaming one document's time series) isn't
+//! ported.
 
 use crate::documents::commands::{QueryStreamCommand, StreamCommand, StreamResultResponse};
 use crate::documents::queries::IndexQuery;

@@ -2,7 +2,9 @@
 //! `IAsyncRawDocumentQuery`/`IRawDocumentQuery`: a query given as RQL text.
 
 use super::abstract_document_query::AbstractDocumentQuery;
+use super::document::Document;
 use super::query_result_mode::{Projected, QueryResultMode, Tracked};
+use super::stream::{StreamResults, stream_entities, stream_projections, stream_query_into};
 use super::{Lazy, QueryStatistics};
 use crate::documents::queries::parameters::to_parameter;
 use crate::documents::queries::timings::QueryTimings;
@@ -10,10 +12,12 @@ use crate::documents::queries::{IndexQuery, ProjectionBehavior, QueryOperator, Q
 use crate::exceptions::{Error, Result};
 use futures_util::future::BoxFuture;
 use serde::Serialize;
+use serde::de::DeserializeOwned;
 use std::fmt;
 use std::future::IntoFuture;
 use std::marker::PhantomData;
 use std::time::Duration;
+use tokio::io::AsyncWrite;
 
 /// Port of `IAsyncRawDocumentQuery<T>`: an RQL query with parameters, from
 /// [`DocumentSession::raw_query`](super::DocumentSession::raw_query).
@@ -272,6 +276,34 @@ impl<'s, T, M: QueryResultMode<T>> RawDocumentQuery<'s, T, M> {
     pub async fn any(mut self) -> Result<bool> {
         self.inner.take(0);
         Ok(self.inner.execute(None).await?.total_results() > 0)
+    }
+}
+
+/// Streaming.
+impl<'s, T: Document> RawDocumentQuery<'s, T, Tracked> {
+    /// Port of `Advanced.StreamAsync(rawQuery)`: see
+    /// [`DocumentQuery::stream`](super::DocumentQuery::stream).
+    pub async fn stream(self) -> Result<StreamResults<T>> {
+        stream_entities(self.inner.into_stream_parts()?).await
+    }
+}
+
+impl<'s, P: DeserializeOwned + Send + 'static> RawDocumentQuery<'s, P, Projected> {
+    /// Port of `Advanced.StreamAsync(rawQuery)` for a projection: see
+    /// [`DocumentQuery::stream`](super::DocumentQuery::stream).
+    pub async fn stream(self) -> Result<StreamResults<P>> {
+        stream_projections(self.inner.into_stream_parts()?).await
+    }
+}
+
+impl<'s, T, M> RawDocumentQuery<'s, T, M> {
+    /// Port of `Advanced.StreamIntoAsync(rawQuery, output)`: see
+    /// [`DocumentQuery::stream_into`](super::DocumentQuery::stream_into).
+    pub async fn stream_into<W>(self, output: &mut W) -> Result<()>
+    where
+        W: AsyncWrite + Unpin + Send + ?Sized,
+    {
+        stream_query_into(self.inner.into_stream_parts()?, output).await
     }
 }
 

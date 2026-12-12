@@ -222,7 +222,8 @@ pub(crate) fn is_projection(metadata: &serde_json::Map<String, Value>) -> bool {
 /// type or an enum, and the whole projection otherwise. Rust can't ask what `T` is, so the
 /// whole projection is tried first and the field's value second.
 pub(crate) fn deserialize_projection<T: DeserializeOwned>(
-    context: &ConvertContext<'_, '_>,
+    fields_to_fetch: Option<&FieldsToFetchToken>,
+    is_project_into: bool,
     id: Option<&str>,
     document: Value,
 ) -> Result<T> {
@@ -233,9 +234,7 @@ pub(crate) fn deserialize_projection<T: DeserializeOwned>(
             std::any::type_name::<T>()
         )
     };
-    let single = context
-        .fields_to_fetch
-        .filter(|f| f.projections.as_ref().is_some_and(|p| p.len() == 1));
+    let single = fields_to_fetch.filter(|f| f.projections.as_ref().is_some_and(|p| p.len() == 1));
     let Some(fields_to_fetch) = single else {
         return T::deserialize(&document).map_err(|e| Error::deserialization(&describe(), e));
     };
@@ -258,7 +257,7 @@ pub(crate) fn deserialize_projection<T: DeserializeOwned>(
     let field_value = document.get(projection_field).cloned();
     let is_time_series_field = projection.starts_with(QUERY_FUNCTION);
     let mut candidate = document;
-    if !context.is_project_into || is_time_series_field {
+    if !is_project_into || is_time_series_field {
         let first_field = fields_to_fetch.fields_to_fetch.first().cloned().flatten();
         if is_time_series_field || first_field.as_deref() == Some(projection.as_str()) {
             match &field_value {

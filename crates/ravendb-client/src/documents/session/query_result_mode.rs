@@ -82,7 +82,12 @@ impl<T: Document> QueryResultMode<T> for Tracked {
                 None => Ok(Doc::new(deserialize_entity::<T>(&document, "")?, None)),
             };
         }
-        let entity: T = deserialize_projection(context, id.as_deref(), document)?;
+        let entity: T = deserialize_projection(
+            context.fields_to_fetch,
+            context.is_project_into,
+            id.as_deref(),
+            document,
+        )?;
         Ok(Doc::new(entity, id))
     }
 }
@@ -96,6 +101,11 @@ impl<T: DeserializeOwned + Send + 'static> QueryResultMode<T> for Projected {
         if !is_projection(result_metadata(&document)?) {
             return deserialize_entity(&document, id.as_deref().unwrap_or_default());
         }
-        deserialize_projection(context, id.as_deref(), document)
+        deserialize_projection(
+            context.fields_to_fetch,
+            context.is_project_into,
+            id.as_deref(),
+            document,
+        )
     }
 }
