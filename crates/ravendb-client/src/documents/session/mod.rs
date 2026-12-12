@@ -39,6 +39,10 @@ pub(crate) mod session_time_series;
 mod tracked_entities;
 
 pub use advanced::{AdvancedSessionOperations, ConditionalLoadResult};
+pub use cluster_transaction::{
+    ClusterTransactionOperations, CompareExchangeSessionValue, CompareExchangeValuesStartingWith,
+    LazyClusterTransactionOperations,
+};
 pub use doc::{Doc, DocMut, DocRef};
 #[doc(hidden)]
 pub use document::IdentityField;
