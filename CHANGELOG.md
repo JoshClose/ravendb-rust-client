@@ -17,3 +17,8 @@ GitHub Release notes.
 - Changes API (Phase 6): `store.changes(database)` with document, collection, prefix, index,
   operation, counter and time-series subscriptions as `Stream`s, reconnecting with C#'s
   back-off; operation handles wait for completion through it (`OperationStatusFetchMode`).
+- Indexes (Phase 4): `IndexDefinition` with field options, spatial and analyzer settings,
+  configuration, additional sources and assemblies; map, multi-map, map-reduce, JavaScript,
+  counters and time-series indexes through the `IndexCreationTask` trait and
+  `IndexCreation::create_indexes`; every index operation (put, get, delete, reset, enable,
+  disable, start, stop, lock, priority, errors, statistics, performance, terms, has-changed).

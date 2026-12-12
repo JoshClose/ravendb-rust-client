@@ -2,13 +2,15 @@
 //! `DatabaseStatistics.cs`, `AbstractDatabaseStatistics.cs`, `IndexInformation.cs` and
 //! `EssentialIndexInformation.cs`.
 //!
-//! The index enums of `IndexInformation` (`IndexLockMode`, `IndexPriority`, `IndexType`,
-//! `IndexSourceType`, `IndexState`, `ArchivedDataProcessingBehavior`) belong to
-//! `Documents.Indexes`, which arrives in Phase 4; until then they are the strings the server
-//! sends.
+//! The index enums of `IndexInformation` are those of
+//! [`documents::indexes`](crate::documents::indexes).
 
 use super::MaintenanceOperation;
 use crate::documents::conventions::DocumentConventions;
+use crate::documents::data_archival::ArchivedDataProcessingBehavior;
+use crate::documents::indexes::{
+    IndexLockMode, IndexPriority, IndexSourceType, IndexState, IndexType,
+};
 use crate::exceptions::{Error, Result};
 use crate::http::raven_command::take_result;
 use crate::http::{RavenCommand, RavenRequest, ServerNode};
@@ -109,27 +111,27 @@ pub struct IndexInformation {
     /// Port of `Name`.
     #[serde(default)]
     pub name: String,
-    /// Port of `LockMode` (`Unlock`, `LockedIgnore`, `LockedError`).
+    /// Port of `LockMode`.
     #[serde(default)]
-    pub lock_mode: Option<String>,
-    /// Port of `Priority` (`Low`, `Normal`, `High`).
+    pub lock_mode: IndexLockMode,
+    /// Port of `Priority`.
     #[serde(default)]
-    pub priority: Option<String>,
-    /// Port of `Type` (`Map`, `MapReduce`, `AutoMap`, …).
+    pub priority: IndexPriority,
+    /// Port of `Type`.
     #[serde(default, rename = "Type")]
-    pub index_type: Option<String>,
-    /// Port of `SourceType` (`Documents`, `Counters`, `TimeSeries`).
+    pub index_type: IndexType,
+    /// Port of `SourceType`.
     #[serde(default)]
-    pub source_type: Option<String>,
+    pub source_type: IndexSourceType,
     /// Port of `ArchivedDataProcessingBehavior`.
     #[serde(default)]
-    pub archived_data_processing_behavior: Option<String>,
+    pub archived_data_processing_behavior: Option<ArchivedDataProcessingBehavior>,
     /// Port of `IsStale`.
     #[serde(default)]
     pub is_stale: bool,
-    /// Port of `State` (`Normal`, `Disabled`, `Idle`, `Error`).
+    /// Port of `State`.
     #[serde(default)]
-    pub state: Option<String>,
+    pub state: IndexState,
     /// Port of `LastIndexingTime`.
     #[serde(default, with = "crate::serde::date_time::option")]
     pub last_indexing_time: Option<DateTime<Utc>>,
@@ -264,7 +266,7 @@ mod tests {
         assert_eq!(stats.count_of_documents, 3);
         assert_eq!(stats.count_of_indexes, 1);
         assert_eq!(stats.indexes[0].name, "Auto/Users/ByName");
-        assert_eq!(stats.indexes[0].index_type.as_deref(), Some("AutoMap"));
+        assert_eq!(stats.indexes[0].index_type, IndexType::AutoMap);
         assert!(stats.stale_indexes().is_empty());
         assert!(stats.is_64_bit);
         assert_eq!(stats.last_doc_etag, Some(6));

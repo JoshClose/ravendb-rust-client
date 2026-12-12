@@ -3,9 +3,11 @@
 pub mod changes;
 pub mod commands;
 pub mod conventions;
+pub mod data_archival;
 mod document_store;
 mod events;
 pub mod identity;
+pub mod indexes;
 pub mod operations;
 pub mod queries;
 pub mod session;
