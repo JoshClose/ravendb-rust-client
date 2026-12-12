@@ -1,8 +1,8 @@
 //! Port of `SessionInfo` (`Raven.Client/Documents/Session/SessionInfo.cs`).
 //!
-//! The session (Phase 2) creates one per session and adds the link to the conventions'
-//! `LoadBalancerPerSessionContextSelector`, which C# calls the first time the session id is
-//! read. Until then the context comes only from [`SessionInfo::set_context`].
+//! The session creates one per session ([`SessionInfo::for_session`]), with the context from
+//! the conventions' `LoadBalancerPerSessionContextSelector`, which C# asks for the first
+//! time the session id is read.
 
 use crate::documents::conventions::DocumentConventions;
 use crate::exceptions::{Error, Result};
@@ -53,6 +53,30 @@ impl SessionInfo {
                 == LoadBalanceBehavior::UseSessionContext,
             ..Self::default()
         }
+    }
+
+    /// Port of `SessionInfo(session, options, documentStore, asyncCommandRunning)`: the info
+    /// of a session on `database`. The session context comes from the conventions'
+    /// [`load_balancer_per_session_context_selector`](DocumentConventions::load_balancer_per_session_context_selector)
+    /// (still replaceable with [`set_context`](Self::set_context) until the id is used).
+    pub(crate) fn for_session(
+        conventions: &DocumentConventions,
+        database: &str,
+        no_caching: bool,
+        last_cluster_transaction_index: Option<i64>,
+    ) -> Self {
+        let info = Self::from_conventions(conventions);
+        if let Some(context) = conventions.load_balancer_per_session_context_selector(database) {
+            if info.use_session_context {
+                info.can_use_load_balance_behavior
+                    .store(true, Ordering::Relaxed);
+            }
+            let id = info.compute_session_id(Some(&context));
+            lock(&info.session_id).id = Some(id);
+        }
+        info.set_last_cluster_transaction_index(last_cluster_transaction_index);
+        info.set_no_caching(no_caching);
+        info
     }
 
     /// Session info with the given session id. `can_use_load_balance_behavior` says whether

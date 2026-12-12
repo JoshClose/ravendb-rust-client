@@ -29,3 +29,9 @@ GitHub Release notes.
   essential, detailed and collection statistics, single-document and JSON patches, and the
   conflicts, document-size, collection-fields and preview commands. `DatabaseRecord` has
   typed revisions, time-series, expiration, refresh and data-archival configuration.
+- The session (Phase 2): `#[derive(Document)]`, `store.open_session()`, `Doc<T>` handles
+  with an identity map, `load` (includes, `load_many`, by prefix, conditional), `store`
+  with HiLo and server-generated ids, `delete`, `save_changes` in one batch with
+  optimistic concurrency and deferred commands, change tracking (dirty flags or full
+  diff, `what_changed`), unknown-field preservation, the advanced operations (evict,
+  refresh, exists, metadata, …) and the session events.

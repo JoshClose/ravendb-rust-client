@@ -10,14 +10,18 @@
 //! The C# classes are `AsyncHiLoIdGenerator`, `AsyncMultiTypeHiLoIdGenerator` and
 //! `AsyncMultiDatabaseHiLoIdGenerator`; `IHiLoIdGenerator` is the interface of the last
 //! one, which [`DocumentStore::hilo_id_generator`](crate::DocumentStore::hilo_id_generator)
-//! returns. `GenerateEntityIdOnTheClient` and `AsyncDocumentIdGeneration` belong to the
-//! session and come with it (Phase 2).
+//! returns. [`GenerateEntityIdOnTheClient`] reads, generates and writes entity ids for the
+//! session. C#'s `AsyncDocumentIdGeneration` isn't ported: it defers id generation for the
+//! synchronous `Store` overload of the async session, and the Rust session's `store` is
+//! async and generates the id before it returns.
 
+mod generate_entity_id_on_the_client;
 mod hilo_id_generator;
 mod hilo_result;
 mod multi_database_hilo_id_generator;
 mod multi_type_hilo_id_generator;
 
+pub use generate_entity_id_on_the_client::GenerateEntityIdOnTheClient;
 pub use hilo_id_generator::{HiLoIdGenerator, NextId};
 pub use hilo_result::{HiLoResult, HiloDocument};
 pub use multi_database_hilo_id_generator::MultiDatabaseHiLoIdGenerator;

@@ -26,6 +26,9 @@ flate2 = "1.1.11"
 futures-util = { version = "0.3.34", features = ["sink"] }
 http = "1.6.0"
 indexmap = { version = "2.14.2", features = ["serde"] }
+# `#[derive(Document)]`, re-exported as `ravendb_client::Document`. A path dependency like the
+# test driver's; versioned internal dependencies come with the release work (Phase 8).
+ravendb-client-derive = { path = "../ravendb-client-derive" }
 regex = "1.13.2"
 reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "http2", "gzip", "deflate", "zstd", "stream"] }
 # The TLS stack reqwest uses: read PEM certificates and recognize certificate errors (name

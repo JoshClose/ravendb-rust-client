@@ -9,9 +9,57 @@ pub fn client_version_banner() -> String {
 }
 // ANCHOR_END: client_version
 
+// ANCHOR: first_program
+use ravendb_client::prelude::*;
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Serialize, Deserialize, Document)]
+#[serde(rename_all = "PascalCase")]
+pub struct Product {
+    #[serde(default)]
+    pub id: Option<String>,
+    pub name: String,
+    pub price: f64,
+}
+
+/// Connects, stores a product and loads it back in a second session.
+pub async fn first_program(url: &str, database: &str) -> Result<String> {
+    let store = DocumentStore::builder()
+        .urls([url])
+        .database(database)
+        .initialize()?;
+
+    let mut session = store.open_session()?;
+    let product = session
+        .store(Product {
+            id: None,
+            name: "Chai".into(),
+            price: 18.0,
+        })
+        .await?;
+    session.save_changes().await?;
+    let id = product.id().expect("an id was generated");
+
+    let mut session = store.open_session()?;
+    let loaded = session.load::<Product>(id.as_str()).await?;
+    let name = loaded.map(|p| p.read().name.clone()).unwrap_or_default();
+
+    store.close().await;
+    Ok(name)
+}
+// ANCHOR_END: first_program
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    #[ignore = "requires a RavenDB server"]
+    async fn the_first_program_runs() -> std::result::Result<(), Box<dyn std::error::Error>> {
+        let db = ravendb_test_driver::database().await?;
+        assert_eq!(first_program(db.server_url(), db.name()).await?, "Chai");
+        Ok(())
+    }
 
     #[test]
     fn banner_names_the_upstream_version() {

@@ -1,0 +1,315 @@
+//! Port of `Raven.Client/Documents/Session/Operations/BatchOperation.cs`: turns the session's
+//! changes into one `SingleNodeBatchCommand` and applies its result.
+//!
+//! Results of attachment, counter and compare-exchange commands are left to those features,
+//! which apply them to their own session state.
+
+use crate::constants::documents::metadata;
+use crate::documents::commands::batches::{
+    BatchCommandResult, CommandData, CommandType, SingleNodeBatchCommand,
+};
+use crate::documents::session::in_memory_document_session_operations::{
+    CommandSlot, SaveChangesData,
+};
+use crate::documents::session::{AdvancedSessionOperations, TransactionMode};
+use crate::exceptions::{Error, Result};
+use serde_json::{Map, Value};
+
+/// Port of `BatchOperation`.
+#[derive(Debug)]
+pub(crate) struct BatchOperation {
+    data: Option<SaveChangesData>,
+    session_commands_count: usize,
+    all_commands_count: usize,
+}
+
+impl BatchOperation {
+    pub(crate) fn new() -> Self {
+        Self {
+            data: None,
+            session_commands_count: 0,
+            all_commands_count: 0,
+        }
+    }
+
+    /// Port of `CreateRequest`: `None` when there is nothing to save.
+    pub(crate) fn create_request(
+        &mut self,
+        session: &mut AdvancedSessionOperations,
+    ) -> Result<Option<SingleNodeBatchCommand>> {
+        let mut data = session.prepare_for_save_changes()?;
+        self.session_commands_count = data.session_commands.len();
+        let mut commands = std::mem::take(&mut data.session_commands);
+        commands.append(&mut data.deferred_commands);
+        if let Err(error) = validate_cluster_transaction(session, &commands) {
+            session.restore_after_failed_save(&data);
+            return Err(error);
+        }
+        self.all_commands_count = commands.len();
+        if self.all_commands_count == 0 {
+            return Ok(None);
+        }
+        if let Err(error) = session.increment_request_count() {
+            session.restore_after_failed_save(&data);
+            return Err(error);
+        }
+        session.mark_pending(&data);
+        let options = session.save_changes_options.clone();
+        let command = if session.transaction_mode == TransactionMode::ClusterWide {
+            SingleNodeBatchCommand::cluster_wide(
+                &session.conventions,
+                commands,
+                options,
+                session.disable_atomic_document_writes_in_cluster_wide_transaction,
+            )
+        } else {
+            let command = SingleNodeBatchCommand::new(&session.conventions, commands);
+            match options {
+                Some(options) => command.options(options),
+                None => command,
+            }
+        };
+        self.data = Some(data);
+        Ok(Some(command))
+    }
+
+    /// Restores the session after the batch failed.
+    pub(crate) fn restore(&mut self, session: &mut AdvancedSessionOperations) {
+        if let Some(data) = &self.data {
+            session.restore_after_failed_save(data);
+        }
+    }
+
+    /// Port of `SetResult`.
+    pub(crate) fn set_result(
+        &mut self,
+        session: &mut AdvancedSessionOperations,
+        result: BatchCommandResult,
+    ) -> Result<()> {
+        let Some(mut data) = self.data.take() else {
+            return Ok(());
+        };
+        session.clear_session_state_after_successful_save_changes(&mut data);
+        if session.transaction_mode == TransactionMode::ClusterWide
+            && result.transaction_index.unwrap_or_default() <= 0
+        {
+            return Err(Error::ClientVersionMismatch {
+                message: format!(
+                    "Cluster transaction was send to a node that is not supporting it. So it was executed ONLY on the requested node (database '{}').",
+                    session.database
+                ),
+            });
+        }
+        for (index, batch_result) in result
+            .results
+            .iter()
+            .enumerate()
+            .take(self.all_commands_count)
+        {
+            let Value::Object(batch_result) = batch_result else {
+                continue;
+            };
+            let command_type = command_type_of(batch_result);
+            if index < self.session_commands_count {
+                match command_type {
+                    CommandType::Put => {
+                        if let Some(CommandSlot::Put(key)) = data.slots.get(index) {
+                            handle_put(session, Some(*key), batch_result)?;
+                        }
+                    }
+                    CommandType::ForceRevisionCreation => {
+                        handle_force_revision_creation(session, batch_result)?;
+                    }
+                    CommandType::Delete => handle_delete(session, batch_result)?,
+                    // Applied by the cluster-transaction session.
+                    CommandType::CompareExchangePut | CommandType::CompareExchangeDelete => {}
+                    other => {
+                        return Err(Error::not_supported(format!(
+                            "Command '{}' is not supported.",
+                            other.as_str()
+                        )));
+                    }
+                }
+            } else {
+                match command_type {
+                    CommandType::Put => handle_put(session, None, batch_result)?,
+                    CommandType::Delete => handle_delete(session, batch_result)?,
+                    CommandType::Patch => handle_patch(session, batch_result, false)?,
+                    CommandType::JsonPatch => handle_patch(session, batch_result, true)?,
+                    // Applied by the features that own the session state they change
+                    // (attachments, counters, time series, compare exchange, revisions).
+                    CommandType::AttachmentPut
+                    | CommandType::AttachmentDelete
+                    | CommandType::AttachmentMove
+                    | CommandType::AttachmentCopy
+                    | CommandType::CompareExchangePut
+                    | CommandType::CompareExchangeDelete
+                    | CommandType::ForceRevisionCreation
+                    | CommandType::Counters
+                    | CommandType::TimeSeries
+                    | CommandType::TimeSeriesWithIncrements
+                    | CommandType::TimeSeriesCopy
+                    | CommandType::BatchPatch => {}
+                    other => {
+                        return Err(Error::not_supported(format!(
+                            "Command '{}' is not supported.",
+                            other.as_str()
+                        )));
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Port of `GetCommandType`.
+fn command_type_of(batch_result: &Map<String, Value>) -> CommandType {
+    match batch_result.get("Type").and_then(Value::as_str) {
+        Some(name) => CommandType::from(name.to_owned()),
+        None => CommandType::None,
+    }
+}
+
+/// Port of `ValidateClusterTransaction`.
+fn validate_cluster_transaction(
+    session: &AdvancedSessionOperations,
+    commands: &[Box<dyn CommandData>],
+) -> Result<()> {
+    if session.transaction_mode != TransactionMode::ClusterWide {
+        return Ok(());
+    }
+    if session.use_optimistic_concurrency {
+        return Err(Error::not_supported(
+            "use_optimistic_concurrency is not supported with transaction_mode set to ClusterWide",
+        ));
+    }
+    for command in commands {
+        match command.command_type() {
+            CommandType::Put | CommandType::Delete => {
+                if command.change_vector().is_some() {
+                    return Err(Error::not_supported(format!(
+                        "Optimistic concurrency for '{}' is not supported when using a cluster transaction.",
+                        command.id().unwrap_or_default()
+                    )));
+                }
+            }
+            CommandType::CompareExchangeDelete | CommandType::CompareExchangePut => {}
+            other => {
+                return Err(Error::not_supported(format!(
+                    "The command '{}' is not supported in a cluster session.",
+                    other.as_str()
+                )));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn string_field<'a>(
+    batch_result: &'a Map<String, Value>,
+    command_type: &str,
+    field: &str,
+) -> Result<&'a str> {
+    batch_result
+        .get(field)
+        .and_then(Value::as_str)
+        .ok_or_else(|| missing_field(command_type, field))
+}
+
+/// Port of `ThrowMissingField`.
+fn missing_field(command_type: &str, field: &str) -> Error {
+    Error::invalid_operation(format!(
+        "{command_type} response is invalid. Field '{field}' is missing."
+    ))
+}
+
+/// Port of `HandlePut`: a session put updates its entity; a deferred put updates the
+/// tracked entity with that id, if any.
+fn handle_put(
+    session: &mut AdvancedSessionOperations,
+    key: Option<usize>,
+    batch_result: &Map<String, Value>,
+) -> Result<()> {
+    let id = string_field(batch_result, "PUT", metadata::ID)?;
+    let change_vector = string_field(batch_result, "PUT", metadata::CHANGE_VECTOR)?;
+    let key = match key {
+        Some(key) => key,
+        None => match session.tracked_key(id) {
+            Some(key) => key,
+            None => return Ok(()),
+        },
+    };
+    session.handle_metadata_modifications(key, batch_result, id, change_vector);
+    session.invoke_after_save_changes(key);
+    Ok(())
+}
+
+/// Port of `HandleDelete`.
+fn handle_delete(
+    session: &mut AdvancedSessionOperations,
+    batch_result: &Map<String, Value>,
+) -> Result<()> {
+    let id = string_field(batch_result, "DELETE", "Id")?;
+    session.handle_delete_result(id);
+    Ok(())
+}
+
+/// Port of `HandleForceRevisionCreation`.
+fn handle_force_revision_creation(
+    session: &mut AdvancedSessionOperations,
+    batch_result: &Map<String, Value>,
+) -> Result<()> {
+    let created = batch_result
+        .get("RevisionCreated")
+        .and_then(Value::as_bool)
+        .ok_or_else(|| missing_field("ForceRevisionCreation", "RevisionCreated"))?;
+    if !created {
+        // No forced revision was created; nothing to update.
+        return Ok(());
+    }
+    let id = string_field(batch_result, "ForceRevisionCreation", metadata::ID)?;
+    let change_vector = string_field(
+        batch_result,
+        "ForceRevisionCreation",
+        metadata::CHANGE_VECTOR,
+    )?;
+    let Some(key) = session.tracked_key(id) else {
+        return Ok(());
+    };
+    session.handle_metadata_modifications(key, batch_result, id, change_vector);
+    session.invoke_after_save_changes(key);
+    Ok(())
+}
+
+/// Port of `HandlePatch` and `HandleJsonPatch`.
+fn handle_patch(
+    session: &mut AdvancedSessionOperations,
+    batch_result: &Map<String, Value>,
+    json_patch: bool,
+) -> Result<()> {
+    let command_type = if json_patch { "JsonPatch" } else { "PATCH" };
+    let status = string_field(batch_result, command_type, "PatchStatus")?;
+    let applies = if json_patch {
+        status.eq_ignore_ascii_case("Patched")
+    } else {
+        status.eq_ignore_ascii_case("Created") || status.eq_ignore_ascii_case("Patched")
+    };
+    if !applies {
+        return Ok(());
+    }
+    let Some(document) = batch_result
+        .get("ModifiedDocument")
+        .filter(|d| d.is_object())
+    else {
+        return Ok(());
+    };
+    let id = string_field(batch_result, command_type, "Id")?;
+    if session.tracked_key(id).is_none() {
+        return Ok(());
+    }
+    let change_vector = string_field(batch_result, command_type, "ChangeVector")?;
+    let last_modified = batch_result.get("LastModified");
+    session.handle_patch_result(id, document.clone(), change_vector, last_modified);
+    Ok(())
+}

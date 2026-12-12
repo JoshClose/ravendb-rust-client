@@ -100,6 +100,34 @@ pub enum Error {
         message: String,
     },
 
+    /// The session needed a tracked entity that a `Doc` guard (`read()`/`write()`) still
+    /// borrows; drop the guard and call again. The session never blocks on an entity
+    /// (ADR-0001). No C# equivalent.
+    #[error("{message}")]
+    #[non_exhaustive]
+    EntityLocked {
+        /// What the session was doing.
+        message: String,
+        /// The id of the borrowed entity.
+        id: String,
+    },
+
+    /// A document is tracked by the session as one type and was asked for as another (C#'s
+    /// `InvalidCastException` from `TrackEntity<T>`). Rust has no inheritance: load
+    /// polymorphic documents as an enum type.
+    #[error("{message}")]
+    #[non_exhaustive]
+    TypeMismatch {
+        /// The error message.
+        message: String,
+        /// The document id.
+        id: String,
+        /// The type that was asked for.
+        expected: String,
+        /// The type the session tracks the document as.
+        actual: String,
+    },
+
     /// A value could not be serialized to JSON.
     #[error("{message}")]
     #[non_exhaustive]
@@ -1021,10 +1049,10 @@ impl Error {
     /// Whether C# would throw this as a `RavenException` (or a subclass), the type most C#
     /// code catches. False for the client-side errors ([`Error::InvalidArgument`],
     /// [`Error::InvalidOperation`], [`Error::Aggregate`], [`Error::NotSupported`],
-    /// [`Error::Serialization`], [`Error::InvalidData`], [`Error::Transport`],
-    /// [`Error::Timeout`]) and for the `Raven.Client` exceptions that derive from
-    /// `System.Exception` directly ([`Error::AllTopologyNodesDown`],
-    /// [`Error::InvalidNetworkTopology`],
+    /// [`Error::EntityLocked`], [`Error::TypeMismatch`], [`Error::Serialization`],
+    /// [`Error::InvalidData`], [`Error::Transport`], [`Error::Timeout`]) and for the
+    /// `Raven.Client` exceptions that derive from `System.Exception` directly
+    /// ([`Error::AllTopologyNodesDown`], [`Error::InvalidNetworkTopology`],
     /// [`Error::LegacyReplicationViolation`], [`Error::RequestedNodeUnavailable`],
     /// [`Error::UnsuccessfulRequest`]).
     pub fn is_raven(&self) -> bool {
@@ -1034,6 +1062,8 @@ impl Error {
                 | Error::InvalidOperation { .. }
                 | Error::Aggregate { .. }
                 | Error::NotSupported { .. }
+                | Error::EntityLocked { .. }
+                | Error::TypeMismatch { .. }
                 | Error::Serialization { .. }
                 | Error::InvalidData { .. }
                 | Error::Transport { .. }
