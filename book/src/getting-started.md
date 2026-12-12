@@ -1,23 +1,27 @@
 # Getting started
 
-> **Not on crates.io yet.** The first release will be `6.2.0`, published together with
-> `7.2.0` for RavenDB 7.2.
+> **Pre-release.** The first releases on crates.io are `6.2.0-alpha.1` and `7.2.0-alpha.1`.
+> The API can still change before `6.2.0` and `7.2.0`.
 
 ## Install
 
-Until the first release, depend on this line's branch on GitHub:
-
-```toml
-[dependencies]
-{{#include ../generated/cargo-git.toml}}
-```
-
-Once releases are on crates.io, pin the series that matches your server with a tilde
-requirement, as explained in [Choosing a version](choosing-a-version.md):
+Add the release series that matches your server, as explained in
+[Choosing a version](choosing-a-version.md):
 
 ```toml
 [dependencies]
 {{#include ../generated/cargo-release.toml}}
+```
+
+While a line only has pre-releases, the requirement names the exact version, because Cargo
+picks a pre-release only when the requirement names one. From the line's first stable
+release on, it is a tilde requirement such as `"~6.2"`.
+
+To follow this line's branch on GitHub instead of its releases:
+
+```toml
+[dependencies]
+{{#include ../generated/cargo-git.toml}}
 ```
 
 ## Pick a line
