@@ -17,10 +17,9 @@ use ravendb_client::documents::operations::backups::{
 };
 use ravendb_client::documents::operations::{OperationHandle, OperationResult};
 use ravendb_client::prelude::*;
-use ravendb_client::server_wide::DatabaseRecord;
 use ravendb_client::server_wide::operations::{
-    CreateDatabaseOperation, DeleteDatabasesOperation, GetDatabaseRecordOperation,
-    RestoreBackupOperation,
+    CreateDatabaseOperation, DatabaseRecordBuilder, DeleteDatabasesOperation,
+    GetDatabaseRecordOperation, RestoreBackupOperation,
 };
 use serde_json::{Value, json};
 use std::future::Future;
@@ -457,11 +456,11 @@ async fn can_back_up_a_sharded_database() -> TestResult {
     let db = ravendb_test_driver::database().await?;
     let store = db.store()?;
     let sharded = format!("{}_sharded", db.name());
-    let mut record = DatabaseRecord::new(&sharded);
-    record.sharding = Some(json!({
-        "Orchestrator": { "Topology": { "Members": ["A"] } },
-        "Shards": { "1": { "Members": ["A"] }, "2": { "Members": ["A"] } },
-    }));
+    let record = DatabaseRecordBuilder::sharded(&sharded, |s| {
+        s.orchestrator(|o| o.add_node("A"))?
+            .add_shard(1, |t| t.add_node("A"))?
+            .add_shard(2, |t| t.add_node("A"))
+    })?;
     match store
         .maintenance()
         .server()

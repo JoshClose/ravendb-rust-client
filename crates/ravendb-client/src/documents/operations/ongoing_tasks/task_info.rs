@@ -15,6 +15,7 @@ use crate::documents::operations::etl::queue::{QueueBrokerType, QueueEtlConfigur
 use crate::documents::operations::etl::sql::SqlEtlConfiguration;
 use crate::documents::operations::queue_sink::QueueSinkConfiguration;
 use crate::documents::operations::replication::PullReplicationMode;
+use crate::server_wide::operations::NodeId;
 use crate::util::macros::server_enum;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -78,23 +79,6 @@ server_enum! {
         /// `NotOnThisNode`: another node runs the task.
         NotOnThisNode,
     }
-}
-
-/// Port of `Raven.Client.ServerWide.Operations.NodeId` (in `DatabasesInfo.cs`): a node of the
-/// cluster, as the server reports the node responsible for a task.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "PascalCase")]
-#[non_exhaustive]
-pub struct NodeId {
-    /// Port of `NodeTag`.
-    #[serde(default)]
-    pub node_tag: Option<String>,
-    /// Port of `NodeUrl`.
-    #[serde(default)]
-    pub node_url: Option<String>,
-    /// Port of `ResponsibleNode`.
-    #[serde(default)]
-    pub responsible_node: Option<String>,
 }
 
 /// The properties of C#'s abstract `OngoingTask`, which every task type has.

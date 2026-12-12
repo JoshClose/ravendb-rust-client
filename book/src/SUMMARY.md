@@ -16,6 +16,7 @@
 - [Session](client-api/session.md)
 - [Operations](client-api/operations.md)
   - [Document operations](client-api/document-operations.md)
+  - [Server and cluster operations](client-api/server-operations.md)
 - [Changes API](client-api/changes.md)
 - [Streaming](client-api/streaming.md)
 - [Bulk insert](client-api/bulk-insert.md)

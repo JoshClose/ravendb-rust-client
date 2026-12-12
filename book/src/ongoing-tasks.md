@@ -16,9 +16,9 @@ namespaces:
 | `documents::operations::connection_strings` | the connection strings tasks use | `…Operations.ConnectionStrings` |
 | `documents::operations::ongoing_tasks` | read, enable, disable and delete any task | `…Operations.OngoingTasks` |
 
-> **Phase 7 status.** Every task type of the 6.2 client is ported. Server-wide backup and
-> replication tasks (`ServerWide.Operations.OngoingTasks`) arrive with the other server
-> operations in Phase 5.
+> **Status.** Every task type of the 6.2 client is ported. Server-wide backup and
+> replication tasks (`ServerWide.Operations.OngoingTasks`) are on the
+> [Server and cluster operations](client-api/server-operations.md) page.
 
 > **Licenses.** Most tasks need a license. Without one, the server answers with
 > `Error::LicenseLimit`, which names the limit in `limit_type`. A server without a license
@@ -125,6 +125,14 @@ lists the sinks connected to it. `GetOngoingTaskInfoOperation::new` refuses
 
 The database record also holds every task, typed. `GetDatabaseRecordOperation` returns them
 in `periodic_backups`, `external_replications`, `raven_etls` and the other task fields.
+A new database can start with its tasks: `DatabaseRecordBuilder` adds them to the record
+it builds (C#'s `WithEtls`, `WithBackups`, `WithReplication` and `WithConnectionStrings`
+become `add_raven_etl`, `add_periodic_backup`, `add_external_replication`,
+`add_raven_connection_string` and their siblings):
+
+```rust
+{{#include ../examples/src/ongoing_tasks.rs:record_builder}}
+```
 
 ## Differences from C#
 
