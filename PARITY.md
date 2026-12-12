@@ -7,13 +7,13 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Totals
 
-**1146 of 1200 files done (95.5 %).**
+**1152 of 1200 files done (96.0 %).**
 
 | Status | Files |
 |---|---:|
-| todo | 7 |
-| ported | 799 |
-| partial | 40 |
+| todo | 5 |
+| ported | 805 |
+| partial | 36 |
 | merged | 82 |
 | n/a | 265 |
 | deferred | 7 |
@@ -34,7 +34,7 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | Documents/Identity | 7 | 0 | 6 | 0 | 0 | 1 | 0 | 100.0 % |
 | Documents/Indexes | 73 | 0 | 43 | 5 | 12 | 13 | 0 | 93.2 % |
 | Documents/Linq | 11 | 0 | 0 | 0 | 0 | 11 | 0 | 100.0 % |
-| Documents/Operations | 221 | 0 | 209 | 7 | 2 | 3 | 0 | 96.8 % |
+| Documents/Operations | 221 | 0 | 213 | 3 | 2 | 3 | 0 | 98.6 % |
 | Documents/Queries | 71 | 0 | 57 | 0 | 5 | 9 | 0 | 100.0 % |
 | Documents/Replication | 10 | 0 | 6 | 0 | 0 | 4 | 0 | 100.0 % |
 | Documents/Session | 191 | 0 | 132 | 7 | 49 | 3 | 0 | 96.3 % |
@@ -48,7 +48,7 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | Properties | 3 | 0 | 0 | 0 | 0 | 3 | 0 | 100.0 % |
 | ServerWide | 6 | 0 | 5 | 0 | 0 | 1 | 0 | 100.0 % |
 | ServerWide/Commands | 14 | 0 | 14 | 0 | 0 | 0 | 0 | 100.0 % |
-| ServerWide/Operations | 84 | 2 | 81 | 0 | 0 | 1 | 0 | 97.6 % |
+| ServerWide/Operations | 84 | 0 | 83 | 0 | 0 | 1 | 0 | 100.0 % |
 | ServerWide/Sharding | 13 | 0 | 13 | 0 | 0 | 0 | 0 | 100.0 % |
 | ServerWide/Tcp | 4 | 0 | 3 | 1 | 0 | 0 | 0 | 75.0 % |
 | Util | 27 | 0 | 6 | 3 | 1 | 17 | 0 | 88.9 % |
@@ -83,11 +83,7 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 - `src/Raven.Client/Documents/Indexes/IndexDefinitionBuilder.cs` (partial): fields are named by string; the expression-keyed overloads are n/a (ADR-0003)
 - `src/Raven.Client/Documents/Indexes/IndexDefinitionHelper.cs` (partial): index type detection and query sources; the LINQ translation is n/a
 - `src/Raven.Client/Documents/Indexes/TimeSeries/TimeSeriesIndexDefinitionBuilder.cs` (partial): fields are named by string; the expression-keyed overloads are n/a (ADR-0003)
-- `src/Raven.Client/Documents/Operations/Backups/BackupProgress.cs` (partial): the SmugglerResult/SmugglerProgress base-class properties and SnapshotBackup are kept as JSON in the smuggler and snapshot_backup fields (Phase 7 ran beside Phase 6); typing them with the smuggler's ported result types is a follow-up
-- `src/Raven.Client/Documents/Operations/Backups/BackupResult.cs` (partial): the SmugglerResult/SmugglerProgress base-class properties and SnapshotBackup are kept as JSON in the smuggler and snapshot_backup fields (Phase 7 ran beside Phase 6); typing them with the smuggler's ported result types is a follow-up
 - `src/Raven.Client/Documents/Operations/DeleteByQueryOperation.cs` (partial): the LINQ overloads are n/a; the sharded operation id comes with Phase 5 (server-wide, cluster, sharding)
-- `src/Raven.Client/Documents/Operations/IOperationProgress.cs` (partial): results and progress of operations owned by later phases (indexes, smuggler, backups, sharding) arrive as the Other variant until those phases type them
-- `src/Raven.Client/Documents/Operations/OperationState.cs` (partial): results and progress of operations owned by later phases (indexes, smuggler, backups, sharding) arrive as the Other variant until those phases type them
 - `src/Raven.Client/Documents/Operations/PatchByQueryOperation.cs` (partial): the LINQ overloads are n/a; the sharded operation id comes with Phase 5 (server-wide, cluster, sharding)
 - `src/Raven.Client/Documents/Operations/Replication/UpdatePullReplicationAsSinkOperation.cs` (partial): C# loads CertificateWithPrivateKey and fails when it has no private key; without a PKCS#12 parser only the base64 check is done and the server rejects a certificate it can't use (not scheduled)
 - `src/Raven.Client/Documents/Session/AsyncDocumentSession.TimeSeriesStream.cs` (partial): a time-series query streams through DocumentQuery::stream as StreamResult<TimeSeriesRawResult> or StreamResult<TimeSeriesAggregationResult>; the entries of each result are read with it, not one by one

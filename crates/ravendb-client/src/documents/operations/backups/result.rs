@@ -2,44 +2,37 @@
 //! `ShardedBackupResult`, `ShardNodeBackupResult`) and `BackupProgress.cs` (`BackupProgress`,
 //! `ShardedBackupProgress`).
 //!
-//! The operation handle reports these as
-//! [`OperationResult::Other`] and [`OperationProgress::Other`] (JSON with a `$type`); the
-//! `from_operation_result` / `from_operation_progress` functions read them. C#'s base classes
-//! (`SmugglerResult`, `SmugglerProgress`) belong to `Documents.Smuggler`, which is ported with
-//! the smuggler: until then their properties (`Documents`, `Indexes`, `Messages`, `Elapsed`,
-//! …) are kept as JSON in the `smuggler` field. Not ported: `CombineWith`, `Fill` and the
-//! merge members, which the server uses to build sharded results.
+//! The operation handle reports these as [`OperationResult::Backup`],
+//! [`OperationResult::ShardedBackup`], [`OperationProgress::Backup`] and
+//! [`OperationProgress::ShardedBackup`]; `from_operation_result` / `from_operation_progress`
+//! read them too. C#'s base classes (`SmugglerResult`, `SmugglerProgress`) are the smuggler's
+//! result types, held with `#[serde(flatten)]` in the `smuggler` field, so
+//! `result.smuggler.documents.read_count` reads as `result.Documents.ReadCount` does. Not
+//! ported: `CombineWith`, `Fill` and the merge members, which the server uses to build
+//! sharded results.
 
 use super::{
     LocalBackup, UploadToAzure, UploadToFtp, UploadToGlacier, UploadToGoogleCloud, UploadToS3,
 };
 use crate::documents::operations::{OperationProgress, OperationResult};
-use serde::de::DeserializeOwned;
-use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value};
-
-/// The .NET type name of a result or progress, without the assembly.
-fn dotnet_type(value: &Value) -> Option<&str> {
-    let full = value.get("$type")?.as_str()?;
-    Some(full.split(',').next().unwrap_or(full).trim())
-}
-
-fn read_typed<T: DeserializeOwned>(value: &Value, type_name: &str) -> Option<T> {
-    if dotnet_type(value) != Some(type_name) {
-        return None;
-    }
-    serde_json::from_value(value.clone()).ok()
-}
+use crate::documents::smuggler::{Counts, SmugglerProgress, SmugglerResult};
+use serde::Deserialize;
 
 /// Port of `BackupResult`: what a finished backup operation reports.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(rename_all = "PascalCase")]
 #[non_exhaustive]
 pub struct BackupResult {
-    /// Port of `SnapshotBackup` (a `Counts` of `Documents.Smuggler`, kept as JSON until the
-    /// smuggler is ported).
-    #[serde(default)]
-    pub snapshot_backup: Option<Value>,
+    /// The properties of the base class, `SmugglerResult` (`Documents`, `Indexes`,
+    /// `Messages`, `Elapsed`, …).
+    #[serde(flatten)]
+    pub smuggler: SmugglerResult,
+    /// Port of `SnapshotBackup`: the snapshot part of a snapshot backup (skipped otherwise).
+    #[serde(
+        default,
+        deserialize_with = "crate::http::server_node::null_as_default"
+    )]
+    pub snapshot_backup: Counts,
     /// Port of `S3Backup`.
     #[serde(default, rename = "S3Backup")]
     pub s3_backup: UploadToS3,
@@ -58,10 +51,6 @@ pub struct BackupResult {
     /// Port of `LocalBackup`.
     #[serde(default)]
     pub local_backup: LocalBackup,
-    /// The properties of the base class, `SmugglerResult` (`Documents`, `Indexes`,
-    /// `Messages`, `Elapsed`, …), as the server sent them.
-    #[serde(flatten)]
-    pub smuggler: Map<String, Value>,
 }
 
 impl BackupResult {
@@ -69,27 +58,23 @@ impl BackupResult {
     pub const TYPE_NAME: &'static str = "Raven.Client.Documents.Operations.Backups.BackupResult";
 
     /// Reads the result of a finished backup operation; `None` when `result` isn't a
-    /// `BackupResult`.
+    /// `BackupResult`. The same as matching [`OperationResult::Backup`].
     pub fn from_operation_result(result: &OperationResult) -> Option<Self> {
         match result {
-            OperationResult::Other(value) => read_typed(value, Self::TYPE_NAME),
+            OperationResult::Backup(result) => Some((**result).clone()),
             _ => None,
         }
     }
 
     /// Port of `SmugglerResult.Messages`: the log of the backup.
-    pub fn messages(&self) -> Vec<&str> {
-        self.smuggler
-            .get("Messages")
-            .and_then(Value::as_array)
-            .map(|messages| messages.iter().filter_map(Value::as_str).collect())
-            .unwrap_or_default()
+    pub fn messages(&self) -> &[String] {
+        &self.smuggler.messages
     }
 }
 
 /// Port of `ShardedBackupResult`: the results of a backup of a sharded database, one per
 /// shard.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(rename_all = "PascalCase")]
 #[non_exhaustive]
 pub struct ShardedBackupResult {
@@ -107,17 +92,17 @@ impl ShardedBackupResult {
         "Raven.Client.Documents.Operations.Backups.ShardedBackupResult";
 
     /// Reads the result of a finished backup of a sharded database; `None` when `result`
-    /// isn't a `ShardedBackupResult`.
+    /// isn't a `ShardedBackupResult`. The same as matching [`OperationResult::ShardedBackup`].
     pub fn from_operation_result(result: &OperationResult) -> Option<Self> {
         match result {
-            OperationResult::Other(value) => read_typed(value, Self::TYPE_NAME),
+            OperationResult::ShardedBackup(result) => Some((**result).clone()),
             _ => None,
         }
     }
 }
 
 /// Port of `ShardNodeBackupResult`: the backup result of one shard.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(rename_all = "PascalCase")]
 #[non_exhaustive]
 pub struct ShardNodeBackupResult {
@@ -133,13 +118,16 @@ pub struct ShardNodeBackupResult {
 }
 
 /// Port of `BackupProgress`: how far a running backup operation got.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(rename_all = "PascalCase")]
 #[non_exhaustive]
 pub struct BackupProgress {
-    /// Port of `SnapshotBackup` (a `Counts`, kept as JSON until the smuggler is ported).
+    /// The properties of the base class, `SmugglerProgress` (`Documents`, `Message`, …).
+    #[serde(flatten)]
+    pub smuggler: SmugglerProgress,
+    /// Port of `SnapshotBackup`.
     #[serde(default)]
-    pub snapshot_backup: Option<Value>,
+    pub snapshot_backup: Option<Counts>,
     /// Port of `S3Backup`.
     #[serde(default, rename = "S3Backup")]
     pub s3_backup: Option<UploadToS3>,
@@ -155,9 +143,6 @@ pub struct BackupProgress {
     /// Port of `FtpBackup`.
     #[serde(default)]
     pub ftp_backup: Option<UploadToFtp>,
-    /// The properties of the base class, `SmugglerProgress`, as the server sent them.
-    #[serde(flatten)]
-    pub smuggler: Map<String, Value>,
 }
 
 impl BackupProgress {
@@ -165,17 +150,17 @@ impl BackupProgress {
     pub const TYPE_NAME: &'static str = "Raven.Client.Documents.Operations.Backups.BackupProgress";
 
     /// Reads the progress of a running backup operation; `None` when `progress` isn't a
-    /// `BackupProgress`.
+    /// `BackupProgress`. The same as matching [`OperationProgress::Backup`].
     pub fn from_operation_progress(progress: &OperationProgress) -> Option<Self> {
         match progress {
-            OperationProgress::Other(value) => read_typed(value, Self::TYPE_NAME),
+            OperationProgress::Backup(progress) => Some((**progress).clone()),
             _ => None,
         }
     }
 }
 
 /// Port of `ShardedBackupProgress`: the progress of one shard's backup.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(rename_all = "PascalCase")]
 #[non_exhaustive]
 pub struct ShardedBackupProgress {
@@ -196,10 +181,10 @@ impl ShardedBackupProgress {
         "Raven.Client.Documents.Operations.Backups.ShardedBackupProgress";
 
     /// Reads the progress of one shard's backup; `None` when `progress` isn't a
-    /// `ShardedBackupProgress`.
+    /// `ShardedBackupProgress`. The same as matching [`OperationProgress::ShardedBackup`].
     pub fn from_operation_progress(progress: &OperationProgress) -> Option<Self> {
         match progress {
-            OperationProgress::Other(value) => read_typed(value, Self::TYPE_NAME),
+            OperationProgress::ShardedBackup(progress) => Some((**progress).clone()),
             _ => None,
         }
     }
@@ -231,9 +216,19 @@ mod tests {
             10228
         );
         assert_eq!(backup.messages().len(), 2);
-        assert_eq!(backup.smuggler["Documents"]["ReadCount"], 1);
-        assert!(!backup.smuggler.contains_key("LocalBackup"));
-        assert!(backup.snapshot_backup.is_some());
+        assert_eq!(backup.smuggler.documents.read_count, 1);
+        assert_eq!(backup.smuggler.documents.size_in_bytes, 61);
+        assert_eq!(backup.smuggler.documents.last_etag, 1);
+        assert!(backup.smuggler.database_record.processed);
+        assert_eq!(
+            backup.smuggler.elapsed,
+            std::time::Duration::from_nanos(238_255_800)
+        );
+        assert!(backup.snapshot_backup.skipped);
+        assert!(!backup.snapshot_backup.processed);
+        assert_eq!(result.as_smuggler(), Some(&backup.smuggler));
+        assert!(matches!(result, OperationResult::Backup(_)));
+        assert!(result.message().is_none(), "the server leaves Message out");
         assert!(ShardedBackupResult::from_operation_result(&result).is_none());
     }
 
@@ -242,6 +237,7 @@ mod tests {
         // Shape captured from a 6.2.24 server (each shard's result shortened).
         let json = r#"{"$type":"Raven.Client.Documents.Operations.Backups.ShardedBackupResult, Raven.Client","Results":[{"$type":"Raven.Client.Documents.Operations.Backups.ShardNodeBackupResult, Raven.Client","ShardNumber":0,"NodeTag":"A","Result":{"$type":"Raven.Client.Documents.Operations.Backups.BackupResult, Raven.Client","LocalBackup":{"BackupDirectory":"2026-12-12-00-00-17.ravendb-caps$0-A-backup","FileName":"2026-12-12-00-00-17.ravendb-full-backup","TempFolderUsed":false}}}]}"#;
         let result: OperationResult = serde_json::from_str(json).unwrap();
+        assert!(matches!(result, OperationResult::ShardedBackup(_)));
         assert!(BackupResult::from_operation_result(&result).is_none());
         let sharded = ShardedBackupResult::from_operation_result(&result).unwrap();
         assert_eq!(sharded.results.len(), 1);
@@ -269,7 +265,26 @@ mod tests {
             crate::documents::operations::backups::UploadState::Uploading
         );
         assert_eq!(s3.upload_progress.bytes_puts_per_sec, 5.5);
-        assert_eq!(backup.smuggler["Documents"]["ReadCount"], 3);
+        assert_eq!(backup.smuggler.documents.read_count, 3);
+        assert!(backup.snapshot_backup.is_none());
         assert!(ShardedBackupProgress::from_operation_progress(&progress).is_none());
+    }
+
+    #[test]
+    fn reads_a_sharded_backup_progress() {
+        let json = r#"{"$type":"Raven.Client.Documents.Operations.Backups.ShardedBackupProgress, Raven.Client","ShardNumber":2,"NodeTag":"B","Message":"Backing up","SnapshotBackup":{"Processed":true,"ReadCount":7},"Documents":{"ReadCount":4}}"#;
+        let progress: OperationProgress = serde_json::from_str(json).unwrap();
+        assert!(BackupProgress::from_operation_progress(&progress).is_none());
+        let sharded = ShardedBackupProgress::from_operation_progress(&progress).unwrap();
+        assert_eq!(
+            (sharded.shard_number, sharded.node_tag.as_deref()),
+            (2, Some("B"))
+        );
+        assert_eq!(
+            sharded.progress.smuggler.message.as_deref(),
+            Some("Backing up")
+        );
+        assert_eq!(sharded.progress.smuggler.documents.read_count, 4);
+        assert_eq!(sharded.progress.snapshot_backup.unwrap().read_count, 7);
     }
 }

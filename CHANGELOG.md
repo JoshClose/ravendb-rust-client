@@ -86,3 +86,10 @@ later 6.x releases with. When it is released, this section becomes `## 6.2.0 (<d
   (`with_includes`), streaming through the query builder (`stream`, `stream_into`,
   `after_stream_executed`, time-series query streams), and the database-level sorter and
   analyzer operations (`PutSortersOperation`, `PutAnalyzersOperation` and their deletes).
+- Typed operation results (Phase 8): backups report `OperationResult::Backup` and
+  `OperationResult::ShardedBackup` (and the matching progress variants) with the smuggler
+  counts typed (`result.smuggler.documents.read_count`, `snapshot_backup`); restores report
+  `OperationResult::Restore` with `RestoreResult` and `RestoreProgress`; and
+  `BulkOperationResult::details` holds `BulkOperationDetails` (`PatchDetails`,
+  `DeleteDetails`) instead of JSON. `BackupResult::from_operation_result` reads the new
+  variant, so code matching `OperationResult::Other` for backups and restores needs updating.

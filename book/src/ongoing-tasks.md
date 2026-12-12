@@ -50,6 +50,11 @@ folder, and is a server operation:
 {{#include ../examples/src/ongoing_tasks.rs:backup_and_restore}}
 ```
 
+A backup's result is `OperationResult::Backup` with a `BackupResult`: where each
+destination's files went (`local_backup`, `s3_backup`, …) and, in `smuggler`, the counts of
+what it wrote, as an export reports them. A restore's is `OperationResult::Restore` with a
+`RestoreResult`.
+
 To restore from the cloud, pass a `RestoreFromS3Configuration`,
 `RestoreFromAzureConfiguration` or `RestoreFromGoogleCloudConfiguration` instead.
 `RestoreBackupOperation::new` takes any of them.

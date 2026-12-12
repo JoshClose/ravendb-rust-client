@@ -202,6 +202,16 @@ async fn backs_up(store: &DocumentStore, database: &str, backup_type: BackupType
         "{result:?}"
     );
     assert!(!result.messages().is_empty());
+    // A logical backup exports the documents; a snapshot copies the storage instead, and
+    // reports it as `snapshot_backup`.
+    if backup_type == BackupType::Backup {
+        assert!(result.smuggler.documents.read_count >= 1, "{result:?}");
+    }
+    assert_eq!(
+        result.snapshot_backup.processed,
+        backup_type == BackupType::Snapshot,
+        "{result:?}"
+    );
 
     let status = wait_for_backup_status(store, task.task_id).await?;
     assert_eq!(status.task_id, task.task_id);
@@ -420,17 +430,22 @@ async fn can_back_up_once_and_restore() -> TestResult {
         let restore = store
             .maintenance()
             .server()
-            .start(RestoreBackupOperation::new(RestoreBackupConfiguration::new(
-                &restored,
-                format!("{backup_folder}/{backup_directory}"),
-            )))
+            .start(RestoreBackupOperation::new(
+                RestoreBackupConfiguration::new(
+                    &restored,
+                    format!("{backup_folder}/{backup_directory}"),
+                ),
+            ))
             .await?;
         let result = restore.wait_for_completion_with_timeout(TIMEOUT).await?;
-        assert!(
-            matches!(&result, Some(OperationResult::Other(value))
-                if value["$type"].as_str().is_some_and(|t| t.starts_with("Raven.Client.ServerWide.Operations.RestoreResult"))),
-            "{result:?}"
-        );
+        let Some(OperationResult::Restore(result)) = result else {
+            return Err(format!("not a restore result: {result:?}").into());
+        };
+        // One full backup file, restored logically (not from a snapshot).
+        assert_eq!(result.files.file_count, 1, "{result:?}");
+        assert!(result.snapshot_restore.skipped, "{result:?}");
+        assert!(result.smuggler.documents.read_count >= 1, "{result:?}");
+        assert!(!result.smuggler.messages.is_empty());
         let user = load(&store, &restored, "users/1")
             .await?
             .ok_or("users/1 was not restored")?;

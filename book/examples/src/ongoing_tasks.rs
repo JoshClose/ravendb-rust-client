@@ -45,9 +45,8 @@ pub async fn add_nightly_backup(store: &DocumentStore, folder: &str) -> Result<i
 // ANCHOR_END: periodic_backup
 
 // ANCHOR: backup_and_restore
-use ravendb_client::documents::operations::backups::{
-    BackupOperation, BackupResult, RestoreBackupConfiguration,
-};
+use ravendb_client::documents::operations::OperationResult;
+use ravendb_client::documents::operations::backups::{BackupOperation, RestoreBackupConfiguration};
 use ravendb_client::server_wide::operations::RestoreBackupOperation;
 
 /// Backs the database up once, without a task, and restores the backup as a new database.
@@ -62,14 +61,20 @@ pub async fn copy_through_a_backup(store: &DocumentStore, folder: &str, copy: &s
         .wait_for_completion_with_timeout(Duration::from_secs(60))
         .await?
         .expect("a backup has a result");
+    let OperationResult::Backup(backup) = result else {
+        panic!("not a backup result: {result:?}");
+    };
+    println!(
+        "backed up {} documents",
+        backup.smuggler.documents.read_count
+    );
     // Each backup goes to its own subfolder.
-    let backup = BackupResult::from_operation_result(&result).expect("a backup result");
     let directory = backup
         .local_backup
         .backup_directory
         .expect("a local backup has a directory");
 
-    store
+    let restored = store
         .maintenance()
         .server()
         .start(RestoreBackupOperation::new(
@@ -78,6 +83,12 @@ pub async fn copy_through_a_backup(store: &DocumentStore, folder: &str, copy: &s
         .await?
         .wait_for_completion_with_timeout(Duration::from_secs(60))
         .await?;
+    if let Some(OperationResult::Restore(restore)) = restored {
+        println!(
+            "restored {} documents",
+            restore.smuggler.documents.read_count
+        );
+    }
     Ok(())
 }
 // ANCHOR_END: backup_and_restore

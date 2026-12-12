@@ -87,7 +87,7 @@ with parameters. `QueryOperationOptions` controls how the server runs them:
 | `allow_stale` | Run on a stale index instead of failing |
 | `stale_timeout` | How long to wait for the index to catch up first |
 | `max_ops_per_second` | Throttle the operation (must be greater than 0) |
-| `retrieve_details` | Return the id of each affected document in the result |
+| `retrieve_details` | List each affected document in the result's `details` (`BulkOperationDetails::Patch` or `::Delete`) |
 | `index_patch_options` | Wait for indexes to catch up after the changes |
 
 To write the query with the [query builder](../querying/querying.md), pass its

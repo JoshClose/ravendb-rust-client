@@ -86,9 +86,10 @@ pub use operation::{
 };
 pub use operation_executor::OperationExecutor;
 pub use operation_state::{
-    BulkInsertProgress, BulkOperationResult, DeterminateProgress, IndeterminateProgress,
-    IndeterminateProgressCount, OperationExceptionResult, OperationMultipleExceptionsResult,
-    OperationProgress, OperationResult, OperationState, OperationStatus,
+    BulkInsertProgress, BulkOperationDetails, BulkOperationResult, DeleteDetails,
+    DeterminateProgress, IndeterminateProgress, IndeterminateProgressCount,
+    OperationExceptionResult, OperationMultipleExceptionsResult, OperationProgress,
+    OperationResult, OperationState, OperationStatus, PatchDetails,
 };
 pub use patch::{
     JsonPatchResult, PatchCommand, PatchOperation, PatchOperationResult, PatchResult, PatchStatus,
