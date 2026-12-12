@@ -1,53 +1,36 @@
 //! Port of `Raven.Client.ServerWide.Operations.Analyzers`: `PutServerWideAnalyzersOperation.cs` and
 //! `DeleteServerWideAnalyzerOperation.cs` (analyzers available to every database).
 //!
-//! The definitions are `AnalyzerDefinition`s, ported with the indexes; until then any
-//! serializable value with PascalCase fields (`Name`, `Code`) is accepted.
+//! The definitions are [`AnalyzerDefinition`]s.
 
 use crate::documents::conventions::DocumentConventions;
+use crate::documents::indexes::analysis::AnalyzerDefinition;
 use crate::exceptions::{Error, Result};
 use crate::http::{RavenCommand, RavenRequest, RequestBody, ResponseType, ServerNode};
 use crate::server_wide::operations::ServerOperation;
 use crate::util::{RaftIdGenerator, escape_data_string};
-use bytes::Bytes;
 use serde::Serialize;
-use serde_json::Value;
 
 /// Adds or replaces server-wide analyzers (C#'s `PutServerWideAnalyzersOperation`).
 #[derive(Debug, Clone)]
 pub struct PutServerWideAnalyzersOperation {
-    /// Each definition as JSON, in its own field order.
-    definitions: Vec<String>,
+    definitions: Vec<AnalyzerDefinition>,
 }
 
 impl PutServerWideAnalyzersOperation {
-    /// Port of `PutServerWideAnalyzersOperation(params AnalyzerDefinition[])`: each definition
-    /// serializes to an object with a `Name`. Fails if there are none or one has no name.
-    pub fn new<I, D>(definitions: I) -> Result<Self>
-    where
-        I: IntoIterator<Item = D>,
-        D: Serialize,
-    {
-        let definitions = definitions
-            .into_iter()
-            .map(|d| {
-                serde_json::to_string(&d)
-                    .map_err(|e| Error::serialization("the analyzer definition", e))
-            })
-            .collect::<Result<Vec<_>>>()?;
+    /// Port of `PutServerWideAnalyzersOperation(params AnalyzerDefinition[])`. Fails if there
+    /// are no definitions or one has no name.
+    pub fn new(definitions: impl IntoIterator<Item = AnalyzerDefinition>) -> Result<Self> {
+        let definitions: Vec<AnalyzerDefinition> = definitions.into_iter().collect();
         if definitions.is_empty() {
             return Err(Error::invalid_argument(
                 "Value cannot be null. (Parameter 'analyzersToAdd')",
             ));
         }
-        for definition in &definitions {
-            let value: Value = serde_json::from_str(definition)
-                .map_err(|e| Error::deserialization("the analyzer definition", e))?;
-            if !value.get("Name").is_some_and(Value::is_string) {
-                return Err(Error::invalid_argument(
-                    "Value cannot be null. (Parameter 'Name')",
-                ));
-            }
+        if definitions.iter().any(|d| d.name.is_none()) {
+            return Err(Error::invalid_argument(
+                "Value cannot be null. (Parameter 'Name')",
+            ));
         }
         Ok(Self { definitions })
     }
@@ -62,13 +45,18 @@ impl ServerOperation for PutServerWideAnalyzersOperation {
     ) -> Result<PutServerWideAnalyzersCommand> {
         Ok(PutServerWideAnalyzersCommand {
             // C# writes the definitions with a JSON writer: {"Analyzers":[…]}.
-            body: RequestBody::Json(Bytes::from(format!(
-                "{{\"Analyzers\":[{}]}}",
-                self.definitions.join(",")
-            ))),
+            body: RequestBody::json(&AnalyzersBody {
+                analyzers: &self.definitions,
+            })?,
             raft_unique_request_id: RaftIdGenerator::new_id(),
         })
     }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "PascalCase")]
+struct AnalyzersBody<'a> {
+    analyzers: &'a [AnalyzerDefinition],
 }
 
 /// `PUT /admin/analyzers` with `{"Analyzers":[…]}` (C#'s private `PutServerWideAnalyzersCommand`).
@@ -166,11 +154,16 @@ mod tests {
 
     #[test]
     fn needs_named_definitions() {
-        assert!(PutServerWideAnalyzersOperation::new(Vec::<Value>::new()).is_err());
-        assert!(PutServerWideAnalyzersOperation::new([serde_json::json!({"Code": "x"})]).is_err());
-        assert!(
-            PutServerWideAnalyzersOperation::new([serde_json::json!({"Name": "a", "Code": "x"})])
-                .is_ok()
-        );
+        assert!(PutServerWideAnalyzersOperation::new(Vec::new()).is_err());
+        assert!(PutServerWideAnalyzersOperation::new([AnalyzerDefinition::default()]).is_err());
+        let operation =
+            PutServerWideAnalyzersOperation::new([AnalyzerDefinition::new("a", "x")]).unwrap();
+        let command = operation
+            .get_command(&DocumentConventions::default())
+            .unwrap();
+        let RequestBody::Json(body) = command.body else {
+            panic!("a JSON body")
+        };
+        assert_eq!(&body[..], br#"{"Analyzers":[{"Name":"a","Code":"x"}]}"#);
     }
 }

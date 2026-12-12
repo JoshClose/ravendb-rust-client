@@ -114,14 +114,15 @@ Server-wide tasks apply to every database, present and future, except the ones e
 ```
 
 - `PutServerWideBackupConfigurationOperation` and its `Get` twins do the same for backups.
-  Until the backup configuration types are ported (Phase 7), `ServerWideBackupConfiguration`
-  holds the settings as JSON (`ServerWideBackupConfiguration::new(&settings)`,
-  `configuration_as::<T>()`).
+  A `ServerWideBackupConfiguration` is a `PeriodicBackupConfiguration` (see
+  [Ongoing tasks](../ongoing-tasks.md#backups)) plus the excluded databases:
+  `ServerWideBackupConfiguration::new(task).excluding(["Scratch"])`.
 - `ToggleServerWideTaskStateOperation` disables or enables a task;
   `DeleteServerWideTaskOperation` removes it from every database.
 - `PutServerWideClientConfigurationOperation` sets the client configuration of every
   database, and `PutServerWideAnalyzersOperation` and `PutServerWideSortersOperation` add
-  analyzers and sorters every index can use.
+  analyzers (`AnalyzerDefinition`) and sorters (`SorterDefinition`) every index and query
+  can use.
 
 Server-wide tasks need a license that includes them; without one the server answers
 `Error::LicenseLimit`.

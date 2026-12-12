@@ -4,10 +4,15 @@
 //! `tests/fixtures/server_wide/generator`; the inputs of each case are repeated here.
 
 use crate::documents::conventions::DocumentConventions;
+use crate::documents::indexes::analysis::AnalyzerDefinition;
 use crate::documents::operations::MaintenanceOperation;
-use crate::documents::operations::backups::RestoreBackupConfiguration;
+use crate::documents::operations::backups::{
+    BackupConfiguration, BackupType, PeriodicBackupConfiguration, RestoreBackupConfiguration,
+};
 use crate::documents::operations::configuration::ClientConfiguration;
 use crate::documents::operations::integrations::postgresql::ConfigurePostgreSqlOperation;
+use crate::documents::operations::revisions::RevisionsCollectionConfiguration;
+use crate::documents::queries::sorting::SorterDefinition;
 use crate::http::{
     LoadBalanceBehavior, RavenCommand, ReadBalanceBehavior, ResponseType, ServerNode,
 };
@@ -80,7 +85,6 @@ use crate::server_wide::{
     DocumentsCompressionConfiguration, ScriptResolver,
 };
 use chrono::{DateTime, TimeZone, Utc};
-use serde::Serialize;
 use serde_json::{Map, Value};
 use std::collections::{BTreeSet, HashMap};
 use std::sync::{LazyLock, Mutex};
@@ -133,19 +137,8 @@ fn canonical_header(name: &str) -> String {
     }
 }
 
-/// How the body is compared: byte for byte, or as JSON (for bodies whose objects come from a
-/// `serde_json::Map`, which orders its keys).
-#[derive(Clone, Copy, PartialEq)]
-enum Body {
-    Exact,
-    Json,
-}
-
+/// Compares the request with the fixture, the body byte for byte.
 fn check(case: &str, command: &impl RavenCommand) {
-    check_with(case, command, Body::Exact);
-}
-
-fn check_with(case: &str, command: &impl RavenCommand, compare: Body) {
     let expected = FIXTURES
         .get(case)
         .unwrap_or_else(|| panic!("no fixture named {case}"));
@@ -185,16 +178,7 @@ fn check_with(case: &str, command: &impl RavenCommand, compare: Body) {
         .body
         .as_ref()
         .map(|b| String::from_utf8(b.as_bytes().to_vec()).unwrap());
-    match compare {
-        Body::Exact => {
-            assert_eq!(body.as_deref(), expected["body"].as_str(), "{case}: body");
-        }
-        Body::Json => {
-            let actual: Value = serde_json::from_str(body.as_deref().unwrap()).unwrap();
-            let wanted: Value = serde_json::from_str(expected["body"].as_str().unwrap()).unwrap();
-            assert_eq!(actual, wanted, "{case}: body");
-        }
-    }
+    assert_eq!(body.as_deref(), expected["body"].as_str(), "{case}: body");
 
     assert_eq!(
         command.is_read_request(),
@@ -351,29 +335,15 @@ fn database_lifecycle() {
         &server(ModifyConflictSolverOperation::new("db", None, true).unwrap()),
     );
 
-    // RevisionsCollectionConfiguration, as C# writes it.
-    #[derive(Serialize)]
-    #[serde(rename_all = "PascalCase")]
-    struct Revisions {
-        minimum_revisions_to_keep: Option<i64>,
-        #[serde(with = "crate::serde::time_span::option")]
-        minimum_revision_age_to_keep: Option<Duration>,
-        disabled: bool,
-        purge_on_delete: bool,
-        maximum_revisions_to_delete_upon_document_update: Option<i64>,
-    }
     check(
         "configure_revisions_for_conflicts",
         &server(
             ConfigureRevisionsForConflictsOperation::new(
                 "db",
-                &Revisions {
-                    minimum_revisions_to_keep: Some(5),
-                    minimum_revision_age_to_keep: Some(Duration::from_secs(86_400)),
-                    disabled: false,
-                    purge_on_delete: true,
-                    maximum_revisions_to_delete_upon_document_update: None,
-                },
+                RevisionsCollectionConfiguration::new()
+                    .minimum_revisions_to_keep(5)
+                    .minimum_revision_age_to_keep(Duration::from_secs(86_400))
+                    .purge_on_delete(true),
             )
             .unwrap(),
         ),
@@ -444,34 +414,17 @@ fn configuration() {
             "Backup w/ name",
         )),
     );
-    let backup = ServerWideBackupConfiguration::new(&serde_json::json!({
-        "ExcludedDatabases": ["excluded"],
-        "Name": null,
-        "TaskId": 0,
-        "Disabled": false,
-        "MentorNode": null,
-        "PinToMentorNode": false,
-        "RetentionPolicy": null,
-        "CreatedAt": null,
-        "FullBackupFrequency": "0 2 * * 0",
-        "IncrementalBackupFrequency": "0 2 * * 1",
-        "BackupType": "Backup",
-        "BackupUploadMode": "Default",
-        "SnapshotSettings": null,
-        "BackupEncryptionSettings": null,
-        "MaxReadOpsPerSecond": null,
-        "LocalSettings": {"FolderPath": "/backups", "ShardNumber": null, "Disabled": false, "GetBackupConfigurationScript": null},
-        "S3Settings": null,
-        "GlacierSettings": null,
-        "AzureSettings": null,
-        "FtpSettings": null,
-        "GoogleCloudSettings": null,
-    }))
-    .unwrap();
-    check_with(
+    let mut task = PeriodicBackupConfiguration::new(
+        "unused",
+        BackupConfiguration::local(BackupType::Backup, "/backups"),
+    );
+    task.name = None;
+    task.full_backup_frequency = Some("0 2 * * 0".to_owned());
+    task.incremental_backup_frequency = Some("0 2 * * 1".to_owned());
+    let backup = ServerWideBackupConfiguration::new(task).excluding(["excluded"]);
+    check(
         "put_server_wide_backup_configuration",
         &server(PutServerWideBackupConfigurationOperation::new(backup)),
-        Body::Json,
     );
 
     check(
@@ -510,24 +463,12 @@ fn configuration() {
         )),
     );
 
-    #[derive(Serialize)]
-    #[serde(rename_all = "PascalCase")]
-    struct Definition {
-        name: &'static str,
-        code: &'static str,
-    }
     check(
         "put_server_wide_analyzers",
         &server(
             PutServerWideAnalyzersOperation::new([
-                Definition {
-                    name: "MyAnalyzer",
-                    code: "code 1",
-                },
-                Definition {
-                    name: "Other",
-                    code: "code 2",
-                },
+                AnalyzerDefinition::new("MyAnalyzer", "code 1"),
+                AnalyzerDefinition::new("Other", "code 2"),
             ])
             .unwrap(),
         ),
@@ -539,11 +480,8 @@ fn configuration() {
     check(
         "put_server_wide_sorters",
         &server(
-            PutServerWideSortersOperation::new([Definition {
-                name: "MySorter",
-                code: "code",
-            }])
-            .unwrap(),
+            PutServerWideSortersOperation::new([SorterDefinition::new("MySorter", "code")])
+                .unwrap(),
         ),
     );
     check(

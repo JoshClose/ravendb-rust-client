@@ -13,6 +13,7 @@
 //! `TrafficWatchType` and `TrafficWatchChangeType` enums are here because the traffic-watch
 //! configuration operations use them.
 
+use crate::util::macros::server_enum;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::fmt;
 
@@ -334,142 +335,51 @@ pub(crate) struct ChangesSupportedFeatures {
     pub(crate) aggressive_caching_change: bool,
 }
 
-/// Port of `TrafficWatchType`: the kind of traffic a traffic-watch entry records.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-#[non_exhaustive]
-pub enum TrafficWatchType {
-    /// `Http`.
-    Http,
-    /// `Tcp`.
-    Tcp,
-    /// `Postgres`.
-    Postgres,
-    /// A value this client version doesn't know.
-    Unknown(String),
-}
-
-impl TrafficWatchType {
-    /// The name the server uses for the value.
-    pub fn as_str(&self) -> &str {
-        match self {
-            TrafficWatchType::Http => "Http",
-            TrafficWatchType::Tcp => "Tcp",
-            TrafficWatchType::Postgres => "Postgres",
-            TrafficWatchType::Unknown(value) => value,
-        }
+server_enum! {
+    /// Port of `TrafficWatchType`: the kind of traffic a traffic-watch entry records.
+    pub enum TrafficWatchType {
+        /// `Http`.
+        Http,
+        /// `Tcp`.
+        Tcp,
+        /// `Postgres`.
+        Postgres,
     }
 }
 
-impl From<String> for TrafficWatchType {
-    fn from(value: String) -> Self {
-        match value.as_str() {
-            "Http" => TrafficWatchType::Http,
-            "Tcp" => TrafficWatchType::Tcp,
-            "Postgres" => TrafficWatchType::Postgres,
-            _ => TrafficWatchType::Unknown(value),
-        }
-    }
-}
-
-impl Serialize for TrafficWatchType {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_str(self.as_str())
-    }
-}
-
-impl<'de> Deserialize<'de> for TrafficWatchType {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        String::deserialize(deserializer).map(TrafficWatchType::from)
-    }
-}
-
-/// Port of `TrafficWatchChangeType`: the kind of request a traffic-watch entry records, also
-/// used to filter what traffic watch logs.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-#[non_exhaustive]
-pub enum TrafficWatchChangeType {
-    /// `None`.
-    None,
-    /// `Queries`.
-    Queries,
-    /// `Operations`.
-    Operations,
-    /// `MultiGet`.
-    MultiGet,
-    /// `BulkDocs`.
-    BulkDocs,
-    /// `Index`.
-    Index,
-    /// `Counters`.
-    Counters,
-    /// `Hilo`.
-    Hilo,
-    /// `Subscriptions`.
-    Subscriptions,
-    /// `Streams`.
-    Streams,
-    /// `Documents`.
-    Documents,
-    /// `TimeSeries`.
-    TimeSeries,
-    /// `Notifications`.
-    Notifications,
-    /// `ClusterCommands`.
-    ClusterCommands,
-    /// A value this client version doesn't know.
-    Unknown(String),
-}
-
-impl TrafficWatchChangeType {
-    const NAMES: [(&'static str, TrafficWatchChangeType); 14] = [
-        ("None", TrafficWatchChangeType::None),
-        ("Queries", TrafficWatchChangeType::Queries),
-        ("Operations", TrafficWatchChangeType::Operations),
-        ("MultiGet", TrafficWatchChangeType::MultiGet),
-        ("BulkDocs", TrafficWatchChangeType::BulkDocs),
-        ("Index", TrafficWatchChangeType::Index),
-        ("Counters", TrafficWatchChangeType::Counters),
-        ("Hilo", TrafficWatchChangeType::Hilo),
-        ("Subscriptions", TrafficWatchChangeType::Subscriptions),
-        ("Streams", TrafficWatchChangeType::Streams),
-        ("Documents", TrafficWatchChangeType::Documents),
-        ("TimeSeries", TrafficWatchChangeType::TimeSeries),
-        ("Notifications", TrafficWatchChangeType::Notifications),
-        ("ClusterCommands", TrafficWatchChangeType::ClusterCommands),
-    ];
-
-    /// The name the server uses for the value.
-    pub fn as_str(&self) -> &str {
-        if let TrafficWatchChangeType::Unknown(value) = self {
-            return value;
-        }
-        Self::NAMES
-            .iter()
-            .find(|(_, known)| known == self)
-            .map_or("", |(name, _)| name)
-    }
-}
-
-impl From<String> for TrafficWatchChangeType {
-    fn from(value: String) -> Self {
-        Self::NAMES
-            .iter()
-            .find(|(name, _)| *name == value)
-            .map_or(TrafficWatchChangeType::Unknown(value), |(_, known)| {
-                known.clone()
-            })
-    }
-}
-
-impl Serialize for TrafficWatchChangeType {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_str(self.as_str())
-    }
-}
-
-impl<'de> Deserialize<'de> for TrafficWatchChangeType {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        String::deserialize(deserializer).map(TrafficWatchChangeType::from)
+server_enum! {
+    /// Port of `TrafficWatchChangeType`: the kind of request a traffic-watch entry records,
+    /// also used to filter what traffic watch logs
+    /// ([`TrafficWatchConfiguration`](crate::server_wide::operations::traffic_watch::TrafficWatchConfiguration)).
+    pub enum TrafficWatchChangeType {
+        /// `None`.
+        None,
+        /// `Queries`.
+        Queries,
+        /// `Operations`.
+        Operations,
+        /// `MultiGet`.
+        MultiGet,
+        /// `BulkDocs`.
+        BulkDocs,
+        /// `Index`.
+        Index,
+        /// `Counters`.
+        Counters,
+        /// `Hilo`.
+        Hilo,
+        /// `Subscriptions`.
+        Subscriptions,
+        /// `Streams`.
+        Streams,
+        /// `Documents`.
+        Documents,
+        /// `TimeSeries`.
+        TimeSeries,
+        /// `Notifications`.
+        Notifications,
+        /// `ClusterCommands`.
+        ClusterCommands,
     }
 }
 
@@ -521,6 +431,27 @@ mod tests {
             serde_json::to_value(IndexChangeTypes::BatchCompleted).unwrap(),
             json!("BatchCompleted")
         );
+    }
+
+    #[test]
+    fn traffic_watch_types_read_and_write_csharp_names() {
+        assert_eq!(
+            serde_json::to_value(TrafficWatchChangeType::ClusterCommands).unwrap(),
+            json!("ClusterCommands")
+        );
+        assert_eq!(
+            serde_json::from_value::<TrafficWatchType>(json!("Postgres")).unwrap(),
+            TrafficWatchType::Postgres
+        );
+        assert_eq!(
+            TrafficWatchChangeType::from("Future"),
+            TrafficWatchChangeType::Unknown("Future".to_owned())
+        );
+        assert_eq!(
+            TrafficWatchChangeType::default(),
+            TrafficWatchChangeType::None
+        );
+        assert_eq!(TrafficWatchType::default(), TrafficWatchType::Http);
     }
 
     #[test]

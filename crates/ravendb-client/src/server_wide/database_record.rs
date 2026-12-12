@@ -35,6 +35,7 @@ use crate::documents::operations::revisions::{
     RevisionsBinConfiguration, RevisionsCollectionConfiguration, RevisionsConfiguration,
 };
 use crate::documents::operations::time_series::TimeSeriesConfiguration;
+use crate::documents::queries::sorting::SorterDefinition;
 use crate::util::macros::server_enum;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -143,9 +144,9 @@ pub struct DatabaseRecord {
     /// Port of `DocumentsCompression`.
     #[serde(default)]
     pub documents_compression: Option<DocumentsCompressionConfiguration>,
-    /// Port of `Sorters` (`SorterDefinition`, Phase 4).
+    /// Port of `Sorters`: the database's custom sorters, by name.
     #[serde(default, deserialize_with = "null_as_default")]
-    pub sorters: HashMap<String, Value>,
+    pub sorters: HashMap<String, SorterDefinition>,
     /// Port of `Analyzers`: the database's custom analyzers, by name.
     #[serde(default, deserialize_with = "null_as_default")]
     pub analyzers: HashMap<String, AnalyzerDefinition>,

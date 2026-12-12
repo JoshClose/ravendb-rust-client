@@ -2,8 +2,11 @@
 //! `GetTrafficWatchConfigurationOperation.cs` (with `TrafficWatchMode`) and
 //! `PutTrafficWatchConfigurationOperation.cs`.
 //!
-//! [`TrafficWatchChangeType`] is C#'s `Raven.Client.Documents.Changes.TrafficWatchChangeType`;
-//! it is defined here until the Changes API is ported.
+//! [`TrafficWatchChangeType`] is C#'s `Raven.Client.Documents.Changes.TrafficWatchChangeType`,
+//! defined with the Changes API ([`documents::changes`](crate::documents::changes)) and
+//! re-exported here.
+
+pub use crate::documents::changes::TrafficWatchChangeType;
 
 use crate::documents::conventions::DocumentConventions;
 use crate::exceptions::Result;
@@ -23,40 +26,6 @@ server_enum! {
         Off,
         /// `ToLogFile`: traffic is written to the server log.
         ToLogFile,
-    }
-}
-
-server_enum! {
-    /// Port of `TrafficWatchChangeType`: the kind of request traffic watch reports.
-    pub enum TrafficWatchChangeType {
-        /// `None`.
-        None,
-        /// `Queries`.
-        Queries,
-        /// `Operations`.
-        Operations,
-        /// `MultiGet`.
-        MultiGet,
-        /// `BulkDocs`.
-        BulkDocs,
-        /// `Index`.
-        Index,
-        /// `Counters`.
-        Counters,
-        /// `Hilo`.
-        Hilo,
-        /// `Subscriptions`.
-        Subscriptions,
-        /// `Streams`.
-        Streams,
-        /// `Documents`.
-        Documents,
-        /// `TimeSeries`.
-        TimeSeries,
-        /// `Notifications`.
-        Notifications,
-        /// `ClusterCommands`.
-        ClusterCommands,
     }
 }
 

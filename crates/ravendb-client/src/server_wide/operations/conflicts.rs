@@ -4,13 +4,14 @@
 
 use super::ServerOperation;
 use crate::documents::conventions::DocumentConventions;
+use crate::documents::operations::revisions::RevisionsCollectionConfiguration;
 use crate::exceptions::Result;
 use crate::http::raven_command::take_result;
 use crate::http::{RavenCommand, RavenRequest, RequestBody, ServerNode};
 use crate::server_wide::support::parse;
 use crate::server_wide::{ConflictSolver, ScriptResolver};
 use crate::util::{RaftIdGenerator, ResourceNameValidator};
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use std::collections::HashMap;
 
 /// Port of `ModifySolverResult`.
@@ -124,26 +125,23 @@ pub struct ConfigureRevisionsForConflictsResult {
 
 /// Configures the revisions kept for conflicted documents (C#'s
 /// `ConfigureRevisionsForConflictsOperation`).
-///
-/// The configuration is a `RevisionsCollectionConfiguration`, any serializable value with its
-/// PascalCase fields (the revisions types are ported with the revisions operations).
 #[derive(Debug, Clone)]
 pub struct ConfigureRevisionsForConflictsOperation {
     database_name: String,
-    configuration: RequestBody,
+    configuration: RevisionsCollectionConfiguration,
 }
 
 impl ConfigureRevisionsForConflictsOperation {
     /// Port of `ConfigureRevisionsForConflictsOperation(database, configuration)`.
-    pub fn new<C: Serialize + ?Sized>(
+    pub fn new(
         database_name: impl Into<String>,
-        configuration: &C,
+        configuration: RevisionsCollectionConfiguration,
     ) -> Result<Self> {
         let database_name = database_name.into();
         ResourceNameValidator::assert_valid_database_name(&database_name)?;
         Ok(Self {
             database_name,
-            configuration: RequestBody::json(configuration)?,
+            configuration,
         })
     }
 }
@@ -157,7 +155,7 @@ impl ServerOperation for ConfigureRevisionsForConflictsOperation {
     ) -> Result<ConfigureRevisionsForConflictsCommand> {
         Ok(ConfigureRevisionsForConflictsCommand {
             database_name: self.database_name.clone(),
-            body: self.configuration.clone(),
+            body: RequestBody::json(&self.configuration)?,
             raft_unique_request_id: RaftIdGenerator::new_id(),
             result: None,
         })
@@ -227,11 +225,18 @@ mod tests {
         assert_eq!(result.raft_command_index, Some(3));
         assert!(result.solver.unwrap().resolve_to_latest);
 
-        let mut command =
-            ConfigureRevisionsForConflictsOperation::new("db", &serde_json::json!({}))
-                .unwrap()
-                .get_command(&conventions)
-                .unwrap();
+        let mut command = ConfigureRevisionsForConflictsOperation::new(
+            "db",
+            RevisionsCollectionConfiguration::new().minimum_revisions_to_keep(5),
+        )
+        .unwrap()
+        .get_command(&conventions)
+        .unwrap();
+        let RequestBody::Json(body) = &command.body else {
+            panic!("a JSON body")
+        };
+        let body: serde_json::Value = serde_json::from_slice(body).unwrap();
+        assert_eq!(body["MinimumRevisionsToKeep"], 5);
         command
             .set_response(Some(br#"{"RaftCommandIndex":null}"#), false)
             .unwrap();

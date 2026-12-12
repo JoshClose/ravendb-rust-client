@@ -3,16 +3,17 @@
 //! `MountPointUsage`, `DiskSpaceResult`, `IoStatsResult`, `NodesTopology`,
 //! `DatabaseGroupNodeStatus`, `NodeId`).
 //!
-//! Read-only DTOs (the client has no operation returning them; the Studio endpoints do).
-//! `BackupInfo.BackupTaskType` (`BackupTaskType`, ported with the backup tasks) and
-//! `DatabaseState.IndexingStatus` (`IndexRunningStatus`, ported with the indexes) are kept as
-//! their C# names.
+//! Read-only DTOs (the client has no operation returning them; the Studio endpoints do),
+//! except [`NodeId`], which the ongoing-task information also uses (and writes, as C#'s
+//! `ToJson` does).
 
+use crate::documents::indexes::IndexRunningStatus;
+use crate::documents::operations::backups::BackupTaskType;
 use crate::documents::operations::configuration::StudioEnvironment;
 use crate::server_wide::{DatabaseLockMode, DatabasePromotionStatus, DeletionInProgressStatus};
 use crate::util::Size;
 use chrono::{DateTime, Utc};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::time::Duration;
 
@@ -40,9 +41,9 @@ pub struct BackupInfo {
     /// Port of `IntervalUntilNextBackupInSec`.
     #[serde(default)]
     pub interval_until_next_backup_in_sec: f64,
-    /// Port of `BackupTaskType` (`Periodic` or `OneTime`).
+    /// Port of `BackupTaskType`.
     #[serde(default)]
-    pub backup_task_type: Option<String>,
+    pub backup_task_type: BackupTaskType,
     /// Port of `Destinations`.
     #[serde(default)]
     pub destinations: Option<Vec<String>>,
@@ -84,9 +85,9 @@ pub struct DatabaseInfo {
     /// Port of `DatabaseState.IndexingErrors`.
     #[serde(default)]
     pub indexing_errors: Option<i64>,
-    /// Port of `DatabaseState.IndexingStatus` (`Running`, `Paused` or `Disabled`).
+    /// Port of `DatabaseState.IndexingStatus`.
     #[serde(default)]
-    pub indexing_status: Option<String>,
+    pub indexing_status: IndexRunningStatus,
     /// Port of `Disabled`.
     #[serde(default)]
     pub disabled: bool,
@@ -250,8 +251,9 @@ pub struct DatabaseGroupNodeStatus {
     pub last_error: Option<String>,
 }
 
-/// Port of `NodeId`.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+/// Port of `NodeId`: a node of the cluster, as the server reports the members of a database
+/// group or the node responsible for an ongoing task.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "PascalCase")]
 #[non_exhaustive]
 pub struct NodeId {
@@ -286,6 +288,11 @@ mod tests {
                 .interval_until_next_backup_in_sec,
             1.5
         );
+        assert_eq!(
+            db.backup_info.as_ref().unwrap().backup_task_type,
+            BackupTaskType::Periodic
+        );
+        assert_eq!(db.indexing_status, IndexRunningStatus::Running);
         let topology = db.nodes_topology.as_ref().unwrap();
         assert_eq!(topology.members[0].node_tag.as_deref(), Some("A"));
         assert_eq!(

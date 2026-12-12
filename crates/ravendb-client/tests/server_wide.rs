@@ -20,11 +20,18 @@
 //! database on the server; each test restores what it changes.
 
 use ravendb_client::documents::commands::PutDocumentCommand;
+use ravendb_client::documents::indexes::analysis::AnalyzerDefinition;
+use ravendb_client::documents::indexes::{FieldIndexing, IndexDefinition, IndexFieldOptions};
 use ravendb_client::documents::operations::GetStatisticsOperation;
-use ravendb_client::documents::operations::backups::RestoreBackupConfiguration;
+use ravendb_client::documents::operations::backups::{
+    BackupType, FtpSettings, PeriodicBackupConfiguration, RestoreBackupConfiguration,
+};
 use ravendb_client::documents::operations::configuration::ClientConfiguration;
+use ravendb_client::documents::operations::indexes::PutIndexesOperation;
 use ravendb_client::documents::operations::integrations::postgresql::ConfigurePostgreSqlOperation;
-use ravendb_client::http::{RavenCommand, RavenRequest, RequestBody, ResponseType, ServerNode};
+use ravendb_client::documents::operations::revisions::RevisionsCollectionConfiguration;
+use ravendb_client::documents::queries::sorting::SorterDefinition;
+use ravendb_client::http::RavenCommand;
 use ravendb_client::prelude::*;
 use ravendb_client::server_wide::commands::{
     GetNodeInfoCommand, GetRawStreamResultCommand, IsDatabaseLoadedCommand, PutSecretKeyCommand,
@@ -71,7 +78,6 @@ use ravendb_client::server_wide::{
     DatabaseLockMode, DatabaseRecord, DatabaseRecordWithEtag, DocumentsCompressionConfiguration,
     ScriptResolver,
 };
-use serde::Serialize;
 use serde_json::json;
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
@@ -457,19 +463,10 @@ async fn can_modify_the_conflict_solver() -> TestResult {
         Some("return docs[0];")
     );
 
-    #[derive(Serialize)]
-    #[serde(rename_all = "PascalCase")]
-    struct Revisions {
-        disabled: bool,
-        minimum_revisions_to_keep: i64,
-    }
     let result = server
         .send(ConfigureRevisionsForConflictsOperation::new(
             db.name(),
-            &Revisions {
-                disabled: false,
-                minimum_revisions_to_keep: 5,
-            },
+            RevisionsCollectionConfiguration::new().minimum_revisions_to_keep(5),
         )?)
         .await?;
     assert!(result.raft_command_index.unwrap() > 0);
@@ -698,48 +695,20 @@ namespace SlowTests.Data.RavenDB_8355
 }
 ";
 
-#[derive(Serialize)]
-#[serde(rename_all = "PascalCase")]
-struct Definition {
-    name: String,
-    code: String,
-}
-
-/// Puts an index whose `Name` field uses the analyzer (the index operations come in Phase 4).
-struct PutIndexCommand {
-    body: serde_json::Value,
-}
-
-impl RavenCommand for PutIndexCommand {
-    type Result = ();
-
-    fn is_read_request(&self) -> bool {
-        false
-    }
-
-    fn response_type(&self) -> ResponseType {
-        ResponseType::Empty
-    }
-
-    fn create_request(&self, node: &ServerNode) -> ravendb_client::Result<RavenRequest> {
-        Ok(RavenRequest::put(format!(
-            "{}/databases/{}/admin/indexes",
-            node.url, node.database
-        ))
-        .with_body(RequestBody::json(&self.body)?))
-    }
-
-    fn into_result(self) {}
-}
-
-fn index_with_analyzer(analyzer: &str) -> PutIndexCommand {
-    PutIndexCommand {
-        body: json!({ "Indexes": [{
-            "Name": "Customers/ByName",
-            "Maps": ["from c in docs.Customers select new { c.Name }"],
-            "Fields": { "Name": { "Indexing": "Search", "Analyzer": analyzer } },
-        }]}),
-    }
+/// Puts an index whose `Name` field uses the analyzer.
+fn index_with_analyzer(analyzer: &str) -> PutIndexesOperation {
+    let mut index = IndexDefinition::new();
+    index.name = "Customers/ByName".to_owned();
+    index
+        .maps
+        .insert("from c in docs.Customers select new { c.Name }".to_owned());
+    index.fields.insert(
+        "Name".to_owned(),
+        IndexFieldOptions::new()
+            .indexing(FieldIndexing::Search)
+            .analyzer(analyzer),
+    );
+    PutIndexesOperation::new([index])
 }
 
 // Node RavenDB_16328_Analyzers "canUseCustomAnalyzer" (without the query, which needs the
@@ -749,11 +718,11 @@ fn index_with_analyzer(analyzer: &str) -> PutIndexCommand {
 async fn can_use_a_server_wide_analyzer() -> TestResult {
     let db = ravendb_test_driver::database().await?;
     let store = db.store()?;
-    let executor = store.request_executor(None)?;
     let name = format!("MyAnalyzer{}", uuid::Uuid::new_v4().simple());
 
-    let error = executor
-        .execute(&mut index_with_analyzer(&name), None)
+    let error = store
+        .maintenance()
+        .send(index_with_analyzer(&name))
         .await
         .unwrap_err();
     assert!(matches!(error, Error::IndexCompilation { .. }), "{error:?}");
@@ -766,14 +735,11 @@ async fn can_use_a_server_wide_analyzer() -> TestResult {
 
     let server = store.maintenance().server();
     server
-        .send(PutServerWideAnalyzersOperation::new([Definition {
-            name: name.clone(),
-            code: ANALYZER_CODE.replace("MyAnalyzer", &name),
-        }])?)
+        .send(PutServerWideAnalyzersOperation::new([
+            AnalyzerDefinition::new(&name, ANALYZER_CODE.replace("MyAnalyzer", &name)),
+        ])?)
         .await?;
-    let result = executor
-        .execute(&mut index_with_analyzer(&name), None)
-        .await;
+    let result = store.maintenance().send(index_with_analyzer(&name)).await;
     server
         .send(DeleteServerWideAnalyzerOperation::new(&name))
         .await?;
@@ -795,10 +761,7 @@ async fn can_put_and_delete_server_wide_sorters() -> TestResult {
     let code = SORTER_CODE.replace("MySorter", &name);
 
     let sorter = |name: &str, code: &str| {
-        PutServerWideSortersOperation::new([Definition {
-            name: name.to_owned(),
-            code: code.to_owned(),
-        }])
+        PutServerWideSortersOperation::new([SorterDefinition::new(name, code)])
     };
     server.send(sorter(&name, &code)?).await?;
     let result = async {
@@ -929,14 +892,13 @@ async fn can_crud_server_wide_backup() -> TestResult {
     let store = db.store()?;
     let server = store.maintenance().server();
 
-    let mut settings = json!({
-        "Disabled": true,
-        "FullBackupFrequency": "0 2 * * 0",
-        "IncrementalBackupFrequency": "0 2 * * 1",
-    });
+    let mut settings = PeriodicBackupConfiguration::default();
+    settings.disabled = true;
+    settings.full_backup_frequency = Some("0 2 * * 0".to_owned());
+    settings.incremental_backup_frequency = Some("0 2 * * 1".to_owned());
     let result = match server
         .send(PutServerWideBackupConfigurationOperation::new(
-            ServerWideBackupConfiguration::new(&settings)?,
+            ServerWideBackupConfiguration::new(settings.clone()),
         ))
         .await
     {
@@ -946,10 +908,13 @@ async fn can_crud_server_wide_backup() -> TestResult {
     let mut names = vec![result.name.clone().expect("a task name")];
 
     let outcome = async {
-        settings["FtpSettings"] = json!({ "Url": "http://url:8080", "Disabled": true });
+        let mut ftp = FtpSettings::default();
+        ftp.url = Some("http://url:8080".to_owned());
+        ftp.disabled = true;
+        settings.ftp_settings = Some(ftp);
         let result = server
             .send(PutServerWideBackupConfigurationOperation::new(
-                ServerWideBackupConfiguration::new(&settings)?,
+                ServerWideBackupConfiguration::new(settings),
             ))
             .await?;
         names.push(result.name.clone().expect("a task name"));
@@ -960,17 +925,19 @@ async fn can_crud_server_wide_backup() -> TestResult {
             .unwrap_or_default();
         let ours: Vec<_> = backups
             .iter()
-            .filter(|b| b.name().is_some_and(|n| names.iter().any(|m| m == n)))
+            .filter(|b| {
+                b.name
+                    .as_deref()
+                    .is_some_and(|n| names.iter().any(|m| m == n))
+            })
             .collect();
         assert_eq!(ours.len(), 2);
-        assert!(ours.iter().all(|b| b.disabled()));
+        assert!(ours.iter().all(|b| b.disabled));
         assert!(record(&store, db.name()).await?.periodic_backups.len() >= 2);
 
         // Update one of them.
         let mut update = ours[1].clone();
-        update
-            .configuration
-            .insert("BackupType".to_owned(), json!("Snapshot"));
+        update.backup_type = BackupType::Snapshot;
         server
             .send(PutServerWideBackupConfigurationOperation::new(update))
             .await?;
@@ -978,8 +945,8 @@ async fn can_crud_server_wide_backup() -> TestResult {
             .send(GetServerWideBackupConfigurationOperation::new(&names[1]))
             .await?
             .expect("the task");
-        assert_eq!(read.configuration["BackupType"], "Snapshot");
-        assert!(read.task_id() > 0);
+        assert_eq!(read.backup_type, BackupType::Snapshot);
+        assert!(read.task_id > 0);
         Ok::<(), Error>(())
     }
     .await;

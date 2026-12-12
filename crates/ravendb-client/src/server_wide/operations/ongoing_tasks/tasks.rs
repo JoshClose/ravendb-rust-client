@@ -1,44 +1,15 @@
 //! Port of `Raven.Client/ServerWide/Operations/OngoingTasks/DeleteServerWideTaskOperation.cs`,
 //! `ToggleServerWideTaskStateOperation.cs`, `ServerWideTaskResponse.cs`, `IServerWideTask.cs`
-//! and `ServerWideExtensions.cs`, plus `OngoingTaskType` (from
-//! `Documents/Operations/OngoingTasks/GetTaskInfoResult.cs`).
+//! and `ServerWideExtensions.cs`.
 
 use crate::documents::conventions::DocumentConventions;
+use crate::documents::operations::ongoing_tasks::OngoingTaskType;
 use crate::exceptions::Result;
 use crate::http::{RavenCommand, RavenRequest, ResponseType, ServerNode};
 use crate::server_wide::operations::ServerOperation;
 use crate::server_wide::support::dotnet_bool;
-use crate::util::macros::server_enum;
 use crate::util::{RaftIdGenerator, escape_data_string};
 use serde::{Deserialize, Serialize};
-
-server_enum! {
-    /// Port of `OngoingTaskType`: the kind of an ongoing task.
-    pub enum OngoingTaskType {
-        /// `Replication`: external replication.
-        Replication,
-        /// `RavenEtl`.
-        RavenEtl,
-        /// `SqlEtl`.
-        SqlEtl,
-        /// `OlapEtl`.
-        OlapEtl,
-        /// `ElasticSearchEtl`.
-        ElasticSearchEtl,
-        /// `QueueEtl`.
-        QueueEtl,
-        /// `Backup`: periodic backup.
-        Backup,
-        /// `Subscription`.
-        Subscription,
-        /// `PullReplicationAsHub`.
-        PullReplicationAsHub,
-        /// `PullReplicationAsSink`.
-        PullReplicationAsSink,
-        /// `QueueSink`.
-        QueueSink,
-    }
-}
 
 /// Port of `ServerWideTaskResponse` (and `PutServerWideBackupConfigurationResponse`,
 /// `ServerWideExternalReplicationResponse`): the name the server gave the task.

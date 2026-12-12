@@ -5,13 +5,13 @@
 //! `PutServerWideBackupConfigurationOperation.cs` (with
 //! `PutServerWideBackupConfigurationResponse`).
 //!
-//! Partial: `ServerWideBackupConfiguration` derives from `PeriodicBackupConfiguration`, which
-//! is ported with the backup tasks (Phase 7). Until then the inherited fields are kept as a
-//! JSON object ([`ServerWideBackupConfiguration::configuration`]); build it from any
-//! serializable value with PascalCase fields.
+//! C#'s base class `PeriodicBackupConfiguration` becomes the flattened
+//! [`configuration`](ServerWideBackupConfiguration::configuration) field, which the struct
+//! dereferences to.
 
 use crate::documents::conventions::DocumentConventions;
-use crate::exceptions::{Error, Result};
+use crate::documents::operations::backups::PeriodicBackupConfiguration;
+use crate::exceptions::Result;
 use crate::http::raven_command::take_result;
 use crate::http::{RavenCommand, RavenRequest, RequestBody, ServerNode};
 use crate::server_wide::operations::ServerOperation;
@@ -21,77 +21,75 @@ use crate::server_wide::operations::ongoing_tasks::{
 };
 use crate::server_wide::support::parse;
 use crate::util::RaftIdGenerator;
-use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value};
+use std::ops::{Deref, DerefMut};
 
 /// Port of `PutServerWideBackupConfigurationResponse`.
 pub type PutServerWideBackupConfigurationResponse = ServerWideTaskResponse;
 
 /// Port of `ServerWideBackupConfiguration`: a periodic backup defined for every database of
 /// the server (but the excluded ones).
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+///
+/// ```
+/// use ravendb_client::documents::operations::backups::{
+///     BackupConfiguration, BackupType, PeriodicBackupConfiguration,
+/// };
+/// use ravendb_client::server_wide::operations::configuration::ServerWideBackupConfiguration;
+///
+/// let mut task = PeriodicBackupConfiguration::new(
+///     "nightly",
+///     BackupConfiguration::local(BackupType::Backup, "/var/backups"),
+/// );
+/// task.full_backup_frequency = Some("0 2 * * *".into());
+/// let backup = ServerWideBackupConfiguration::new(task).excluding(["Scratch"]);
+/// assert_eq!(backup.name.as_deref(), Some("nightly")); // dereferences to the task
+/// ```
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "PascalCase")]
 #[non_exhaustive]
 pub struct ServerWideBackupConfiguration {
     /// Port of `ExcludedDatabases`: databases that don't get the backup.
     #[serde(default)]
     pub excluded_databases: Option<Vec<String>>,
-    /// The fields of `PeriodicBackupConfiguration` (`Name`, `TaskId`, `FullBackupFrequency`,
-    /// `LocalSettings`, …) as JSON, until that type is ported.
+    /// The properties of the base class, `PeriodicBackupConfiguration` (`Name`, `TaskId`,
+    /// `FullBackupFrequency`, `LocalSettings`, …).
     #[serde(flatten)]
-    pub configuration: Map<String, Value>,
+    pub configuration: PeriodicBackupConfiguration,
 }
 
 impl ServerWideBackupConfiguration {
-    /// A server-wide backup from a `PeriodicBackupConfiguration`: any value that serializes
-    /// to a JSON object with its PascalCase fields.
-    pub fn new<C: Serialize + ?Sized>(configuration: &C) -> Result<Self> {
-        let value = serde_json::to_value(configuration)
-            .map_err(|e| Error::serialization("the backup configuration", e))?;
-        let Value::Object(mut configuration) = value else {
-            return Err(Error::invalid_argument(
-                "The backup configuration must serialize to a JSON object",
-            ));
-        };
-        let excluded_databases = match configuration.remove("ExcludedDatabases") {
-            None | Some(Value::Null) => None,
-            Some(value) => Some(
-                serde_json::from_value(value)
-                    .map_err(|e| Error::deserialization("ExcludedDatabases", e))?,
-            ),
-        };
-        Ok(Self {
-            excluded_databases,
+    /// A server-wide backup that runs `configuration` on every database. The server prefixes
+    /// the task name with `Server Wide Backup`.
+    pub fn new(configuration: PeriodicBackupConfiguration) -> Self {
+        Self {
+            excluded_databases: None,
             configuration,
-        })
+        }
     }
 
-    /// The `PeriodicBackupConfiguration` fields read as `C`.
-    pub fn configuration_as<C: DeserializeOwned>(&self) -> Result<C> {
-        serde_json::from_value(Value::Object(self.configuration.clone()))
-            .map_err(|e| Error::deserialization("the backup configuration", e))
+    /// Sets [`excluded_databases`](Self::excluded_databases).
+    #[must_use]
+    pub fn excluding<I, S>(mut self, databases: I) -> Self
+    where
+        I: IntoIterator<Item = S>,
+        S: Into<String>,
+    {
+        self.excluded_databases = Some(databases.into_iter().map(Into::into).collect());
+        self
     }
+}
 
-    /// The `Name` field: the task name (the server prefixes it with `Server Wide Backup`).
-    pub fn name(&self) -> Option<&str> {
-        self.configuration.get("Name").and_then(Value::as_str)
+impl Deref for ServerWideBackupConfiguration {
+    type Target = PeriodicBackupConfiguration;
+
+    fn deref(&self) -> &PeriodicBackupConfiguration {
+        &self.configuration
     }
+}
 
-    /// The `TaskId` field.
-    pub fn task_id(&self) -> i64 {
-        self.configuration
-            .get("TaskId")
-            .and_then(Value::as_i64)
-            .unwrap_or_default()
-    }
-
-    /// The `Disabled` field.
-    pub fn disabled(&self) -> bool {
-        self.configuration
-            .get("Disabled")
-            .and_then(Value::as_bool)
-            .unwrap_or_default()
+impl DerefMut for ServerWideBackupConfiguration {
+    fn deref_mut(&mut self) -> &mut PeriodicBackupConfiguration {
+        &mut self.configuration
     }
 }
 
@@ -288,30 +286,30 @@ mod tests {
     use super::*;
 
     #[test]
-    fn keeps_the_backup_fields() {
-        let configuration = ServerWideBackupConfiguration::new(&serde_json::json!({
-            "Name": "nightly",
-            "TaskId": 4,
-            "FullBackupFrequency": "0 2 * * 0",
-            "ExcludedDatabases": ["Db1"],
-        }))
-        .unwrap();
-        assert_eq!(configuration.name(), Some("nightly"));
-        assert_eq!(configuration.task_id(), 4);
-        assert!(!configuration.disabled());
+    fn writes_the_excluded_databases_before_the_backup_fields() {
+        use crate::documents::operations::backups::{BackupConfiguration, BackupType};
+
+        let mut task = PeriodicBackupConfiguration::new(
+            "nightly",
+            BackupConfiguration::local(BackupType::Backup, "/backups"),
+        );
+        task.task_id = 4;
+        task.full_backup_frequency = Some("0 2 * * 0".into());
+        let configuration = ServerWideBackupConfiguration::new(task).excluding(["Db1"]);
+        assert_eq!(configuration.name.as_deref(), Some("nightly"));
+        assert_eq!(configuration.task_id, 4);
+        assert!(!configuration.disabled);
         assert!(configuration.is_excluded("db1"));
-        let json = serde_json::to_value(&configuration).unwrap();
-        assert_eq!(json["ExcludedDatabases"], serde_json::json!(["Db1"]));
-        assert_eq!(json["FullBackupFrequency"], "0 2 * * 0");
-        let read: ServerWideBackupConfiguration = serde_json::from_value(json).unwrap();
+        let json = serde_json::to_string(&configuration).unwrap();
+        assert!(
+            json.starts_with(r#"{"ExcludedDatabases":["Db1"],"Name":"nightly","TaskId":4,"#),
+            "{json}"
+        );
+        let read: ServerWideBackupConfiguration = serde_json::from_str(&json).unwrap();
         assert_eq!(read, configuration);
-        #[derive(Deserialize)]
-        #[serde(rename_all = "PascalCase")]
-        struct Frequency {
-            full_backup_frequency: String,
-        }
-        let frequency: Frequency = read.configuration_as().unwrap();
-        assert_eq!(frequency.full_backup_frequency, "0 2 * * 0");
-        assert!(ServerWideBackupConfiguration::new(&5).is_err());
+        assert_eq!(
+            read.local_settings.as_ref().unwrap().folder_path.as_deref(),
+            Some("/backups")
+        );
     }
 }
