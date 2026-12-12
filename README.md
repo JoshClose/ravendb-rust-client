@@ -10,11 +10,11 @@ official C# client (`RavenDB.Client`). The crate is `ravendb-client`, imported a
 
 ## Status
 
-**Pre-alpha, Phase 0** (foundations and sync tooling). There is no usable client code yet and
-nothing is published on crates.io. The first releases, `6.2.0-alpha.N` and `7.2.0-alpha.N`,
-are planned during Phase 1. [PLAN.md](PLAN.md) has the design and the roadmap;
-[PARITY.md](PARITY.md) (generated from the port map) shows how much of the C# client is
-ported.
+The client covers the C# client's API (sessions, queries, indexes, operations, the Changes
+API, bulk insert, subscriptions, ongoing tasks, server and cluster operations), but nothing is
+published on crates.io yet. The first releases will be `6.2.0` and `7.2.0`; there are no
+alpha releases. [PLAN.md](PLAN.md) has the design and the roadmap;
+[PARITY.md](PARITY.md) (generated from the port map) lists what is ported, file by file.
 
 ## Supported RavenDB lines
 

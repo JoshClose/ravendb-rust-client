@@ -93,7 +93,7 @@ Advice for users, which goes in the README:
 
 | Rust crate | Branch | Synced upstream | Why |
 |---|---|---|---|
-| `6.2.0-alpha.3`, `7.2.0-alpha.3` | `v6.2`, `v7.2` | 6.2.24, 7.2.11 | Still building toward parity |
+| `6.2.0-alpha.3`, `7.2.0-alpha.3` | `v6.2`, `v7.2` | 6.2.24, 7.2.11 | Still building toward parity (in the end none were published; see Phase 8) |
 | `6.2.0` and `7.2.0` | `v6.2`, `v7.2` | e.g. 6.2.26, 7.2.14 | First stable releases, published together |
 | `7.2.1` | `v7.2` | 7.2.15 | Routine sync |
 | `7.2.2` | `v7.2` | 7.2.15 | Rust-only fix |
@@ -327,7 +327,7 @@ Blob SHAs are content hashes. Equal blobs on two branches therefore mean the fil
 | `upstream fetch <ver>` | Makes partial clones (`--filter=blob:none`, sparse to the tracked paths) of `ravendb/ravendb` and the reference clients in `.upstream/`, then checks out the tags |
 | `upstream drift <ver>` | Writes `upstream/sync/<ver>.md` (contents listed below this table) |
 | `upstream mark <paths…>` | Stamps entries with the new blob SHA after porting. It refuses entries still marked `todo`. |
-| `upstream bump <ver>` | Updates the pin, the test image, the crate metadata and the version constant |
+| `upstream bump <ver>` | Updates the pin, the test image, the crate metadata and the version constant; with `--crate-version`, also the crate version and the internal dependency versions |
 | `upstream verify` | The CI guard described in §5.6 |
 | `parity` | Regenerates `PARITY.md` |
 | `api-dump <ver>` | Runs the API extractor |
@@ -376,7 +376,7 @@ Two more skills support the build-out:
 
 - **`xtask upstream verify`.** Every entry not marked `n/a` must have the same blob as at the pinned commit, or be `deferred` with a note. There must be no unmapped upstream files. This stops the repo from claiming "synced to 7.2.12" while changes are still unported.
 - **DTO parity test.** Rust types tagged `#[ravendb(upstream = "Raven.Client.…RavenEtlConfiguration")]` expose their serialized field names. A test compares those names with the API snapshot, so a missed new property fails CI.
-- **`cargo-semver-checks`.** It compares against the last published version, starting from the first stable release.
+- **`cargo-semver-checks`.** It compares against the last published version, starting from the first stable release. `release.yml` runs it before publishing: the baseline is the newest stable release of the same major version on crates.io, and `--release-type minor` allows additions in any release (PATCH is our own counter and a sync may add API) but no breaking change. A pre-release, the first stable release and the first release of a new major line have no baseline, so the check is skipped for them. CONTRIBUTING.md has the commands to run it locally, including against a git revision before anything is published.
 - **Docs checks.** The book builds, links resolve, and every sample compiles and passes (§7.4).
 - **The usual checks.** fmt, clippy with `-D warnings`, rustdoc and an MSRV check. §8 lists the workflows that run all of this.
 
@@ -495,7 +495,7 @@ Everything runs on GitHub Actions. Workflow files are shared code, so they live 
 | `nightly.yml` | Daily, from the default branch | For each line: cluster tests on 3 nodes, secured tests, forward-compatibility tests against newer servers, and licensed-feature tests using the developer license secret |
 | `upstream-check.yml` | Daily, from the default branch | `xtask upstream check`, which opens issues or starts a Claude Code run (§5.7) |
 | `docs.yml` | Pushes to any `v*` branch, published releases, manual runs | Builds the whole site and deploys it to GitHub Pages (steps below) |
-| `release.yml` | Tags `v6.2.*` and `v7.2.*` | Checks that the tag matches the crate version and that CI passed. Publishes the crates to crates.io with trusted publishing (OIDC, so no long-lived token). Creates a GitHub Release from the CHANGELOG section, which triggers a docs rebuild. |
+| `release.yml` | Tags `v6.2.*` and `v7.2.*` | Checks that the tag matches the crate version (and the internal dependency versions) and that CI passed, and runs `cargo-semver-checks` against the last stable release of the same major version (§5.6). Publishes the crates to crates.io with trusted publishing (OIDC, so no long-lived token). Creates a GitHub Release from the CHANGELOG section, which triggers a docs rebuild. |
 
 How `docs.yml` deploys the site:
 1. Check out the default branch and read `lines.toml`.
@@ -637,7 +637,7 @@ Exit criteria apply to both lines, except for features marked *(7.2 only)*. Each
 - The `blocking` facade, `ravendb-embedded`, and a public test-driver API.
 - A docs pass: the landing page, a complete "Coming from C#" guide, a review of every guide section, and rustdoc on every public item.
 - Benchmarks.
-- A semver baseline per line, then publish `6.2.0` and `7.2.0` together to crates.io (or whichever lines `lines.toml` lists by then).
+- A semver baseline per line, then publish `6.2.0` and `7.2.0` together to crates.io (or whichever lines `lines.toml` lists by then). Nothing was published during the build-out, so these are each line's first releases, with no alpha releases before them; set them with `cargo xtask upstream bump <version> --crate-version 6.2.0` (and `7.2.0` on `v7.2`). The first release of each line is its semver baseline: `release.yml` checks every later release of the same major version against the newest stable one before it (§5.6).
 
 | Phase | Upstream areas | Relative size |
 |---|---|---|

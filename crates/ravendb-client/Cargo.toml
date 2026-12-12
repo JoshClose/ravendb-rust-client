@@ -9,6 +9,12 @@ repository.workspace = true
 homepage.workspace = true
 keywords = ["ravendb", "database", "nosql", "document", "client"]
 categories = ["database", "asynchronous"]
+readme = "../../README.md"
+# The integration tests need a server and the test driver, an unversioned dev-dependency that
+# cargo drops when packaging, so they can't run from the published crate; leave them and their
+# fixtures out (about half the package). The benchmarks stay in the repository too. LICENSE and
+# NOTICE are copies of the root files.
+exclude = ["/tests", "/benches"]
 
 [package.metadata.ravendb]
 # The upstream RavenDB.Client version this crate is synced to. Updated by `cargo xtask upstream bump`.
@@ -35,9 +41,9 @@ flate2 = "1.1.11"
 futures-util = { version = "0.3.34", features = ["sink"] }
 http = "1.6.0"
 indexmap = { version = "2.14.2", features = ["serde"] }
-# `#[derive(Document)]`, re-exported as `ravendb_client::Document`. A path dependency like the
-# test driver's; versioned internal dependencies come with the release work (Phase 8).
-ravendb-client-derive = { path = "../ravendb-client-derive" }
+# `#[derive(Document)]`, re-exported as `ravendb_client::Document`. Versioned in the workspace
+# manifest, so the crate can be published.
+ravendb-client-derive = { workspace = true }
 regex = "1.13.2"
 reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "http2", "gzip", "deflate", "zstd", "stream"] }
 # The TLS stack reqwest uses: read PEM certificates and recognize certificate errors (name
@@ -61,9 +67,15 @@ xxhash-rust = { version = "0.8.21", features = ["xxh32", "xxh64"] }
 zstd = "0.14.5"
 
 [dev-dependencies]
-ravendb-test-driver = { path = "../ravendb-test-driver" }
+# Benchmarks only (`benches/`, see CONTRIBUTING.md); no HTML reports or plots.
+criterion = { version = "0.8.2", default-features = false, features = ["cargo_bench_support"] }
+ravendb-test-driver = { workspace = true }
 tokio = { version = "1.54.1", features = ["macros", "net", "rt-multi-thread", "test-util"] }
 
 [[test]]
 name = "blocking"
 required-features = ["blocking"]
+
+[[bench]]
+name = "client"
+harness = false

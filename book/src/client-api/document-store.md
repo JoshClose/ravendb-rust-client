@@ -5,10 +5,6 @@ database, the conventions and the client certificate, and it keeps one request e
 per database. Create one store per application and share it: it is cheap to clone, and
 every clone uses the same connections and caches.
 
-> **Phase 1 status.** The store, the request executor (failover across a cluster, topology
-> refresh, read and load balancing, client configuration from the server, TLS), raw
-> commands and the database operations work. Sessions arrive in Phase 2.
-
 ## Create a store
 
 ```rust

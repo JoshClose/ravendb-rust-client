@@ -1326,13 +1326,14 @@ async fn batches_carry_the_included_counters() -> TestResult {
     let dog = session.load::<Dog>("dogs/1").await?.expect("the dog");
     let owner = dog.read().owner.clone();
     assert!(session.load::<Person>(owner).await?.is_some());
+    // The session holds the included counters too.
+    assert_eq!(session.counters_for("dogs/1").get("Pros").await?, Some(3));
+    assert_eq!(session.counters_for("dogs/1").get("Cons").await?, Some(1));
     assert_eq!(session.advanced().number_of_requests(), 0);
     Ok(())
 }
 
 // Node/Java SubscriptionsBasicTest: canCreateSubscriptionWithIncludeTimeSeries_LastRangeByTime.
-// The session's time-series cache comes with the rest of the session, so the entries are read
-// from the batch.
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn batches_carry_the_included_time_series() -> TestResult {
@@ -1389,6 +1390,21 @@ async fn batches_carry_the_included_time_series() -> TestResult {
             .flatten()
             .count();
         if entries == 1 {
+            // A session opened from the batch reads the included entries without a request.
+            // The server keeps timestamps to the millisecond.
+            let at =
+                chrono::DurationRound::duration_trunc(now, chrono::TimeDelta::milliseconds(1))?;
+            let mut session = batch.open_session()?;
+            let read = session
+                .time_series_for("companies/1", "StockPrice")?
+                .get()
+                .from(at)
+                .to(at)
+                .await?
+                .expect("the time series");
+            assert_eq!(read.len(), 1);
+            assert_eq!(read[0].values, [10.0]);
+            assert_eq!(session.advanced().number_of_requests(), 0);
             break;
         }
     }

@@ -4,7 +4,7 @@
 //! `ConfigureRevisionsOperation` for the collections a test writes.
 
 use super::common::*;
-use chrono::Utc;
+use chrono::{DateTime, Utc};
 use ravendb_client::documents::operations::revisions::{
     ConfigureRevisionsOperation, RevisionsCollectionConfiguration, RevisionsConfiguration,
 };
@@ -29,7 +29,23 @@ struct Versioned {
     change_vectors: Vec<String>,
 }
 
+/// A document in a collection of its own, written by [`setup_revisions`] to see when the
+/// configuration is in effect.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, Document)]
+#[serde(rename_all = "PascalCase")]
+#[ravendb(collection = "RevisionProbes")]
+struct RevisionProbe {
+    #[serde(default)]
+    id: Option<String>,
+    #[serde(default)]
+    attempt: u32,
+}
+
 /// Node's `setupRevisions(store, false, minimum)`: revisions for the users and companies.
+///
+/// The server answers once the configuration is committed to the cluster, but the database
+/// applies it a moment later. So the configuration also covers a probe collection, and this
+/// writes to it until a write produces a revision.
 async fn setup_revisions(store: &DocumentStore, minimum: i64) -> ravendb_client::Result<()> {
     let configuration = RevisionsCollectionConfiguration::new().minimum_revisions_to_keep(minimum);
     let result = store
@@ -37,11 +53,36 @@ async fn setup_revisions(store: &DocumentStore, minimum: i64) -> ravendb_client:
         .send(ConfigureRevisionsOperation::new(
             RevisionsConfiguration::new()
                 .collection("Users", configuration.clone())
-                .collection("Companies", configuration),
+                .collection("Companies", configuration.clone())
+                .collection("RevisionProbes", configuration),
         ))
         .await?;
     assert!(result.raft_command_index.is_some_and(|index| index > 0));
-    Ok(())
+    let id = "revisionprobes/1";
+    for attempt in 0..100 {
+        let mut session = store.open_session()?;
+        session.store_with_id(RevisionProbe { id: None, attempt }, id)?;
+        session.save_changes().await?;
+        if session.advanced().revisions().get_count_for(id).await? > 0 {
+            return Ok(());
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    panic!("the revisions configuration was not applied within 10 seconds");
+}
+
+/// When the server last wrote `id`: the `@last-modified` of its newest revision. The tests
+/// read revisions "before" this time rather than the client's clock, which may differ from the
+/// server's.
+async fn last_modified(store: &DocumentStore, id: &str) -> ravendb_client::Result<DateTime<Utc>> {
+    let mut session = store.open_session()?;
+    let metadata = session.advanced().revisions().get_metadata_for(id).await?;
+    let newest = metadata.first().expect("a revision");
+    Ok(newest["@last-modified"]
+        .as_str()
+        .expect("a last-modified time")
+        .parse()
+        .expect("an ISO 8601 time"))
 }
 
 /// Stores `id` named `name`, then renames it `{name}{i}` for each of `renames` sessions:
@@ -361,8 +402,8 @@ async fn can_get_revisions_by_id_and_time_lazily() -> TestResult {
         session.save_changes().await?;
     }
     store_and_rename(&store, "users/1", "Omer", 10).await?;
+    let now = last_modified(&store, "users/1").await? + chrono::Duration::milliseconds(1);
     let mut session = store.open_session()?;
-    let now = Utc::now();
     let revision = session
         .advanced()
         .revisions()
@@ -850,8 +891,7 @@ async fn load_include_revision_by_date_time() -> TestResult {
     let store = db.store()?;
     setup_revisions(&store, 5).await?;
     let change_vectors = store_rhino_with_change_vectors(&store).await?;
-    tokio::time::sleep(Duration::from_millis(5)).await;
-    let before = Utc::now();
+    let before = last_modified(&store, "users/rhino").await? + chrono::Duration::milliseconds(1);
     let mut session = store.open_session()?;
     let user = session
         .load::<Versioned>("users/rhino")

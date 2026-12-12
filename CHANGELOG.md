@@ -7,6 +7,11 @@ GitHub Release notes.
 
 ## Unreleased
 
+The first release from this branch will be **`6.2.0`**, published together with `7.2.0` from
+`v7.2` (PLAN.md §3, Phase 8). Nothing has been published before it, so there are no
+`6.2.0-alpha.N` releases; `6.2.0` is also the baseline that `cargo-semver-checks` compares
+later 6.x releases with. When it is released, this section becomes `## 6.2.0 (<date>)`.
+
 - Project scaffolding (Phase 0). Synced to RavenDB.Client 6.2.24.
 - Transport and document store (Phase 1): `DocumentStore`, the request executor (topology
   discovery and refresh, failover, read and load balancing, the HTTP cache, compression,
@@ -89,3 +94,18 @@ GitHub Release notes.
   thread of their own. Blocking calls panic inside a Tokio runtime. `store.as_async()` and
   `store.block_on(…)` reach the parts of the async API without a blocking form (the
   smuggler, raw commands).
+- Typed operation results (Phase 8): backups report `OperationResult::Backup` and
+  `OperationResult::ShardedBackup` (and the matching progress variants) with the smuggler
+  counts typed (`result.smuggler.documents.read_count`, `snapshot_backup`); restores report
+  `OperationResult::Restore` with `RestoreResult` and `RestoreProgress`; and
+  `BulkOperationResult::details` holds `BulkOperationDetails` (`PatchDetails`,
+  `DeleteDetails`) instead of JSON. `BackupResult::from_operation_result` reads the new
+  variant, so code matching `OperationResult::Other` for backups and restores needs updating.
+- Smaller Phase 8 changes: the `sharding_batch_behavior` convention (C#'s
+  `Conventions.Sharding.BatchBehavior`), which sessions use unless their options set
+  `sharded_batch_behavior`; `EssentialIndexInformation` types its lock mode, priority, type and
+  source type with the `documents::indexes` enums, as `IndexInformation` does; a session
+  opened from a subscription batch holds the batch's included counters and time series, as
+  C#'s `LoadDataToSession` does; saving a document that a cluster-wide transaction wrote
+  sends that transaction's index (`Known-Raft-Index`), as C#'s `UpdateEntityDocumentInfo`
+  does, so the server applies the transaction first.

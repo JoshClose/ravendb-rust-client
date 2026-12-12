@@ -3,8 +3,9 @@
 //!
 //! 1. `git merge --no-ff --no-commit <older branch>`.
 //! 2. Files that belong to one line keep the target's version: [`KEEP_OURS`] whole, and the
-//!    values in [`super::bump::PIN_FILES`] plus [`LINE_OWNED_EXTRA`] (conflicts limited to those
-//!    lines are resolved to ours; the values are then restored).
+//!    values in [`super::bump::PIN_FILES`], which include the crate version and the internal
+//!    dependency versions (conflicts limited to those lines are resolved to ours; the values
+//!    are then restored).
 //! 3. The port map is merged by [`merge_port_maps`].
 //! 4. PARITY.md is regenerated, then `upstream verify` and the tests run.
 
@@ -34,15 +35,6 @@ pub struct Args {
 
 /// Files kept whole from the target branch.
 pub const KEEP_OURS: &[&str] = &[UPSTREAM_TOML, "CHANGELOG.md"];
-
-/// Per-line values outside the `bump` table: the crate version (MAJOR.MINOR = the line).
-pub const LINE_OWNED_EXTRA: &[(&str, Slot)] = &[(
-    "Cargo.toml",
-    Slot::Toml {
-        section: "workspace.package",
-        key: "version",
-    },
-)];
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct MergeStats {
@@ -106,7 +98,10 @@ pub fn merge_port_maps(
     (merged, stats)
 }
 
-/// Resolves conflict hunks whose lines (on both sides) all satisfy `line_owned`, keeping ours.
+/// Resolves conflict hunks to ours when they only conflict in per-line values: either every line
+/// on both sides satisfies `line_owned` (or is blank), or the sides have the same lines apart
+/// from pairs that both satisfy it. The second case matters because git joins conflicts that
+/// are a few lines apart into one hunk, taking the unchanged lines between them along.
 /// Returns the new text and the number of hunks left unresolved. Handles diff3 markers.
 pub fn resolve_hunks(text: &str, line_owned: impl Fn(&str) -> bool) -> (String, usize) {
     #[derive(PartialEq)]
@@ -120,6 +115,13 @@ pub fn resolve_hunks(text: &str, line_owned: impl Fn(&str) -> bool) -> (String, 
     let mut unresolved = 0;
     let mut state = State::Normal;
     let (mut raw, mut ours, mut sides_owned) = (String::new(), String::new(), true);
+    let (mut ours_lines, mut theirs_lines): (Vec<String>, Vec<String>) = (Vec::new(), Vec::new());
+    let same_but_owned = |o: &[String], t: &[String]| {
+        o.len() == t.len()
+            && o.iter()
+                .zip(t)
+                .all(|(a, b)| a == b || (line_owned(a) && line_owned(b)))
+    };
     for line in text.split_inclusive('\n') {
         let bare = line.trim_end_matches(['\n', '\r']);
         match state {
@@ -127,6 +129,8 @@ pub fn resolve_hunks(text: &str, line_owned: impl Fn(&str) -> bool) -> (String, 
                 state = State::Ours;
                 raw = line.to_owned();
                 ours.clear();
+                ours_lines.clear();
+                theirs_lines.clear();
                 sides_owned = true;
             }
             State::Normal => out.push_str(line),
@@ -137,7 +141,7 @@ pub fn resolve_hunks(text: &str, line_owned: impl Fn(&str) -> bool) -> (String, 
                 } else if (state == State::Ours || state == State::Base) && bare == "=======" {
                     state = State::Theirs;
                 } else if state == State::Theirs && bare.starts_with(">>>>>>>") {
-                    if sides_owned {
+                    if sides_owned || same_but_owned(&ours_lines, &theirs_lines) {
                         out.push_str(&ours);
                     } else {
                         out.push_str(&raw);
@@ -150,6 +154,9 @@ pub fn resolve_hunks(text: &str, line_owned: impl Fn(&str) -> bool) -> (String, 
                     }
                     if state == State::Ours {
                         ours.push_str(line);
+                        ours_lines.push(bare.to_owned());
+                    } else {
+                        theirs_lines.push(bare.to_owned());
                     }
                 }
             }
@@ -177,9 +184,6 @@ fn holds_slot(line: &str, slot: Slot) -> bool {
 fn line_owned_slots() -> BTreeMap<&'static str, Vec<Slot>> {
     let mut by_file: BTreeMap<&str, Vec<Slot>> = BTreeMap::new();
     for (file, slot, _) in PIN_FILES {
-        by_file.entry(file).or_default().push(*slot);
-    }
-    for (file, slot) in LINE_OWNED_EXTRA {
         by_file.entry(file).or_default().push(*slot);
     }
     by_file
@@ -470,6 +474,18 @@ mod tests {
         assert!(out.ends_with(">>>>>>> v6.2\n"));
         let (clean, none) = resolve_hunks("a\nb\n", |_| false);
         assert_eq!((clean.as_str(), none), ("a\nb\n", 0));
+
+        // Two version conflicts git joined into one hunk, with shared lines between them.
+        let joined = "[a]\n<<<<<<< HEAD\nversion = \"7.2.0\"\n\n[b]\npath = \"b\"\nversion = \"7.2.0\"\n=======\nversion = \"6.2.1\"\n\n[b]\npath = \"b\"\nversion = \"6.2.1\"\n>>>>>>> v6.2\nend\n";
+        let (out, left) = resolve_hunks(joined, |l| holds_slot(l, slot));
+        assert_eq!(left, 0);
+        assert_eq!(
+            out,
+            "[a]\nversion = \"7.2.0\"\n\n[b]\npath = \"b\"\nversion = \"7.2.0\"\nend\n"
+        );
+        // A shared line that differs too is left for a person.
+        let differs = joined.replacen("path = \"b\"", "path = \"c\"", 1);
+        assert_eq!(resolve_hunks(&differs, |l| holds_slot(l, slot)).1, 1);
     }
 
     fn sh(dir: &Path, args: &[&str]) -> String {
@@ -493,6 +509,14 @@ mod tests {
         ] {
             sh(dir, &["config", k, v]);
         }
+    }
+
+    /// A root manifest whose crate version and internal dependency versions are `version`, and
+    /// a shared setting (`lint`) a few lines away from them.
+    fn root_manifest(version: &str, lint: &str) -> String {
+        format!(
+            "[workspace]\nmembers = []\n\n[workspace.package]\nversion = \"{version}\"\nedition = \"2024\"\n\n[workspace.dependencies.ravendb-client]\npath = \"crates/ravendb-client\"\nversion = \"{version}\"\n\n[workspace.dependencies.ravendb-client-derive]\npath = \"crates/ravendb-client-derive\"\nversion = \"{version}\"\n\n[workspace.lints.clippy]\n# Shared between the lines.\n#\nlint = \"{lint}\"\n"
+        )
     }
 
     fn upstream_toml(line: &str, version: &str, commit: &str) -> String {
@@ -560,11 +584,7 @@ mod tests {
             "upstream/upstream.toml",
             &upstream_toml("6.2", "6.2.1", &c62),
         );
-        write(
-            &root,
-            "Cargo.toml",
-            "[workspace]\nmembers = []\n\n[workspace.package]\nversion = \"6.2.0-alpha.0\"\nedition = \"2024\"\n",
-        );
+        write(&root, "Cargo.toml", &root_manifest("6.2.0-alpha.0", "a"));
         write(
             &root,
             "crates/ravendb-client/Cargo.toml",
@@ -591,11 +611,7 @@ mod tests {
             "upstream/upstream.toml",
             &upstream_toml("7.2", "7.2.1", &c72),
         );
-        write(
-            &root,
-            "Cargo.toml",
-            "[workspace]\nmembers = []\n\n[workspace.package]\nversion = \"7.2.0-alpha.0\"\nedition = \"2024\"\n",
-        );
+        write(&root, "Cargo.toml", &root_manifest("7.2.0-alpha.0", "a"));
         write(
             &root,
             "crates/ravendb-client/Cargo.toml",
@@ -623,11 +639,8 @@ mod tests {
             "crates/ravendb-client/src/diff.rs",
             "// diff, 6.2 form\n",
         );
-        write(
-            &root,
-            "Cargo.toml",
-            "[workspace]\nmembers = []\n\n[workspace.package]\nversion = \"6.2.0-alpha.1\"\nedition = \"2024\"\n",
-        );
+        // A shared change beside the per-line version changes.
+        write(&root, "Cargo.toml", &root_manifest("6.2.0-alpha.1", "b"));
         write(&root, "CHANGELOG.md", "# Changelog\n\n## 6.2.0-alpha.1\n");
         let ported = |blob: &str, rust: &str| Entry {
             rust: vec![rust.to_owned()],
@@ -674,8 +687,11 @@ mod tests {
         assert_eq!(m.entries["src/Raven.Client/Diff.cs"], Entry::todo(&diff72));
         assert_eq!(m.entries["src/Raven.Client/AI/New.cs"], Entry::todo(&new72));
         let read = |f: &str| std::fs::read_to_string(root.join(f)).unwrap();
-        assert!(read("Cargo.toml").contains("version = \"7.2.0-alpha.0\""));
-        assert!(!read("Cargo.toml").contains("<<<<<<<"));
+        assert_eq!(
+            read("Cargo.toml"),
+            root_manifest("7.2.0-alpha.0", "b"),
+            "v7.2's crate and internal dependency versions, v6.2's shared change"
+        );
         assert_eq!(read("CHANGELOG.md"), "# Changelog\n\n## 7.2.0-alpha.0\n");
         assert_eq!(
             UpstreamToml::load(&ctx.upstream_toml())

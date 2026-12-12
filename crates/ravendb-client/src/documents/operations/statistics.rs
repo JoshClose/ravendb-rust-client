@@ -1,6 +1,6 @@
 //! Port of `Raven.Client/Documents/Operations/GetStatisticsOperation.cs`,
-//! `DatabaseStatistics.cs`, `AbstractDatabaseStatistics.cs`, `IndexInformation.cs` and
-//! `EssentialIndexInformation.cs`.
+//! `DatabaseStatistics.cs` and `IndexInformation.cs` (C#'s `IndexInformation` derives from
+//! `EssentialIndexInformation`, ported in `database_statistics.rs`).
 //!
 //! The index enums of `IndexInformation` are those of
 //! [`documents::indexes`](crate::documents::indexes).
@@ -152,7 +152,8 @@ impl GetStatisticsOperation {
 
     /// Port of the internal `GetStatisticsOperation(debugTag, nodeTag)`: the health check
     /// sends `failure=check` to a given node.
-    #[allow(dead_code)] // Used by the request executor's health check (agent a).
+    // The request executor's old health check sends its own command; the fixtures use this.
+    #[allow(dead_code)]
     pub(crate) fn with_debug_tag(debug_tag: impl Into<String>, node_tag: Option<&str>) -> Self {
         Self {
             debug_tag: Some(debug_tag.into()),

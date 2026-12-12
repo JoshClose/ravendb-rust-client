@@ -677,7 +677,7 @@ mod tests {
         assert!(topology.nodes_modified_at.is_some());
     }
 
-    /// A record with a task of each Phase 7 type, captured from a 6.2.24 server.
+    /// A record with a task of each ongoing-task type, captured from a 6.2.24 server.
     #[test]
     fn reads_the_ongoing_tasks_of_a_record_from_the_server() {
         let cases: serde_json::Map<String, Value> = serde_json::from_str(include_str!(

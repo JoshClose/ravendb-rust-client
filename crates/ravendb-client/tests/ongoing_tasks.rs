@@ -8,7 +8,8 @@
 //! `Queue/KafkaTest.ts` (the ETL task's info and configuration),
 //! `test/Ported/Subscriptions/SubscriptionsBasicTest.ts` (a subscription's info, disabled with
 //! `ToggleOngoingTaskStateOperation`) and `test/Ported/Server/Replication/PullReplicationTest.ts`
-//! (a hub's info). Subscriptions are created with a raw command until Phase 6 ports them.
+//! (a hub's info). Subscriptions are created with a raw command, so these tests don't depend
+//! on the subscriptions API.
 //!
 //! ETL and pull replication need a license; those tests skip (with a note) when the server
 //! answers with a `LicenseLimitException`.
@@ -433,8 +434,8 @@ async fn etl_task_info_of_every_type() -> TestResult {
     Ok(())
 }
 
-/// `PUT /databases/{db}/subscriptions` with C#'s `SubscriptionCreationOptions` (a stand-in
-/// until Phase 6 ports subscriptions).
+/// `PUT /databases/{db}/subscriptions` with C#'s `SubscriptionCreationOptions` (a raw stand-in
+/// for `store.subscriptions().create`).
 struct CreateSubscription {
     name: String,
 }
