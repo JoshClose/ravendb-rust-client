@@ -1,1 +1,257 @@
-{}
+{
+  "get_time_series": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/timeseries?docId=users%2F1%20%C3%A9&name=Heart%20Rate",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_time_series_all_options": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/timeseries?docId=users%2F1&start=5&pageSize=10&name=HeartRate&from=2024-01-02T03:04:05.1234567Z&to=2024-02-03T04:05:06.0000000Z&full=True",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_time_series_from_only": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/timeseries?docId=users%2F1&name=HeartRate&from=2024-01-02T03:04:05.1234567Z",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_time_series_to_only_page_size_zero": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/timeseries?docId=users%2F1&pageSize=0&name=HeartRate&to=2024-02-03T04:05:06.0000000Z",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_time_series_includes": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/timeseries?docId=users%2F1&name=HeartRate&includeDocument=true&includeTags=true",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_time_series_include_tags": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/timeseries?docId=users%2F1&name=HeartRate&includeTags=true",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_time_series_missing_name": {
+    "error": "ArgumentNullException: Value cannot be null. (Parameter 'timeseries')"
+  },
+  "get_multiple_time_series": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/timeseries/ranges?docId=users%2F1%20%C3%A9&name=Heart%20Rate&from=2024-01-02T03:04:05.1234567Z&to=2024-02-03T04:05:06.0000000Z&name=BloodPressure&from=&to=&name=HeartRate&from=2024-01-02T03:04:05.1234567Z&to=",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_multiple_time_series_all_options": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/timeseries/ranges?docId=users%2F1&start=3&pageSize=7&name=HeartRate&from=&to=2024-02-03T04:05:06.0000000Z&full=True",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_multiple_time_series_includes": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/timeseries/ranges?docId=users%2F1&name=HeartRate&from=&to=&full=True&includeDocument=true&includeTags=true",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_multiple_time_series_missing_name": {
+    "error": "InvalidOperationException: Missing 'Name' argument in 'TimeSeriesRange'. 'Name' cannot be null or empty"
+  },
+  "get_multiple_time_series_no_ranges": {
+    "error": "InvalidOperationException: Argument 'ranges' cannot be null or empty"
+  },
+  "get_multiple_time_series_ranges": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/timeseries/ranges",
+    "headers": {},
+    "body": "{\"RangesPerDocumentId\":{\"users/1\":[{\"From\":\"2024-01-02T03:04:05.1234567Z\",\"To\":\"2024-02-03T04:05:06.0000000Z\",\"Name\":\"Heart Rate\"},{\"From\":null,\"To\":null,\"Name\":\"BloodPressure\"}],\"users/2 é\":[{\"From\":null,\"To\":\"2024-02-03T04:05:06.0000000Z\",\"Name\":\"HeartRate\"}]}}",
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "get_multiple_time_series_ranges_all_options": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/timeseries/ranges&start=2&pageSize=50&full=True",
+    "headers": {},
+    "body": "{\"RangesPerDocumentId\":{\"users/1\":[{\"From\":\"2024-01-02T03:04:05.1234567Z\",\"To\":\"2024-02-03T04:05:06.0000000Z\",\"Name\":\"Heart Rate\"},{\"From\":null,\"To\":null,\"Name\":\"BloodPressure\"}],\"users/2 é\":[{\"From\":null,\"To\":\"2024-02-03T04:05:06.0000000Z\",\"Name\":\"HeartRate\"}]}}",
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false,
+    "note": "C# appends the query string without a '?'; the port keeps the URL as is."
+  },
+  "get_time_series_statistics": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/databases/db/timeseries/stats?docId=users%2F1%20%C3%A9",
+    "headers": {},
+    "body": null,
+    "is_read_request": true,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "time_series_batch": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/timeseries?docId=users%2F1%20%C3%A9",
+    "headers": {},
+    "body": "{\"Name\":\"Heart Rate\",\"Appends\":[{\"Timestamp\":\"2024-01-02T03:04:05.1230000Z\",\"Values\":[61.0]},{\"Timestamp\":\"2024-02-03T04:05:06.0000000Z\",\"Values\":[59.0,60.5],\"Tag\":\"watches/fitbit\"}],\"Deletes\":[{\"From\":\"2024-01-02T03:04:05.1234567Z\",\"To\":\"2024-02-03T04:05:06.0000000Z\"},{\"From\":null,\"To\":null}],\"Increments\":null}",
+    "is_read_request": false,
+    "response_type": "Empty",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "time_series_batch_increments": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/timeseries?docId=users%2F1",
+    "headers": {},
+    "body": "{\"Name\":\"INC:Downloads\",\"Appends\":null,\"Deletes\":null,\"Increments\":[{\"Timestamp\":\"2024-02-03T04:05:06.0000000Z\",\"Values\":[4.0,2.0]}]}",
+    "is_read_request": false,
+    "response_type": "Empty",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": false
+  },
+  "configure_time_series": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/admin/timeseries/config",
+    "headers": {},
+    "body": "{\"Collections\":{\"Orders\":{\"RawPolicy\":null,\"Disabled\":true},\"Users\":{\"RawPolicy\":{\"Name\":\"rawpolicy\",\"RetentionTime\":{\"Value\":345600,\"Unit\":\"Second\"},\"AggregationTime\":{\"Value\":0,\"Unit\":\"None\"}},\"Disabled\":false,\"Policies\":[{\"Name\":\"ByMinuteFor3Hours\",\"RetentionTime\":{\"Value\":10800,\"Unit\":\"Second\"},\"AggregationTime\":{\"Value\":60,\"Unit\":\"Second\"}},{\"Name\":\"ByMonthForever\",\"RetentionTime\":{\"Value\":2147483647,\"Unit\":\"None\"},\"AggregationTime\":{\"Value\":1,\"Unit\":\"Month\"}},{\"Name\":\"ByYearFor3Years\",\"RetentionTime\":{\"Value\":36,\"Unit\":\"Month\"},\"AggregationTime\":{\"Value\":12,\"Unit\":\"Month\"}}]}},\"PolicyCheckFrequency\":\"00:01:30\",\"NamedValues\":{\"Users\":{\"HeartRate\":[\"BPM\"],\"Location\":[\"Latitude\",\"Longitude\"]}}}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "configure_time_series_empty": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/admin/timeseries/config",
+    "headers": {},
+    "body": "{\"Collections\":{},\"PolicyCheckFrequency\":null}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "configure_time_series_policy": {
+    "method": "PUT",
+    "url": "http://127.0.0.1:8080/databases/db/admin/timeseries/policy?collection=Users%20%C3%A9",
+    "headers": {},
+    "body": "{\"Name\":\"By Hour\",\"RetentionTime\":{\"Value\":172800,\"Unit\":\"Second\"},\"AggregationTime\":{\"Value\":3600,\"Unit\":\"Second\"}}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "configure_time_series_policy_forever": {
+    "method": "PUT",
+    "url": "http://127.0.0.1:8080/databases/db/admin/timeseries/policy?collection=Users",
+    "headers": {},
+    "body": "{\"Name\":\"ByDay\",\"RetentionTime\":{\"Value\":2147483647,\"Unit\":\"None\"},\"AggregationTime\":{\"Value\":86400,\"Unit\":\"Second\"}}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "configure_raw_time_series_policy": {
+    "method": "PUT",
+    "url": "http://127.0.0.1:8080/databases/db/admin/timeseries/policy?collection=Users",
+    "headers": {},
+    "body": "{\"Name\":\"rawpolicy\",\"RetentionTime\":{\"Value\":3,\"Unit\":\"Month\"},\"AggregationTime\":{\"Value\":0,\"Unit\":\"None\"}}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "remove_time_series_policy": {
+    "method": "DELETE",
+    "url": "http://127.0.0.1:8080/databases/db/admin/timeseries/policy?collection=Users%20%C3%A9&name=By%20Hour",
+    "headers": {},
+    "body": null,
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "configure_time_series_value_names": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/timeseries/names/config",
+    "headers": {},
+    "body": "{\"Collection\":\"Users\",\"TimeSeries\":\"Heart Rate\",\"ValueNames\":[\"BPM\",\"Systolic é\"],\"Update\":true}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "configure_time_series_value_names_no_update": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8080/databases/db/timeseries/names/config",
+    "headers": {},
+    "body": "{\"Collection\":\"Users\",\"TimeSeries\":\"Location\",\"ValueNames\":[\"Latitude\",\"Longitude\"],\"Update\":false}",
+    "is_read_request": false,
+    "response_type": "Object",
+    "selected_node_tag": null,
+    "timeout": null,
+    "raft": true
+  },
+  "configure_time_series_value_names_empty": {
+    "error": "ArgumentException: ValueNames can't be empty."
+  }
+}

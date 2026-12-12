@@ -1,0 +1,53 @@
+# Response status lines and headers for the time_series_*.json files in this directory (RavenDB 6.2.24, captured with curl; Date and Request-Time headers left out).
+# Setup: database tsfixtures, document users/1, time series Heartrate (three appends) and INC:Downloads (increments of 1 and -1).
+## time_series_range.json <- GET /databases/tsfixtures/timeseries?docId=users%2F1&name=Heartrate
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+ETag: "Hash-Ycp5xFCUDg5if4aYnFTWneUxeBNI4XIE4y7uDGUuMLM="
+Transfer-Encoding: chunked
+Raven-Server-Version: 6.2.24.62114
+Database-Cluster-Tx-Id: 94qH7dpCUECtfYkOezf9kA
+
+## time_series_range_full.json <- GET /databases/tsfixtures/timeseries?docId=users%2F1&name=INC%3ADownloads&includeDocument=true&full=True
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+ETag: "Hash-ZgpV31Kq+AJ2JVNGP4KRgJlUmoCkTD5XKCfvKO0nN8A="
+Transfer-Encoding: chunked
+Raven-Server-Version: 6.2.24.62114
+Database-Cluster-Tx-Id: 94qH7dpCUECtfYkOezf9kA
+
+## time_series_details.json <- GET /databases/tsfixtures/timeseries/ranges?docId=users%2F1&name=Heartrate&from=2024-01-02T03:04:01.0000000Z&to=2024-01-02T03:04:02.0000000Z&name=Heartrate&from=2024-01-02T03:04:03.0000000Z&to=
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+ETag: "Hash-3g4i1Jf3XMXxSbN51vrChTwtc+GmVDzYM8pS48gHGdY="
+Transfer-Encoding: chunked
+Raven-Server-Version: 6.2.24.62114
+Database-Cluster-Tx-Id: 94qH7dpCUECtfYkOezf9kA
+
+## time_series_statistics.json <- GET /databases/tsfixtures/timeseries/stats?docId=users%2F1
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Transfer-Encoding: chunked
+Raven-Server-Version: 6.2.24.62114
+Database-Cluster-Tx-Id: 94qH7dpCUECtfYkOezf9kA
+
+## time_series_configure.json <- POST /databases/tsfixtures/admin/timeseries/config?raft-request-id=a75df710-845d-495d-82f0-7fbcab4bc874
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Transfer-Encoding: chunked
+Raven-Server-Version: 6.2.24.62114
+Database-Cluster-Tx-Id: 94qH7dpCUECtfYkOezf9kA
+
+## time_series_database_record.json <- GET /admin/databases?name=tsfixtures
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Transfer-Encoding: chunked
+Raven-Server-Version: 6.2.24.62114
+
+## time_series_ranges.json <- POST /databases/tsfixtures/timeseries/ranges
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Transfer-Encoding: chunked
+Raven-Server-Version: 6.2.24.62114
+Database-Cluster-Tx-Id: 94qH7dpCUECtfYkOezf9kA
+
