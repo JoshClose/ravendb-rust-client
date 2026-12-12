@@ -12,6 +12,7 @@ decisions to make early; §11 records the project-level decisions already taken.
 | [0005](0005-blocking-api.md) | Blocking API | Accepted |
 | [0006](0006-date-library.md) | Date and time library | Accepted |
 | [0007](0007-transport-and-commands.md) | Transport, commands and operations | Accepted |
+| [0008](0008-changes-transport.md) | Changes API transport | Accepted |
 
 ## Process
 

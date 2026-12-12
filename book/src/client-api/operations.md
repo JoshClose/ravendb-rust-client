@@ -58,18 +58,18 @@ an `OperationHandle` as soon as the server accepts the operation:
 {{#include ../../examples/src/operations.rs:long_running}}
 ```
 
-- `wait_for_completion()` polls the operation's state every second until it completes,
-  then returns its result. `wait_for_completion_with_timeout(duration)` stops waiting with
-  `Error::Timeout` after `duration`; the operation itself keeps running.
+- `wait_for_completion()` waits until the operation completes, then returns its result.
+  `wait_for_completion_with_timeout(duration)` stops waiting with `Error::Timeout` after
+  `duration`; the operation itself keeps running.
 - An operation that fails on the server returns the server's error, mapped like any other
   error (a failing patch script gives `Error::JavaScript`, for example).
-- A canceled operation returns `Error::InvalidOperation`.
+- A canceled operation returns `Error::OperationCanceled`.
 - `kill()` asks the server to stop the operation.
-- `on_progress(handler)` calls `handler` with each progress report the polling sees.
-- The handle polls the node that runs the operation (`node_tag()`).
-
-Phase 6 switches the handles from polling to the Changes API, as C# does when it is
-available. The API stays the same.
+- `on_progress(handler)` calls `handler` with each progress report the handle receives.
+- The handle follows the operation on the node that runs it (`node_tag()`), through the
+  [Changes API](changes.md#node-specific-changes-and-operations), as C# does. It polls the
+  state every second when the WebSocket can't connect, or when the
+  `operation_status_fetch_mode` convention is `OperationStatusFetchMode::Polling`.
 
 ### Queries with parameters and options
 

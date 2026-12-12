@@ -2,10 +2,15 @@
 //! `Extensions/DocumentStoreExtensions.GetDatabase`).
 //!
 //! Phase 1 has initialization, request executors per database, the operation executors,
-//! `SetRequestTimeout`, the store's own events, the HiLo id generator and `close`. Sessions
-//! and their events (Phase 2), changes, subscriptions, bulk insert, smuggler and aggressive
-//! caching (Phase 6) come later.
+//! `SetRequestTimeout`, the store's own events, the HiLo id generator and `close`. Phase 6
+//! adds `Changes` (and the cache eviction behind `AggressivelyCacheFor`). Sessions and their
+//! events (Phase 2), subscriptions, bulk insert, smuggler and `AggressivelyCacheFor` itself
+//! come later.
 
+use crate::documents::changes::{
+    ChangesFactory, DatabaseChanges, DatabaseChangesOptions, EvictItemsFromCacheBasedOnChanges,
+    SingleNodeDatabaseChanges,
+};
 use crate::documents::conventions::DocumentConventions;
 use crate::documents::events::{Event, EventRegistration};
 use crate::documents::identity::MultiDatabaseHiLoIdGenerator;
@@ -63,6 +68,10 @@ struct StoreInner {
     /// Port of `_asyncMultiDbHiLo`: `None` when the conventions brought their own id
     /// generator.
     hilo_id_generator: Option<Arc<MultiDatabaseHiLoIdGenerator>>,
+    /// Port of `_databaseChanges`.
+    database_changes: Mutex<HashMap<DatabaseChangesOptions, DatabaseChanges>>,
+    /// Port of `_aggressiveCacheChanges`, by lowercase database name.
+    aggressive_cache_changes: Mutex<HashMap<String, Arc<EvictItemsFromCacheBasedOnChanges>>>,
 }
 
 /// A store reference that doesn't keep the store alive, for the store's own HiLo generator.
@@ -179,6 +188,8 @@ impl DocumentStoreBuilder {
                     closing: AtomicBool::new(false),
                     disposed: AtomicBool::new(false),
                     hilo_id_generator,
+                    database_changes: Mutex::new(HashMap::new()),
+                    aggressive_cache_changes: Mutex::new(HashMap::new()),
                 }
             }),
         })
@@ -265,6 +276,21 @@ impl DocumentStore {
             };
             // RegisterEvents(requestExecutor) (OnBeforeRequest, OnSucceedRequest,
             // OnFailedRequest, OnTopologyUpdated): request-executor work (agent a).
+            // Operation handles from this executor follow their operation through the
+            // store's Changes API (C#'s `Operation(…, changes: () => store.Changes(…), …)`).
+            let store = Arc::downgrade(&self.inner);
+            let changes_database = database.to_owned();
+            executor.set_changes_factory(ChangesFactory::new(move |node_tag| {
+                let store = store
+                    .upgrade()
+                    .map(|inner| DocumentStore { inner })
+                    .ok_or_else(|| {
+                        Error::invalid_operation(
+                            "The document store has already been disposed and cannot be used",
+                        )
+                    })?;
+                store.changes_for_node(Some(&changes_database), node_tag)
+            }));
             executors.insert(key, executor.clone());
             executor
         };
@@ -322,6 +348,108 @@ impl DocumentStore {
             executor.close();
         }
         Ok(cached.clone())
+    }
+
+    /// Port of `Changes(database)`: the Changes API of `database` (the default database when
+    /// `None`), created on first use and shared afterwards; the WebSocket opens on first use.
+    ///
+    /// The store closes it when the store closes. Closing it yourself (or a failure it can't
+    /// recover from, such as a deleted database) makes the store forget it, so the next call
+    /// returns new changes.
+    pub fn changes(&self, database: Option<&str>) -> Result<DatabaseChanges> {
+        self.changes_internal(database, None)
+    }
+
+    /// Port of `Changes(database, nodeTag)`: the Changes API of `database` (the default
+    /// database when `None`) on the node `node_tag` only, which adds the status changes of the
+    /// operations running on that node.
+    pub fn changes_for_node(
+        &self,
+        database: Option<&str>,
+        node_tag: &str,
+    ) -> Result<SingleNodeDatabaseChanges> {
+        if node_tag.trim().is_empty() {
+            return Err(Error::invalid_argument(
+                "Value cannot be null. (Parameter 'nodeTag')",
+            ));
+        }
+        self.changes_internal(database, Some(node_tag))
+            .map(SingleNodeDatabaseChanges::new)
+    }
+
+    /// Port of `ChangesInternal` and `CreateDatabaseChanges`.
+    fn changes_internal(
+        &self,
+        database: Option<&str>,
+        node_tag: Option<&str>,
+    ) -> Result<DatabaseChanges> {
+        self.assert_not_disposed()?;
+        let database = self.get_database(database)?;
+        let key = DatabaseChangesOptions::new(database, node_tag);
+        if let Some(changes) = lock(&self.inner.database_changes).get(&key) {
+            return Ok(changes.clone());
+        }
+        // Outside the lock: creating the executor runs the user's handlers.
+        let executor = self.request_executor(Some(database))?;
+        let mut all = lock(&self.inner.database_changes);
+        let store = Arc::downgrade(&self.inner);
+        let forget = key.clone();
+        let changes = all.entry(key).or_insert_with(|| {
+            DatabaseChanges::new(
+                executor,
+                database.to_owned(),
+                node_tag.map(str::to_owned),
+                Some(Box::new(move |id| {
+                    if let Some(store) = store.upgrade() {
+                        let mut all = lock(&store.database_changes);
+                        if all.get(&forget).is_some_and(|changes| changes.id() == id) {
+                            all.remove(&forget);
+                        }
+                    }
+                })),
+            )
+        });
+        Ok(changes.clone())
+    }
+
+    /// Port of `ListenToChangesAndUpdateTheCacheAsync`: starts invalidating the aggressive
+    /// cache of `database` from its changes, and waits until that works. The hook of
+    /// `AggressivelyCacheFor` in `TrackChanges` mode, which comes with the session's caching
+    /// (Phase 2).
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub(crate) async fn listen_to_changes_and_update_the_cache(
+        &self,
+        database: &str,
+    ) -> Result<()> {
+        self.assert_not_disposed()?;
+        let key = database.to_lowercase();
+        let existing = lock(&self.inner.aggressive_cache_changes)
+            .get(&key)
+            .cloned();
+        let evict = match existing {
+            Some(evict) => evict,
+            None => {
+                let executor = self.request_executor(Some(database))?;
+                let store = Arc::downgrade(&self.inner);
+                let forget = key.clone();
+                let mut all = lock(&self.inner.aggressive_cache_changes);
+                all.entry(key)
+                    .or_insert_with(|| {
+                        let changes = DatabaseChanges::for_aggressive_cache(
+                            executor.clone(),
+                            database.to_owned(),
+                            Some(Box::new(move |_| {
+                                if let Some(store) = store.upgrade() {
+                                    lock(&store.aggressive_cache_changes).remove(&forget);
+                                }
+                            })),
+                        );
+                        Arc::new(EvictItemsFromCacheBasedOnChanges::new(executor, changes))
+                    })
+                    .clone()
+            }
+        };
+        evict.ensure_connected().await
     }
 
     /// Port of `Operations`: sends operations to the default database.
@@ -387,14 +515,30 @@ impl DocumentStore {
         self.inner.events.request_executor_created.add(handler)
     }
 
-    /// Port of `Dispose`: runs the before-close handlers, marks the store closed, runs the
-    /// after-close handlers and closes the request executors. Requests through this store
-    /// (and its clones) fail afterwards. Calling it again does nothing.
+    /// Port of `Dispose`: runs the before-close handlers, closes the Changes API connections,
+    /// marks the store closed, runs the after-close handlers and closes the request
+    /// executors. Requests through this store (and its clones) fail afterwards. Calling it
+    /// again does nothing.
     pub async fn close(&self) {
         if self.inner.closing.swap(true, Ordering::AcqRel) {
             return;
         }
         self.inner.events.before_close.invoke(self);
+
+        let evictions: Vec<_> = lock(&self.inner.aggressive_cache_changes)
+            .drain()
+            .map(|(_, evict)| evict)
+            .collect();
+        for evict in evictions {
+            evict.close().await;
+        }
+        let changes: Vec<_> = lock(&self.inner.database_changes)
+            .drain()
+            .map(|(_, changes)| changes)
+            .collect();
+        // Each close waits up to 3 seconds for its connection to stop (C# waits 3 seconds
+        // for all of them; this is for a graceful shutdown only).
+        futures_util::future::join_all(changes.iter().map(DatabaseChanges::close)).await;
 
         // Port of AsyncMultiDatabaseHiLoIdGenerator.ReturnUnusedRange: return unused HiLo
         // ranges while the executors still work; failures are ignored (the server may be down).
@@ -591,6 +735,20 @@ mod tests {
         let handle = crate::documents::operations::OperationHandle::new(executor.clone(), 1, None);
         assert_send(handle.wait_for_completion());
         assert_send(handle.kill());
+        let changes = store.changes(None).unwrap();
+        assert_send(changes.ensure_connected_now());
+        assert_send(changes.close());
+        // Subscribing starts the connection task, which needs a runtime.
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        let _entered = runtime.enter();
+        let subscription = changes.for_all_documents().unwrap();
+        assert_send(subscription.ensure_subscribed_now());
+        fn assert_stream_send<S: futures_util::Stream + Send + Unpin>(_: &S) {}
+        assert_stream_send(&subscription);
+        assert_send(store.listen_to_changes_and_update_the_cache("db"));
         let stats = crate::documents::operations::GetStatisticsOperation::new();
         assert_send(store.maintenance().send(&stats));
         assert_send(store.close());

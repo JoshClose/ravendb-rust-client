@@ -1,5 +1,6 @@
 //! Port of `Raven.Client.Documents`: the document store and what it is built from.
 
+pub mod changes;
 pub mod commands;
 pub mod conventions;
 mod document_store;
