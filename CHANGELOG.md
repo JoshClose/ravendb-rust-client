@@ -81,3 +81,11 @@ GitHub Release notes.
   (`with_includes`), streaming through the query builder (`stream`, `stream_into`,
   `after_stream_executed`, time-series query streams), and the database-level sorter and
   analyzer operations (`PutSortersOperation`, `PutAnalyzersOperation` and their deletes).
+- Blocking API (Phase 8): the `blocking` cargo feature adds `ravendb_client::blocking`, the
+  same API with synchronous methods on a Tokio runtime each store owns, like
+  `reqwest::blocking` (ADR-0013). Builders finish with `wait()`, queries with their
+  terminal methods, and streams are iterators. The Changes API offers iterators and
+  callbacks on a thread of their own; subscription workers run a synchronous processor on a
+  thread of their own. Blocking calls panic inside a Tokio runtime. `store.as_async()` and
+  `store.block_on(…)` reach the parts of the async API without a blocking form (the
+  smuggler, raw commands).

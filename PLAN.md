@@ -24,7 +24,7 @@ The port stays **traceable file by file**, so each new RavenDB release becomes a
 | Branches | One per line: `v6.2` and `v7.2`, with `v7.2` as the default. Changes merge forward from the oldest line and never backward. |
 | Version | `MAJOR.MINOR` follows the RavenDB line (`6.2.x`, `7.2.x`); `PATCH` is our own counter. The exact upstream version is recorded in metadata. Before parity, releases are `6.2.0-alpha.N` and `7.2.0-alpha.N`. |
 | Role of NuGet | It signals new releases and supplies the API snapshots. The source of truth for diffs is the matching git tag in `ravendb/ravendb`, which has the same version string. |
-| Runtime | Async-first on tokio. An optional `blocking` facade comes later. |
+| Runtime | Async-first on tokio, with an optional `blocking` facade (Phase 8, ADR-0013). |
 | Stack | reqwest (rustls), serde/serde_json, tokio-tungstenite, tokio-rustls, tracing, thiserror |
 | Session model | Unit of work with tracked handles (`Doc<T>`), validated by a spike ([ADR-001](docs/adr/0001-session-model.md), accepted). |
 | Queries | A builder that generates RQL (a port of the C# token layer), plus raw RQL. A derive macro provides typed field paths. No LINQ. |
@@ -250,7 +250,7 @@ The modules mirror C# namespaces so the C# → Rust mapping is obvious to both p
    - raw RQL with parameters
 3. **Indexes (ADR-003).** Rust has no expression trees, so index maps are C# LINQ strings or JavaScript, as in the Node and Java clients. An `IndexCreationTask` trait goes with `IndexCreation::create_indexes`.
 4. **Conventions and interop (ADR-004).** Port `Documents/Conventions/Inflector.cs` and the id and HiLo logic exactly, so collection names and ids match documents written by .NET apps.
-5. **Blocking API (ADR-005).** The client is async only until Phase 8. After that, a `blocking` feature wraps the async API, as reqwest does.
+5. **Blocking API (ADR-005).** The client is async only until Phase 8. After that, a `blocking` feature wraps the async API, as reqwest does. ADR-0013 records how: a multi-thread runtime per store, builders finished with `wait()`, streams as iterators.
 6. **Date library (ADR-006).** chrono is the default choice. Revisit only if there's a strong reason to prefer `jiff` or `time`.
 
 ### 4.6 What isn't ported 1:1
@@ -683,7 +683,7 @@ Decided on 2026-12-11: the recommended option for every question was accepted.
 4. **How much the sync is automated:** the scheduled check opens an issue, and Claude opens the PR when asked (§5.7).
 5. **Docs site address:** `https://joshclose.github.io/ravendb-rust-client/` (§7.2).
 6. **License:** MIT, with attribution to RavenDB Ltd. A quick legal check is still worth doing, of the EULA's clause "solely in order to communicate with the RavenDB application" and of the test-porting approach.
-7. **Blocking API:** after parity (Phase 8).
+7. **Blocking API:** after parity (Phase 8). Built in Phase 8 as ADR-0013 describes.
 8. **6.2 if parity slips past 2027-06-30:** decide at the end of Phase 3, with real progress numbers.
 9. **What each line's docs show:** the tip of the line's branch (§7.2).
 10. **Supported lines:** every line RavenDB supports; today that is 6.2 and 7.2.
