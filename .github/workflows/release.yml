@@ -39,7 +39,7 @@ env:
   TAG: ${{ inputs.tag || github.ref_name }}
   DRY_RUN: ${{ vars.CRATES_IO_PUBLISH != 'true' || (github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
   # Publishable crates, in dependency order.
-  CRATES: ravendb-client-derive ravendb-client ravendb-test-driver
+  CRATES: ravendb-client-derive ravendb-client ravendb-test-driver ravendb-embedded
 
 jobs:
   verify:

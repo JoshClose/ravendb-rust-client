@@ -10,6 +10,7 @@ publish = false
 [dependencies]
 futures-util = "0.3.34"
 ravendb-client = { path = "../../crates/ravendb-client" }
+ravendb-embedded = { path = "../../crates/ravendb-embedded" }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 tokio = { version = "1.54.1", features = ["io-util", "rt"] }

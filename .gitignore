@@ -4,6 +4,8 @@
 /tools/**/bin/
 /tools/**/obj/
 /spikes/**/target
+# The RavenDB server package ravendb-embedded's tests run (RAVENDB_EMBEDDED_SERVER_DIR in CI).
+/.ravendb-embedded-server
 
 # RavenDB license (secret). Picked up by the test tooling; never commit it.
 /ravendb-license.json

@@ -111,6 +111,13 @@ pub const PIN_FILES: &[(&str, Slot, Field)] = &[
         },
         Field::TestImage,
     ),
+    (
+        "crates/ravendb-embedded/src/server_version.rs",
+        Slot::RustConst {
+            name: "SERVER_VERSION",
+        },
+        Field::Version,
+    ),
 ];
 
 /// The new pin's values.
@@ -252,6 +259,12 @@ mod tests {
         std::fs::create_dir_all(dir.join("upstream")).unwrap();
         std::fs::create_dir_all(dir.join("crates/ravendb-client/src")).unwrap();
         std::fs::create_dir_all(dir.join("crates/ravendb-test-driver/src")).unwrap();
+        std::fs::create_dir_all(dir.join("crates/ravendb-embedded/src")).unwrap();
+        std::fs::write(
+            dir.join("crates/ravendb-embedded/src/server_version.rs"),
+            "/// doc\npub const SERVER_VERSION: &str = \"6.2.24\";\n",
+        )
+        .unwrap();
         std::fs::write(
             dir.join("crates/ravendb-test-driver/src/default_image.rs"),
             "/// doc\npub const DEFAULT_IMAGE: &str = \"ravendb/ravendb:6.2.24-ubuntu.22.04-x64\";\n",
@@ -302,6 +315,13 @@ mod tests {
         assert_eq!(
             image,
             "/// doc\npub const DEFAULT_IMAGE: &str = \"ravendb/ravendb:6.2.25-ubuntu.22.04-x64\";\n"
+        );
+        let server_version =
+            std::fs::read_to_string(dir.join("crates/ravendb-embedded/src/server_version.rs"))
+                .unwrap();
+        assert_eq!(
+            server_version,
+            "/// doc\npub const SERVER_VERSION: &str = \"6.2.25\";\n"
         );
         let _ = std::fs::remove_dir_all(&dir);
     }

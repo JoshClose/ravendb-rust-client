@@ -102,10 +102,17 @@ jobs:
           RAVEN_PublicServerUrl_Tcp: tcp://127.0.0.1:38888
     env:
       RAVENDB_TEST_URL: http://127.0.0.1:8080
+      # ravendb-embedded's tests run the official server package (about 110 MB) from here.
+      RAVENDB_EMBEDDED_SERVER_DIR: ${{ github.workspace }}/.ravendb-embedded-server
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+      - name: Cache the embedded server package
+        uses: actions/cache@v6
+        with:
+          path: .ravendb-embedded-server
+          key: ravendb-embedded-${{ runner.os }}-${{ hashFiles('crates/ravendb-embedded/src/server_version.rs') }}
       # Tests that need a licensed server are behind the test-only `licensed-tests` feature.
       # Enable it only when the server got the license; say so when they are compiled out.
       - name: Choose the test features

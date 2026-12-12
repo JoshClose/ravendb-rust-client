@@ -3,6 +3,7 @@ resolver = "3"
 members = [
     "crates/ravendb-client",
     "crates/ravendb-client-derive",
+    "crates/ravendb-embedded",
     "crates/ravendb-test-driver",
     "book/examples",
     "xtask",

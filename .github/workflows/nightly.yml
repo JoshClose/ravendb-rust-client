@@ -97,6 +97,8 @@ jobs:
           RAVEN_PublicServerUrl_Tcp: tcp://127.0.0.1:38888
     env:
       RAVENDB_TEST_URL: http://127.0.0.1:8080
+      # ravendb-embedded's tests run the line's official server package from here.
+      RAVENDB_EMBEDDED_SERVER_DIR: ${{ github.workspace }}/.ravendb-embedded-server
     steps:
       - uses: actions/checkout@v7
         with:
@@ -105,6 +107,11 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: ${{ matrix.branch }}
+      - name: Cache the embedded server package
+        uses: actions/cache@v6
+        with:
+          path: .ravendb-embedded-server
+          key: ravendb-embedded-${{ runner.os }}-${{ hashFiles('crates/ravendb-embedded/src/server_version.rs') }}
       - name: Build tests while the server starts
         run: cargo test --workspace --locked --no-run
       - name: Wait for RavenDB
@@ -187,6 +194,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       RAVEN_License: ${{ secrets.RAVEN_License }}
+      RAVENDB_EMBEDDED_SERVER_DIR: ${{ github.workspace }}/.ravendb-embedded-server
     steps:
       - uses: actions/checkout@v7
         with:
@@ -195,6 +203,11 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: ${{ matrix.branch }}
+      - name: Cache the embedded server package
+        uses: actions/cache@v6
+        with:
+          path: .ravendb-embedded-server
+          key: ravendb-embedded-${{ runner.os }}-${{ hashFiles('crates/ravendb-embedded/src/server_version.rs') }}
       - name: Choose the test features
         id: features
         run: |

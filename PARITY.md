@@ -7,16 +7,16 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Totals
 
-**867 of 1200 files done (72.2 %).**
+**874 of 1200 files done (72.8 %).**
 
 | Status | Files |
 |---|---:|
 | todo | 283 |
-| ported | 655 |
+| ported | 661 |
 | partial | 40 |
 | merged | 69 |
-| n/a | 143 |
-| deferred | 10 |
+| n/a | 144 |
+| deferred | 3 |
 | **total** | **1200** |
 
 ## By area
@@ -68,7 +68,7 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | Sparrow/Threading | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0.0 % |
 | Sparrow/Utils | 34 | 31 | 0 | 0 | 0 | 3 | 0 | 8.8 % |
 | Raven.TestDriver | 4 | 0 | 3 | 0 | 0 | 1 | 0 | 100.0 % |
-| Raven.Embedded | 10 | 0 | 0 | 0 | 0 | 3 | 7 | 30.0 % |
+| Raven.Embedded | 10 | 0 | 6 | 0 | 0 | 4 | 0 | 100.0 % |
 
 ## Partial and deferred
 
@@ -114,11 +114,4 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 - `src/Raven.Client/Json/MetadataAsDictionary.cs` (partial): a JSON map with typed getters; C#'s nested dictionaries and per-key dirty tracking are not ported
 - `src/Raven.Client/ServerWide/Tcp/TcpConnectionHeader.cs` (partial): DetailedReplicationHubAccess (replication only) is not modelled
 - `src/Raven.Client/Util/TcpUtils.cs` (partial): the subscription connection only; the replication helpers are server-side uses
-- `src/Raven.Embedded/DatabaseOptions.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)
-- `src/Raven.Embedded/EmbeddedServer.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)
-- `src/Raven.Embedded/ProcessHelper.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)
-- `src/Raven.Embedded/RavenServerRunner.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)
-- `src/Raven.Embedded/RuntimeFrameworkVersionMatcher.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)
-- `src/Raven.Embedded/ServerOptions.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)
-- `src/Raven.Embedded/ServerProcessExitedEventArgs.cs` (deferred): Phase 8: ported into the ravendb-embedded crate, which downloads and runs the server binary (PLAN §4.6)
 - `src/Sparrow/TimeValue.cs` (partial): what the client serializes; the server-side arithmetic helpers are not ported

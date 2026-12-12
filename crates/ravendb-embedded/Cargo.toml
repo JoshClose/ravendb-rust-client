@@ -1,0 +1,34 @@
+[package]
+name = "ravendb-embedded"
+description = "Download and run a local RavenDB server for ravendb-client (unofficial)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords = ["ravendb", "database", "embedded", "server"]
+categories = ["database", "development-tools::testing"]
+
+[lints]
+workspace = true
+
+[dependencies]
+# The server packages: .tar.bz2 on Linux and macOS (pure-Rust bzip2), .zip on Windows. Both
+# readers are always built, so either archive can be unpacked and tested on any platform.
+bzip2 = "0.6.1"
+ravendb-client = { path = "../ravendb-client" }
+# Downloads the server package, on the TLS stack ravendb-client already uses.
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls"] }
+tar = { version = "0.4.46", default-features = false }
+thiserror = "2.0.21"
+tokio = { version = "1.54.1", features = ["fs", "io-util", "rt", "sync", "time"] }
+tracing = "0.1.44"
+url = "2.5.9"
+zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2"] }
+
+[dev-dependencies]
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread"] }
+toml = "1.2.3"

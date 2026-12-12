@@ -85,3 +85,10 @@ GitHub Release notes.
   library (`cargo test --workspace --features licensed-tests`). CI enables them when the
   `RAVEN_License` secret is available and warns when the licensed tests were compiled out;
   the nightly `licensed` job runs the whole suite with them on each line's server.
+- Embedded server (Phase 8): the new `ravendb-embedded` crate, ported from `Raven.Embedded`.
+  `EmbeddedServer::start` downloads the official, self-contained RavenDB package for this
+  platform (once per version, into the user cache directory or `server_directory`), runs
+  it with `RavenServerRunner`'s settings, and returns once it listens; `document_store`
+  creates databases on it; `restart`, `stop`, `on_process_exited` and
+  `open_studio_in_browser` complete the API. It downloads RavenDB 6.2.24 by default
+  (`SERVER_VERSION`, moved by `cargo xtask upstream bump`).
