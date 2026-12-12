@@ -64,8 +64,8 @@ GitHub Release notes.
   (add, promote, reorder nodes, topology, dynamic distribution) and the cluster node
   commands; sharding (`DatabaseRecordBuilder::sharded`, `maintenance().for_shard`, prefixed
   sharding, adding shards, orchestrator topology); certificates; logs and traffic watch;
-  server-wide backups, external replication, client configuration, analyzers and sorters;
-  PostgreSQL integration, offline migration, compaction and OS information.
+  server-wide backups, external replication, client and Studio configuration, analyzers and
+  sorters; PostgreSQL integration, offline migration, compaction and OS information.
   `DatabaseRecord` is now fully typed, and `DatabaseRecordBuilder` covers indexes,
   analyzers, sorters, document settings, ongoing tasks and connection strings as C#'s does.
 - Queries (Phase 3): `session.query::<T>()`, `query_index`, `query_index_type` and
