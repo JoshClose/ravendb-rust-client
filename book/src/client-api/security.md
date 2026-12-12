@@ -5,8 +5,8 @@ certificate. Give the store a `Certificate` and every request it sends presents 
 certificate. What the certificate may do (which databases, admin or not) is configured on
 the server.
 
-Managing certificates through server operations (creating, registering and deleting them)
-comes in Phase 5.
+Certificates are created, registered and deleted with server operations; see
+[Server and cluster operations](server-operations.md#certificates).
 
 ## Connect with a client certificate
 

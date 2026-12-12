@@ -9,7 +9,8 @@
 //! Phase 7 are typed; the types of other later phases are raw JSON ([`serde_json::Value`])
 //! until those phases port them, and each such field names its phase.
 //! Not ported: the server-side logic (`AddIndex`, `DeleteIndex`, `GetDestinations`,
-//! `WhoseTaskIsIt`, task-name helpers, `ReorderMembers`) and the internal sharding helpers.
+//! `WhoseTaskIsIt`, task-name helpers, `ReorderMembers`) and the internal sharding helpers
+//! other than `Topologies`.
 
 use crate::documents::indexes::analysis::AnalyzerDefinition;
 use crate::documents::indexes::{
@@ -133,12 +134,12 @@ pub struct DatabaseRecord {
     /// Port of `Topology`: the nodes of a non-sharded database.
     #[serde(default)]
     pub topology: Option<DatabaseTopology>,
-    /// Port of `Sharding` (`ShardingConfiguration`, Phase 5).
+    /// Port of `Sharding`: the shards of a sharded database.
     #[serde(default)]
-    pub sharding: Option<Value>,
-    /// Port of `ConflictSolverConfig` (`ConflictSolver`, Phase 4).
+    pub sharding: Option<crate::server_wide::sharding::ShardingConfiguration>,
+    /// Port of `ConflictSolverConfig`: how replication conflicts are resolved.
     #[serde(default)]
-    pub conflict_solver_config: Option<Value>,
+    pub conflict_solver_config: Option<crate::server_wide::ConflictSolver>,
     /// Port of `DocumentsCompression`.
     #[serde(default)]
     pub documents_compression: Option<DocumentsCompressionConfiguration>,
@@ -182,9 +183,10 @@ pub struct DatabaseRecord {
     /// Port of `DataArchival`.
     #[serde(default)]
     pub data_archival: Option<DataArchivalConfiguration>,
-    /// Port of `Integrations` (`IntegrationConfigurations`, Phase 5).
+    /// Port of `Integrations`.
     #[serde(default)]
-    pub integrations: Option<Value>,
+    pub integrations:
+        Option<crate::server_wide::operations::integrations::IntegrationConfigurations>,
     /// Port of `PeriodicBackups`.
     #[serde(default, deserialize_with = "null_as_default")]
     pub periodic_backups: Vec<PeriodicBackupConfiguration>,
@@ -314,8 +316,7 @@ impl DatabaseRecord {
     pub fn is_sharded(&self) -> bool {
         self.sharding
             .as_ref()
-            .and_then(|sharding| sharding.get("Shards"))
-            .and_then(Value::as_object)
+            .and_then(|sharding| sharding.shards.as_ref())
             .is_some_and(|shards| !shards.is_empty())
     }
 
@@ -331,18 +332,30 @@ impl DatabaseRecord {
         if self.topology.as_ref().is_some_and(|t| t.count() > 0) {
             return true;
         }
-        let Some(shards) = self
+        self.sharding
+            .as_ref()
+            .and_then(|sharding| sharding.shards.as_ref())
+            .is_some_and(|shards| shards.values().all(|shard| shard.count() > 0))
+    }
+
+    /// Port of the internal `Topologies`: the topology of a regular database (named after
+    /// it), or of every shard (named `database$shard`).
+    pub fn topologies(&self) -> Vec<(String, &DatabaseTopology)> {
+        if let Some(shards) = self
             .sharding
             .as_ref()
-            .and_then(|sharding| sharding.get("Shards"))
-            .and_then(Value::as_object)
-        else {
-            return false;
-        };
-        shards.values().all(|shard| {
-            serde_json::from_value::<DatabaseTopology>(shard.clone())
-                .is_ok_and(|topology| topology.count() > 0)
-        })
+            .and_then(|sharding| sharding.shards.as_ref())
+            .filter(|shards| !shards.is_empty())
+        {
+            return shards
+                .iter()
+                .map(|(number, topology)| (format!("{}${number}", self.database_name), topology))
+                .collect();
+        }
+        self.topology
+            .iter()
+            .map(|topology| (self.database_name.clone(), topology))
+            .collect()
     }
 
     /// Port of `SupportedFeatures`: the features the server reports for the database.

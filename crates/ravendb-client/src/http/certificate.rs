@@ -4,8 +4,9 @@
 //! certificate.
 //!
 //! C# loads certificates from the Windows certificate store or PFX files; Rust takes PEM, as
-//! RavenDB generates it (the certificate and its private key in one file). PFX support is
-//! added with the certificate operations (Phase 5).
+//! RavenDB generates it (the certificate and its private key in one file). PFX files aren't
+//! read; the certificates RavenDB generates come with PEM files too (see
+//! [`CertificateRawData::certificate_pem`](crate::server_wide::operations::certificates::CertificateRawData::certificate_pem)).
 
 use crate::constants::certificates::CLIENT_AUTHENTICATION_OID;
 use crate::exceptions::{Error, Result};

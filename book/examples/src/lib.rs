@@ -23,6 +23,8 @@ pub mod ongoing_tasks;
 pub mod operations;
 pub mod revisions;
 pub mod security;
+pub mod server_operations;
 pub mod session;
+pub mod sharding;
 pub mod testing;
 pub mod time_series;

@@ -1,8 +1,8 @@
 //! Port of `Raven.Client/ServerWide/Operations/CompactDatabaseOperation.cs`.
 //!
-//! The result of the finished operation (`CompactionResult`) is read as
-//! [`OperationResult::Other`](crate::documents::operations::OperationResult::Other) until
-//! Phase 5 ports it.
+//! The finished operation's result arrives as
+//! [`OperationResult::Other`](crate::documents::operations::OperationResult::Other); read it
+//! with [`CompactionResult::from_operation_result`](super::CompactionResult::from_operation_result).
 
 use super::ServerOperation;
 use crate::documents::conventions::DocumentConventions;
