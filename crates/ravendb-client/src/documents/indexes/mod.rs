@@ -147,6 +147,7 @@ pub use index_errors::{IndexErrors, IndexingError};
 pub use index_failure_information::IndexFailureInformation;
 pub use index_stats::{CollectionStats, IndexStats, MemoryStats};
 pub use indexing_status::{IndexStatus, IndexingStatus};
+pub use indexmap::{IndexMap, IndexSet};
 pub use performance::{
     CleanupRunDetails, IndexPerformanceStats, IndexingPerformanceBasicStats,
     IndexingPerformanceOperation, IndexingPerformanceStats, LuceneMergeDetails, MapRunDetails,
