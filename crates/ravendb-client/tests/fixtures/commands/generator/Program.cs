@@ -421,6 +421,81 @@ Area("requests_time_series.json");
 
 // ---------------------------------------------------------------- revisions
 Area("requests_revisions.json");
+var revisionsStore = new Raven.Client.Documents.DocumentStore { Urls = new[] { "http://127.0.0.1:8080" }, Database = "db" };
+await Case("configure_revisions", () => new ConfigureRevisionsOperation(new RevisionsConfiguration
+{
+    Default = new RevisionsCollectionConfiguration
+    {
+        MinimumRevisionsToKeep = 5,
+        MinimumRevisionAgeToKeep = new TimeSpan(1, 2, 3, 4) + TimeSpan.FromTicks(5),
+    },
+    Collections = new Dictionary<string, RevisionsCollectionConfiguration>
+    {
+        ["Comments"] = new RevisionsCollectionConfiguration { Disabled = true },
+        ["Users"] = new RevisionsCollectionConfiguration
+        {
+            PurgeOnDelete = true,
+            MinimumRevisionsToKeep = 123,
+            MaximumRevisionsToDeleteUponDocumentUpdate = 10,
+        },
+    },
+}).GetCommand(conventions, ctx));
+await Case("configure_revisions_empty", () => new ConfigureRevisionsOperation(new RevisionsConfiguration()).GetCommand(conventions, ctx));
+await Case("configure_revisions_bin_cleaner", () => new ConfigureRevisionsBinCleanerOperation(new RevisionsBinConfiguration
+{
+    Disabled = true,
+    MinimumEntriesAgeToKeepInMin = 10,
+    CleanerFrequencyInSec = 100,
+}).GetCommand(conventions, ctx));
+await Case("configure_revisions_bin_cleaner_default", () => new ConfigureRevisionsBinCleanerOperation(new RevisionsBinConfiguration()).GetCommand(conventions, ctx));
+await Case("get_revisions_by_id", () => new GetRevisionsCommand("users/1 é", null, null));
+await Case("get_revisions_by_id_paging", () => new GetRevisionsCommand("users/1", 5, 10, metadataOnly: true));
+await Case("get_revisions_before", () => new GetRevisionsCommand("users/1", new DateTime(2024, 1, 2, 3, 4, 5, utc).AddTicks(1234567)));
+await Case("get_revisions_by_change_vector", () => new GetRevisionsCommand("A:1-x/y"));
+await Case("get_revisions_by_change_vector_metadata", () => new GetRevisionsCommand("A:1-x", metadataOnly: true));
+await Case("get_revisions_by_change_vectors", () => new GetRevisionsCommand(new[] { "A:1-x", "B:2-y" }, metadataOnly: true));
+await Case("get_revisions_bin_entry", () => new GetRevisionsBinEntryCommand(0, 20));
+await Case("get_revisions_bin_entry_no_page_size", () => new GetRevisionsBinEntryCommand(5, null));
+await Case("get_revisions_bin_entry_continuation", () => new GetRevisionsBinEntryCommand("token+/="));
+await Case("get_revisions_operation", () => new GetRevisionsOperation<object>("users/1").GetCommand(revisionsStore, conventions, ctx, null));
+await Case("get_revisions_operation_paging", () => new GetRevisionsOperation<object>("users/1", 1, 2).GetCommand(revisionsStore, conventions, ctx, null));
+await Case("delete_revisions_ids", () => new DeleteRevisionsOperation(new List<string> { "users/1", "users/2" }, removeForceCreatedRevisions: true).GetCommand(conventions, ctx));
+await Case("delete_revisions_range", () => new DeleteRevisionsOperation("users/1", new DateTime(2024, 1, 1, 0, 0, 0, utc), new DateTime(2024, 2, 1, 0, 0, 0, utc).AddTicks(1234567)).GetCommand(conventions, ctx));
+await Case("delete_revisions_from_only", () => new DeleteRevisionsOperation(new List<string> { "users/1" }, new DateTime(2024, 1, 1, 0, 0, 0, utc), null).GetCommand(conventions, ctx));
+await Case("delete_revisions_change_vectors", () => new DeleteRevisionsOperation("users/1", new List<string> { "A:1-x", "A:2-x" }).GetCommand(conventions, ctx));
+await Case("delete_revisions_no_ids", () => new DeleteRevisionsOperation(new List<string>()).GetCommand(conventions, ctx));
+await Case("delete_revisions_bad_range", () => new DeleteRevisionsOperation("users/1", new DateTime(2024, 2, 1, 0, 0, 0, utc), new DateTime(2024, 1, 1, 0, 0, 0, utc)).GetCommand(conventions, ctx));
+// RevertRevisionsByIdCommand writes its body with DocumentConventions.Default, which gzips it;
+// record it uncompressed (the Rust client compresses per the executor's conventions).
+var revisionsDefaultConventions = (DocumentConventions)typeof(DocumentConventions).GetField("Default", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
+var useHttpCompressionField = typeof(DocumentConventions).GetField("_useHttpCompression", All)!; // Default is frozen
+var defaultCompression = useHttpCompressionField.GetValue(revisionsDefaultConventions);
+useHttpCompressionField.SetValue(revisionsDefaultConventions, (bool?)false);
+await Case("revert_revisions_by_id", () => new RevertRevisionsByIdOperation(new Dictionary<string, string> { ["users/1"] = "A:1-x", ["users/2"] = "A:2-x" }).GetCommand(revisionsStore, conventions, ctx, null), note: "recorded with DocumentConventions.Default compression off");
+await Case("revert_revisions_by_id_single", () => new RevertRevisionsByIdOperation("users/1 é", "A:1-x").GetCommand(revisionsStore, conventions, ctx, null), note: "recorded with DocumentConventions.Default compression off");
+await Case("revert_revisions_by_id_empty", () => new RevertRevisionsByIdOperation(new Dictionary<string, string>()).GetCommand(revisionsStore, conventions, ctx, null));
+useHttpCompressionField.SetValue(revisionsDefaultConventions, defaultCompression);
+await Case("enforce_revisions_configuration", () => new EnforceRevisionsConfigurationOperation().GetCommand(revisionsStore, conventions, ctx, null));
+await Case("enforce_revisions_configuration_parameters", () => new EnforceRevisionsConfigurationOperation(new EnforceRevisionsConfigurationOperation.Parameters
+{
+    IncludeForceCreated = true,
+    Collections = new[] { "Users", "Orders" },
+    ContinuationParameters = new RevisionsOperationContinuationParameters
+    {
+        StartFromEtags = new Dictionary<string, long> { ["db"] = 10 },
+        EtagBarriers = new Dictionary<string, long> { ["db"] = 100 },
+        NodeTags = new Dictionary<string, string> { ["db"] = "A" },
+    },
+}).GetCommand(revisionsStore, conventions, ctx, null));
+await Case("adopt_orphaned_revisions", () => new AdoptOrphanedRevisionsOperation().GetCommand(revisionsStore, conventions, ctx, null));
+await Case("adopt_orphaned_revisions_parameters", () => new AdoptOrphanedRevisionsOperation(new AdoptOrphanedRevisionsOperation.Parameters
+{
+    Collections = new[] { "Users" },
+    ContinuationParameters = new RevisionsOperationContinuationParameters
+    {
+        NodeTags = new Dictionary<string, string> { ["db"] = "B" },
+    },
+}).GetCommand(revisionsStore, conventions, ctx, null));
 
 // ---------------------------------------------------------------- expiration, refresh, data archival, transactions recording
 Area("requests_document_settings.json");
