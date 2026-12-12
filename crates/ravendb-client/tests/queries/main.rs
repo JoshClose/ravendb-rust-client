@@ -11,5 +11,6 @@ mod features;
 mod includes;
 mod lazy;
 mod more_like_this;
+mod sorters_and_analyzers;
 mod spatial;
 mod suggestions;
