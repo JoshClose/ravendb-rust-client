@@ -66,6 +66,10 @@ The documents a query returns join the session's identity map. If the session al
 tracks a document, the query returns the same `Doc<T>`, and your unsaved changes win over
 the server's copy. `no_tracking()` skips tracking for one query.
 
+To change the settings of every query of a session or a store (skip the cache, wait for
+indexes, skip tracking), register an `on_before_query` handler: see
+[Session events](../client-api/session.md#before-a-query).
+
 ## Ordering and paging
 
 `order_by` and `order_by_descending` sort as strings. `order_by_with(field,
