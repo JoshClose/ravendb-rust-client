@@ -28,7 +28,7 @@ pub struct RavenRequest {          // http::request_builder-like, built by comma
     pub method: http::Method,
     pub url: String,               // absolute: node.url + path + query, built exactly as C# does
     pub headers: http::HeaderMap,
-    pub body: Option<RequestBody>, // Json(Bytes) | Bytes(Bytes) | later: Stream for attachments
+    pub body: Option<RequestBody>, // Json(Bytes) | Bytes(Bytes) | Stream(StreamBody)
 }
 pub struct RavenResponse { /* status, headers, and the body, readable once */ }
 impl RavenResponse {
