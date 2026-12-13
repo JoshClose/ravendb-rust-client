@@ -703,7 +703,7 @@ Decided on 2026-12-11: the recommended option for every question was accepted.
 
 The Phase 0 kickoff steps are done, and so is the build-out through Phase 8, except for these:
 
-1. Port the 7.2 areas marked `deferred` in PARITY.md: conversations with AI agents, which need a model provider to test against, and the CDC sink operations that read the source database's schema or test a mapping, which need a source database.
+1. Port the 7.2 area still marked `deferred` in PARITY.md: the CDC sink operations that read the source database's schema or test a mapping, which need a source database. (Conversations with AI agents were ported on 2026-12-13; their tests run against a fake model inside the test process.)
 2. Publish `6.2.0` and `7.2.0` together as each line's semver baseline (Phase 8).
 
 The `partial` entries in each line's PARITY.md list the smaller gaps.
