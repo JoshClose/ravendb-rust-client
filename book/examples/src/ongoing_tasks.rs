@@ -259,6 +259,71 @@ pub async fn mirror_customers(store: &DocumentStore, postgres: &str) -> Result<O
 }
 // ANCHOR_END: cdc_sink
 
+// ANCHOR: cdc_sink_plan
+use ravendb_client::documents::operations::cdc_sink::schema::GetCdcSinkSchemaOperation;
+use ravendb_client::documents::operations::cdc_sink::test::{
+    TestCdcSinkMappingOperation, VerifyCdcSinkOperation,
+};
+
+/// Works a CDC sink for one table of `source` out from the table itself, and tries it
+/// before anything is saved (RavenDB 7.2). Returns the sink when it would work.
+pub async fn plan_sink(
+    store: &DocumentStore,
+    source: SqlConnectionString,
+    table: &str,
+    collection: &str,
+) -> Result<Option<CdcSinkConfiguration>> {
+    let maintenance = store.maintenance();
+
+    // What the source has: its tables, with their columns and keys.
+    let schema = maintenance
+        .send(GetCdcSinkSchemaOperation::with_connection(source.clone()))
+        .await?;
+    let found = schema
+        .tables
+        .iter()
+        .find(|t| t.source_table_name.as_deref() == Some(table));
+    let Some(found) = found else {
+        eprintln!(
+            "no table named {table}; the server said {:?}",
+            schema.errors
+        );
+        return Ok(None);
+    };
+
+    // A sink for that table: every column a sink can read, under its own name and stored
+    // the way the server suggests (JSON columns as objects, binary ones as attachments).
+    let mut mapped = CdcSinkTableConfig::new(collection, table, &found.primary_key_columns);
+    mapped.source_table_schema = found.source_table_schema.clone();
+    for column in found.columns.iter().filter(|c| c.is_cdc_capturable) {
+        let name = column.name.clone().unwrap_or_default();
+        let mut mapping = CdcColumnMapping::new(&name, &name);
+        mapping.column_type = column.suggested_type.clone();
+        mapped.columns.push(mapping);
+    }
+    let connection_name = source.name.clone().unwrap_or_default();
+    let sink = CdcSinkConfiguration::new(format!("{table} sink"), connection_name, [mapped]);
+
+    // The documents the table's first rows would become.
+    let mut preview = TestCdcSinkMappingOperation::new(sink.clone(), table)
+        .connection(source.clone())
+        .max_rows(3);
+    if let Some(schema) = &found.source_table_schema {
+        preview = preview.source_table_schema(schema);
+    }
+    let preview = maintenance.send(preview).await?;
+    for row in &preview.results {
+        println!("{:?} would be {:?}", row.document_id, row.document);
+    }
+
+    // A dry run: the server reads the table the way the running sink would.
+    let check = maintenance
+        .send(VerifyCdcSinkOperation::new(sink.clone()).connection(source))
+        .await?;
+    Ok((preview.errors.is_empty() && check.success).then_some(sink))
+}
+// ANCHOR_END: cdc_sink_plan
+
 // ANCHOR: record_builder
 use ravendb_client::server_wide::operations::{CreateDatabaseOperation, DatabaseRecordBuilder};
 
@@ -282,6 +347,12 @@ pub fn create_with_tasks(name: &str, folder: &str) -> Result<CreateDatabaseOpera
 }
 // ANCHOR_END: record_builder
 
+/// The PostgreSQL container of ravendb-client's CDC sink tests, the source of the
+/// `plan_sink` sample. Declared here, not in `mod tests`, so the path starts at `src/`.
+#[cfg(test)]
+#[path = "../../../crates/ravendb-client/tests/support/postgres.rs"]
+mod postgres;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -297,6 +368,60 @@ mod tests {
         assert!(
             GetOngoingTaskInfoOperation::new(1, OngoingTaskType::PullReplicationAsHub).is_err()
         );
+    }
+
+    /// Runs `plan_sink` against a PostgreSQL container (started with the `docker` command).
+    /// No sink is added, so it needs no license.
+    #[tokio::test]
+    #[ignore = "requires a RavenDB server"]
+    async fn the_cdc_sink_plan_sample_runs() -> std::result::Result<(), Box<dyn std::error::Error>>
+    {
+        let source = super::postgres::Postgres::start()?.database(
+            "create table customers (id serial primary key, name text not null, profile jsonb);
+             insert into customers (name, profile) values ('Ada', '{\"vip\": true}'), ('Grace', null);",
+        )?;
+        let db = ravendb_test_driver::database().await?;
+        let store = db.store()?;
+
+        let sink = plan_sink(
+            &store,
+            source.connection_string("crm"),
+            "customers",
+            "Customers",
+        )
+        .await?
+        .expect("a sink that would work");
+        assert_eq!(sink.connection_string_name.as_deref(), Some("crm"));
+        let table = &sink.tables[0];
+        assert_eq!(table.collection_name.as_deref(), Some("Customers"));
+        assert_eq!(table.source_table_schema.as_deref(), Some("public"));
+        assert_eq!(table.primary_key_columns, ["id"]);
+        let mut columns: Vec<_> = table
+            .columns
+            .iter()
+            .map(|c| (c.column.as_deref().unwrap(), c.column_type.as_str()))
+            .collect();
+        columns.sort_unstable();
+        assert_eq!(
+            columns,
+            [("id", "Default"), ("name", "Default"), ("profile", "Json")]
+        );
+        assert!(sink.validate(true, None)?.is_empty());
+
+        assert!(
+            plan_sink(
+                &store,
+                source.connection_string("crm"),
+                "no_such_table",
+                "Nothing"
+            )
+            .await?
+            .is_none()
+        );
+
+        store.close().await;
+        db.delete().await?;
+        Ok(())
     }
 
     #[tokio::test]

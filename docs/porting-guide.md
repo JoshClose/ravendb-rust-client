@@ -235,6 +235,29 @@ AI agents need a licensed server, so these tests are behind `licensed-tests`. Wi
 `RAVENDB_RECORD_FIXTURES=1` they record their wire traffic into
 `tests/fixtures/ai_conversations/` (see the README there).
 
+### CDC sink tests and the PostgreSQL container
+
+Tests that need a source database for a CDC sink use
+`crates/ravendb-client/tests/support/postgres.rs` (`#[path = "support/postgres.rs"] mod
+postgres;`; see `tests/cdc_sink_source.rs`). `Postgres::start()` runs a `postgres` container
+with `wal_level=logical` and a published port, shared by the tests that run at the same time
+and removed after the last one. Each test gets its own database in it:
+
+```rust
+let source = Postgres::start()?.database("create table orders (id serial primary key);")?;
+source.execute("insert into orders default values")?;        // psql in the container
+let connection = source.connection_string("shop");           // an Npgsql SqlConnectionString
+```
+
+The tests need the `docker` command, also when `RAVENDB_TEST_URL` points at a server that
+runs elsewhere, but no PostgreSQL client: SQL runs through `psql` inside the container. The
+RavenDB server reaches the container at `$RAVENDB_TEST_POSTGRES_HOST:<published port>`, by
+default at `host.docker.internal` (as for the fake model above); set
+`RAVENDB_TEST_POSTGRES_HOST=127.0.0.1` for a server on the host itself.
+
+Reading a schema, previewing a mapping and a dry run work without a license. Adding a sink
+doesn't, so only the test that runs a real sink is behind `licensed-tests`.
+
 ### Where ported tests come from
 
 - Port tests from the **Node.js, Python and Java** clients. They are MIT-licensed ports of

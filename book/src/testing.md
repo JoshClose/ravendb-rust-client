@@ -56,7 +56,9 @@ you create a document with the ID `Debug/Done`.
 The server in the container reaches the machine that runs the tests at
 `host.docker.internal`, on Linux as on Docker Desktop (the driver starts it with
 `--add-host=host.docker.internal:host-gateway`). Tests can serve something the server calls,
-such as a stand-in for an AI agent's model, on a port of their own.
+such as a stand-in for an AI agent's model, on a port of their own. A container with a
+published port is reached the same way: this project's CDC sink tests run PostgreSQL in one
+and give the server `host.docker.internal` and that port as the source database.
 
 `configure_server` replaces these defaults for the whole test process, like C#'s
 `ConfigureServer`; it must run before the first test asks for the server.

@@ -14,6 +14,12 @@ GitHub Release notes.
   attachments. `conversation_messages` reads a conversation back. The operations
   underneath are `RunConversationOperation` and `GetConversationMessagesOperation`, and
   the blocking API has the same calls. Synced to RavenDB.Client 7.2.11.
+- CDC sinks: the operations that try a sink out before it is added.
+  `GetCdcSinkSchemaOperation` (`cdc_sink::schema`) reads the source database's tables,
+  columns and keys, `TestCdcSinkMappingOperation` (`cdc_sink::test`) previews the documents
+  a table's rows would become, and `VerifyCdcSinkOperation` runs a sink dry. They are
+  `internal` in C# and public here. With them, every file of RavenDB.Client 7.2.11 is
+  ported or accounted for (`PARITY.md`). Synced to RavenDB.Client 7.2.11.
 - `ravendb-test-driver` starts server containers with
   `--add-host=host.docker.internal:host-gateway`, so a server reaches the host at
   `host.docker.internal` on Linux as on Docker Desktop.

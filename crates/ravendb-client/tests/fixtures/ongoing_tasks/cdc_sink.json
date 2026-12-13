@@ -21,12 +21,94 @@
       "selected_node_tag": null,
       "timeout": null,
       "raft": true
+    },
+    "schema_connection": {
+      "method": "POST",
+      "url": "http://127.0.0.1:8080/databases/db/admin/cdc-sink/schema",
+      "headers": {},
+      "body": "{\"Connection\":{\"Name\":\"pg-inline\",\"ConnectionString\":\"Host=db;Port=5432;Username=cdc;Password=secret;Database=shop\",\"FactoryName\":\"Npgsql\"},\"ConnectionStringName\":null,\"Schemas\":null}",
+      "is_read_request": true,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": false
+    },
+    "schema_name": {
+      "method": "POST",
+      "url": "http://127.0.0.1:8080/databases/db/admin/cdc-sink/schema",
+      "headers": {},
+      "body": "{\"Connection\":null,\"ConnectionStringName\":\"pg-cs\",\"Schemas\":[\"public\",\"sales\"]}",
+      "is_read_request": true,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": false
+    },
+    "test_mapping_defaults": {
+      "method": "POST",
+      "url": "http://127.0.0.1:8080/databases/db/admin/cdc-sink/test",
+      "headers": {},
+      "body": "{\"Configuration\":{\"Name\":\"orders-cdc\",\"TaskId\":0,\"Disabled\":false,\"ConnectionStringName\":\"pg-cs\",\"MentorNode\":\"A\",\"PinToMentorNode\":false,\"Tables\":[{\"CollectionName\":\"Orders\",\"SourceTableSchema\":\"public\",\"SourceTableName\":\"orders\",\"Columns\":[{\"Column\":\"id\",\"Name\":\"Id\"},{\"Column\":\"data\",\"Name\":\"Data\",\"Type\":\"Json\"}],\"PrimaryKeyColumns\":[\"id\"],\"Patch\":\"this.Total = this.Lines.length;\",\"OnDelete\":{\"Patch\":\"archive(this);\",\"IgnoreDeletes\":false},\"Disabled\":false,\"EmbeddedTables\":[{\"SourceTableSchema\":null,\"SourceTableName\":\"order_lines\",\"PropertyName\":\"Lines\",\"Columns\":[{\"Column\":\"line_id\",\"Name\":\"LineId\"},{\"Column\":\"photo\",\"Name\":\"Photo\",\"Type\":\"Attachment\"}],\"PrimaryKeyColumns\":[\"line_id\"],\"JoinColumns\":[\"order_id\"],\"Type\":\"Map\",\"Patch\":null,\"OnDelete\":null,\"CaseSensitiveKeys\":true,\"EmbeddedTables\":[],\"LinkedTables\":[]}],\"LinkedTables\":[{\"SourceTableSchema\":null,\"SourceTableName\":\"customers\",\"PropertyName\":\"Customer\",\"JoinColumns\":[\"customer_id\"],\"LinkedCollectionName\":\"Customers\"}]}],\"Postgres\":{\"PublicationName\":\"rvn_pub\",\"SlotName\":\"rvn_slot\"},\"SkipInitialLoad\":true},\"Connection\":null,\"SourceTableSchema\":null,\"SourceTableName\":\"orders\",\"RowSelector\":\"First\",\"PrimaryKeyValues\":null,\"Operation\":\"Upsert\",\"MaxRows\":1}",
+      "is_read_request": true,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": false
+    },
+    "test_mapping_by_key": {
+      "method": "POST",
+      "url": "http://127.0.0.1:8080/databases/db/admin/cdc-sink/test",
+      "headers": {},
+      "body": "{\"Configuration\":{\"Name\":\"minimal\",\"TaskId\":0,\"Disabled\":true,\"ConnectionStringName\":\"pg-cs\",\"MentorNode\":null,\"PinToMentorNode\":false,\"Tables\":[{\"CollectionName\":\"Users\",\"SourceTableSchema\":null,\"SourceTableName\":\"users\",\"Columns\":[{\"Column\":\"id\",\"Name\":\"Id\"}],\"PrimaryKeyColumns\":[\"id\"],\"Patch\":null,\"OnDelete\":null,\"Disabled\":false,\"EmbeddedTables\":[],\"LinkedTables\":[]}],\"Postgres\":null,\"SkipInitialLoad\":false},\"Connection\":{\"Name\":\"pg-inline\",\"ConnectionString\":\"Host=db;Port=5432;Username=cdc;Password=secret;Database=shop\",\"FactoryName\":\"Npgsql\"},\"SourceTableSchema\":\"public\",\"SourceTableName\":\"users\",\"RowSelector\":\"ByPrimaryKey\",\"PrimaryKeyValues\":[\"7\",\"a b\"],\"Operation\":\"Delete\",\"MaxRows\":1}",
+      "is_read_request": true,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": false
+    },
+    "test_mapping_first_rows": {
+      "method": "POST",
+      "url": "http://127.0.0.1:8080/databases/db/admin/cdc-sink/test",
+      "headers": {},
+      "body": "{\"Configuration\":{\"Name\":\"orders-cdc\",\"TaskId\":0,\"Disabled\":false,\"ConnectionStringName\":\"pg-cs\",\"MentorNode\":\"A\",\"PinToMentorNode\":false,\"Tables\":[{\"CollectionName\":\"Orders\",\"SourceTableSchema\":\"public\",\"SourceTableName\":\"orders\",\"Columns\":[{\"Column\":\"id\",\"Name\":\"Id\"},{\"Column\":\"data\",\"Name\":\"Data\",\"Type\":\"Json\"}],\"PrimaryKeyColumns\":[\"id\"],\"Patch\":\"this.Total = this.Lines.length;\",\"OnDelete\":{\"Patch\":\"archive(this);\",\"IgnoreDeletes\":false},\"Disabled\":false,\"EmbeddedTables\":[{\"SourceTableSchema\":null,\"SourceTableName\":\"order_lines\",\"PropertyName\":\"Lines\",\"Columns\":[{\"Column\":\"line_id\",\"Name\":\"LineId\"},{\"Column\":\"photo\",\"Name\":\"Photo\",\"Type\":\"Attachment\"}],\"PrimaryKeyColumns\":[\"line_id\"],\"JoinColumns\":[\"order_id\"],\"Type\":\"Map\",\"Patch\":null,\"OnDelete\":null,\"CaseSensitiveKeys\":true,\"EmbeddedTables\":[],\"LinkedTables\":[]}],\"LinkedTables\":[{\"SourceTableSchema\":null,\"SourceTableName\":\"customers\",\"PropertyName\":\"Customer\",\"JoinColumns\":[\"customer_id\"],\"LinkedCollectionName\":\"Customers\"}]}],\"Postgres\":{\"PublicationName\":\"rvn_pub\",\"SlotName\":\"rvn_slot\"},\"SkipInitialLoad\":true},\"Connection\":null,\"SourceTableSchema\":\"public\",\"SourceTableName\":\"orders\",\"RowSelector\":\"First\",\"PrimaryKeyValues\":null,\"Operation\":\"Upsert\",\"MaxRows\":25}",
+      "is_read_request": true,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": false
+    },
+    "verify": {
+      "method": "POST",
+      "url": "http://127.0.0.1:8080/databases/db/admin/cdc-sink/dry-run",
+      "headers": {},
+      "body": "{\"Configuration\":{\"Name\":\"orders-cdc\",\"TaskId\":0,\"Disabled\":false,\"ConnectionStringName\":\"pg-cs\",\"MentorNode\":\"A\",\"PinToMentorNode\":false,\"Tables\":[{\"CollectionName\":\"Orders\",\"SourceTableSchema\":\"public\",\"SourceTableName\":\"orders\",\"Columns\":[{\"Column\":\"id\",\"Name\":\"Id\"},{\"Column\":\"data\",\"Name\":\"Data\",\"Type\":\"Json\"}],\"PrimaryKeyColumns\":[\"id\"],\"Patch\":\"this.Total = this.Lines.length;\",\"OnDelete\":{\"Patch\":\"archive(this);\",\"IgnoreDeletes\":false},\"Disabled\":false,\"EmbeddedTables\":[{\"SourceTableSchema\":null,\"SourceTableName\":\"order_lines\",\"PropertyName\":\"Lines\",\"Columns\":[{\"Column\":\"line_id\",\"Name\":\"LineId\"},{\"Column\":\"photo\",\"Name\":\"Photo\",\"Type\":\"Attachment\"}],\"PrimaryKeyColumns\":[\"line_id\"],\"JoinColumns\":[\"order_id\"],\"Type\":\"Map\",\"Patch\":null,\"OnDelete\":null,\"CaseSensitiveKeys\":true,\"EmbeddedTables\":[],\"LinkedTables\":[]}],\"LinkedTables\":[{\"SourceTableSchema\":null,\"SourceTableName\":\"customers\",\"PropertyName\":\"Customer\",\"JoinColumns\":[\"customer_id\"],\"LinkedCollectionName\":\"Customers\"}]}],\"Postgres\":{\"PublicationName\":\"rvn_pub\",\"SlotName\":\"rvn_slot\"},\"SkipInitialLoad\":true},\"Connection\":null}",
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": false
+    },
+    "verify_connection": {
+      "method": "POST",
+      "url": "http://127.0.0.1:8080/databases/db/admin/cdc-sink/dry-run",
+      "headers": {},
+      "body": "{\"Configuration\":{\"Name\":\"minimal\",\"TaskId\":0,\"Disabled\":true,\"ConnectionStringName\":\"pg-cs\",\"MentorNode\":null,\"PinToMentorNode\":false,\"Tables\":[{\"CollectionName\":\"Users\",\"SourceTableSchema\":null,\"SourceTableName\":\"users\",\"Columns\":[{\"Column\":\"id\",\"Name\":\"Id\"}],\"PrimaryKeyColumns\":[\"id\"],\"Patch\":null,\"OnDelete\":null,\"Disabled\":false,\"EmbeddedTables\":[],\"LinkedTables\":[]}],\"Postgres\":null,\"SkipInitialLoad\":false},\"Connection\":{\"Name\":\"pg-inline\",\"ConnectionString\":\"Host=db;Port=5432;Username=cdc;Password=secret;Database=shop\",\"FactoryName\":\"Npgsql\"}}",
+      "is_read_request": false,
+      "response_type": "Object",
+      "selected_node_tag": null,
+      "timeout": null,
+      "raft": false
     }
   },
   "json": {
     "orders_serialized": "{\"TaskId\":0,\"Disabled\":false,\"Name\":\"orders-cdc\",\"MentorNode\":\"A\",\"PinToMentorNode\":false,\"ConnectionStringName\":\"pg-cs\",\"TestMode\":false,\"Tables\":[{\"CollectionName\":\"Orders\",\"SourceTableSchema\":\"public\",\"SourceTableName\":\"orders\",\"Columns\":[{\"Column\":\"id\",\"Name\":\"Id\",\"Type\":\"Default\"},{\"Column\":\"data\",\"Name\":\"Data\",\"Type\":\"Json\"}],\"PrimaryKeyColumns\":[\"id\"],\"Patch\":\"this.Total = this.Lines.length;\",\"OnDelete\":{\"Patch\":\"archive(this);\",\"IgnoreDeletes\":false},\"Disabled\":false,\"EmbeddedTables\":[{\"SourceTableSchema\":null,\"SourceTableName\":\"order_lines\",\"PropertyName\":\"Lines\",\"Columns\":[{\"Column\":\"line_id\",\"Name\":\"LineId\",\"Type\":\"Default\"},{\"Column\":\"photo\",\"Name\":\"Photo\",\"Type\":\"Attachment\"}],\"PrimaryKeyColumns\":[\"line_id\"],\"JoinColumns\":[\"order_id\"],\"Type\":\"Map\",\"Patch\":null,\"OnDelete\":null,\"CaseSensitiveKeys\":true,\"EmbeddedTables\":[],\"LinkedTables\":[]}],\"LinkedTables\":[{\"SourceTableSchema\":null,\"SourceTableName\":\"customers\",\"PropertyName\":\"Customer\",\"JoinColumns\":[\"customer_id\"],\"LinkedCollectionName\":\"Customers\"}]}],\"Postgres\":{\"PublicationName\":\"rvn_pub\",\"SlotName\":\"rvn_slot\"},\"SkipInitialLoad\":true}",
     "orders_to_json": "{\"Name\":\"orders-cdc\",\"TaskId\":0,\"Disabled\":false,\"ConnectionStringName\":\"pg-cs\",\"MentorNode\":\"A\",\"PinToMentorNode\":false,\"Tables\":[{\"CollectionName\":\"Orders\",\"SourceTableSchema\":\"public\",\"SourceTableName\":\"orders\",\"Columns\":[{\"Column\":\"id\",\"Name\":\"Id\"},{\"Column\":\"data\",\"Name\":\"Data\",\"Type\":\"Json\"}],\"PrimaryKeyColumns\":[\"id\"],\"Patch\":\"this.Total = this.Lines.length;\",\"OnDelete\":{\"Patch\":\"archive(this);\",\"IgnoreDeletes\":false},\"Disabled\":false,\"EmbeddedTables\":[{\"SourceTableSchema\":null,\"SourceTableName\":\"order_lines\",\"PropertyName\":\"Lines\",\"Columns\":[{\"Column\":\"line_id\",\"Name\":\"LineId\"},{\"Column\":\"photo\",\"Name\":\"Photo\",\"Type\":\"Attachment\"}],\"PrimaryKeyColumns\":[\"line_id\"],\"JoinColumns\":[\"order_id\"],\"Type\":\"Map\",\"Patch\":null,\"OnDelete\":null,\"CaseSensitiveKeys\":true,\"EmbeddedTables\":[],\"LinkedTables\":[]}],\"LinkedTables\":[{\"SourceTableSchema\":null,\"SourceTableName\":\"customers\",\"PropertyName\":\"Customer\",\"JoinColumns\":[\"customer_id\"],\"LinkedCollectionName\":\"Customers\"}]}],\"Postgres\":{\"PublicationName\":\"rvn_pub\",\"SlotName\":\"rvn_slot\"},\"SkipInitialLoad\":true}",
     "minimal_serialized": "{\"TaskId\":0,\"Disabled\":true,\"Name\":\"minimal\",\"MentorNode\":null,\"PinToMentorNode\":false,\"ConnectionStringName\":\"pg-cs\",\"TestMode\":false,\"Tables\":[{\"CollectionName\":\"Users\",\"SourceTableSchema\":null,\"SourceTableName\":\"users\",\"Columns\":[{\"Column\":\"id\",\"Name\":\"Id\",\"Type\":\"Default\"}],\"PrimaryKeyColumns\":[\"id\"],\"Patch\":null,\"OnDelete\":null,\"Disabled\":false,\"EmbeddedTables\":[],\"LinkedTables\":[]}],\"Postgres\":null,\"SkipInitialLoad\":false}",
-    "minimal_to_json": "{\"Name\":\"minimal\",\"TaskId\":0,\"Disabled\":true,\"ConnectionStringName\":\"pg-cs\",\"MentorNode\":null,\"PinToMentorNode\":false,\"Tables\":[{\"CollectionName\":\"Users\",\"SourceTableSchema\":null,\"SourceTableName\":\"users\",\"Columns\":[{\"Column\":\"id\",\"Name\":\"Id\"}],\"PrimaryKeyColumns\":[\"id\"],\"Patch\":null,\"OnDelete\":null,\"Disabled\":false,\"EmbeddedTables\":[],\"LinkedTables\":[]}],\"Postgres\":null,\"SkipInitialLoad\":false}"
+    "minimal_to_json": "{\"Name\":\"minimal\",\"TaskId\":0,\"Disabled\":true,\"ConnectionStringName\":\"pg-cs\",\"MentorNode\":null,\"PinToMentorNode\":false,\"Tables\":[{\"CollectionName\":\"Users\",\"SourceTableSchema\":null,\"SourceTableName\":\"users\",\"Columns\":[{\"Column\":\"id\",\"Name\":\"Id\"}],\"PrimaryKeyColumns\":[\"id\"],\"Patch\":null,\"OnDelete\":null,\"Disabled\":false,\"EmbeddedTables\":[],\"LinkedTables\":[]}],\"Postgres\":null,\"SkipInitialLoad\":false}",
+    "source_schema_to_json": "{\"CatalogName\":\"shop\",\"Tables\":[{\"SourceTableSchema\":\"public\",\"SourceTableName\":\"orders\",\"Columns\":[{\"Name\":\"id\",\"NativeType\":\"integer\",\"SuggestedType\":\"Default\",\"IsPrimaryKey\":true,\"IsCdcCapturable\":true,\"UnsupportedReason\":null},{\"Name\":\"data\",\"NativeType\":\"jsonb\",\"SuggestedType\":\"Json\",\"IsPrimaryKey\":false,\"IsCdcCapturable\":true,\"UnsupportedReason\":null},{\"Name\":\"photo\",\"NativeType\":\"bytea\",\"SuggestedType\":\"Attachment\",\"IsPrimaryKey\":false,\"IsCdcCapturable\":true,\"UnsupportedReason\":null},{\"Name\":\"shape\",\"NativeType\":\"geometry\",\"SuggestedType\":\"Default\",\"IsPrimaryKey\":false,\"IsCdcCapturable\":false,\"UnsupportedReason\":\"no CDC mapping for this type\"}],\"PrimaryKeyColumns\":[\"id\"],\"ForeignKeys\":[{\"Columns\":[\"customer_id\"],\"ReferencedSchema\":\"public\",\"ReferencedTable\":\"customers\",\"ReferencedColumns\":[\"id\"]}],\"IsCdcEnabled\":true,\"UnsupportedReason\":null,\"Warnings\":[\"REPLICA IDENTITY is DEFAULT\"]},{\"SourceTableSchema\":\"public\",\"SourceTableName\":\"log\",\"Columns\":[],\"PrimaryKeyColumns\":[],\"ForeignKeys\":[],\"IsCdcEnabled\":false,\"UnsupportedReason\":\"not captured\",\"Warnings\":[]}],\"Errors\":[],\"HasPermissionToSetup\":true,\"Warnings\":[\"the slot exists already\"],\"Success\":true}",
+    "source_schema_failed_to_json": "{\"CatalogName\":null,\"Tables\":[],\"Errors\":[\"wal_level is not logical\"],\"HasPermissionToSetup\":false,\"Warnings\":[],\"Success\":false}",
+    "mapping_result_to_json": "{\"Results\":[{\"DocumentId\":\"Orders/1\",\"Document\":\"{\\\"Id\\\":1}\",\"SourceRow\":\"{\\\"id\\\":1}\",\"WouldDelete\":false,\"IgnoreDeletes\":false,\"DebugOutput\":[\"saw 1\"],\"Error\":null},{\"DocumentId\":\"Orders/2\",\"Document\":null,\"SourceRow\":null,\"WouldDelete\":true,\"IgnoreDeletes\":true,\"DebugOutput\":null,\"Error\":\"the patch threw\"}],\"Errors\":[\"row 3 could not be read\"],\"Warnings\":[\"embedded tables are not exercised\"]}",
+    "test_result_to_json": "{\"Success\":true,\"Error\":null,\"CompletedTables\":[\"public.orders\",\"public.order_lines\"],\"Warnings\":[\"REPLICA IDENTITY FULL is not set\"]}",
+    "test_result_failed_to_json": "{\"Success\":false,\"Error\":\"the source is unreachable\",\"CompletedTables\":[],\"Warnings\":[]}"
   }
 }
