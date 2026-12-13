@@ -5,6 +5,19 @@ upstream RavenDB.Client version it is synced to. Release headings are
 `## <crate version> (<date>)`; the release workflow publishes that section as the
 GitHub Release notes.
 
+## Unreleased
+
+- Conversations with AI agents. `store.ai().conversation(agent_id, conversation_id, …)`
+  runs turns from a user prompt and returns typed answers (`run`, `run_with_schema`,
+  `stream`, `stream_with_schema`). It answers the agent's actions through handlers or by
+  hand (`required_actions`, `add_action_response`), and adds artificial actions and
+  attachments. `conversation_messages` reads a conversation back. The operations
+  underneath are `RunConversationOperation` and `GetConversationMessagesOperation`, and
+  the blocking API has the same calls. Synced to RavenDB.Client 7.2.11.
+- `ravendb-test-driver` starts server containers with
+  `--add-host=host.docker.internal:host-gateway`, so a server reaches the host at
+  `host.docker.internal` on Linux as on Docker Desktop.
+
 ## 7.2.0-alpha.1 (2026-12-12)
 
 The first release from this branch, published together with `6.2.0-alpha.1` from `v6.2`.

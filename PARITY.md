@@ -7,16 +7,16 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Totals
 
-**1314 of 1363 files done (96.4 %).**
+**1317 of 1363 files done (96.6 %).**
 
 | Status | Files |
 |---|---:|
 | todo | 0 |
-| ported | 936 |
-| partial | 32 |
-| merged | 86 |
+| ported | 938 |
+| partial | 31 |
+| merged | 87 |
 | n/a | 292 |
-| deferred | 17 |
+| deferred | 15 |
 | **total** | **1363** |
 
 ## By area
@@ -25,7 +25,7 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | (root) | 6 | 0 | 1 | 0 | 1 | 4 | 0 | 100.0 % |
 | Documents | 7 | 0 | 2 | 2 | 1 | 2 | 0 | 71.4 % |
-| Documents/AI | 9 | 0 | 6 | 1 | 0 | 0 | 2 | 66.7 % |
+| Documents/AI | 9 | 0 | 8 | 0 | 1 | 0 | 0 | 100.0 % |
 | Documents/Attachments | 6 | 0 | 6 | 0 | 0 | 0 | 0 | 100.0 % |
 | Documents/BulkInsert | 5 | 0 | 2 | 1 | 2 | 0 | 0 | 80.0 % |
 | Documents/Changes | 20 | 0 | 20 | 0 | 0 | 0 | 0 | 100.0 % |
@@ -75,9 +75,6 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Partial and deferred
 
-- `src/Raven.Client/Documents/AI/AiConversation.cs` (deferred): the stateful conversation is not ported yet; the operations it sends are (RunConversationOperation, GetConversationMessagesOperation)
-- `src/Raven.Client/Documents/AI/AiOperations.cs` (partial): agents only (create, get, list, delete); Conversation and GetConversationMessages wait for AiConversation, which is not ported yet (send RunConversationOperation and GetConversationMessagesOperation with store.maintenance() meanwhile)
-- `src/Raven.Client/Documents/AI/IAiConversationOperations.cs` (deferred): the stateful conversation is not ported yet; the operations it sends are (RunConversationOperation, GetConversationMessagesOperation)
 - `src/Raven.Client/Documents/BulkInsert/BulkInsertOperation.cs` (partial): the typed TimeSeriesFor<TValues> writer is not ported yet; the untyped one is. Attachments take StoreAttachmentParameters' remote parameters through the store builder
 - `src/Raven.Client/Documents/Commands/Batches/BatchCommand.cs` (partial): attachments are sent from memory (a session reads a stored stream first) and the multipart JSON part is not compressed
 - `src/Raven.Client/Documents/Commands/Batches/ICommandData.cs` (partial): OnBeforeSaveChanges is not part of the CommandData trait: the session runs it for the built-in command types it keeps typed (patches, deletes), so a custom command has no hook
