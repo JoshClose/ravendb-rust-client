@@ -158,16 +158,22 @@ impl<T: fmt::Debug> fmt::Debug for SubscriptionBatch<T> {
 
 impl<T> SubscriptionBatch<T> {
     /// Port of `InitializeAsync`: builds the items from the server's messages.
+    ///
+    /// `previous_change_vector` is the last change vector of the connection's previous batch.
+    /// C# reuses one batch object per connection and `InitializeAsync` only assigns
+    /// `LastSentChangeVectorInBatch` per document, so a batch without documents keeps the
+    /// previous batch's value, and that is what its acknowledgment carries.
     pub(crate) fn initialize(
         batch: BatchFromServer,
         ops: ItemOps<T>,
         store: DocumentStore,
         database: String,
         request_executor: Arc<RequestExecutor>,
+        previous_change_vector: Option<String>,
     ) -> Result<Self> {
         let conventions = request_executor.conventions().clone();
         let mut items = Vec::with_capacity(batch.messages.len());
-        let mut last_sent_change_vector_in_batch = None;
+        let mut last_sent_change_vector_in_batch = previous_change_vector;
         for message in batch.messages {
             let document = message.data.unwrap_or(Value::Null);
             let (metadata, id, change_vector) = metadata_from_document(&document)?;
@@ -237,7 +243,8 @@ impl<T> SubscriptionBatch<T> {
     }
 
     /// Port of `LastSentChangeVectorInBatch`: the change vector of the batch's last
-    /// document, which the worker acknowledges.
+    /// document, which the worker acknowledges. For a batch without documents it is the
+    /// previous batch's (of the same connection), as in C#; `None` when there was none.
     pub fn last_sent_change_vector_in_batch(&self) -> Option<&str> {
         self.inner.last_sent_change_vector_in_batch.as_deref()
     }
@@ -440,6 +447,61 @@ impl<T> SubscriptionBatchItem<T> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    fn batch_of(
+        documents: &[Value],
+        previous_change_vector: Option<&str>,
+    ) -> SubscriptionBatch<Value> {
+        let store = DocumentStore::builder()
+            .urls(["http://127.0.0.1:1"])
+            .database("db")
+            .initialize()
+            .unwrap();
+        let executor = RequestExecutor::create_for_single_node_without_configuration_updates(
+            "http://127.0.0.1:1",
+            "db",
+            None,
+            store.conventions().clone(),
+        )
+        .unwrap();
+        let messages = documents
+            .iter()
+            .map(|document| {
+                serde_json::from_value(json!({"Type": "Data", "Data": document})).unwrap()
+            })
+            .collect();
+        SubscriptionBatch::initialize(
+            BatchFromServer {
+                messages,
+                ..BatchFromServer::default()
+            },
+            ItemOps::documents(),
+            store,
+            "db".into(),
+            executor,
+            previous_change_vector.map(str::to_owned),
+        )
+        .unwrap()
+    }
+
+    /// `SubscriptionBatchBase.InitializeAsync` assigns `LastSentChangeVectorInBatch` per
+    /// document on a batch object the worker reuses, so an empty batch keeps the value.
+    #[tokio::test]
+    async fn the_last_change_vector_follows_csharp() {
+        let document = |id: &str, change_vector: &str| json!({"@metadata": {"@id": id, "@change-vector": change_vector}});
+        let first = batch_of(&[document("a/1", "A:1-x"), document("a/2", "A:2-x")], None);
+        assert_eq!(first.number_of_items_in_batch(), 2);
+        assert_eq!(first.last_sent_change_vector_in_batch(), Some("A:2-x"));
+
+        let empty = batch_of(&[], first.last_sent_change_vector_in_batch());
+        assert_eq!(empty.number_of_items_in_batch(), 0);
+        assert_eq!(empty.last_sent_change_vector_in_batch(), Some("A:2-x"));
+
+        let next = batch_of(&[document("a/3", "A:3-x")], Some("A:2-x"));
+        assert_eq!(next.last_sent_change_vector_in_batch(), Some("A:3-x"));
+        // The first batch of a connection has nothing to keep.
+        assert_eq!(batch_of(&[], None).last_sent_change_vector_in_batch(), None);
+    }
 
     #[test]
     fn reads_the_metadata_like_csharp() {
