@@ -1,0 +1,22 @@
+{
+  "body": {
+    "ActionResponses": [],
+    "ArtificialActions": [],
+    "CreationOptions": {
+      "ExpirationInSec": null,
+      "MaxModelIterationsPerCall": null,
+      "Parameters": null
+    },
+    "OutputOptions": {
+      "NoSchema": true
+    },
+    "UserPrompt": [
+      {
+        "text": "Answer in plain text.",
+        "type": "text"
+      }
+    ]
+  },
+  "method": "POST",
+  "path": "/databases/{database}/ai/agent?conversationId=chats%2F&agentId=weather&cancelPendingActionTools=False&raft-request-id="
+}

@@ -7,16 +7,16 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Totals
 
-**1297 of 1363 files done (95.2 %).**
+**1317 of 1363 files done (96.6 %).**
 
 | Status | Files |
 |---|---:|
 | todo | 0 |
-| ported | 919 |
-| partial | 32 |
-| merged | 86 |
+| ported | 938 |
+| partial | 31 |
+| merged | 87 |
 | n/a | 292 |
-| deferred | 34 |
+| deferred | 15 |
 | **total** | **1363** |
 
 ## By area
@@ -25,7 +25,7 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | (root) | 6 | 0 | 1 | 0 | 1 | 4 | 0 | 100.0 % |
 | Documents | 7 | 0 | 2 | 2 | 1 | 2 | 0 | 71.4 % |
-| Documents/AI | 9 | 0 | 0 | 1 | 0 | 0 | 8 | 0.0 % |
+| Documents/AI | 9 | 0 | 8 | 0 | 1 | 0 | 0 | 100.0 % |
 | Documents/Attachments | 6 | 0 | 6 | 0 | 0 | 0 | 0 | 100.0 % |
 | Documents/BulkInsert | 5 | 0 | 2 | 1 | 2 | 0 | 0 | 80.0 % |
 | Documents/Changes | 20 | 0 | 20 | 0 | 0 | 0 | 0 | 100.0 % |
@@ -35,7 +35,7 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | Documents/Identity | 7 | 0 | 6 | 0 | 0 | 1 | 0 | 100.0 % |
 | Documents/Indexes | 79 | 0 | 48 | 5 | 12 | 14 | 0 | 93.7 % |
 | Documents/Linq | 11 | 0 | 0 | 0 | 0 | 11 | 0 | 100.0 % |
-| Documents/Operations | 329 | 0 | 286 | 1 | 6 | 10 | 26 | 91.8 % |
+| Documents/Operations | 329 | 0 | 297 | 1 | 6 | 10 | 15 | 95.1 % |
 | Documents/Queries | 74 | 0 | 60 | 0 | 5 | 9 | 0 | 100.0 % |
 | Documents/Replication | 10 | 0 | 6 | 0 | 0 | 4 | 0 | 100.0 % |
 | Documents/Session | 192 | 0 | 134 | 6 | 49 | 3 | 0 | 96.9 % |
@@ -75,15 +75,6 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Partial and deferred
 
-- `src/Raven.Client/Documents/AI/AiAnswer.cs` (deferred): conversations with AI agents are not ported yet (they need a model provider to test against)
-- `src/Raven.Client/Documents/AI/AiConversation.cs` (deferred): conversations with AI agents are not ported yet (they need a model provider to test against)
-- `src/Raven.Client/Documents/AI/AiConversationCreationOptions.cs` (deferred): conversations with AI agents are not ported yet (they need a model provider to test against)
-- `src/Raven.Client/Documents/AI/AiConversationResult.cs` (deferred): conversations with AI agents are not ported yet (they need a model provider to test against)
-- `src/Raven.Client/Documents/AI/AiMessagePromptTypes.cs` (deferred): conversations with AI agents are not ported yet (they need a model provider to test against)
-- `src/Raven.Client/Documents/AI/AiOperations.cs` (partial): agents only (create, get, list, delete); Conversation and GetConversationMessages wait for the conversations, which are not ported yet
-- `src/Raven.Client/Documents/AI/AiOutputOptions.cs` (deferred): conversations with AI agents are not ported yet (they need a model provider to test against)
-- `src/Raven.Client/Documents/AI/ContentPart.cs` (deferred): conversations with AI agents are not ported yet (they need a model provider to test against)
-- `src/Raven.Client/Documents/AI/IAiConversationOperations.cs` (deferred): conversations with AI agents are not ported yet (they need a model provider to test against)
 - `src/Raven.Client/Documents/BulkInsert/BulkInsertOperation.cs` (partial): the typed TimeSeriesFor<TValues> writer is not ported yet; the untyped one is. Attachments take StoreAttachmentParameters' remote parameters through the store builder
 - `src/Raven.Client/Documents/Commands/Batches/BatchCommand.cs` (partial): attachments are sent from memory (a session reads a stored stream first) and the multipart JSON part is not compressed
 - `src/Raven.Client/Documents/Commands/Batches/ICommandData.cs` (partial): OnBeforeSaveChanges is not part of the CommandData trait: the session runs it for the built-in command types it keeps typed (patches, deletes), so a custom command has no hook
@@ -95,17 +86,6 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 - `src/Raven.Client/Documents/Indexes/IndexDefinitionBuilder.cs` (partial): fields are named by string; the expression-keyed overloads are n/a (ADR-0003)
 - `src/Raven.Client/Documents/Indexes/IndexDefinitionHelper.cs` (partial): index type detection and query sources; the LINQ translation is n/a
 - `src/Raven.Client/Documents/Indexes/TimeSeries/TimeSeriesIndexDefinitionBuilder.cs` (partial): fields are named by string; the expression-keyed overloads are n/a (ADR-0003)
-- `src/Raven.Client/Documents/Operations/AI/Agents/AiAgentActionRequest.cs` (deferred): conversations with AI agents are not ported yet (they need a model provider to test against)
-- `src/Raven.Client/Documents/Operations/AI/Agents/AiAgentActionResponse.cs` (deferred): conversations with AI agents are not ported yet (they need a model provider to test against)
-- `src/Raven.Client/Documents/Operations/AI/Agents/AiAgentArtificialActionResponse.cs` (deferred): conversations with AI agents are not ported yet (they need a model provider to test against)
-- `src/Raven.Client/Documents/Operations/AI/Agents/AiConversationDetailLevel.cs` (deferred): conversations with AI agents are not ported yet (they need a model provider to test against)
-- `src/Raven.Client/Documents/Operations/AI/Agents/AiConversationMessage.cs` (deferred): conversations with AI agents are not ported yet (they need a model provider to test against)
-- `src/Raven.Client/Documents/Operations/AI/Agents/AiConversationMessagesResult.cs` (deferred): conversations with AI agents are not ported yet (they need a model provider to test against)
-- `src/Raven.Client/Documents/Operations/AI/Agents/ConversationResult.cs` (deferred): conversations with AI agents are not ported yet (they need a model provider to test against)
-- `src/Raven.Client/Documents/Operations/AI/Agents/ConversionRequestBody.cs` (deferred): conversations with AI agents are not ported yet (they need a model provider to test against)
-- `src/Raven.Client/Documents/Operations/AI/Agents/GetConversationMessagesOperation.cs` (deferred): conversations with AI agents are not ported yet (they need a model provider to test against)
-- `src/Raven.Client/Documents/Operations/AI/Agents/RunConversationOperation.cs` (deferred): conversations with AI agents are not ported yet (they need a model provider to test against)
-- `src/Raven.Client/Documents/Operations/AI/AiUsage.cs` (deferred): conversations with AI agents are not ported yet (they need a model provider to test against)
 - `src/Raven.Client/Documents/Operations/CdcSink/Schema/CdcSinkSchemaRequest.cs` (deferred): the operations that read the source database's schema or test a mapping against it are not ported yet (they need a source database to test against)
 - `src/Raven.Client/Documents/Operations/CdcSink/Schema/CdcSinkSourceColumn.cs` (deferred): the operations that read the source database's schema or test a mapping against it are not ported yet (they need a source database to test against)
 - `src/Raven.Client/Documents/Operations/CdcSink/Schema/CdcSinkSourceForeignKey.cs` (deferred): the operations that read the source database's schema or test a mapping against it are not ported yet (they need a source database to test against)

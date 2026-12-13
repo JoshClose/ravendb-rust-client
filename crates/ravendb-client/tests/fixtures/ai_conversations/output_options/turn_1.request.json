@@ -1,0 +1,22 @@
+{
+  "body": {
+    "ActionResponses": [],
+    "ArtificialActions": [],
+    "CreationOptions": {
+      "ExpirationInSec": null,
+      "MaxModelIterationsPerCall": null,
+      "Parameters": null
+    },
+    "OutputOptions": {
+      "SampleObject": "{\"Summary\":\"a short summary\",\"Score\":5}"
+    },
+    "UserPrompt": [
+      {
+        "text": "Summarize the forecast.",
+        "type": "text"
+      }
+    ]
+  },
+  "method": "POST",
+  "path": "/databases/{database}/ai/agent?conversationId=chats%2F&agentId=weather&cancelPendingActionTools=False&raft-request-id="
+}

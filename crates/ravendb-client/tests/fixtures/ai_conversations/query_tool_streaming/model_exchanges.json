@@ -1,0 +1,191 @@
+[
+  {
+    "request": {
+      "body": {
+        "messages": [
+          {
+            "content": "You answer questions about products.",
+            "role": "system"
+          },
+          {
+            "content": [
+              {
+                "text": "Which vegetables do you sell?",
+                "type": "text"
+              }
+            ],
+            "role": "user"
+          }
+        ],
+        "model": "fake-model",
+        "prompt_cache_key": "rWP8VvxW0hfhiVJonhc4RRjE4vJIuoVgCl4YL+3Zchs=",
+        "response_format": {
+          "json_schema": {
+            "name": "VnpmMk02WXF2WFNudjQ5L2NGVmhuN2VqK2FMdlEwUXJhdUc3WGViQUt0VT0",
+            "schema": {
+              "additionalProperties": false,
+              "properties": {
+                "Answer": {
+                  "description": "the answer",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "Answer"
+              ],
+              "type": "object"
+            },
+            "strict": true
+          },
+          "type": "json_schema"
+        },
+        "stream": true,
+        "stream_options": {
+          "include_usage": true
+        },
+        "tools": [
+          {
+            "function": {
+              "description": "Finds the products in a category",
+              "name": "ProductsByCategory",
+              "parameters": {
+                "additionalProperties": false,
+                "properties": {
+                  "category": {
+                    "description": "the category",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "category"
+                ],
+                "type": "object"
+              }
+            },
+            "strict": true,
+            "type": "function"
+          }
+        ]
+      },
+      "headers": {
+        "Accept": "application/json",
+        "Accept-Encoding": "gzip, deflate",
+        "Authorization": "Bearer fake-api-key",
+        "Content-Type": "application/json",
+        "Host": "host.docker.internal:<port>",
+        "Transfer-Encoding": "chunked"
+      },
+      "method": "POST",
+      "path": "/v1/chat/completions"
+    },
+    "response": {
+      "body": "data: {\"choices\":[{\"delta\":{\"content\":\"\",\"refusal\":null,\"role\":\"assistant\"},\"finish_reason\":null,\"index\":0,\"logprobs\":null}],\"created\":1765000000,\"id\":\"chatcmpl-fake-1\",\"model\":\"fake-model\",\"object\":\"chat.completion.chunk\",\"service_tier\":\"default\",\"system_fingerprint\":\"fp_fake\",\"usage\":null}\n\ndata: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"function\":{\"arguments\":\"\",\"name\":\"ProductsByCategory\"},\"id\":\"call_query_2\",\"index\":0,\"type\":\"function\"}]},\"finish_reason\":null,\"index\":0,\"logprobs\":null}],\"created\":1765000000,\"id\":\"chatcmpl-fake-1\",\"model\":\"fake-model\",\"object\":\"chat.completion.chunk\",\"service_tier\":\"default\",\"system_fingerprint\":\"fp_fake\",\"usage\":null}\n\ndata: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"function\":{\"arguments\":\"{\\\"cate\"},\"index\":0}]},\"finish_reason\":null,\"index\":0,\"logprobs\":null}],\"created\":1765000000,\"id\":\"chatcmpl-fake-1\",\"model\":\"fake-model\",\"object\":\"chat.completion.chunk\",\"service_tier\":\"default\",\"system_fingerprint\":\"fp_fake\",\"usage\":null}\n\ndata: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"function\":{\"arguments\":\"gory\\\":\"},\"index\":0}]},\"finish_reason\":null,\"index\":0,\"logprobs\":null}],\"created\":1765000000,\"id\":\"chatcmpl-fake-1\",\"model\":\"fake-model\",\"object\":\"chat.completion.chunk\",\"service_tier\":\"default\",\"system_fingerprint\":\"fp_fake\",\"usage\":null}\n\ndata: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"function\":{\"arguments\":\"\\\"Veget\"},\"index\":0}]},\"finish_reason\":null,\"index\":0,\"logprobs\":null}],\"created\":1765000000,\"id\":\"chatcmpl-fake-1\",\"model\":\"fake-model\",\"object\":\"chat.completion.chunk\",\"service_tier\":\"default\",\"system_fingerprint\":\"fp_fake\",\"usage\":null}\n\ndata: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"function\":{\"arguments\":\"able\\\"}\"},\"index\":0}]},\"finish_reason\":null,\"index\":0,\"logprobs\":null}],\"created\":1765000000,\"id\":\"chatcmpl-fake-1\",\"model\":\"fake-model\",\"object\":\"chat.completion.chunk\",\"service_tier\":\"default\",\"system_fingerprint\":\"fp_fake\",\"usage\":null}\n\ndata: {\"choices\":[{\"delta\":{},\"finish_reason\":\"tool_calls\",\"index\":0,\"logprobs\":null}],\"created\":1765000000,\"id\":\"chatcmpl-fake-1\",\"model\":\"fake-model\",\"object\":\"chat.completion.chunk\",\"service_tier\":\"default\",\"system_fingerprint\":\"fp_fake\",\"usage\":null}\n\ndata: {\"choices\":[],\"created\":1765000000,\"id\":\"chatcmpl-fake-1\",\"model\":\"fake-model\",\"object\":\"chat.completion.chunk\",\"service_tier\":\"default\",\"system_fingerprint\":\"fp_fake\",\"usage\":{\"completion_tokens\":8,\"completion_tokens_details\":{\"accepted_prediction_tokens\":0,\"audio_tokens\":0,\"reasoning_tokens\":0,\"rejected_prediction_tokens\":0},\"prompt_tokens\":21,\"prompt_tokens_details\":{\"audio_tokens\":0,\"cached_tokens\":3},\"total_tokens\":29}}\n\ndata: [DONE]\n\n",
+      "content_type": "text/event-stream",
+      "status": 200
+    }
+  },
+  {
+    "request": {
+      "body": {
+        "messages": [
+          {
+            "content": "You answer questions about products.",
+            "role": "system"
+          },
+          {
+            "content": [
+              {
+                "text": "Which vegetables do you sell?",
+                "type": "text"
+              }
+            ],
+            "role": "user"
+          },
+          {
+            "content": null,
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "function": {
+                  "arguments": "{\"category\":\"Vegetable\"}",
+                  "name": "ProductsByCategory"
+                },
+                "id": "call_query_2",
+                "type": "function"
+              }
+            ]
+          },
+          {
+            "content": "[{\"Name\":\"Carrots\",\"@metadata\":{\"@id\":\"products/2\",\"@last-modified\":\"2026-12-13T04:13:35.9908288Z\"}}]",
+            "role": "tool",
+            "tool_call_id": "call_query_2"
+          }
+        ],
+        "model": "fake-model",
+        "prompt_cache_key": "rWP8VvxW0hfhiVJonhc4RRjE4vJIuoVgCl4YL+3Zchs=",
+        "response_format": {
+          "json_schema": {
+            "name": "VnpmMk02WXF2WFNudjQ5L2NGVmhuN2VqK2FMdlEwUXJhdUc3WGViQUt0VT0",
+            "schema": {
+              "additionalProperties": false,
+              "properties": {
+                "Answer": {
+                  "description": "the answer",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "Answer"
+              ],
+              "type": "object"
+            },
+            "strict": true
+          },
+          "type": "json_schema"
+        },
+        "stream": true,
+        "stream_options": {
+          "include_usage": true
+        },
+        "tools": [
+          {
+            "function": {
+              "description": "Finds the products in a category",
+              "name": "ProductsByCategory",
+              "parameters": {
+                "additionalProperties": false,
+                "properties": {
+                  "category": {
+                    "description": "the category",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "category"
+                ],
+                "type": "object"
+              }
+            },
+            "strict": true,
+            "type": "function"
+          }
+        ]
+      },
+      "headers": {
+        "Accept": "application/json",
+        "Accept-Encoding": "gzip, deflate",
+        "Authorization": "Bearer fake-api-key",
+        "Content-Type": "application/json",
+        "Host": "host.docker.internal:<port>",
+        "Transfer-Encoding": "chunked"
+      },
+      "method": "POST",
+      "path": "/v1/chat/completions"
+    },
+    "response": {
+      "body": "data: {\"choices\":[{\"delta\":{\"content\":\"\",\"refusal\":null,\"role\":\"assistant\"},\"finish_reason\":null,\"index\":0,\"logprobs\":null}],\"created\":1765000000,\"id\":\"chatcmpl-fake-2\",\"model\":\"fake-model\",\"object\":\"chat.completion.chunk\",\"service_tier\":\"default\",\"system_fingerprint\":\"fp_fake\",\"usage\":null}\n\ndata: {\"choices\":[{\"delta\":{\"content\":\"{\\\"Answ\"},\"finish_reason\":null,\"index\":0,\"logprobs\":null}],\"created\":1765000000,\"id\":\"chatcmpl-fake-2\",\"model\":\"fake-model\",\"object\":\"chat.completion.chunk\",\"service_tier\":\"default\",\"system_fingerprint\":\"fp_fake\",\"usage\":null}\n\ndata: {\"choices\":[{\"delta\":{\"content\":\"er\\\":\\\"C\"},\"finish_reason\":null,\"index\":0,\"logprobs\":null}],\"created\":1765000000,\"id\":\"chatcmpl-fake-2\",\"model\":\"fake-model\",\"object\":\"chat.completion.chunk\",\"service_tier\":\"default\",\"system_fingerprint\":\"fp_fake\",\"usage\":null}\n\ndata: {\"choices\":[{\"delta\":{\"content\":\"arrots\"},\"finish_reason\":null,\"index\":0,\"logprobs\":null}],\"created\":1765000000,\"id\":\"chatcmpl-fake-2\",\"model\":\"fake-model\",\"object\":\"chat.completion.chunk\",\"service_tier\":\"default\",\"system_fingerprint\":\"fp_fake\",\"usage\":null}\n\ndata: {\"choices\":[{\"delta\":{\"content\":\" are t\"},\"finish_reason\":null,\"index\":0,\"logprobs\":null}],\"created\":1765000000,\"id\":\"chatcmpl-fake-2\",\"model\":\"fake-model\",\"object\":\"chat.completion.chunk\",\"service_tier\":\"default\",\"system_fingerprint\":\"fp_fake\",\"usage\":null}\n\ndata: {\"choices\":[{\"delta\":{\"content\":\"he onl\"},\"finish_reason\":null,\"index\":0,\"logprobs\":null}],\"created\":1765000000,\"id\":\"chatcmpl-fake-2\",\"model\":\"fake-model\",\"object\":\"chat.completion.chunk\",\"service_tier\":\"default\",\"system_fingerprint\":\"fp_fake\",\"usage\":null}\n\ndata: {\"choices\":[{\"delta\":{\"content\":\"y vege\"},\"finish_reason\":null,\"index\":0,\"logprobs\":null}],\"created\":1765000000,\"id\":\"chatcmpl-fake-2\",\"model\":\"fake-model\",\"object\":\"chat.completion.chunk\",\"service_tier\":\"default\",\"system_fingerprint\":\"fp_fake\",\"usage\":null}\n\ndata: {\"choices\":[{\"delta\":{\"content\":\"table.\"},\"finish_reason\":null,\"index\":0,\"logprobs\":null}],\"created\":1765000000,\"id\":\"chatcmpl-fake-2\",\"model\":\"fake-model\",\"object\":\"chat.completion.chunk\",\"service_tier\":\"default\",\"system_fingerprint\":\"fp_fake\",\"usage\":null}\n\ndata: {\"choices\":[{\"delta\":{\"content\":\"\\\"}\"},\"finish_reason\":null,\"index\":0,\"logprobs\":null}],\"created\":1765000000,\"id\":\"chatcmpl-fake-2\",\"model\":\"fake-model\",\"object\":\"chat.completion.chunk\",\"service_tier\":\"default\",\"system_fingerprint\":\"fp_fake\",\"usage\":null}\n\ndata: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\",\"index\":0,\"logprobs\":null}],\"created\":1765000000,\"id\":\"chatcmpl-fake-2\",\"model\":\"fake-model\",\"object\":\"chat.completion.chunk\",\"service_tier\":\"default\",\"system_fingerprint\":\"fp_fake\",\"usage\":null}\n\ndata: {\"choices\":[],\"created\":1765000000,\"id\":\"chatcmpl-fake-2\",\"model\":\"fake-model\",\"object\":\"chat.completion.chunk\",\"service_tier\":\"default\",\"system_fingerprint\":\"fp_fake\",\"usage\":{\"completion_tokens\":8,\"completion_tokens_details\":{\"accepted_prediction_tokens\":0,\"audio_tokens\":0,\"reasoning_tokens\":0,\"rejected_prediction_tokens\":0},\"prompt_tokens\":21,\"prompt_tokens_details\":{\"audio_tokens\":0,\"cached_tokens\":3},\"total_tokens\":29}}\n\ndata: [DONE]\n\n",
+      "content_type": "text/event-stream",
+      "status": 200
+    }
+  }
+]

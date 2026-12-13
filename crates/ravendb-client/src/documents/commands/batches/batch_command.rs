@@ -227,13 +227,22 @@ impl Serialize for OrderedObject<'_> {
     }
 }
 
-/// Port of the `MultipartContent` C# builds when the batch has attachments: the commands
-/// part, then one `Command-Type: AttachmentStream` part per attachment.
-fn multipart(json: &[u8], attachments: &[&Bytes], boundary: &str) -> Bytes {
-    let capacity = json.len() + attachments.iter().map(|a| a.len() + 64).sum::<usize>() + 128;
+/// Port of the `MultipartContent` C# builds when a request carries attachments: the JSON
+/// parts (the batch's commands; a conversation turn's body, then its commands), then one
+/// `Command-Type: AttachmentStream` part per attachment. Unlike C#, the JSON parts aren't
+/// compressed.
+pub(crate) fn multipart(json_parts: &[&[u8]], attachments: &[&Bytes], boundary: &str) -> Bytes {
+    let capacity = json_parts.iter().map(|j| j.len() + 64).sum::<usize>()
+        + attachments.iter().map(|a| a.len() + 64).sum::<usize>()
+        + 128;
     let mut body = BytesMut::with_capacity(capacity);
-    body.put_slice(format!("--{boundary}\r\n\r\n").as_bytes());
-    body.put_slice(json);
+    for (index, json) in json_parts.iter().enumerate() {
+        if index > 0 {
+            body.put_slice(b"\r\n");
+        }
+        body.put_slice(format!("--{boundary}\r\n\r\n").as_bytes());
+        body.put_slice(json);
+    }
     for attachment in attachments {
         body.put_slice(
             format!("\r\n--{boundary}\r\nCommand-Type: AttachmentStream\r\n\r\n").as_bytes(),
@@ -279,7 +288,7 @@ impl RavenCommand for SingleNodeBatchCommand {
         }
         let boundary = uuid::Uuid::new_v4().to_string();
         let mut request = RavenRequest::post(url).with_body(RequestBody::Bytes(multipart(
-            &json,
+            &[&json],
             &attachments,
             &boundary,
         )));

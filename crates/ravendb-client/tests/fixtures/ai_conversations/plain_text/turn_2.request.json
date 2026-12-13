@@ -1,0 +1,22 @@
+{
+  "body": {
+    "ActionResponses": [],
+    "ArtificialActions": [],
+    "CreationOptions": {
+      "ExpirationInSec": null,
+      "MaxModelIterationsPerCall": null,
+      "Parameters": null
+    },
+    "OutputOptions": {
+      "NoSchema": true
+    },
+    "UserPrompt": [
+      {
+        "text": "And tomorrow?",
+        "type": "text"
+      }
+    ]
+  },
+  "method": "POST",
+  "path": "/databases/{database}/ai/agent?conversationId=chats%2F0000000000000000001-A&agentId=weather&changeVector=A%3A2-LBhvED9vF0GGGejAzxBgLg&streaming=true&streamPropertyPath=&cancelPendingActionTools=False&raft-request-id="
+}
