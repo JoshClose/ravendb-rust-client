@@ -368,7 +368,8 @@ impl DocumentStore {
     }
 
     /// Same as [`ai`](crate::DocumentStore::ai) in the async API (RavenDB 7.2): creates,
-    /// reads and deletes the AI agents of the store's database.
+    /// reads and deletes the AI agents of the store's database, and holds conversations
+    /// with them.
     pub fn ai(&self) -> AiOperations {
         AiOperations::new(self.as_async().ai(), self.runtime.clone())
     }

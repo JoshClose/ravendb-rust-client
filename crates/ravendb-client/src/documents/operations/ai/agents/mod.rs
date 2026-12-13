@@ -9,10 +9,9 @@
 //! ([`RunConversationOperation::stream`]). [`GetConversationMessagesOperation`] reads a
 //! conversation's messages a page at a time.
 //!
-//! Still to come: the stateful conversation object of `Raven.Client.Documents.AI`
-//! (`AiConversation`, `IAiConversationOperations`) and `AiOperations.Conversation` and
-//! `GetConversationMessages`, which keep a conversation's state between turns and dispatch
-//! the model's actions to handlers.
+//! Most code uses [`AiConversation`](crate::documents::ai::AiConversation) instead, from
+//! `store.ai().conversation(…)`: it keeps a conversation's state between turns and runs the
+//! model's actions with handlers, sending these operations for you.
 
 mod actions;
 mod configuration;
