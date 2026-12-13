@@ -53,6 +53,11 @@ you create a document with the ID `Debug/Done`.
   the image this release line is tested against, and removes it when the test process exits.
   `RAVENDB_TEST_IMAGE` picks another image.
 
+The server in the container reaches the machine that runs the tests at
+`host.docker.internal`, on Linux as on Docker Desktop (the driver starts it with
+`--add-host=host.docker.internal:host-gateway`). Tests can serve something the server calls,
+such as a stand-in for an AI agent's model, on a port of their own.
+
 `configure_server` replaces these defaults for the whole test process, like C#'s
 `ConfigureServer`; it must run before the first test asks for the server.
 `TestServerOptions` sets the image, the URL of a running server, the license and extra

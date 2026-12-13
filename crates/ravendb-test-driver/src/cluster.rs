@@ -391,6 +391,8 @@ async fn start_cluster(license: &str) -> Result<ClusterInner> {
             args.push("--publish".into());
             args.push(format!("127.0.0.1:{port}:{port}"));
         }
+        // The nodes share the holder's network, and with it its hosts file.
+        args.push(docker::HOST_GATEWAY_ARG.into());
         // The image's health check is for RavenDB, which doesn't run in the holder.
         args.extend([
             "--no-healthcheck".into(),

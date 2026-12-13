@@ -93,6 +93,10 @@
 //! | `RAVEN_License` | the license from [`TestServerOptions`], when there is one |
 //! | `RAVEN_<setting>` | each [`TestServerOptions::setting`], with `.` in the key written as `_` |
 //!
+//! Containers also get `--add-host=host.docker.internal:host-gateway`, so the server reaches
+//! the host, and services the test process runs there (such as a fake AI model), at
+//! `host.docker.internal` on Linux as on Docker Desktop.
+//!
 //! [`TestServer::start`] starts a dedicated server the same way, for tests that need one to
 //! themselves, and [`TestServer::start_with`] takes the options.
 //!

@@ -31,6 +31,10 @@ pub(crate) const NAME_PREFIX: &str = "ravendb-rust-test";
 pub(crate) const REAPER_IMAGE: &str = "testcontainers/ryuk:0.14.0";
 /// Set to `off` to run without the reaper.
 pub(crate) const REAPER_ENV: &str = "RAVENDB_TEST_REAPER";
+/// Maps `host.docker.internal` to the host in every server container, so a server can call
+/// back into the test process (a fake AI model, for example). Docker Desktop resolves the name
+/// on its own; on Linux, `host-gateway` is the host's address on the default bridge.
+pub(crate) const HOST_GATEWAY_ARG: &str = "--add-host=host.docker.internal:host-gateway";
 
 /// Runs `docker <args>` and returns its trimmed standard output.
 pub(crate) async fn docker(args: &[&str]) -> Result<String> {
@@ -364,6 +368,7 @@ pub(crate) async fn run_server(spec: &ServerSpec<'_>) -> Result<(Container, Stri
             &format!("127.0.0.1:{http_port}:{http_port}"),
             "--publish",
             &format!("127.0.0.1:{tcp_port}:{tcp_port}"),
+            HOST_GATEWAY_ARG,
         ]
         .map(str::to_owned)
         .into();
