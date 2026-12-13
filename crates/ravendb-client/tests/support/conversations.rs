@@ -1,431 +1,290 @@
-//! Raw commands for AI agent conversations, until the client has `RunConversationOperation`
-//! and `GetConversationMessagesOperation`.
+//! Sending operations with `store.maintenance()` while keeping their wire traffic, for
+//! assertions on what went over the wire and for fixture recordings.
 //!
-//! [`RunConversationCommand`] sends what C#'s `RunConversationOperation` sends at 7.2.11
-//! (`POST /databases/{db}/ai/agent?conversationId=…&agentId=…`, with the body of
-//! `ConversionRequestBody.ToJson`), and [`GetConversationMessagesCommand`] what
-//! `GetConversationMessagesOperation` sends (`GET …/ai/agent/conversation/messages`). Both keep
-//! the server's response body as received, for assertions and fixtures.
+//! - [`Traffic`] keeps every request the store's request executor sends, as it sends it
+//!   (C#'s `OnBeforeRequest`): the URL with the `raft-request-id` the executor adds, the
+//!   command's headers, and the body before compression.
+//! - [`Traffic::send`] sends an operation with `store.maintenance()`. While fixtures are being
+//!   recorded ([`recording`]), it wraps the operation in a [`Teed`] one, which keeps the
+//!   response body as received before the operation's own command reads it. The client's
+//!   commands parse what they read, so only that wrapper can give a recorder the server's
+//!   bytes; otherwise the operation is sent as it is.
 
 #![allow(dead_code)] // each test binary uses a different part of the support module
 
-use futures_util::StreamExt;
-use ravendb_client::Result;
+use super::fixtures::{multipart_boundary, recording};
+use bytes::Bytes;
+use ravendb_client::documents::DocumentStore;
+use ravendb_client::documents::conventions::DocumentConventions;
+use ravendb_client::documents::operations::MaintenanceOperation;
 use ravendb_client::http::{
-    RavenCommand, RavenRequest, RavenResponse, RequestBody, ResponseType, ServerNode,
+    HttpCache, RavenCommand, RavenRequest, RavenResponse, ResponseDisposeHandling, ResponseType,
+    ServerNode,
 };
-use ravendb_client::util::{RaftIdGenerator, escape_data_string};
-use serde_json::{Value, json};
+use ravendb_client::{Error, Result};
+use serde_json::Value;
+use std::sync::{Arc, Mutex, PoisonError};
 
-/// The boundary of multipart conversation requests (C# uses a random GUID; a fixed one keeps
-/// recorded requests stable).
-pub const MULTIPART_BOUNDARY: &str = "9b8f3b6e-5a8e-4c41-9d39-2f1c6a3e7d10";
-
-/// A user prompt part as C#'s `TextPart.ToJson` writes it (lower-case field names).
-pub fn text_part(text: &str) -> Value {
-    json!({ "type": "text", "text": text })
-}
-
-/// One step of a conversation: the body C#'s `ConversionRequestBody.ToJson` writes, plus the
-/// query string options of `RunConversationOperation`.
+/// A request as the request executor sent it.
 #[derive(Debug, Clone)]
-pub struct ConversationTurn {
-    /// The agent's identifier.
-    pub agent_id: String,
-    /// The conversation's id; a prefix ending with `/` or `|` starts a new conversation.
-    pub conversation_id: String,
-    /// The user prompt parts (`UserPrompt`); `None` sends `null`.
-    pub user_prompt: Option<Vec<String>>,
-    /// Answers to the action requests of the previous step (`ActionResponses`), as
-    /// `(tool id, content)`.
-    pub action_responses: Vec<(String, String)>,
-    /// `ArtificialActions`, as `(tool id, content)`.
-    pub artificial_actions: Vec<(String, String)>,
-    /// `CreationOptions` (C# always sends an object).
-    pub creation_options: Value,
-    /// `OutputOptions`, sent only when set.
-    pub output_options: Option<Value>,
-    /// `changeVector` in the query string.
-    pub change_vector: Option<String>,
-    /// `streaming=true&streamPropertyPath=…` in the query string.
-    pub stream_property_path: Option<String>,
-    /// Attachments added to the conversation (C#'s `AddAttachment`), as `(name, content type,
-    /// content)`; the request is then multipart.
-    pub attachments: Vec<(String, String, Vec<u8>)>,
+pub struct CapturedRequest {
+    /// `GET`, `POST`, ….
+    pub method: String,
+    /// The path and query string, from `/databases/`, with the database written as
+    /// `{database}`.
+    pub path: String,
+    /// The `Content-Type` the command set (multipart requests set one).
+    pub content_type: Option<String>,
+    /// The body, uncompressed (empty for none).
+    pub body: Bytes,
 }
 
-impl ConversationTurn {
-    /// A step with one user prompt, as `AiConversation.RunAsync` sends it: empty action lists
-    /// and default creation options.
-    pub fn new(agent_id: &str, conversation_id: &str, prompt: &str) -> Self {
-        Self {
-            agent_id: agent_id.to_owned(),
-            conversation_id: conversation_id.to_owned(),
-            user_prompt: Some(vec![prompt.to_owned()]),
-            action_responses: Vec::new(),
-            artificial_actions: Vec::new(),
-            creation_options: json!({
-                "ExpirationInSec": null,
-                "MaxModelIterationsPerCall": null,
-                "Parameters": null
-            }),
-            output_options: None,
-            change_vector: None,
-            stream_property_path: None,
-            attachments: Vec::new(),
-        }
+impl CapturedRequest {
+    /// The multipart boundary, for a multipart request.
+    pub fn multipart_boundary(&self) -> Option<&str> {
+        self.content_type
+            .as_deref()
+            .filter(|t| t.starts_with("multipart/"))
+            .and_then(multipart_boundary)
     }
 
-    /// A step that only answers action requests (no prompt), as `AiConversation` sends it
-    /// after the handlers ran: `UserPrompt` is an empty list.
-    pub fn action_responses(
-        agent_id: &str,
-        conversation_id: &str,
-        change_vector: Option<&str>,
-        responses: &[(&str, &str)],
-    ) -> Self {
-        let mut turn = Self::new(agent_id, conversation_id, "");
-        turn.user_prompt = Some(Vec::new());
-        turn.change_vector = change_vector.map(str::to_owned);
-        turn.action_responses = responses
-            .iter()
-            .map(|(id, content)| ((*id).to_owned(), (*content).to_owned()))
-            .collect();
-        turn
-    }
-
-    /// Streams the value of `property_path` in the model's answer.
-    pub fn streaming(mut self, property_path: &str) -> Self {
-        self.stream_property_path = Some(property_path.to_owned());
-        self
-    }
-
-    /// The request body.
-    pub fn body(&self) -> Value {
-        let pairs = |items: &[(String, String)]| {
-            Value::Array(
-                items
-                    .iter()
-                    .map(|(id, content)| json!({ "ToolId": id, "Content": content }))
-                    .collect(),
+    /// The body parsed as JSON. Panics when it isn't JSON.
+    pub fn json_body(&self) -> Value {
+        serde_json::from_slice(&self.body).unwrap_or_else(|e| {
+            panic!(
+                "the request body isn't JSON ({e}): {}",
+                String::from_utf8_lossy(&self.body)
             )
-        };
-        let mut body = json!({
-            "ActionResponses": pairs(&self.action_responses),
-            "ArtificialActions": pairs(&self.artificial_actions),
-            "CreationOptions": self.creation_options,
-            "UserPrompt": self.user_prompt.as_ref().map(|parts| {
-                parts.iter().map(|p| text_part(p)).collect::<Vec<_>>()
-            }),
-        });
-        if let Some(output_options) = &self.output_options {
-            body["OutputOptions"] = output_options.clone();
-        }
-        body
-    }
-
-    /// The path and query string, relative to the node URL.
-    pub fn path_and_query(&self, database: &str) -> String {
-        let mut url = format!(
-            "/databases/{database}/ai/agent?conversationId={}&agentId={}",
-            escape_data_string(&self.conversation_id),
-            escape_data_string(&self.agent_id)
-        );
-        if let Some(change_vector) = &self.change_vector {
-            url.push_str(&format!(
-                "&changeVector={}",
-                escape_data_string(change_vector)
-            ));
-        }
-        if let Some(path) = &self.stream_property_path {
-            url.push_str(&format!(
-                "&streaming=true&streamPropertyPath={}",
-                escape_data_string(path)
-            ));
-        }
-        // C# writes the bool with bool.ToString().
-        url.push_str("&cancelPendingActionTools=False");
-        url
-    }
-
-    /// Adds an attachment to the conversation document (C#'s `AddAttachment`).
-    pub fn attachment(mut self, name: &str, content_type: &str, content: &[u8]) -> Self {
-        self.attachments
-            .push((name.to_owned(), content_type.to_owned(), content.to_vec()));
-        self
-    }
-
-    /// The second part of a multipart request: `{"Commands": [...]}`, one
-    /// `PutAttachmentCommandData.ToJson` per attachment, for the conversation document
-    /// (`__this__`).
-    pub fn attachment_commands(&self) -> Value {
-        let commands: Vec<Value> = self
-            .attachments
-            .iter()
-            .map(|(name, content_type, _)| {
-                json!({
-                    "Id": "__this__",
-                    "Name": name,
-                    "ContentType": content_type,
-                    "ChangeVector": null,
-                    "Type": "AttachmentPUT",
-                    "FromEtl": false,
-                    "RemoteParameters": null,
-                    "Hash": null
-                })
-            })
-            .collect();
-        json!({ "Commands": commands })
-    }
-
-    /// The multipart body C# sends with attachments (`MultipartContent`, `multipart/mixed`):
-    /// the body, the attachment commands, then one `Command-Type: AttachmentStream` part per
-    /// attachment. The server reads the parts by position.
-    pub fn multipart_body(&self, boundary: &str) -> Vec<u8> {
-        let mut body = Vec::new();
-        let json_part = |body: &mut Vec<u8>, value: &Value| {
-            body.extend_from_slice(
-                format!("--{boundary}\r\nContent-Type: application/json; charset=utf-8\r\n\r\n")
-                    .as_bytes(),
-            );
-            body.extend_from_slice(value.to_string().as_bytes());
-            body.extend_from_slice(b"\r\n");
-        };
-        json_part(&mut body, &self.body());
-        json_part(&mut body, &self.attachment_commands());
-        for (_, _, content) in &self.attachments {
-            body.extend_from_slice(
-                format!("--{boundary}\r\nCommand-Type: AttachmentStream\r\n\r\n").as_bytes(),
-            );
-            body.extend_from_slice(content);
-            body.extend_from_slice(b"\r\n");
-        }
-        body.extend_from_slice(format!("--{boundary}--\r\n").as_bytes());
-        body
+        })
     }
 }
 
-/// What the server answered to a conversation step.
+/// An operation sent with [`Traffic::send`]: its result, the request that went over the wire,
+/// and, while recording fixtures, the response body as received.
+#[derive(Debug)]
+pub struct Sent<R> {
+    /// What `store.maintenance().send(…)` returned.
+    pub result: Result<R>,
+    /// The last request sent for the operation.
+    pub request: CapturedRequest,
+    /// The response body as received (decompressed), when recording; a streamed response
+    /// whole. `None` otherwise.
+    pub response: Option<Bytes>,
+}
+
+/// The requests sent by a store's request executor.
 #[derive(Debug, Clone)]
-pub struct ConversationResponse {
-    /// The response body as received (decompressed). For a streamed step, the whole stream.
-    pub raw: Vec<u8>,
-    /// The streamed chunks, unescaped (empty when not streaming).
-    pub chunks: Vec<String>,
-    /// The result object (`ConversationId`, `ChangeVector`, `Response`, `Usage`,
-    /// `ActionRequests`, …); for a streamed step, the final line.
-    pub result: Value,
+pub struct Traffic {
+    requests: Arc<Mutex<Vec<CapturedRequest>>>,
 }
 
-impl ConversationResponse {
-    /// `ConversationId`.
-    pub fn conversation_id(&self) -> &str {
-        self.result["ConversationId"].as_str().unwrap_or_default()
+impl Traffic {
+    /// Starts keeping the requests of `store`'s request executor.
+    pub fn attach(store: &DocumentStore) -> Result<Self> {
+        let requests = Arc::new(Mutex::new(Vec::new()));
+        let database = store.database().unwrap_or_default().to_owned();
+        let kept = Arc::clone(&requests);
+        // The handle is dropped: the listener stays for the store's lifetime.
+        let _ = store
+            .request_executor(None)?
+            .on_before_request(move |args| {
+                let request = capture(args.request, &database);
+                kept.lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .push(request);
+            });
+        Ok(Self { requests })
     }
 
-    /// `ChangeVector`.
-    pub fn change_vector(&self) -> Option<&str> {
-        self.result["ChangeVector"].as_str()
+    /// Every request sent so far, oldest first.
+    pub fn requests(&self) -> Vec<CapturedRequest> {
+        self.requests
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
     }
 
-    /// `ActionRequests` (empty when `null`).
-    pub fn action_requests(&self) -> Vec<Value> {
-        self.result["ActionRequests"]
-            .as_array()
+    /// Sends `operation` with `store.maintenance()` and returns its result with its traffic.
+    /// Panics when no request was sent.
+    pub async fn send<O: MaintenanceOperation>(
+        &self,
+        store: &DocumentStore,
+        operation: O,
+    ) -> Sent<<O::Command as RavenCommand>::Result> {
+        let before = self.requests().len();
+        let (result, response) = if recording() {
+            let (operation, response) = Teed::new(operation);
+            let result = store.maintenance().send(operation).await;
+            (result, response.take())
+        } else {
+            (store.maintenance().send(operation).await, None)
+        };
+        let request = self.requests()[before..]
+            .last()
             .cloned()
-            .unwrap_or_default()
-    }
-}
-
-/// Runs one conversation step: the request C#'s `RunConversationOperation` sends.
-pub struct RunConversationCommand {
-    turn: ConversationTurn,
-    raft_id: Option<String>,
-    result: Option<std::result::Result<ConversationResponse, String>>,
-}
-
-impl RunConversationCommand {
-    /// The command for `turn`.
-    pub fn new(turn: ConversationTurn) -> Self {
-        // C# sends a Raft request id when the server is to assign a cluster-wide id.
-        let raft_id = turn
-            .conversation_id
-            .ends_with('|')
-            .then(RaftIdGenerator::new_id);
-        Self {
-            turn,
-            raft_id,
-            result: None,
+            .expect("the operation sent a request");
+        Sent {
+            result,
+            request,
+            response,
         }
     }
 }
 
-impl RavenCommand for RunConversationCommand {
-    /// The response, or why it could not be read.
-    type Result = std::result::Result<ConversationResponse, String>;
+fn capture(request: &RavenRequest, database: &str) -> CapturedRequest {
+    let url = &request.url;
+    let path = url
+        .find("/databases/")
+        .map_or(url.as_str(), |at| &url[at..]);
+    let path = match path.strip_prefix(&format!("/databases/{database}/")) {
+        Some(rest) => format!("/databases/{{database}}/{rest}"),
+        None => path.to_owned(),
+    };
+    CapturedRequest {
+        method: request.method.to_string(),
+        path,
+        content_type: request
+            .headers
+            .get(http::header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .map(str::to_owned),
+        body: request
+            .body
+            .as_ref()
+            .map(|body| body.as_bytes().clone())
+            .unwrap_or_default(),
+    }
+}
+
+/// The response body a [`Teed`] operation kept.
+#[derive(Debug, Clone, Default)]
+pub struct KeptResponse(Arc<Mutex<Option<Bytes>>>);
+
+impl KeptResponse {
+    fn keep(&self, body: Bytes) {
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = Some(body);
+    }
+
+    /// The kept body, if a response was read (also when the operation then failed).
+    pub fn take(&self) -> Option<Bytes> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).take()
+    }
+}
+
+/// An operation whose command keeps the response body as received, then hands the response
+/// to the operation's own command unchanged.
+pub struct Teed<O> {
+    operation: O,
+    response: KeptResponse,
+}
+
+impl<O> Teed<O> {
+    /// Wraps `operation`; the body lands in the returned [`KeptResponse`].
+    pub fn new(operation: O) -> (Self, KeptResponse) {
+        let response = KeptResponse::default();
+        (
+            Self {
+                operation,
+                response: response.clone(),
+            },
+            response,
+        )
+    }
+}
+
+impl<O: MaintenanceOperation> MaintenanceOperation for Teed<O> {
+    type Command = TeedCommand<O::Command>;
+
+    fn get_command(&self, conventions: &DocumentConventions) -> Result<Self::Command> {
+        Ok(TeedCommand {
+            inner: self.operation.get_command(conventions)?,
+            response: self.response.clone(),
+        })
+    }
+}
+
+/// The command of a [`Teed`] operation: the operation's own command, which builds the request
+/// and reads the response.
+pub struct TeedCommand<C> {
+    inner: C,
+    response: KeptResponse,
+}
+
+/// Reads the whole body, keeps it, and returns the same response for the inner command.
+async fn tee(kept: &KeptResponse, response: RavenResponse) -> Result<RavenResponse> {
+    let url = response.url().to_owned();
+    let status = response.status();
+    let headers = response.headers().clone();
+    let body = response.bytes().await?;
+    kept.keep(body.clone());
+    Ok(RavenResponse::from_bytes(url, status, headers, body))
+}
+
+impl<C: RavenCommand> RavenCommand for TeedCommand<C> {
+    type Result = C::Result;
 
     fn is_read_request(&self) -> bool {
-        false
+        self.inner.is_read_request()
     }
 
-    // Raw, to keep the body as received (C# reads it as JSON unless streaming).
     fn response_type(&self) -> ResponseType {
-        ResponseType::Raw
+        self.inner.response_type()
     }
 
     fn create_request(&self, node: &ServerNode) -> Result<RavenRequest> {
-        let url = format!("{}{}", node.url, self.turn.path_and_query(&node.database));
-        if self.turn.attachments.is_empty() {
-            return Ok(RavenRequest::post(url).with_body(RequestBody::json(&self.turn.body())?));
+        self.inner.create_request(node)
+    }
+
+    fn set_response(&mut self, response: Option<&[u8]>, from_cache: bool) -> Result<()> {
+        if let Some(body) = response {
+            self.response.keep(Bytes::copy_from_slice(body));
         }
-        let boundary = MULTIPART_BOUNDARY;
-        let mut request = RavenRequest::post(url).with_body(RequestBody::Bytes(
-            self.turn.multipart_body(boundary).into(),
-        ));
-        request.add_header(
-            "Content-Type",
-            &format!("multipart/mixed; boundary=\"{boundary}\""),
-        )?;
-        Ok(request)
+        self.inner.set_response(response, from_cache)
     }
 
     async fn set_response_raw(&mut self, response: Option<RavenResponse>) -> Result<()> {
-        let Some(response) = response else {
-            self.result = Some(Err("the server answered 404".to_owned()));
-            return Ok(());
+        let response = match response {
+            Some(response) => Some(tee(&self.response, response).await?),
+            None => None,
         };
-        let mut raw = Vec::new();
-        let mut stream = Box::pin(response.into_stream());
-        while let Some(bytes) = stream.next().await {
-            raw.extend_from_slice(&bytes?);
-        }
-        self.result = Some(parse_conversation_response(
-            raw,
-            self.turn.stream_property_path.is_some(),
-        ));
-        Ok(())
+        self.inner.set_response_raw(response).await
     }
 
-    fn raft_unique_request_id(&self) -> Option<&str> {
-        self.raft_id.as_deref()
+    async fn process_response(
+        &mut self,
+        cache: &HttpCache,
+        response: RavenResponse,
+        url: &str,
+    ) -> Result<ResponseDisposeHandling> {
+        let response = tee(&self.response, response).await?;
+        self.inner.process_response(cache, response, url).await
     }
 
-    fn into_result(self) -> Self::Result {
-        self.result
-            .expect("RunConversationCommand::into_result before a successful execution")
-    }
-}
-
-/// Splits a response as C#'s `SetResponseRawAsync` does when streaming: every line that
-/// doesn't start with `{` is a JSON string (a chunk); the first line that does is the result.
-pub fn parse_conversation_response(
-    raw: Vec<u8>,
-    streaming: bool,
-) -> std::result::Result<ConversationResponse, String> {
-    let invalid = |e: serde_json::Error| {
-        format!(
-            "invalid conversation response ({e}): {}",
-            String::from_utf8_lossy(&raw)
-        )
-    };
-    if !streaming {
-        let result = serde_json::from_slice(&raw).map_err(invalid)?;
-        return Ok(ConversationResponse {
-            raw,
-            chunks: Vec::new(),
-            result,
-        });
-    }
-    let text = String::from_utf8_lossy(&raw).into_owned();
-    let mut chunks = Vec::new();
-    let mut result = None;
-    for line in text.lines() {
-        if line.starts_with('{') {
-            result = Some(serde_json::from_str(line).map_err(invalid)?);
-            break;
-        }
-        if line.trim().is_empty() {
-            continue;
-        }
-        match serde_json::from_str::<Value>(line) {
-            Ok(Value::String(chunk)) => chunks.push(chunk),
-            _ => chunks.push(line.to_owned()),
-        }
-    }
-    let result =
-        result.ok_or_else(|| format!("no final result in the streamed response: {text}"))?;
-    Ok(ConversationResponse {
-        raw,
-        chunks,
-        result,
-    })
-}
-
-/// `GET /databases/{db}/ai/agent/conversation/messages`, as C#'s
-/// `GetConversationMessagesOperation` sends it with default options (every message,
-/// `detailLevel` given).
-pub struct GetConversationMessagesCommand {
-    conversation_id: String,
-    detail_level: &'static str,
-    result: Option<Option<Vec<u8>>>,
-}
-
-impl GetConversationMessagesCommand {
-    /// The messages of `conversation_id` at `detail_level` (`Simple`, `Detailed` or `Full`).
-    pub fn new(conversation_id: &str, detail_level: &'static str) -> Self {
-        Self {
-            conversation_id: conversation_id.to_owned(),
-            detail_level,
-            result: None,
-        }
-    }
-
-    /// The path and query string, relative to the node URL.
-    pub fn path_and_query(&self, database: &str) -> String {
-        format!(
-            "/databases/{database}/ai/agent/conversation/messages?conversationId={}&pageSize={}&detailLevel={}",
-            escape_data_string(&self.conversation_id),
-            i32::MAX,
-            self.detail_level
-        )
-    }
-}
-
-impl RavenCommand for GetConversationMessagesCommand {
-    /// The body as received; `None` for a 404.
-    type Result = Option<Vec<u8>>;
-
-    fn is_read_request(&self) -> bool {
-        true
-    }
-
-    fn response_type(&self) -> ResponseType {
-        ResponseType::Raw
+    fn into_result(self) -> C::Result {
+        self.inner.into_result()
     }
 
     fn can_cache(&self) -> bool {
-        false
+        self.inner.can_cache()
     }
 
-    fn create_request(&self, node: &ServerNode) -> Result<RavenRequest> {
-        Ok(RavenRequest::get(format!(
-            "{}{}",
-            node.url,
-            self.path_and_query(&node.database)
-        )))
+    fn selected_node_tag(&self) -> Option<&str> {
+        self.inner.selected_node_tag()
     }
 
-    async fn set_response_raw(&mut self, response: Option<RavenResponse>) -> Result<()> {
-        let Some(response) = response else {
-            self.result = Some(None);
-            return Ok(());
-        };
-        self.result = Some(Some(response.bytes().await?.to_vec()));
-        Ok(())
+    fn raft_unique_request_id(&self) -> Option<&str> {
+        self.inner.raft_unique_request_id()
     }
 
-    fn into_result(self) -> Self::Result {
-        self.result
-            .expect("GetConversationMessagesCommand::into_result before a successful execution")
+    fn on_response_failure(&mut self, status: http::StatusCode) -> Result<()> {
+        self.inner.on_response_failure(status)
+    }
+}
+
+/// The error a failed [`Sent`] carries; panics when it succeeded.
+pub fn expect_error<R: std::fmt::Debug>(sent: &Sent<R>) -> &Error {
+    match &sent.result {
+        Ok(result) => panic!("expected an error, got {result:?}"),
+        Err(error) => error,
     }
 }

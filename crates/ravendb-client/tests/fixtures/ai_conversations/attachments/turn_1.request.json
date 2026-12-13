@@ -38,7 +38,7 @@
       }
     ]
   },
-  "content_type": "multipart/mixed; boundary=\"9b8f3b6e-5a8e-4c41-9d39-2f1c6a3e7d10\"",
+  "content_type": "multipart/mixed; boundary=\"515bb537-bf68-4119-af2a-ec17db596768\"",
   "method": "POST",
-  "path": "/databases/{database}/ai/agent?conversationId=chats%2F&agentId=weather&cancelPendingActionTools=False"
+  "path": "/databases/{database}/ai/agent?conversationId=chats%2F&agentId=weather&cancelPendingActionTools=False&raft-request-id="
 }

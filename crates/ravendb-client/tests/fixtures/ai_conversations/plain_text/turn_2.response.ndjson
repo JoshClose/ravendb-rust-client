@@ -2,4 +2,4 @@
 "sunny "
 "tomorr"
 "ow."
-{"ConversationId":"chats/0000000000000000001-A","ChangeVector":"A:3-0PoQ9DU3HUKq0ojn3usVPg","Response":"Still sunny tomorrow.","ActionRequests":[],"TotalUsage":{"PromptTokens":42,"CompletionTokens":16,"TotalTokens":58,"CachedTokens":6,"ReasoningTokens":0},"Usage":{"PromptTokens":21,"CompletionTokens":8,"TotalTokens":29,"CachedTokens":3,"ReasoningTokens":0},"Elapsed":"00:00:00.2101019","ToolsIterations":1}
+{"ConversationId":"chats/0000000000000000001-A","ChangeVector":"A:3-LBhvED9vF0GGGejAzxBgLg","Response":"Still sunny tomorrow.","ActionRequests":[],"TotalUsage":{"PromptTokens":42,"CompletionTokens":16,"TotalTokens":58,"CachedTokens":6,"ReasoningTokens":0},"Usage":{"PromptTokens":21,"CompletionTokens":8,"TotalTokens":29,"CachedTokens":3,"ReasoningTokens":0},"Elapsed":"00:00:00.2112850","ToolsIterations":1}

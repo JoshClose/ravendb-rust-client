@@ -18,5 +18,5 @@
     ]
   },
   "method": "POST",
-  "path": "/databases/{database}/ai/agent?conversationId=chats%2F&agentId=weather&cancelPendingActionTools=False"
+  "path": "/databases/{database}/ai/agent?conversationId=chats%2F&agentId=weather&cancelPendingActionTools=False&raft-request-id="
 }

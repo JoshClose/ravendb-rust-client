@@ -1,10 +1,11 @@
 //! Tests of `RunConversationOperation`: the request it builds and the responses it reads,
 //! streamed or not.
 //!
-//! No server traffic was captured for conversations yet; the expected requests and the
-//! fixtures follow C#'s `RunConversationOperation`, `ConversionRequestBody` and
-//! `ConversationResult.Convert`. Tests ported from the MIT Node.js and Java clients name their
-//! source.
+//! The expected requests and responses follow C#'s `RunConversationOperation`,
+//! `ConversionRequestBody` and `ConversationResult.Convert`; real 7.2.11 traffic is checked in
+//! `tests/ai_conversation_fixtures.rs`, which reads `tests/fixtures/ai_conversations/`. Here,
+//! a recorded stream is copied in where only the internal reader can split it. Tests ported
+//! from the MIT Node.js and Java clients name their source.
 
 use super::*;
 use crate::documents::ai::{AiConversationParameterOptions, TextPart};
@@ -759,6 +760,46 @@ async fn chunks_split_at_any_byte_read_the_same() {
     // One byte at a time, with empty pieces in between.
     let pieces = bytes.iter().flat_map(|&b| [vec![b], Vec::new()]).collect();
     let (chunks, result) = read_in_pieces(pieces).await;
+    check(&chunks, &result);
+}
+
+/// A streamed turn as a 7.2.11 server sent it: `tests/fixtures/ai_conversations/plain_text/
+/// turn_2.response.ndjson`, byte for byte (each chunk line ends with CRLF; the result's line
+/// has no line end).
+const RECORDED_STREAM: &str = concat!(
+    "\"Still \"\r\n",
+    "\"sunny \"\r\n",
+    "\"tomorr\"\r\n",
+    "\"ow.\"\r\n",
+    r#"{"ConversationId":"chats/0000000000000000001-A","ChangeVector":"A:3-LBhvED9vF0GGGejAzxBgLg","Response":"Still sunny tomorrow.","ActionRequests":[],"TotalUsage":{"PromptTokens":42,"CompletionTokens":16,"TotalTokens":58,"CachedTokens":6,"ReasoningTokens":0},"Usage":{"PromptTokens":21,"CompletionTokens":8,"TotalTokens":29,"CachedTokens":3,"ReasoningTokens":0},"Elapsed":"00:00:00.2112850","ToolsIterations":1}"#
+);
+
+#[tokio::test]
+async fn a_recorded_stream_split_at_any_byte_reads_the_same() {
+    async fn read(pieces: Vec<Vec<u8>>) -> (Vec<String>, ConversationResult<String>) {
+        let chunks = Arc::new(Mutex::new(Vec::new()));
+        let body = stream::iter(pieces.into_iter().map(|piece| Ok(Bytes::from(piece))));
+        let result = read_streamed_result(body, StatusCode::OK, "u", &callback(&chunks))
+            .await
+            .unwrap();
+        (recorded(&chunks), result)
+    }
+    fn check(chunks: &[String], result: &ConversationResult<String>) {
+        assert_eq!(chunks, ["Still ", "sunny ", "tomorr", "ow."]);
+        assert_eq!(result.response.as_deref(), Some("Still sunny tomorrow."));
+        assert_eq!(
+            result.change_vector.as_deref(),
+            Some("A:3-LBhvED9vF0GGGejAzxBgLg")
+        );
+        assert_eq!(result.elapsed, Duration::from_nanos(211_285_000));
+        assert_eq!(result.total_usage.unwrap().total_tokens, 58);
+    }
+    let bytes = RECORDED_STREAM.as_bytes();
+    for at in 0..=bytes.len() {
+        let (chunks, result) = read(vec![bytes[..at].to_vec(), bytes[at..].to_vec()]).await;
+        check(&chunks, &result);
+    }
+    let (chunks, result) = read(bytes.iter().map(|&b| vec![b]).collect()).await;
     check(&chunks, &result);
 }
 
