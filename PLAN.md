@@ -95,6 +95,7 @@ Advice for users, which goes in the README:
 |---|---|---|---|
 | `6.2.0-alpha.1`, `7.2.0-alpha.1` | `v6.2`, `v7.2` | 6.2.24, 7.2.11 | First releases on crates.io, published on 2026-12-12: pre-releases that claim the names and prove the release pipeline (§11, decision 14) |
 | `7.2.0-alpha.2` | `v7.2` | 7.2.11 | Published on 2026-12-13: adds conversations with AI agents and the CDC sink's schema and test operations, the two areas that were `deferred` at the first releases |
+| `6.2.0-alpha.2`, `7.2.0-alpha.3` | `v6.2`, `v7.2` | 6.2.24, 7.2.11 | Published on 2026-12-13: close the `partial` gaps that were not deliberate differences (attachment streams, session events, time-series streams, metadata, subscriptions), with breaking changes to the alpha API |
 | `6.2.0` and `7.2.0` | `v6.2`, `v7.2` | e.g. 6.2.26, 7.2.14 | First stable releases, published together |
 | `7.2.1` | `v7.2` | 7.2.15 | Routine sync |
 | `7.2.2` | `v7.2` | 7.2.15 | Rust-only fix |
@@ -708,4 +709,4 @@ The Phase 0 kickoff steps are done, and so is the build-out through Phase 8, exc
 
 The two 7.2 areas that were `deferred` at the first releases were ported on 2026-12-13, and no file is deferred on either line. Conversations with AI agents are tested against a fake model inside the test process. The CDC sink operations that read the source database's schema or try a sink out are tested against PostgreSQL in a container. Both were released in `7.2.0-alpha.2` on 2026-12-13.
 
-The `partial` entries in each line's PARITY.md list the smaller gaps.
+The `partial` entries that were real gaps were closed on 2026-12-13 and released in `6.2.0-alpha.2` and `7.2.0-alpha.3`: attachments streamed in batches, the before-query event, time series streamed entry by entry, nested metadata and the subscription worker's missing behavior. The `partial` entries left in each line's PARITY.md are deliberate differences (LINQ and expression overloads, assembly scanning, server-side helpers) or limits of the HTTP and TLS libraries.
