@@ -137,7 +137,7 @@ call `unregister()` on it to remove the handler.
   The handler returns a future, which the worker awaits before it goes on;
 - `on_subscription_connection_retry`: the worker is about to reconnect after an error;
 - `on_unexpected_subscription_error`: an error the worker doesn't recognize (it reconnects);
-- `on_established`: the server accepted the worker's connection;
+- `on_established_subscription_connection`: the server accepted the worker's connection;
 - `on_closed`: the worker was closed, by `close`, `close_without_waiting` or the store
   closing. It runs once. Dropping a worker without closing it doesn't run it.
 

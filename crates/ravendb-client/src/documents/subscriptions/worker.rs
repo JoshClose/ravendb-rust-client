@@ -127,7 +127,7 @@ pub(crate) struct WorkerShared<T: 'static> {
     /// `true` while no subscription task runs.
     finished: watch::Sender<bool>,
     state: Mutex<WorkerState>,
-    on_established: Event<()>,
+    on_established_subscription_connection: Event<()>,
     on_connection_retry: Event<Error>,
     on_unexpected_error: Event<Error>,
     on_closed: Event<()>,
@@ -168,7 +168,7 @@ impl<T: Send + Sync + 'static> SubscriptionWorker<T> {
             cancel: watch::Sender::new(false),
             finished: watch::Sender::new(true),
             state: Mutex::new(WorkerState::default()),
-            on_established: Event::new(),
+            on_established_subscription_connection: Event::new(),
             on_connection_retry: Event::new(),
             on_unexpected_error: Event::new(),
             on_closed: Event::new(),
@@ -306,8 +306,14 @@ impl<T: Send + Sync + 'static> SubscriptionWorker<T> {
 
     /// Port of `OnEstablishedSubscriptionConnection` (internal in C#): runs `handler` each
     /// time the worker's connection is accepted.
-    pub fn on_established(&self, handler: impl Fn() + Send + Sync + 'static) -> EventRegistration {
-        self.handle.shared.on_established.add(move |()| handler())
+    pub fn on_established_subscription_connection(
+        &self,
+        handler: impl Fn() + Send + Sync + 'static,
+    ) -> EventRegistration {
+        self.handle
+            .shared
+            .on_established_subscription_connection
+            .add(move |()| handler())
     }
 
     /// Port of `OnSubscriptionConnectionRetry`: runs `handler` with the error each time the
@@ -734,7 +740,7 @@ impl<T: Send + Sync + 'static> WorkerShared<T> {
         if self.is_cancelled() {
             return Ok(());
         }
-        self.on_established.invoke(&());
+        self.on_established_subscription_connection.invoke(&());
         let writer: SharedWriter = Arc::new(tokio::sync::Mutex::new(Some(writer)));
         let mut subscriber: Option<JoinHandle<Result<()>>> = None;
         let result = self

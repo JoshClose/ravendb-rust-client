@@ -2009,7 +2009,7 @@ async fn an_update_can_restart_from_the_beginning_of_time() -> TestResult {
     let processed = Arc::new(AtomicUsize::new(0));
     let retries = Arc::new(std::sync::Mutex::new(Vec::new()));
     let counter = connections.clone();
-    let _established = worker.on_established(move || {
+    let _established = worker.on_established_subscription_connection(move || {
         counter.fetch_add(1, Ordering::SeqCst);
     });
     let errors = retries.clone();
@@ -2124,7 +2124,7 @@ async fn waiting_workers_do_not_time_out() -> TestResult {
         .subscriptions()
         .subscription_worker::<User>(worker_options.clone())?;
     let (sender, mut established) = unbounded_channel();
-    let _established = first.on_established(move || {
+    let _established = first.on_established_subscription_connection(move || {
         let _ = sender.send(());
     });
     let mut first_run = first.run(process);
