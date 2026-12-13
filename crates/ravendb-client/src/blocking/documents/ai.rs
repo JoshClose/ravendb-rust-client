@@ -20,9 +20,9 @@ use crate::documents::operations::ai::agents::{
     AiAgentActionRequest, AiAgentConfiguration, AiAgentConfigurationResult,
     AiConversationMessagesResult, GetAiAgentsResponse, GetConversationMessagesOptions,
 };
+use crate::documents::operations::attachments::AttachmentContent;
 use crate::documents::queries::FieldPath;
 use crate::exceptions::{BoxError, Result};
-use bytes::Bytes;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use std::any::Any;
@@ -291,7 +291,7 @@ impl AiConversation {
     pub fn add_attachment(
         &mut self,
         name: impl Into<String>,
-        content: impl Into<Bytes>,
+        content: impl Into<AttachmentContent>,
         content_type: &str,
     ) -> Result<()> {
         self.inner.add_attachment(name, content, content_type)

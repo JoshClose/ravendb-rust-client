@@ -1692,14 +1692,7 @@ impl RequestExecutor {
 
     /// The `Content-Encoding` for JSON request bodies (C#'s `BlittableJsonContent`).
     pub(crate) fn compression_encoding(&self) -> Option<&'static str> {
-        let conventions = self.conventions();
-        if !conventions.use_http_compression() {
-            return None;
-        }
-        Some(match conventions.http_compression_algorithm() {
-            HttpCompressionAlgorithm::Zstd => headers::encodings::ZSTD,
-            _ => headers::encodings::GZIP,
-        })
+        compression_encoding(self.conventions())
     }
 
     /// Port of `CreateRequest`: the command's request plus the `raft-request-id` and
@@ -2469,6 +2462,20 @@ fn append_to_query(url: &str, key: &str, value: &str) -> String {
     }
 }
 
+/// The `Content-Encoding` C#'s `BlittableJsonContent` gives a JSON body written with these
+/// conventions: `None` when `use_http_compression` is off.
+pub(crate) fn compression_encoding(conventions: &DocumentConventions) -> Option<&'static str> {
+    if !conventions.use_http_compression() {
+        return None;
+    }
+    Some(match conventions.http_compression_algorithm() {
+        HttpCompressionAlgorithm::Zstd => headers::encodings::ZSTD,
+        _ => headers::encodings::GZIP,
+    })
+}
+
+/// Compresses a JSON body as C#'s `BlittableJsonContent` does for `encoding` (gzip or zstd,
+/// both at their fastest level).
 pub(crate) fn compress(encoding: &str, bytes: &[u8]) -> Result<bytes::Bytes> {
     let compressed = if encoding == headers::encodings::ZSTD {
         zstd::bulk::compress(bytes, 1)

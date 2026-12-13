@@ -4,8 +4,11 @@
 //! [`DocumentSubscriptions::create_for`](super::DocumentSubscriptions::create_for)).
 //!
 //! Not ported: the `Filter` and `Projection` expressions of `SubscriptionCreationOptions<T>`
-//! (LINQ, compiled to JavaScript by `Lambda2Js`; write the RQL instead) and the internal
-//! `SubscriptionTryout` (used only by the server's studio endpoint).
+//! (LINQ, compiled to JavaScript by `Lambda2Js`; write the RQL instead).
+//!
+//! [`SubscriptionTryout`] is the DTO only, as in C# (where it is internal) and in the Node.js
+//! and Java clients: no client sends it. It is the body of the server's
+//! `POST /databases/{db}/subscriptions/try` endpoint, which the Studio uses.
 
 use super::SubscriptionIncludeBuilder;
 use crate::documents::data_archival::ArchivedDataProcessingBehavior;
@@ -150,6 +153,69 @@ impl SubscriptionCreationOptions {
         }
         self.query = Some(query);
         Ok(self)
+    }
+}
+
+/// Port of `SubscriptionTryout`: a subscription query to try without creating a subscription.
+///
+/// This is the body of the server's `POST /databases/{db}/subscriptions/try?pageSize=…`
+/// endpoint, which answers with the documents the subscription would send (the Studio's
+/// "test subscription"). The C# client declares the type (as `internal`) and has no command
+/// that sends it, and neither do the Node.js and Java clients, so this port has none either;
+/// send it with a command of your own.
+///
+/// It is written as C# writes it: every property, `null` included, in C#'s order.
+///
+/// ```
+/// use ravendb_client::documents::subscriptions::SubscriptionTryout;
+///
+/// let tryout = SubscriptionTryout::new("from Orders where Total > 100");
+/// assert_eq!(
+///     serde_json::to_string(&tryout).unwrap(),
+///     r#"{"ChangeVector":null,"Query":"from Orders where Total > 100","ArchivedDataProcessingBehavior":null}"#
+/// );
+/// ```
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+#[non_exhaustive]
+pub struct SubscriptionTryout {
+    /// Port of `ChangeVector`: where to start, as a change vector or `LastDocument`; from the
+    /// beginning when `None`.
+    #[serde(default)]
+    pub change_vector: Option<String>,
+    /// Port of `Query`: the subscription's RQL.
+    #[serde(default)]
+    pub query: Option<String>,
+    /// Port of `ArchivedDataProcessingBehavior`: whether archived documents are sent; the
+    /// database's default when `None`.
+    #[serde(default)]
+    pub archived_data_processing_behavior: Option<ArchivedDataProcessingBehavior>,
+}
+
+impl SubscriptionTryout {
+    /// A tryout of `query`, from the first document.
+    pub fn new(query: impl Into<String>) -> Self {
+        Self {
+            query: Some(query.into()),
+            ..Self::default()
+        }
+    }
+
+    /// Sets [`change_vector`](Self::change_vector).
+    #[must_use]
+    pub fn change_vector(mut self, change_vector: impl Into<String>) -> Self {
+        self.change_vector = Some(change_vector.into());
+        self
+    }
+
+    /// Sets [`archived_data_processing_behavior`](Self::archived_data_processing_behavior).
+    #[must_use]
+    pub fn archived_data_processing_behavior(
+        mut self,
+        behavior: ArchivedDataProcessingBehavior,
+    ) -> Self {
+        self.archived_data_processing_behavior = Some(behavior);
+        self
     }
 }
 
@@ -305,6 +371,30 @@ mod tests {
                 .unwrap()
                 .ends_with(r#""ArchivedDataProcessingBehavior":"ArchivedOnly"}"#)
         );
+    }
+
+    #[test]
+    fn tryouts_are_written_like_csharp() {
+        assert_eq!(
+            serde_json::to_string(&SubscriptionTryout::default()).unwrap(),
+            r#"{"ChangeVector":null,"Query":null,"ArchivedDataProcessingBehavior":null}"#
+        );
+        let tryout = SubscriptionTryout::new("from Users")
+            .change_vector("LastDocument")
+            .archived_data_processing_behavior(ArchivedDataProcessingBehavior::IncludeArchived);
+        let json = serde_json::to_string(&tryout).unwrap();
+        assert_eq!(
+            json,
+            r#"{"ChangeVector":"LastDocument","Query":"from Users","ArchivedDataProcessingBehavior":"IncludeArchived"}"#
+        );
+        assert_eq!(
+            serde_json::from_str::<SubscriptionTryout>(&json).unwrap(),
+            tryout
+        );
+        // Missing and unknown properties are fine.
+        let partial: SubscriptionTryout =
+            serde_json::from_str(r#"{"Query":"from Users","Newer":1}"#).unwrap();
+        assert_eq!(partial, SubscriptionTryout::new("from Users"));
     }
 
     #[test]

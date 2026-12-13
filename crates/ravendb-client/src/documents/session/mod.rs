@@ -79,7 +79,7 @@ pub use documents_changes::{ChangeType, DocumentsChanges};
 pub use events::{
     AfterConversionToDocumentEvent, AfterConversionToEntityEvent, AfterSaveChangesEvent,
     BeforeConversionToDocumentEvent, BeforeConversionToEntityEvent, BeforeDeleteEvent,
-    BeforeStoreEvent, SessionCreatedEvent, SessionDisposingEvent,
+    BeforeQueryEvent, BeforeStoreEvent, SessionCreatedEvent, SessionDisposingEvent,
 };
 pub use group_by_document_query::{GroupByDocumentQuery, GroupByField};
 pub use include_builder::IncludeBuilder;
@@ -88,7 +88,7 @@ pub use lazy::{
     LazySessionOperations,
 };
 pub use loaders::{LoadBuilder, LoadManyBuilder, LoadStartingWithBuilder, MultiLoaderWithInclude};
-pub use metadata::MetadataDictionary;
+pub use metadata::{MetadataDictionary, MetadataExt};
 pub use method_call::{CmpXchg, MethodCall};
 pub use query_result_mode::{Projected, QueryResultMode, Tracked};
 pub use query_statistics::{NullsOrdering, OrderingType, QueryStatistics};
@@ -109,11 +109,11 @@ pub use session_revisions::{
 pub use session_time_series::{
     SessionDocumentIncrementalTimeSeries, SessionDocumentRollupTypedTimeSeries,
     SessionDocumentTimeSeries, SessionDocumentTypedIncrementalTimeSeries,
-    SessionDocumentTypedTimeSeries, TimeSeriesGetBuilder,
+    SessionDocumentTypedTimeSeries, TimeSeriesGetBuilder, TimeSeriesStreamBuilder,
 };
 pub use stream::{
     LoadStartingWithIntoStreamBuilder, StreamIntoBuilder, StreamQueryBuilder, StreamResults,
-    StreamStartsWithBuilder,
+    StreamStartsWithBuilder, TimeSeriesEntryStream, TimeSeriesStreamResults,
 };
 pub use stream_query_statistics::StreamQueryStatistics;
 pub use suggestion_document_query::SuggestionDocumentQuery;

@@ -7,7 +7,8 @@
 //! client's own `RunConversationOperation`, and the messages its
 //! `GetConversationMessagesOperation`, sent with `store.maintenance()`;
 //! `support::conversations::Traffic` keeps the requests as they went over the wire, so the
-//! tests check those too.
+//! tests check those too. The body of a turn with attachments is streamed; `support::wire`
+//! reads it from a local socket the same turn is sent to.
 //!
 //! Written from the behavior of the C# client's `RunConversationOperation`,
 //! `GetConversationMessagesOperation` and `AiConversation` at 7.2.11 and of the server; the
@@ -185,13 +186,16 @@ mod server {
     use super::TestResult;
     use super::support::conversations::{Sent, Traffic, expect_error};
     use super::support::fake_model::{FAKE_API_KEY, FAKE_MODEL_NAME, FakeModel, Reply};
-    use super::support::fixtures::{Recorder, parse_multipart};
+    use super::support::fixtures::{Recorder, multipart_boundary, parse_multipart};
+    use super::support::wire::{self, WireRequest};
     use ravendb_client::documents::ai::{
         AiConversationCreationOptions, AiConversationParameterOptions, AiConversationResult,
         AiOutputOptions,
     };
     use ravendb_client::documents::commands::PutDocumentCommand;
     use ravendb_client::documents::commands::batches::{CommandData, PutAttachmentCommandData};
+    use ravendb_client::documents::conventions::DocumentConventions;
+    use ravendb_client::documents::operations::MaintenanceOperation;
     use ravendb_client::documents::operations::ai::AiUsage;
     use ravendb_client::documents::operations::ai::agents::{
         AiAgentActionRequestType, AiAgentActionResponse, AiAgentConfiguration, AiAgentParameter,
@@ -316,16 +320,38 @@ mod server {
 
     /// Writes a turn's request and the server's response (`turn_<n>.*`).
     fn record_turn<R>(recorder: &Recorder, n: usize, sent: &Sent<R>) {
+        record_turn_request(recorder, n, sent, None);
+    }
+
+    /// The same for a turn with attachments: `multipart` is the turn as a local socket
+    /// received it, with plain JSON parts (its body is streamed, so `sent` doesn't have it).
+    fn record_multipart_turn<R>(
+        recorder: &Recorder,
+        n: usize,
+        sent: &Sent<R>,
+        multipart: &WireRequest,
+    ) {
+        record_turn_request(recorder, n, sent, Some(multipart));
+    }
+
+    fn record_turn_request<R>(
+        recorder: &Recorder,
+        n: usize,
+        sent: &Sent<R>,
+        multipart: Option<&WireRequest>,
+    ) {
         let request = &sent.request;
         let mut json = json!({ "method": request.method, "path": request.path });
-        match request.multipart_boundary() {
-            Some(boundary) => {
-                let parts = parse_multipart(&request.body, boundary);
-                json["content_type"] = json!(request.content_type);
+        match multipart {
+            Some(multipart) => {
+                let content_type = multipart.content_type().expect("a content type");
+                let boundary = multipart_boundary(content_type).expect("a boundary");
+                let parts = parse_multipart(&multipart.body, boundary);
+                json["content_type"] = json!(content_type);
                 json["body"] = serde_json::from_slice(&parts[0].body).expect("the turn's JSON");
                 json["attachment_commands"] =
                     serde_json::from_slice(&parts[1].body).expect("the attachment commands");
-                recorder.bytes(&format!("turn_{n}.request.multipart"), &request.body);
+                recorder.bytes(&format!("turn_{n}.request.multipart"), &multipart.body);
             }
             None => json["body"] = request.json_body(),
         }
@@ -910,27 +936,40 @@ mod server {
             .reply(Reply::json(&json!({ "Answer": "Take an umbrella." })));
 
         // C#'s AiConversation.AddAttachment: a PUT on the conversation document, "__this__".
-        let commands: Vec<Box<dyn CommandData>> = vec![
-            Box::new(PutAttachmentCommandData::new(
-                "__this__",
-                "notes.txt",
-                NOTES,
-                Some("text/plain"),
-                None,
-            )?),
-            Box::new(PutAttachmentCommandData::new(
-                "__this__",
-                "dot.png",
-                PNG,
-                Some("image/png"),
-                None,
-            )?),
-        ];
-        let turn = RunConversationOperation::<Answer>::new(&agent_id, "chats/")?
-            .user_prompt(["Read my notes."])
-            .attachment_commands(commands);
-        let sent = s.turn(turn).await;
-        record_turn(&recorder, 1, &sent);
+        // The second attachment comes from a stream, which is read while the turn is sent.
+        let turn = || -> ravendb_client::Result<RunConversationOperation<Answer>> {
+            let commands: Vec<Box<dyn CommandData>> = vec![
+                Box::new(PutAttachmentCommandData::new(
+                    "__this__",
+                    "notes.txt",
+                    NOTES,
+                    Some("text/plain"),
+                    None,
+                )?),
+                Box::new(PutAttachmentCommandData::new(
+                    "__this__",
+                    "dot.png",
+                    ravendb_client::http::StreamBody::from_reader(PNG),
+                    Some("image/png"),
+                    None,
+                )?),
+            ];
+            Ok(
+                RunConversationOperation::<Answer>::new(&agent_id, "chats/")?
+                    .user_prompt(["Read my notes."])
+                    .attachment_commands(commands),
+            )
+        };
+        // The turn's body is streamed, so the request executor's event can't show it. The
+        // same turn goes to a local socket first, with plain JSON parts: that is what the
+        // fixture keeps. The server then gets the turn with the store's conventions, which
+        // compress the JSON parts.
+        let plain = DocumentConventions::builder()
+            .use_http_compression(false)
+            .build()?;
+        let on_the_wire = wire::send(&mut turn()?.get_command(&plain)?, &plain, "{}").await;
+        let sent = s.turn(turn()?).await;
+        record_multipart_turn(&recorder, 1, &sent, &on_the_wire);
         recorder.json("model_exchanges.json", &s.model.transcript());
 
         // On the wire: the turn's JSON, the commands, then each attachment, read by position.
@@ -943,7 +982,10 @@ mod server {
             sent.request.content_type.as_deref(),
             Some(&*format!("multipart/mixed; boundary=\"{boundary}\""))
         );
-        let parts = parse_multipart(&sent.request.body, boundary);
+        assert_eq!(on_the_wire.headers["transfer-encoding"], "chunked");
+        let boundary = multipart_boundary(on_the_wire.content_type().expect("a content type"))
+            .expect("a boundary");
+        let parts = parse_multipart(&on_the_wire.body, boundary);
         assert_eq!(parts.len(), 4);
         assert!(parts[0].headers.is_empty() && parts[1].headers.is_empty());
         assert_eq!(

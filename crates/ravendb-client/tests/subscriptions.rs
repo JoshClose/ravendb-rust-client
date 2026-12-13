@@ -31,10 +31,11 @@ use ravendb_client::documents::operations::time_series::{
 use ravendb_client::documents::session::OptimisticConcurrencyMode;
 use ravendb_client::documents::subscriptions::{
     Revision, SubscriptionBatch, SubscriptionCreationOptions, SubscriptionOpeningStrategy,
-    SubscriptionRun, SubscriptionUpdateOptions, SubscriptionWorker, SubscriptionWorkerOptions,
-    SubscriptionWorkerState, SubscriptionWorkerStatus, TimeSeriesRangeType,
+    SubscriptionRun, SubscriptionTryout, SubscriptionUpdateOptions, SubscriptionWorker,
+    SubscriptionWorkerOptions, SubscriptionWorkerState, SubscriptionWorkerStatus,
+    TimeSeriesRangeType,
 };
-use ravendb_client::http::{RavenRequest, RequestBody, ResponseType, ServerNode};
+use ravendb_client::http::{RavenCommand, RavenRequest, RequestBody, ResponseType, ServerNode};
 use ravendb_client::prelude::*;
 use ravendb_client::server_wide::operations::DeleteDatabasesOperation;
 use ravendb_client::util::TimeValue;
@@ -1241,8 +1242,7 @@ async fn includes_from_the_include_builder() -> TestResult {
 }
 
 // Python test_RavenDB_27689: can create subscription with include documents and counters. The
-// session's counter cache comes with the rest of the session, so the counters are read from
-// the batch.
+// counters are read from the batch, and from a session opened from it without a request.
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn batches_carry_the_included_counters() -> TestResult {
@@ -1402,6 +1402,382 @@ async fn batches_carry_the_included_time_series() -> TestResult {
             break;
         }
     }
+    Ok(())
+}
+
+/// Gives a counter of `document` a value.
+async fn increment(store: &DocumentStore, document: &str, counters: &[(&str, i64)]) -> Result<()> {
+    store
+        .operations()
+        .send(CounterBatchOperation::new(CounterBatch::new(vec![
+            DocumentCountersOperation::new(
+                document,
+                counters
+                    .iter()
+                    .map(|(name, delta)| CounterOperation::increment(*name, *delta))
+                    .collect(),
+            ),
+        ])))
+        .await?;
+    Ok(())
+}
+
+// SubscriptionBatch.LoadDataToSession (C# behavior): with every counter included
+// (`counters()`), a batch session knows all the counters of the batch's documents, so it
+// also knows which ones don't exist, all without a request.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn batch_sessions_hold_every_included_counter() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    put(
+        &store,
+        vec![("dogs/1", Dog::default()), ("dogs/2", Dog::default())],
+    )
+    .await?;
+    increment(&store, "dogs/1", &[("Pros", 3), ("Cons", 1)]).await?;
+    increment(&store, "dogs/2", &[("Pros", 7)]).await?;
+    let name = store
+        .subscriptions()
+        .create_for::<Dog>(
+            SubscriptionCreationOptions::new().includes(|builder| builder.include_all_counters()),
+        )
+        .await?;
+    assert_eq!(
+        store
+            .subscriptions()
+            .subscription_state(&name)
+            .await?
+            .query
+            .as_deref(),
+        Some("from 'Dogs' as doc\ninclude counters()")
+    );
+
+    let worker = store
+        .subscriptions()
+        .subscription_worker::<Dog>(options(&name))?;
+    let (sender, mut done) = unbounded_channel();
+    let mut run = worker.run(move |batch: SubscriptionBatch<Dog>| {
+        let sender = sender.clone();
+        async move {
+            assert_eq!(batch.number_of_items_in_batch(), 2);
+            let mut session = batch.open_session()?;
+            let first = session.counters_for("dogs/1").get_all().await?;
+            assert_eq!(first.len(), 2, "{first:?}");
+            assert_eq!(first["Pros"], Some(3));
+            assert_eq!(first["Cons"], Some(1));
+            assert_eq!(session.counters_for("dogs/1").get("Pros").await?, Some(3));
+            // Every counter is known, so a missing one needs no request either.
+            assert_eq!(session.counters_for("dogs/1").get("Missing").await?, None);
+            // The same through the tracked document.
+            let dog = session.load::<Dog>("dogs/2").await?.expect("the dog");
+            let second = session.counters_for_entity(&dog).get_all().await?;
+            assert_eq!(second.len(), 1, "{second:?}");
+            assert_eq!(second["Pros"], Some(7));
+            assert_eq!(session.advanced().number_of_requests(), 0);
+            let _ = sender.send(());
+            Ok::<(), Error>(())
+        }
+    });
+    next(&mut done, &mut run).await;
+    worker.close().await;
+    run.await?;
+    Ok(())
+}
+
+// SubscriptionBatch.LoadDataToSession (C# behavior): a counter the subscription includes by
+// name and the document doesn't have is registered as missing, so asking for it makes no
+// request; a counter the subscription doesn't include does.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn batch_sessions_know_the_missing_included_counters() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    put(&store, vec![("dogs/1", Dog::default())]).await?;
+    increment(&store, "dogs/1", &[("Pros", 3), ("Other", 5)]).await?;
+    let name = store
+        .subscriptions()
+        .create_for::<Dog>(
+            SubscriptionCreationOptions::new()
+                .includes(|builder| builder.include_counters(["Pros", "Cons"])),
+        )
+        .await?;
+    let worker = store
+        .subscriptions()
+        .subscription_worker::<Dog>(options(&name))?;
+    let (sender, mut done) = unbounded_channel();
+    let mut run = worker.run(move |batch: SubscriptionBatch<Dog>| {
+        let sender = sender.clone();
+        async move {
+            let mut session = batch.open_session()?;
+            assert_eq!(session.counters_for("dogs/1").get("Pros").await?, Some(3));
+            assert_eq!(session.counters_for("dogs/1").get("Cons").await?, None);
+            assert_eq!(session.advanced().number_of_requests(), 0);
+            // Not included: the session asks the server.
+            assert_eq!(session.counters_for("dogs/1").get("Other").await?, Some(5));
+            assert_eq!(session.advanced().number_of_requests(), 1);
+            let _ = sender.send(());
+            Ok::<(), Error>(())
+        }
+    });
+    next(&mut done, &mut run).await;
+    worker.close().await;
+    run.await?;
+    Ok(())
+}
+
+// SubscriptionBatch.LoadDataToSession (C# behavior): one session holds the batch's included
+// documents, counters and time series together.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn batch_sessions_hold_documents_counters_and_time_series_together() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    put(&store, vec![("people/1", Person::default())]).await?;
+    put(
+        &store,
+        vec![(
+            "dogs/1",
+            Dog {
+                owner: "people/1".into(),
+                ..Dog::default()
+            },
+        )],
+    )
+    .await?;
+    increment(&store, "dogs/1", &[("Walks", 12)]).await?;
+    let now = chrono::Utc::now();
+    let mut operation = TimeSeriesOperation::new("Weight");
+    operation.append(AppendOperation::new(
+        now - chrono::TimeDelta::minutes(2),
+        vec![8.5],
+    ));
+    operation.append(AppendOperation::new(
+        now - chrono::TimeDelta::minutes(1),
+        vec![8.7],
+    ));
+    store
+        .operations()
+        .send(TimeSeriesBatchOperation::new("dogs/1", operation))
+        .await?;
+    let name = store
+        .subscriptions()
+        .create_for::<Dog>(SubscriptionCreationOptions::new().includes(|builder| {
+            builder
+                .include_documents("Owner")
+                .include_counter("Walks")
+                .include_time_series("Weight", TimeSeriesRangeType::Last, TimeValue::from_days(1))
+        }))
+        .await?;
+
+    let worker = store
+        .subscriptions()
+        .subscription_worker::<Dog>(options(&name))?;
+    let (sender, mut done) = unbounded_channel();
+    let mut run = worker.run(move |batch: SubscriptionBatch<Dog>| {
+        let sender = sender.clone();
+        async move {
+            assert_eq!(batch.number_of_includes(), 1);
+            assert_eq!(batch.counter_includes().len(), 1);
+            assert_eq!(batch.time_series_includes().len(), 1);
+            let mut session = batch.open_session()?;
+            let dog = session.load::<Dog>("dogs/1").await?.expect("the dog");
+            assert!(dog.ptr_eq(batch.items()[0].result()?));
+            let owner = dog.read().owner.clone();
+            assert!(session.load::<Person>(owner).await?.is_some());
+            assert_eq!(session.counters_for("dogs/1").get("Walks").await?, Some(12));
+            // The included range is the series' last day.
+            let entries = session
+                .time_series_for("dogs/1", "Weight")?
+                .get()
+                .from(now - chrono::TimeDelta::minutes(3))
+                .to(now)
+                .await?
+                .expect("the time series");
+            let values: Vec<f64> = entries.iter().map(|entry| entry.values[0]).collect();
+            assert_eq!(values, [8.5, 8.7]);
+            assert_eq!(session.advanced().number_of_requests(), 0);
+            let _ = sender.send(());
+            Ok::<(), Error>(())
+        }
+    });
+    next(&mut done, &mut run).await;
+    worker.close().await;
+    run.await?;
+    Ok(())
+}
+
+// SubscriptionBatch.LoadDataToSession (C# behavior): a session that doesn't track gets
+// nothing from the batch, so it asks the server.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn batch_sessions_without_tracking_hold_nothing() -> TestResult {
+    use ravendb_client::documents::session::SessionOptions;
+
+    let db = database().await?;
+    let store = db.store()?;
+    put(&store, vec![("dogs/1", Dog::default())]).await?;
+    increment(&store, "dogs/1", &[("Pros", 3)]).await?;
+    let name = store
+        .subscriptions()
+        .create_for::<Dog>(
+            SubscriptionCreationOptions::new().includes(|builder| builder.include_all_counters()),
+        )
+        .await?;
+    let worker = store
+        .subscriptions()
+        .subscription_worker::<Dog>(options(&name))?;
+    let (sender, mut done) = unbounded_channel();
+    let mut run = worker.run(move |batch: SubscriptionBatch<Dog>| {
+        let sender = sender.clone();
+        async move {
+            let mut session = batch.open_session_with(SessionOptions::new().no_tracking(true))?;
+            let dog = session.load::<Dog>("dogs/1").await?.expect("the dog");
+            assert!(!dog.ptr_eq(batch.items()[0].result()?));
+            assert_eq!(session.advanced().number_of_requests(), 1);
+            assert_eq!(session.counters_for("dogs/1").get("Pros").await?, Some(3));
+            assert_eq!(session.advanced().number_of_requests(), 2);
+            let _ = sender.send(());
+            Ok::<(), Error>(())
+        }
+    });
+    next(&mut done, &mut run).await;
+    worker.close().await;
+    run.await?;
+    Ok(())
+}
+
+// SubscriptionWorker.SetLocalRequestExecutor (C# behavior): the store's request events are
+// registered on the executor of the batch sessions, so their requests raise them. Here the
+// events are registered on each executor through `on_request_executor_created`.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn batch_sessions_raise_the_request_events_of_the_store() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    let requests = Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+    let executors = Arc::new(AtomicUsize::new(0));
+    let (seen, created) = (requests.clone(), executors.clone());
+    let _registration = store.on_request_executor_created(move |executor| {
+        created.fetch_add(1, Ordering::SeqCst);
+        let seen = seen.clone();
+        // Dropping the handle keeps the handler.
+        let _ = executor.on_before_request(move |args| {
+            seen.lock().unwrap().push(args.url.to_owned());
+        });
+    });
+    put(&store, vec![("users/1", User::default())]).await?;
+    assert_eq!(executors.load(Ordering::SeqCst), 1);
+    let name = store
+        .subscriptions()
+        .create_for::<User>(SubscriptionCreationOptions::new())
+        .await?;
+    let worker = store
+        .subscriptions()
+        .subscription_worker::<User>(options(&name))?;
+    let (sender, mut done) = unbounded_channel();
+    let mut run = worker.run(move |batch: SubscriptionBatch<User>| {
+        let sender = sender.clone();
+        async move {
+            let mut session = batch.open_session()?;
+            assert!(session.load::<User>("users/not-there").await?.is_none());
+            assert_eq!(session.advanced().number_of_requests(), 1);
+            let _ = sender.send(());
+            Ok::<(), Error>(())
+        }
+    });
+    next(&mut done, &mut run).await;
+    // The worker's executor went through the handler, and so did the session's request.
+    assert_eq!(executors.load(Ordering::SeqCst), 2);
+    let loads = requests
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|url| url.contains("users%2Fnot-there"))
+        .count();
+    assert_eq!(loads, 1, "{:?}", requests.lock().unwrap());
+    worker.close().await;
+    run.await?;
+    Ok(())
+}
+
+/// `POST /databases/{db}/subscriptions/try?pageSize=…` with a [`SubscriptionTryout`] as its
+/// body: the server endpoint the DTO is for. No client has a command for it (the C# type is
+/// internal), so the test brings its own.
+struct TrySubscriptionCommand {
+    tryout: SubscriptionTryout,
+    response: Option<Vec<u8>>,
+}
+
+impl RavenCommand for TrySubscriptionCommand {
+    type Result = Option<Vec<u8>>;
+
+    fn is_read_request(&self) -> bool {
+        false
+    }
+
+    fn create_request(&self, node: &ServerNode) -> Result<RavenRequest> {
+        Ok(RavenRequest::post(format!(
+            "{}/databases/{}/subscriptions/try?pageSize=10",
+            node.url, node.database
+        ))
+        .with_body(RequestBody::json(&self.tryout)?))
+    }
+
+    fn set_response(&mut self, response: Option<&[u8]>, _from_cache: bool) -> Result<()> {
+        self.response = response.map(<[u8]>::to_vec);
+        Ok(())
+    }
+
+    fn into_result(self) -> Self::Result {
+        self.response
+    }
+}
+
+// SubscriptionTryout (C# DTO): the server reads it as this client writes it, and answers
+// with the documents the subscription would send.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn the_server_accepts_a_subscription_tryout() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    put(
+        &store,
+        vec![("users/1", User::aged(31)), ("users/2", User::aged(12))],
+    )
+    .await?;
+    let executor = store.request_executor(None)?;
+    let try_out = |tryout: SubscriptionTryout| {
+        let executor = executor.clone();
+        async move {
+            let mut command = TrySubscriptionCommand {
+                tryout,
+                response: None,
+            };
+            executor.execute(&mut command, None).await?;
+            let body = command.into_result().expect("a response");
+            let json: serde_json::Value = serde_json::from_slice(&body)?;
+            let ids: Vec<String> = json["Results"]
+                .as_array()
+                .expect("the results")
+                .iter()
+                .map(|document| {
+                    document["@metadata"]["@id"]
+                        .as_str()
+                        .unwrap_or_default()
+                        .to_owned()
+                })
+                .collect();
+            Ok::<_, Box<dyn std::error::Error>>(ids)
+        }
+    };
+    let adults = try_out(SubscriptionTryout::new("from Users where Age > 18")).await?;
+    assert_eq!(adults, ["users/1"]);
+    // From the last document on, nothing is left to send.
+    let none = try_out(SubscriptionTryout::new("from Users").change_vector("LastDocument")).await?;
+    assert!(none.is_empty(), "{none:?}");
+    // Nothing was created.
+    assert!(store.subscriptions().subscriptions(0, 10).await?.is_empty());
     Ok(())
 }
 
@@ -1851,11 +2227,20 @@ async fn close_waits_for_the_worker() -> TestResult {
         .subscription_worker::<User>(options(&name))?;
     let (mut received, mut run) = collect(&worker);
     next(&mut received, &mut run).await;
+    // OnDisposed (C# event): runs once, when the worker is closed.
+    let closed = Arc::new(AtomicUsize::new(0));
+    let counter = closed.clone();
+    let _registration = worker.on_closed(move || {
+        counter.fetch_add(1, Ordering::SeqCst);
+    });
+    assert_eq!(closed.load(Ordering::SeqCst), 0);
 
     worker.close().await;
     assert!(format!("{run:?}").contains("running: false"), "{run:?}");
+    assert_eq!(closed.load(Ordering::SeqCst), 1);
     worker.close().await;
     worker.close_without_waiting().await;
+    assert_eq!(closed.load(Ordering::SeqCst), 1);
     run.await?;
     Ok(())
 }
@@ -1935,10 +2320,20 @@ async fn closing_the_store_closes_the_workers() -> TestResult {
         .subscription_worker::<User>(options("never-started"))?;
     let (mut received, mut run) = collect(&worker);
     next(&mut received, &mut run).await;
+    // OnDisposed (C# event): the store closes its workers, the idle one too.
+    let closed = Arc::new(AtomicUsize::new(0));
+    let (running, never_started) = (closed.clone(), closed.clone());
+    let _running = worker.on_closed(move || {
+        running.fetch_add(1, Ordering::SeqCst);
+    });
+    let _idle = idle.on_closed(move || {
+        never_started.fetch_add(10, Ordering::SeqCst);
+    });
 
     store.close().await;
     assert!(store.is_closed());
     tokio::time::timeout(WAIT, run).await??;
+    assert_eq!(closed.load(Ordering::SeqCst), 11);
     drop(idle);
     Ok(())
 }

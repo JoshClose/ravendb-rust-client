@@ -3,7 +3,9 @@
 //!
 //! - [`Traffic`] keeps every request the store's request executor sends, as it sends it
 //!   (C#'s `OnBeforeRequest`): the URL with the `raft-request-id` the executor adds, the
-//!   command's headers, and the body before compression.
+//!   command's headers, and the body before compression. A streamed body (a multipart turn
+//!   with attachment commands) is only read while it is sent, so it isn't kept: see
+//!   [`wire`](super::wire) for those.
 //! - [`Traffic::send`] sends an operation with `store.maintenance()`. While fixtures are being
 //!   recorded ([`recording`]), it wraps the operation in a [`Teed`] one, which keeps the
 //!   response body as received before the operation's own command reads it. The client's
@@ -35,7 +37,7 @@ pub struct CapturedRequest {
     pub path: String,
     /// The `Content-Type` the command set (multipart requests set one).
     pub content_type: Option<String>,
-    /// The body, uncompressed (empty for none).
+    /// The body, uncompressed (empty for none, and for a streamed body).
     pub body: Bytes,
 }
 

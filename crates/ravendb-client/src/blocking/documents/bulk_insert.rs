@@ -1,5 +1,5 @@
-//! Blocking bulk insert: [`BulkInsertOperation`] and its counter, time-series and attachment
-//! writers.
+//! Blocking bulk insert: [`BulkInsertOperation`] and its counter, time-series (plain and
+//! typed) and attachment writers.
 //!
 //! The options are the async API's
 //! ([`BulkInsertOptions`](crate::documents::bulk_insert::BulkInsertOptions)).
@@ -11,9 +11,11 @@ use crate::documents::bulk_insert::{
     AttachmentsBulkInsert as AsyncAttachmentsBulkInsert,
     BulkInsertOperation as AsyncBulkInsertOperation, CountersBulkInsert as AsyncCountersBulkInsert,
     StoreAttachment as AsyncStoreAttachment, TimeSeriesBulkInsert as AsyncTimeSeriesBulkInsert,
+    TypedTimeSeriesBulkInsert as AsyncTypedTimeSeriesBulkInsert,
 };
 use crate::documents::operations::BulkInsertProgress;
 use crate::documents::operations::attachments::RemoteAttachmentParameters;
+use crate::documents::operations::time_series::{TimeSeriesValues, TypedTimeSeriesEntry};
 use crate::documents::session::Document;
 use crate::exceptions::Result;
 use crate::http::StreamBody;
@@ -151,6 +153,22 @@ impl BulkInsertOperation {
         })
     }
 
+    /// Same as
+    /// [`typed_time_series_for`](AsyncBulkInsertOperation::typed_time_series_for) in the async
+    /// API: a writer of entries whose values are a `V`; `name` defaults to the collection name
+    /// the conventions give `V`.
+    pub fn typed_time_series_for<V: TimeSeriesValues + 'static>(
+        &mut self,
+        id: &str,
+        name: Option<&str>,
+    ) -> Result<TypedTimeSeriesBulkInsert<'_, V>> {
+        let (inner, runtime) = self.parts();
+        Ok(TypedTimeSeriesBulkInsert {
+            inner: inner.typed_time_series_for(id, name)?,
+            runtime,
+        })
+    }
+
     /// Same as [`attachments_for`](AsyncBulkInsertOperation::attachments_for) in the async API.
     pub fn attachments_for(&mut self, id: &str) -> Result<AttachmentsBulkInsert<'_>> {
         let (inner, runtime) = self.parts();
@@ -264,6 +282,45 @@ impl TimeSeriesBulkInsert<'_> {
     }
 }
 
+/// The blocking form of [`crate::documents::bulk_insert::TypedTimeSeriesBulkInsert`]: appends
+/// entries whose values are a `V` to one time series, from
+/// [`BulkInsertOperation::typed_time_series_for`].
+pub struct TypedTimeSeriesBulkInsert<'a, V> {
+    inner: AsyncTypedTimeSeriesBulkInsert<'a, V>,
+    runtime: &'a Runtime,
+}
+
+impl<V> fmt::Debug for TypedTimeSeriesBulkInsert<'_, V> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Debug::fmt(&self.inner, f)
+    }
+}
+
+impl<V: TimeSeriesValues> TypedTimeSeriesBulkInsert<'_, V> {
+    /// Same as [`append`](AsyncTypedTimeSeriesBulkInsert::append) in the async API.
+    pub fn append(&mut self, timestamp: DateTime<Utc>, value: &V) -> Result<()> {
+        self.runtime.block_on(self.inner.append(timestamp, value))
+    }
+
+    /// Same as [`append_with_tag`](AsyncTypedTimeSeriesBulkInsert::append_with_tag) in the
+    /// async API.
+    pub fn append_with_tag(
+        &mut self,
+        timestamp: DateTime<Utc>,
+        value: &V,
+        tag: &str,
+    ) -> Result<()> {
+        self.runtime
+            .block_on(self.inner.append_with_tag(timestamp, value, tag))
+    }
+
+    /// Same as [`append_entry`](AsyncTypedTimeSeriesBulkInsert::append_entry) in the async
+    /// API.
+    pub fn append_entry(&mut self, entry: &TypedTimeSeriesEntry<V>) -> Result<()> {
+        self.runtime.block_on(self.inner.append_entry(entry))
+    }
+}
+
 /// The blocking form of [`crate::documents::bulk_insert::AttachmentsBulkInsert`]: stores
 /// attachments of one document, from [`BulkInsertOperation::attachments_for`].
 pub struct AttachmentsBulkInsert<'a> {
@@ -340,7 +397,7 @@ impl StoreAttachment<'_> {
 const CHUNK_SIZE: usize = 64 * 1024;
 
 /// A request body read from a [`Read`] on the runtime's blocking threads.
-fn reader_body<R: Read + Send + 'static>(reader: R) -> StreamBody {
+pub(crate) fn reader_body<R: Read + Send + 'static>(reader: R) -> StreamBody {
     let stream = futures_util::stream::unfold(Some(reader), |reader| async move {
         let mut reader = reader?;
         let read = tokio::task::spawn_blocking(move || {

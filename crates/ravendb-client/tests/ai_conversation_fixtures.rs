@@ -12,14 +12,18 @@
 //! - every recorded request is built again with `RunConversationOperation` or
 //!   `GetConversationMessagesOperation` and compared: the method, the path and query string
 //!   (with the `raft-request-id` the request executor appends), the body as JSON (the recorder
-//!   sorts keys), and the multipart body of the attachments turn part by part.
+//!   sorts keys), and the multipart body of the attachments turn part by part. That body is
+//!   streamed, so it is read from a local socket the turn is sent to (`support/wire.rs`).
 //!
 //! Values that change with each recording (change vectors, `Elapsed`, timestamps) are compared
 //! with the recorded JSON; the rest also with literal values.
 
 #[path = "support/fixtures.rs"]
 mod fixtures;
+#[path = "support/wire.rs"]
+mod wire;
 
+use bytes::Bytes;
 use chrono::{DateTime, NaiveDateTime, Utc};
 use fixtures::{multipart_boundary, parse_multipart};
 use http::{HeaderMap, StatusCode};
@@ -37,8 +41,9 @@ use ravendb_client::documents::operations::ai::agents::{
     AiConversationMessagesResult, AiMessageRole, ConversationResult,
     GetConversationMessagesOperation, GetConversationMessagesOptions, RunConversationOperation,
 };
+use ravendb_client::documents::operations::attachments::AttachmentContent;
 use ravendb_client::http::{
-    HttpCache, RavenCommand, RavenRequest, RavenResponse, RequestBody, ServerNode,
+    HttpCache, RavenCommand, RavenRequest, RavenResponse, RequestBody, ServerNode, StreamBody,
 };
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -772,17 +777,14 @@ fn ignore_chunks(_chunk: String) -> std::future::Ready<Result<(), Infallible>> {
     std::future::ready(Ok(()))
 }
 
-/// Builds `operation`'s request and compares it with the recorded `turn_<n>.request.json`
-/// (and the recorded multipart body, for a turn with attachments).
-fn check_turn_request<T: DeserializeOwned + Send + 'static>(
+/// Builds `operation`'s request with `conventions` and compares its method and URL with the
+/// recorded `turn_<n>.request.json`. Returns the request.
+fn check_turn_url<T: DeserializeOwned + Send + 'static>(
     operation: &RunConversationOperation<T>,
-    recorded: &[u8],
-    recorded_multipart: Option<&[u8]>,
-) {
-    let recorded = json(recorded);
-    let command = operation
-        .get_command(&DocumentConventions::default())
-        .unwrap();
+    conventions: &DocumentConventions,
+    recorded: &Value,
+) -> RavenRequest {
+    let command = operation.get_command(conventions).unwrap();
     let request = command.create_request(&node()).unwrap();
     assert!(!command.is_read_request());
 
@@ -795,56 +797,113 @@ fn check_turn_request<T: DeserializeOwned + Send + 'static>(
         format!("{}&raft-request-id={raft_id}", path(&request)),
         recorded["path"].as_str().unwrap()
     );
+    request
+}
 
-    match recorded_multipart {
-        None => {
-            assert_eq!(recorded.get("content_type"), None);
-            assert!(request.headers.is_empty());
-            let Some(RequestBody::Json(body)) = &request.body else {
-                panic!("a JSON body: {:?}", request.body);
-            };
-            assert_eq!(json(body), recorded["body"]);
-        }
-        Some(recorded_multipart) => {
-            let content_type = request.headers["Content-Type"].to_str().unwrap();
-            let boundary = multipart_boundary(content_type).unwrap();
-            assert_eq!(
-                content_type,
-                format!("multipart/mixed; boundary=\"{boundary}\"")
-            );
-            let recorded_content_type = recorded["content_type"].as_str().unwrap();
-            let recorded_boundary = multipart_boundary(recorded_content_type).unwrap();
-            assert_eq!(
-                recorded_content_type.replace(recorded_boundary, boundary),
-                content_type
-            );
-            let Some(RequestBody::Bytes(body)) = &request.body else {
-                panic!("a multipart body: {:?}", request.body);
-            };
-            let parts = parse_multipart(body, boundary);
-            let recorded_parts = parse_multipart(recorded_multipart, recorded_boundary);
-            assert_eq!(parts.len(), recorded_parts.len());
-            for (part, recorded) in parts.iter().zip(&recorded_parts) {
-                assert_eq!(part.headers, recorded.headers);
-            }
-            // The turn's JSON, then the attachment commands, both without headers (read by
-            // position), then each attachment's content.
-            assert!(parts[0].headers.is_empty() && parts[1].headers.is_empty());
-            assert_eq!(json(&parts[0].body), recorded["body"]);
-            assert_eq!(json(&parts[0].body), json(&recorded_parts[0].body));
-            assert_eq!(json(&parts[1].body), recorded["attachment_commands"]);
-            assert_eq!(json(&parts[1].body), json(&recorded_parts[1].body));
-            for (part, recorded) in parts[2..].iter().zip(&recorded_parts[2..]) {
+/// Builds `operation`'s request and compares it with the recorded `turn_<n>.request.json`.
+fn check_turn_request<T: DeserializeOwned + Send + 'static>(
+    operation: &RunConversationOperation<T>,
+    recorded: &[u8],
+) {
+    let recorded = json(recorded);
+    let request = check_turn_url(operation, &DocumentConventions::default(), &recorded);
+    assert_eq!(recorded.get("content_type"), None);
+    assert!(request.headers.is_empty());
+    let Some(RequestBody::Json(body)) = &request.body else {
+        panic!("a JSON body: {:?}", request.body);
+    };
+    assert_eq!(json(body), recorded["body"]);
+}
+
+/// Conventions that leave the JSON parts of a multipart turn plain, as they were recorded.
+fn uncompressed() -> DocumentConventions {
+    DocumentConventions::builder()
+        .use_http_compression(false)
+        .build()
+        .unwrap()
+}
+
+/// The same for a turn with attachments, which is a streamed multipart request: `turn()`
+/// makes the turn (each request needs its own), and the body is what a local socket receives.
+/// It is compared with the recorded `turn_<n>.request.multipart`, which has plain JSON parts
+/// (it was recorded with `use_http_compression` off), and then sent with the default
+/// conventions, which compress those parts.
+async fn check_multipart_turn_request<T: DeserializeOwned + Send + 'static>(
+    turn: impl Fn() -> RunConversationOperation<T>,
+    recorded: &[u8],
+    recorded_multipart: &[u8],
+) {
+    let recorded = json(recorded);
+    let recorded_content_type = recorded["content_type"].as_str().unwrap();
+    let recorded_boundary = multipart_boundary(recorded_content_type).unwrap();
+    let recorded_parts = parse_multipart(recorded_multipart, recorded_boundary);
+
+    for conventions in [uncompressed(), DocumentConventions::default()] {
+        let compressed = conventions.use_http_compression();
+        let operation = turn();
+        let request = check_turn_url(&operation, &conventions, &recorded);
+        assert!(
+            matches!(request.body, Some(RequestBody::Stream(_))),
+            "a streamed body: {:?}",
+            request.body
+        );
+        // The request itself isn't compressed: only its JSON parts are.
+        assert_eq!(request.headers.len(), 1);
+
+        let mut command = operation.get_command(&conventions).unwrap();
+        let sent = wire::send(&mut command, &conventions, "{}").await;
+        assert_eq!(sent.method, "POST");
+        // Sent in chunks, as C# sends it: the length isn't known up front.
+        assert_eq!(sent.headers["transfer-encoding"], "chunked");
+        assert!(!sent.headers.contains_key("content-encoding"));
+        let content_type = sent.content_type().unwrap();
+        let boundary = multipart_boundary(content_type).unwrap();
+        assert_eq!(
+            content_type,
+            format!("multipart/mixed; boundary=\"{boundary}\"")
+        );
+        assert_eq!(
+            recorded_content_type.replace(recorded_boundary, boundary),
+            content_type
+        );
+
+        let parts = parse_multipart(&sent.body, boundary);
+        assert_eq!(parts.len(), recorded_parts.len());
+        // The turn's JSON, then the attachment commands (read by position): without headers
+        // when they are plain, naming their encoding when they are compressed.
+        for (part, recorded_part) in parts[..2].iter().zip(&recorded_parts) {
+            if compressed {
                 assert_eq!(
                     part.headers,
-                    [("Command-Type".to_owned(), "AttachmentStream".to_owned())]
+                    [("Content-Encoding".to_owned(), "zstd".to_owned())]
                 );
-                assert_eq!(part.body, recorded.body);
+            } else {
+                assert!(part.headers.is_empty() && recorded_part.headers.is_empty());
             }
+            assert_eq!(
+                String::from_utf8(wire::decompress(&part.headers, &part.body)).unwrap(),
+                String::from_utf8(recorded_part.body.clone()).unwrap()
+            );
+        }
+        assert_eq!(json(&recorded_parts[0].body), recorded["body"]);
+        assert_eq!(
+            json(&recorded_parts[1].body),
+            recorded["attachment_commands"]
+        );
+        // Then each attachment's content, as it is.
+        for (part, recorded) in parts[2..].iter().zip(&recorded_parts[2..]) {
+            assert_eq!(
+                part.headers,
+                [("Command-Type".to_owned(), "AttachmentStream".to_owned())]
+            );
+            assert_eq!(part.headers, recorded.headers);
+            assert_eq!(part.body, recorded.body);
+        }
+        if !compressed {
             // Byte for byte but the boundary.
             let recorded_body =
                 String::from_utf8_lossy(recorded_multipart).replace(recorded_boundary, boundary);
-            assert_eq!(String::from_utf8_lossy(body), recorded_body);
+            assert_eq!(String::from_utf8_lossy(&sent.body), recorded_body);
         }
     }
 }
@@ -854,11 +913,7 @@ fn plain_answer_request() {
     let turn = RunConversationOperation::<Answer>::new("weather", "chats/")
         .unwrap()
         .user_prompt(["What is the weather in Paris?"]);
-    check_turn_request(
-        &turn,
-        recorded!("plain_answer", "turn_1.request.json"),
-        None,
-    );
+    check_turn_request(&turn, recorded!("plain_answer", "turn_1.request.json"));
 }
 
 #[test]
@@ -869,7 +924,6 @@ fn action_round_trip_requests() {
     check_turn_request(
         &first,
         recorded!("action_round_trip", "turn_1.request.json"),
-        None,
     );
 
     // The response to the action, with the conversation's id and change vector: no prompt.
@@ -885,7 +939,6 @@ fn action_round_trip_requests() {
     check_turn_request(
         &second,
         recorded!("action_round_trip", "turn_2.request.json"),
-        None,
     );
 }
 
@@ -895,7 +948,7 @@ fn streaming_request() {
         .unwrap()
         .user_prompt(["What is the weather?"])
         .stream("Answer", ignore_chunks);
-    check_turn_request(&turn, recorded!("streaming", "turn_1.request.json"), None);
+    check_turn_request(&turn, recorded!("streaming", "turn_1.request.json"));
 }
 
 #[test]
@@ -903,7 +956,7 @@ fn query_tool_requests() {
     let turn = RunConversationOperation::<Answer>::new("shop", "chats/")
         .unwrap()
         .user_prompt(["Which fruit do you sell?"]);
-    check_turn_request(&turn, recorded!("query_tool", "turn_1.request.json"), None);
+    check_turn_request(&turn, recorded!("query_tool", "turn_1.request.json"));
     let turn = RunConversationOperation::<Answer>::new("shop", "chats/")
         .unwrap()
         .user_prompt(["Which vegetables do you sell?"])
@@ -911,7 +964,6 @@ fn query_tool_requests() {
     check_turn_request(
         &turn,
         recorded!("query_tool_streaming", "turn_1.request.json"),
-        None,
     );
 }
 
@@ -921,7 +973,7 @@ fn plain_text_requests() {
         .unwrap()
         .user_prompt(["Answer in plain text."])
         .output_options(AiOutputOptions::no_schema());
-    check_turn_request(&first, recorded!("plain_text", "turn_1.request.json"), None);
+    check_turn_request(&first, recorded!("plain_text", "turn_1.request.json"));
 
     let (conversation_id, change_vector) =
         continuation(recorded!("plain_text", "turn_1.response.json"));
@@ -931,11 +983,7 @@ fn plain_text_requests() {
         .output_options(AiOutputOptions::no_schema())
         .stream("", ignore_chunks)
         .change_vector(change_vector);
-    check_turn_request(
-        &second,
-        recorded!("plain_text", "turn_2.request.json"),
-        None,
-    );
+    check_turn_request(&second, recorded!("plain_text", "turn_2.request.json"));
 }
 
 #[test]
@@ -947,12 +995,11 @@ fn stream_error_after_start_request() {
     check_turn_request(
         &turn,
         recorded!("stream_error_after_start", "turn_1.request.json"),
-        None,
     );
 }
 
-#[test]
-fn attachments_request() {
+#[tokio::test]
+async fn attachments_request() {
     // The attachments as recorded: the names and content types of the commands, the contents
     // of the parts after them.
     let recorded_request = json(recorded!("attachments", "turn_1.request.json"));
@@ -963,31 +1010,47 @@ fn attachments_request() {
         .as_array()
         .unwrap();
     assert_eq!(commands.len(), parts.len() - 2);
-    let commands: Vec<Box<dyn CommandData>> = commands
-        .iter()
-        .zip(&parts[2..])
-        .map(|(command, part)| {
-            Box::new(
-                PutAttachmentCommandData::new(
-                    "__this__",
-                    command["Name"].as_str().unwrap(),
-                    part.body.clone(),
-                    command["ContentType"].as_str(),
-                    None,
-                )
-                .unwrap(),
-            ) as Box<dyn CommandData>
-        })
-        .collect();
-    let turn = RunConversationOperation::<Answer>::new("weather", "chats/")
-        .unwrap()
-        .user_prompt(["Read my notes."])
-        .attachment_commands(commands);
-    check_turn_request(
-        &turn,
+    // The first attachment from memory, the second from a stream, read while the turn is
+    // sent.
+    let turn = || {
+        let commands: Vec<Box<dyn CommandData>> = commands
+            .iter()
+            .zip(&parts[2..])
+            .enumerate()
+            .map(|(index, (command, part))| {
+                let content: AttachmentContent = if index == 0 {
+                    part.body.clone().into()
+                } else {
+                    let chunks: Vec<std::io::Result<Bytes>> = part
+                        .body
+                        .chunks(16)
+                        .map(|chunk| Ok(Bytes::copy_from_slice(chunk)))
+                        .collect();
+                    StreamBody::new(futures_util::stream::iter(chunks)).into()
+                };
+                Box::new(
+                    PutAttachmentCommandData::new(
+                        "__this__",
+                        command["Name"].as_str().unwrap(),
+                        content,
+                        command["ContentType"].as_str(),
+                        None,
+                    )
+                    .unwrap(),
+                ) as Box<dyn CommandData>
+            })
+            .collect();
+        RunConversationOperation::<Answer>::new("weather", "chats/")
+            .unwrap()
+            .user_prompt(["Read my notes."])
+            .attachment_commands(commands)
+    };
+    check_multipart_turn_request(
+        turn,
         recorded!("attachments", "turn_1.request.json"),
-        Some(multipart),
-    );
+        multipart,
+    )
+    .await;
     assert_eq!(parts[2].body, b"Rain is expected at noon.");
     assert!(parts[3].body.starts_with(b"\x89PNG\r\n\x1a\n"));
 }
@@ -1009,11 +1072,7 @@ fn creation_options_request() {
         .unwrap()
         .user_prompt(["What is the weather here?"])
         .creation_options(options);
-    check_turn_request(
-        &turn,
-        recorded!("creation_options", "turn_1.request.json"),
-        None,
-    );
+    check_turn_request(&turn, recorded!("creation_options", "turn_1.request.json"));
 }
 
 /// The explicit schema of the `output_options` scenario's second turn.
@@ -1029,11 +1088,7 @@ fn output_options_requests() {
         .unwrap()
         .user_prompt(["Summarize the forecast."])
         .output_options(AiOutputOptions::with_sample_object(&sample).unwrap());
-    check_turn_request(
-        &first,
-        recorded!("output_options", "turn_1.request.json"),
-        None,
-    );
+    check_turn_request(&first, recorded!("output_options", "turn_1.request.json"));
 
     let (conversation_id, change_vector) =
         continuation(recorded!("output_options", "turn_1.response.json"));
@@ -1042,11 +1097,7 @@ fn output_options_requests() {
         .user_prompt(["And tomorrow?"])
         .output_options(AiOutputOptions::with_output_schema(FORECAST_SCHEMA).unwrap())
         .change_vector(change_vector);
-    check_turn_request(
-        &second,
-        recorded!("output_options", "turn_2.request.json"),
-        None,
-    );
+    check_turn_request(&second, recorded!("output_options", "turn_2.request.json"));
 
     let (_, change_vector) = continuation(recorded!("output_options", "turn_2.response.json"));
     let third = RunConversationOperation::<Answer>::new("weather", conversation_id)
@@ -1055,11 +1106,7 @@ fn output_options_requests() {
         .output_options(AiOutputOptions::new())
         .debug(true)
         .change_vector(change_vector);
-    check_turn_request(
-        &third,
-        recorded!("output_options", "turn_3.request.json"),
-        None,
-    );
+    check_turn_request(&third, recorded!("output_options", "turn_3.request.json"));
 }
 
 #[test]
@@ -1070,7 +1117,6 @@ fn cancel_pending_actions_requests() {
     check_turn_request(
         &first,
         recorded!("cancel_pending_actions", "turn_1.request.json"),
-        None,
     );
 
     let (conversation_id, change_vector) =
@@ -1083,7 +1129,6 @@ fn cancel_pending_actions_requests() {
     check_turn_request(
         &second,
         recorded!("cancel_pending_actions", "turn_2.request.json"),
-        None,
     );
 }
 

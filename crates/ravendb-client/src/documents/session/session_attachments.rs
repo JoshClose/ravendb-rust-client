@@ -7,6 +7,9 @@
 //! `@attachments` metadata (`BatchOperation.HandleAttachment*`, in
 //! [`batch_operation`](super::operations::batch_operation)). Reads go to the server at once.
 //!
+//! Content to store is bytes or a stream ([`AttachmentContent`]). A stream is handed to the
+//! batch as it is and read while `save_changes` sends it.
+//!
 //! Methods taking a document id have `_for` twins taking a tracked entity's [`Doc`] handle
 //! (C#'s `object entity` overloads).
 
@@ -21,12 +24,10 @@ use crate::documents::commands::batches::{
 use crate::documents::operations::attachments::{
     AttachmentContent, AttachmentName, AttachmentRequest, AttachmentResult, AttachmentsEnumerator,
     GetAttachmentCommand, GetAttachmentsCommand, RemoteAttachmentParameters,
-    StoreAttachmentParameters, stream_was_already_used,
+    StoreAttachmentParameters,
 };
 use crate::exceptions::{Error, Result};
 use crate::http::{RavenCommand, StreamBody};
-use bytes::{Bytes, BytesMut};
-use futures_util::StreamExt;
 use serde_json::Value;
 use std::fmt;
 use std::sync::Arc;
@@ -166,13 +167,39 @@ impl AttachmentsSessionOperations<'_> {
     /// Port of `Store(documentId, name, stream, contentType)`: stores `content` as the
     /// attachment `name` of the document on the next `save_changes`.
     ///
+    /// `content` is bytes (`Vec<u8>`, [`Bytes`](bytes::Bytes), `&'static [u8]`, `String`) or
+    /// a [`StreamBody`]. A stream is not read here: `save_changes` reads it while it sends
+    /// the batch, so the content is never held in memory as a whole.
+    ///
+    /// ```no_run
+    /// # async fn demo(store: ravendb_client::DocumentStore) -> ravendb_client::Result<()> {
+    /// use ravendb_client::http::StreamBody;
+    ///
+    /// let mut session = store.open_session()?;
+    /// let video = tokio::fs::File::open("intro.mp4").await.expect("the file");
+    /// let mut attachments = session.advanced().attachments();
+    /// attachments.store("users/1", "intro.mp4", StreamBody::from_reader(video), Some("video/mp4"))?;
+    /// attachments.store("users/1", "notes.txt", "from memory", Some("text/plain"))?;
+    /// session.save_changes().await?;
+    /// # Ok(()) }
+    /// ```
+    ///
+    /// C# takes a seekable stream and rewinds it for every attempt. A [`StreamBody`] is read
+    /// once: each attachment needs its own stream, and once `save_changes` started reading
+    /// one, the batch can't be sent again. A retry on another node, or another
+    /// `save_changes` after a failed one, then fails with [`Error::InvalidOperation`]
+    /// instead of storing a truncated attachment (see
+    /// [`SingleNodeBatchCommand`](crate::documents::commands::batches::SingleNodeBatchCommand)).
+    /// Store bytes when the save must survive a failover.
+    ///
     /// Fails with [`Error::InvalidOperation`] when the session deleted the document or has
-    /// another deferred command for this attachment (a delete, store or rename).
+    /// another deferred command for this attachment (a delete, store or rename), and when
+    /// the stream was already sent with another request.
     pub fn store(
         &mut self,
         document_id: &str,
         name: &str,
-        content: impl Into<Bytes>,
+        content: impl Into<AttachmentContent>,
         content_type: Option<&str>,
     ) -> Result<()> {
         self.store_internal(document_id, name, content.into(), content_type, None)
@@ -181,9 +208,9 @@ impl AttachmentsSessionOperations<'_> {
     /// Port of `Store(documentId, StoreAttachmentParameters)` (RavenDB 7.2): [`store`](Self::store)
     /// with the attachment's options, such as
     /// [`remote_parameters`](StoreAttachmentParameters::remote_parameters) to have the server
-    /// upload it to remote storage later. Content given as a stream is read to the end now,
-    /// as [`store_stream`](Self::store_stream) does. As in C#, the parameters'
-    /// `change_vector` isn't used.
+    /// upload it to remote storage later. The content is bytes or a [`StreamBody`], as for
+    /// [`store`](Self::store): a stream is read while `save_changes` sends the batch. As in
+    /// C#, the parameters' `change_vector` isn't used.
     ///
     /// ```no_run
     /// # async fn demo(store: ravendb_client::DocumentStore) -> ravendb_client::Result<()> {
@@ -199,29 +226,19 @@ impl AttachmentsSessionOperations<'_> {
     /// session
     ///     .advanced()
     ///     .attachments()
-    ///     .store_with_parameters("orders/1", parameters)
-    ///     .await?;
+    ///     .store_with_parameters("orders/1", parameters)?;
     /// session.save_changes().await?;
     /// # Ok(()) }
     /// ```
-    pub async fn store_with_parameters(
+    pub fn store_with_parameters(
         &mut self,
         document_id: &str,
         parameters: StoreAttachmentParameters,
     ) -> Result<()> {
-        let content = match parameters.content {
-            AttachmentContent::Bytes(bytes) => bytes,
-            AttachmentContent::Stream(stream) => {
-                let Some(stream) = stream.take() else {
-                    return Err(stream_was_already_used());
-                };
-                read_stream(stream).await?
-            }
-        };
         self.store_internal(
             document_id,
             &parameters.name,
-            content,
+            parameters.content,
             parameters.content_type.as_deref(),
             parameters.remote_parameters,
         )
@@ -232,7 +249,7 @@ impl AttachmentsSessionOperations<'_> {
         &mut self,
         document_id: &str,
         name: &str,
-        content: Bytes,
+        content: AttachmentContent,
         content_type: Option<&str>,
         remote_parameters: Option<RemoteAttachmentParameters>,
     ) -> Result<()> {
@@ -274,19 +291,20 @@ impl AttachmentsSessionOperations<'_> {
         &mut self,
         doc: &Doc<T>,
         name: &str,
-        content: impl Into<Bytes>,
+        content: impl Into<AttachmentContent>,
         content_type: Option<&str>,
     ) -> Result<()> {
         let id = self.id_of(doc)?;
         self.store(&id, name, content, content_type)
     }
 
-    /// Port of `Store(documentId, name, stream, contentType)` for a stream: reads `reader`
-    /// to the end now, then defers the store as [`store`](Self::store) does.
+    /// Port of `Store(documentId, name, stream, contentType)` for a reader, such as an open
+    /// file: [`store`](Self::store) with [`StreamBody::from_reader`]. Nothing is read now;
+    /// `save_changes` reads `reader` in chunks of up to 64 KiB while it sends the batch.
     ///
-    /// C# reads the stream while the batch is sent; it is read here, into memory, so that a
-    /// failed `save_changes` can send it again.
-    pub async fn store_stream<R>(
+    /// What [`store`](Self::store) says about streams applies: the reader is read once, so
+    /// the batch can't be sent again after its first chunk was read.
+    pub fn store_stream<R>(
         &mut self,
         document_id: &str,
         name: &str,
@@ -296,10 +314,12 @@ impl AttachmentsSessionOperations<'_> {
     where
         R: AsyncRead + Send + 'static,
     {
-        require(document_id, "documentId")?;
-        require(name, "name")?;
-        let content = read_all(reader).await?;
-        self.store(document_id, name, content, content_type)
+        self.store(
+            document_id,
+            name,
+            StreamBody::from_reader(reader),
+            content_type,
+        )
     }
 
     /// Port of `Delete(documentId, name)`: deletes the attachment on the next `save_changes`.
@@ -646,30 +666,6 @@ impl AttachmentsSessionOperations<'_> {
     }
 }
 
-/// Reads `reader` to the end.
-async fn read_all<R: AsyncRead + Send + 'static>(reader: R) -> Result<Bytes> {
-    let body = StreamBody::from_reader(reader);
-    let Some(stream) = body.take() else {
-        return Ok(Bytes::new());
-    };
-    read_stream(stream).await
-}
-
-/// Reads a body stream to the end.
-async fn read_stream<S>(mut stream: S) -> Result<Bytes>
-where
-    S: futures_util::Stream<Item = std::io::Result<Bytes>> + Unpin,
-{
-    let mut content = BytesMut::new();
-    while let Some(chunk) = stream.next().await {
-        let chunk = chunk.map_err(|e| {
-            Error::invalid_operation(format!("Could not read the attachment content: {e}"))
-        })?;
-        content.extend_from_slice(&chunk);
-    }
-    Ok(content.freeze())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -760,16 +756,34 @@ mod tests {
         ));
     }
 
-    #[tokio::test]
-    async fn streams_are_read_before_they_are_deferred() {
+    #[test]
+    fn streams_are_deferred_unread() {
         let mut session = session();
-        let content: &'static [u8] = b"streamed content";
-        session
+        let body = StreamBody::from_reader(&b"streamed content"[..]);
+        let mut attachments = session.advanced().attachments();
+        attachments
+            .store("users/1", "a.txt", body.clone(), Some("text/plain"))
+            .unwrap();
+        attachments
+            .store_stream("users/1", "b.txt", &b"from a reader"[..], None)
+            .unwrap();
+        assert!(!body.is_consumed());
+        assert_eq!(session.advanced().deferred_commands_count(), 2);
+
+        // A stream that a request already took is refused when it is stored.
+        assert!(body.take().is_some());
+        let error = session
             .advanced()
             .attachments()
-            .store_stream("users/1", "s.txt", content, Some("text/plain"))
-            .await
-            .unwrap();
-        assert_eq!(session.advanced().deferred_commands_count(), 1);
+            .store("users/2", "a.txt", body, None)
+            .unwrap_err();
+        assert!(matches!(error, Error::InvalidOperation { .. }));
+        assert!(
+            error
+                .to_string()
+                .starts_with("It is forbidden to re-use the same stream"),
+            "{error}"
+        );
+        assert_eq!(session.advanced().deferred_commands_count(), 2);
     }
 }

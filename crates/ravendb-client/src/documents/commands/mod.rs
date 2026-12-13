@@ -19,7 +19,7 @@
 //! | `GetRevisionsBinEntryCommand` | [`GetRevisionsBinEntryCommand`] |
 //! | `DeleteRevisionsCommand` | [`DeleteRevisionsCommand`] |
 //! | `RevertRevisionsByIdCommand` | [`RevertRevisionsByIdCommand`] |
-//! | `StreamCommand`, `StreamResult`, `StreamResult<T>` | [`StreamCommand`], [`StreamResultResponse`], [`StreamResult`] |
+//! | `StreamCommand`, `StreamResult`, `StreamResult<T>`, `TimeSeriesStreamResult<T>` | [`StreamCommand`], [`StreamResultResponse`], [`StreamResult`], [`TimeSeriesStreamResult`] |
 //! | `QueryStreamCommand` | [`QueryStreamCommand`] |
 //! | `QueryCommand`, `ExplainQueryCommand` | [`QueryCommand`], [`ExplainQueryCommand`] |
 //! | `Batches.*` | [`batches`] |
@@ -99,5 +99,5 @@ pub(crate) use query::append_tag;
 pub use query_stream::QueryStreamCommand;
 pub use revert_revisions_by_id::RevertRevisionsByIdCommand;
 pub use seed_identity_for::SeedIdentityForCommand;
-pub use stream::{StreamCommand, StreamResult, StreamResultResponse};
+pub use stream::{StreamCommand, StreamResult, StreamResultResponse, TimeSeriesStreamResult};
 pub use update_subscription::UpdateSubscriptionCommand;

@@ -40,8 +40,8 @@ The Rust client needs the same wire format byte for byte, TLS from the store's
 connection and runs the C# loop; each batch runs the processor in a task of its own while the
 connection task reads on. `run` returns a `SubscriptionRun` future for the task's result.
 Hooks (`on_after_acknowledgment`, `on_subscription_connection_retry`,
-`on_unexpected_subscription_error`, `on_established`) are closures registered on the worker,
-returning an `EventRegistration` like the store's events.
+`on_unexpected_subscription_error`, `on_established`, `on_closed`) are closures registered on
+the worker, returning an `EventRegistration` like the store's events.
 
 ### Option 2: a `Stream` of batches the caller acknowledges
 
@@ -99,11 +99,21 @@ Option 1, ported from `AbstractSubscriptionWorker`, with these choices:
   commands, `DocumentSubscriptions.cs`, `SubscriptionWorker.cs`,
   `AbstractSubscriptionWorker.cs` and `SubscriptionBatch*.cs`.
 - Counter and time-series includes reach the batch (`counter_includes()`,
-  `time_series_includes()`) but are not registered in batch sessions yet: the session's counter
-  and time-series caches come with the rest of the session. `LoadDataToSession` is `partial`
-  until then.
-- The sharded worker (`ShardedSubscriptionWorker`) is not ported; a sharded database's
-  subscription works through the orchestrator like a regular one.
+  `time_series_includes()`) and `open_session()` registers them in the session with the
+  functions queries use (`register_counters_by_source`, `register_time_series`), as
+  `LoadDataToSession` does.
+- `AbstractSubscriptionWorker`'s virtual methods have one implementation here,
+  `SubscriptionWorker<T>`'s. The other one, `ShardedSubscriptionWorker`, is part of the server
+  (an orchestrator reads from its shards with it) and no client runs it. A worker on a sharded
+  database talks to an orchestrator with the regular protocol.
+- C# registers the store's request events on the single-node executor a worker creates for
+  its batch sessions (`_store.RegisterEvents`). This port registers request events per
+  executor in `on_request_executor_created` handlers, so the worker runs those handlers for
+  its executor.
+- `OnDisposed` is `on_closed`: it runs once when the worker is closed (`close`,
+  `close_without_waiting`, the store closing), not when a worker is only dropped.
+- `SubscriptionTryout` is ported as a DTO. C# declares it `internal` and no client (C#,
+  Node.js, Java) has a command for the server's `subscriptions/try` endpoint.
 - Both lines use protocol version 53000; a 7.2 change to the header tables lands on `v7.2`.
 
 ## Validation
@@ -112,7 +122,8 @@ Unit tests cover the header tables, the negotiation (including the drop message)
 across reads with heartbeats, compression round trips and read timeouts. Integration tests
 (`crates/ravendb-client/tests/subscriptions.rs`, ported from the Node.js, Java and Python
 clients) run the worker against 6.2 and 7.2 servers, with and without compression, and over
-TLS when the secured test server is configured.
+TLS when the secured test server is configured. `tests/sharding.rs` runs a worker on sharded
+databases.
 
 ## Open questions
 

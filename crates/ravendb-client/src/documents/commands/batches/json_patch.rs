@@ -7,6 +7,7 @@
 
 use super::command_data::{CommandData, CommandType, document_to_raw, to_raw};
 use crate::documents::conventions::DocumentConventions;
+use crate::documents::session::AdvancedSessionOperations;
 use crate::exceptions::Result;
 use serde::Serialize;
 use serde_json::value::RawValue;
@@ -254,12 +255,6 @@ impl JsonPatchCommandData {
     pub fn json_patch(&self) -> &JsonPatchDocument {
         &self.json_patch
     }
-
-    /// Port of `OnBeforeSaveChanges`, which asks for the patched document when the session
-    /// tracks it.
-    pub(crate) fn set_return_document(&mut self, return_document: bool) {
-        self.return_document = return_document;
-    }
 }
 
 impl CommandData for JsonPatchCommandData {
@@ -296,6 +291,13 @@ impl CommandData for JsonPatchCommandData {
             return_document: self.return_document,
             command_type: "JsonPatch",
         })
+    }
+
+    /// Port of `OnBeforeSaveChanges`: `ReturnDocument = session.IsLoaded(Id)`, so the
+    /// session can update the entity it tracks with the patched document.
+    fn on_before_save_changes(&mut self, session: &AdvancedSessionOperations) -> Result<()> {
+        self.return_document = session.is_loaded(&self.id);
+        Ok(())
     }
 }
 

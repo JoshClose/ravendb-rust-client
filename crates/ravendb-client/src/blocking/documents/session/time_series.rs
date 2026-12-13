@@ -1,8 +1,9 @@
 //! Time series in the blocking session: the handles from
-//! [`DocumentSession::time_series_for`] and its typed and incremental variants, and
-//! [`TimeSeriesGetBuilder`].
+//! [`DocumentSession::time_series_for`] and its typed and incremental variants,
+//! [`TimeSeriesGetBuilder`] and [`TimeSeriesStreamBuilder`].
 
 use super::DocumentSession;
+use super::stream::TimeSeriesEntryStream;
 use crate::TimeSeriesValues;
 use crate::blocking::forward_builder;
 use crate::blocking::runtime::Runtime;
@@ -16,9 +17,10 @@ use crate::documents::session::{
     SessionDocumentTypedIncrementalTimeSeries as AsyncSessionDocumentTypedIncrementalTimeSeries,
     SessionDocumentTypedTimeSeries as AsyncSessionDocumentTypedTimeSeries,
     TimeSeriesGetBuilder as AsyncTimeSeriesGetBuilder,
+    TimeSeriesStreamBuilder as AsyncTimeSeriesStreamBuilder,
 };
 use crate::exceptions::Result;
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, TimeDelta, Utc};
 use std::fmt;
 
 /// The blocking form of [`crate::documents::session::TimeSeriesGetBuilder`]: a read of a
@@ -56,6 +58,48 @@ impl<E: TimeSeriesEntryType + Send> TimeSeriesGetBuilder<'_, '_, E> {
     /// exist.
     pub fn wait(self) -> Result<Option<Vec<E>>> {
         self.runtime.block_on(self.inner)
+    }
+}
+
+/// The blocking form of [`crate::documents::session::TimeSeriesStreamBuilder`]: a stream of a
+/// time series' entries, from a handle's `stream()`; [`wait`](Self::wait) starts it.
+///
+/// ```no_run
+/// # fn demo(store: ravendb_client::blocking::DocumentStore) -> ravendb_client::Result<()> {
+/// let mut session = store.open_session()?;
+/// let entries = session.time_series_for("users/1", "HeartRate")?.stream().wait()?;
+/// for entry in entries {
+///     let entry = entry?;
+///     println!("{}: {:?}", entry.timestamp, entry.values);
+/// }
+/// # Ok(()) }
+/// ```
+#[must_use = "a stream does nothing until it is waited for"]
+pub struct TimeSeriesStreamBuilder<'h, 's, E> {
+    inner: AsyncTimeSeriesStreamBuilder<'h, 's, E>,
+    runtime: &'h Runtime,
+}
+
+impl<E> fmt::Debug for TimeSeriesStreamBuilder<'_, '_, E> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Debug::fmt(&self.inner, f)
+    }
+}
+
+impl<E> TimeSeriesStreamBuilder<'_, '_, E> {
+    forward_builder!(AsyncTimeSeriesStreamBuilder {
+        fn from(from: DateTime<Utc>);
+        fn to(to: DateTime<Utc>);
+        fn offset(offset: TimeDelta);
+    });
+}
+
+impl<E: TimeSeriesEntryType + Send + 'static> TimeSeriesStreamBuilder<'_, '_, E> {
+    /// Starts the stream (awaiting the async builder) and returns the entries as an
+    /// [`Iterator`], read from the response one by one.
+    pub fn wait(self) -> Result<TimeSeriesEntryStream<E>> {
+        let entries = self.runtime.block_on(self.inner)?;
+        Ok(TimeSeriesEntryStream::new(entries, self.runtime.clone()))
     }
 }
 
@@ -171,6 +215,14 @@ impl<'s> SessionDocumentTimeSeries<'s> {
             runtime: self.runtime,
         }
     }
+
+    /// Same as [`stream`](AsyncSessionDocumentTimeSeries::stream) in the async API; finish with `wait()`.
+    pub fn stream(&mut self) -> TimeSeriesStreamBuilder<'_, 's, TimeSeriesEntry> {
+        TimeSeriesStreamBuilder {
+            inner: self.inner.stream(),
+            runtime: self.runtime,
+        }
+    }
 }
 
 handle!(
@@ -204,6 +256,14 @@ impl<'s> SessionDocumentIncrementalTimeSeries<'s> {
     pub fn get(&mut self) -> TimeSeriesGetBuilder<'_, 's, TimeSeriesEntry> {
         TimeSeriesGetBuilder {
             inner: self.inner.get(),
+            runtime: self.runtime,
+        }
+    }
+
+    /// Same as [`stream`](AsyncSessionDocumentIncrementalTimeSeries::stream) in the async API; finish with `wait()`.
+    pub fn stream(&mut self) -> TimeSeriesStreamBuilder<'_, 's, TimeSeriesEntry> {
+        TimeSeriesStreamBuilder {
+            inner: self.inner.stream(),
             runtime: self.runtime,
         }
     }
@@ -248,6 +308,14 @@ impl<'s, V: TimeSeriesValues + Send + 'static> SessionDocumentTypedTimeSeries<'s
             runtime: self.runtime,
         }
     }
+
+    /// Same as [`stream`](AsyncSessionDocumentTypedTimeSeries::stream) in the async API; finish with `wait()`.
+    pub fn stream(&mut self) -> TimeSeriesStreamBuilder<'_, 's, TypedTimeSeriesEntry<V>> {
+        TimeSeriesStreamBuilder {
+            inner: self.inner.stream(),
+            runtime: self.runtime,
+        }
+    }
 }
 
 handle!(
@@ -285,6 +353,14 @@ impl<'s, V: TimeSeriesValues + Send + 'static> SessionDocumentRollupTypedTimeSer
             runtime: self.runtime,
         }
     }
+
+    /// Same as [`stream`](AsyncSessionDocumentRollupTypedTimeSeries::stream) in the async API; finish with `wait()`.
+    pub fn stream(&mut self) -> TimeSeriesStreamBuilder<'_, 's, TimeSeriesRollupEntry<V>> {
+        TimeSeriesStreamBuilder {
+            inner: self.inner.stream(),
+            runtime: self.runtime,
+        }
+    }
 }
 
 handle!(
@@ -315,6 +391,14 @@ impl<'s, V: TimeSeriesValues + Send + 'static> SessionDocumentTypedIncrementalTi
     pub fn get(&mut self) -> TimeSeriesGetBuilder<'_, 's, TypedTimeSeriesEntry<V>> {
         TimeSeriesGetBuilder {
             inner: self.inner.get(),
+            runtime: self.runtime,
+        }
+    }
+
+    /// Same as [`stream`](AsyncSessionDocumentTypedIncrementalTimeSeries::stream) in the async API; finish with `wait()`.
+    pub fn stream(&mut self) -> TimeSeriesStreamBuilder<'_, 's, TypedTimeSeriesEntry<V>> {
+        TimeSeriesStreamBuilder {
+            inner: self.inner.stream(),
             runtime: self.runtime,
         }
     }

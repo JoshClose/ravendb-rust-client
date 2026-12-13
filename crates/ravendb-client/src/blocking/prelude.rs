@@ -28,6 +28,7 @@ pub use crate::documents::queries::timings::QueryTimings;
 pub use crate::documents::queries::{
     FieldPath, GroupBy, ProjectionBehavior, QueryData, QueryOperator, SearchOperator,
 };
+pub use crate::documents::session::MetadataExt;
 pub use crate::documents::session::{
     CmpXchg, Doc, Document, GroupByField, OrderingType, Projected, QueryStatistics, SessionOptions,
     Tracked, WhereParams,

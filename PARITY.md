@@ -7,13 +7,13 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Totals
 
-**1332 of 1363 files done (97.7 %).**
+**1336 of 1363 files done (98.0 %).**
 
 | Status | Files |
 |---|---:|
 | todo | 0 |
-| ported | 953 |
-| partial | 31 |
+| ported | 957 |
+| partial | 27 |
 | merged | 87 |
 | n/a | 292 |
 | deferred | 0 |
@@ -38,14 +38,14 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | Documents/Operations | 329 | 0 | 312 | 1 | 6 | 10 | 0 | 99.7 % |
 | Documents/Queries | 74 | 0 | 60 | 0 | 5 | 9 | 0 | 100.0 % |
 | Documents/Replication | 10 | 0 | 6 | 0 | 0 | 4 | 0 | 100.0 % |
-| Documents/Session | 192 | 0 | 134 | 6 | 49 | 3 | 0 | 96.9 % |
+| Documents/Session | 192 | 0 | 137 | 3 | 49 | 3 | 0 | 98.4 % |
 | Documents/Smuggler | 13 | 0 | 13 | 0 | 0 | 0 | 0 | 100.0 % |
 | Documents/Subscriptions | 15 | 0 | 9 | 6 | 0 | 0 | 0 | 60.0 % |
 | Documents/TimeSeries | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 100.0 % |
 | Exceptions | 93 | 0 | 92 | 0 | 0 | 1 | 0 | 100.0 % |
 | Extensions | 20 | 0 | 4 | 1 | 2 | 13 | 0 | 95.0 % |
 | Http | 23 | 0 | 22 | 0 | 1 | 0 | 0 | 100.0 % |
-| Json | 43 | 0 | 2 | 1 | 3 | 37 | 0 | 97.7 % |
+| Json | 43 | 0 | 3 | 0 | 3 | 37 | 0 | 100.0 % |
 | Logging | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 100.0 % |
 | Properties | 3 | 0 | 0 | 0 | 0 | 3 | 0 | 100.0 % |
 | ServerWide | 6 | 0 | 5 | 0 | 0 | 1 | 0 | 100.0 % |
@@ -87,10 +87,7 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 - `src/Raven.Client/Documents/Indexes/IndexDefinitionHelper.cs` (partial): index type detection and query sources; the LINQ translation is n/a
 - `src/Raven.Client/Documents/Indexes/TimeSeries/TimeSeriesIndexDefinitionBuilder.cs` (partial): fields are named by string; the expression-keyed overloads are n/a (ADR-0003)
 - `src/Raven.Client/Documents/Operations/Replication/UpdatePullReplicationAsSinkOperation.cs` (partial): C# loads CertificateWithPrivateKey and fails when it has no private key; without a PKCS#12 parser only the base64 check is done and the server rejects a certificate it can't use (not scheduled)
-- `src/Raven.Client/Documents/Session/AsyncDocumentSession.TimeSeriesStream.cs` (partial): a time-series query streams through DocumentQuery::stream as `StreamResult<TimeSeriesRawResult>` or `StreamResult<TimeSeriesAggregationResult>`; the entries of each result are read with it, not one by one
-- `src/Raven.Client/Documents/Session/Events.cs` (partial): BeforeQueryEventArgs (the OnBeforeQuery event) is not ported; a query's own BeforeQueryExecuted customization is
 - `src/Raven.Client/Documents/Session/IAdvancedDocumentSessionOperations.cs` (partial): the OnBeforeQuery event and StoreIdentifier are not ported
-- `src/Raven.Client/Documents/Session/IMetadataDictionary.cs` (partial): a JSON map with typed getters; C#'s nested dictionaries and per-key dirty tracking are not ported
 - `src/Raven.Client/Documents/Session/Operations/Lazy/LazyGetCompareExchangeValuesOperation.cs` (partial): the keys form; the starts-with constructor has no public caller in 6.2
 - `src/Raven.Client/Documents/Session/Operations/StreamOperation.cs` (partial): the entries of a time-series query result are read with the result (C#'s TimeSeriesStreamEnumerator streams them one by one); TimeSeriesStreamOperation, which streams one document's time series, isn't ported
 - `src/Raven.Client/Documents/Subscriptions/AbstractSubscriptionWorker.cs` (partial): the sharded worker's overrides and the ForTestingPurposes hooks are not ported; OnStateChanged's handler gets the status only
@@ -100,7 +97,6 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 - `src/Raven.Client/Documents/Subscriptions/SubscriptionCriteria.cs` (partial): the Filter/Projection LINQ forms and 7.2's PredicateSubscriptionCreationOptions are n/a (RQL strings instead); SubscriptionTryout is not ported
 - `src/Raven.Client/Documents/Subscriptions/SubscriptionWorker.cs` (partial): the sharded worker's overrides and the ForTestingPurposes hooks are not ported; OnStateChanged's handler gets the status only
 - `src/Raven.Client/Extensions/RemoteAttachmentExtensions.cs` (partial): IsRemoteStorageAttachment and IsConfigured; the conversions to and from the backup S3Settings and AzureSettings are not ported, and GetRemoteAttachmentParameters is server-side
-- `src/Raven.Client/Json/MetadataAsDictionary.cs` (partial): a JSON map with typed getters; C#'s nested dictionaries and per-key dirty tracking are not ported
 - `src/Raven.Client/ServerWide/Tcp/TcpConnectionHeader.cs` (partial): DetailedReplicationHubAccess (replication only) is not modelled
 - `src/Raven.Client/Util/HttpClientHandlerHelper.cs` (partial): the pooled-connection idle timeout; reqwest has no pooled-connection lifetime setting (not possible with reqwest)
 - `src/Raven.Client/Util/StreamWithTimeout.cs` (partial): the subscription TCP connection's read and write timeouts; HTTP response streams (query streams, attachments) rely on the request timeout and tokio::time::timeout instead, a deliberate difference (not scheduled)

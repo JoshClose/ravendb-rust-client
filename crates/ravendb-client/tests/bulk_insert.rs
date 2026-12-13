@@ -12,6 +12,11 @@
 //!   "usingDifferentTags", "canStoreAndReadMultipleTimestamps", "canAppendALotOfTimeSeries",
 //!   "errorHandling", "canHaveBulkInsertWithDocumentsAndAttachmentAndCountersAndTimeSeries",
 //!   "createTimeSeriesWithInvalidNameShouldThrow");
+//! - Java `test/client/timeSeries/TypedBulkInsert.java` (the typed time-series writer:
+//!   "canCreateSimpleTimeSeries", "canCreateSimpleTimeSeries2",
+//!   "canCreateTimeSeriesWithoutPassingName", "canDeleteTimestamp", "usingDifferentTags",
+//!   "canStoreAndReadMultipleTimestamps", "canGetTimeSeriesNames",
+//!   "canStoreAndReadMultipleTimeseriesForDifferentDocuments");
 //! - Node.js `test/Ported/Attachments/BulkInsertAttachmentsTest.ts` ("storeManyAttachments",
 //!   "storeAttachmentsLargerThanTheWriteBuffer", "canHaveAttachmentBulkInsertsWithCounters",
 //!   "storeAsyncShouldThrowIfRunningTimeSeriesBulkInsert", "storeAsyncNullId") and
@@ -30,13 +35,16 @@
 use bytes::Bytes;
 use chrono::{DateTime, Duration, TimeZone, Utc};
 use futures_util::{StreamExt, stream};
+use ravendb_client::TimeSeriesValues;
 use ravendb_client::documents::bulk_insert::{BulkInsertOptions, CompressionLevel};
 use ravendb_client::documents::commands::GetDocumentsCommand;
 use ravendb_client::documents::conventions::DocumentConventions;
 use ravendb_client::documents::operations::GetStatisticsOperation;
 use ravendb_client::documents::operations::attachments::GetAttachmentOperation;
 use ravendb_client::documents::operations::counters::GetCountersOperation;
-use ravendb_client::documents::operations::time_series::{GetTimeSeriesOperation, TimeSeriesEntry};
+use ravendb_client::documents::operations::time_series::{
+    GetTimeSeriesOperation, TimeSeriesEntry, TypedTimeSeriesEntry,
+};
 use ravendb_client::http::{HttpCompressionAlgorithm, StreamBody};
 use ravendb_client::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -1073,6 +1081,51 @@ async fn a_short_attachment_stream_aborts() -> TestResult {
     Ok(())
 }
 
+/// A stream that was already sent is refused before anything about the attachment is
+/// written (C#'s `PutAttachmentCommandHelper.ValidateStream`), so the bulk insert goes on.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn a_used_attachment_stream_is_refused() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    let content = Bytes::from(noise(10_000, 11));
+    let body = StreamBody::new(stream::iter([Ok(content.clone())]));
+    let mut bulk_insert = store.bulk_insert()?;
+    bulk_insert
+        .store_with_id(&User::new("one"), "users/1")
+        .await?;
+    bulk_insert
+        .attachments_for("users/1")?
+        .store_stream("first.bin", body.clone(), content.len() as u64)
+        .await?;
+    assert!(body.is_consumed());
+    let error = bulk_insert
+        .attachments_for("users/1")?
+        .store_stream("second.bin", body, content.len() as u64)
+        .await
+        .unwrap_err();
+    assert!(matches!(error, Error::InvalidOperation { .. }), "{error:?}");
+    assert!(
+        error
+            .to_string()
+            .starts_with("It is forbidden to re-use the same stream"),
+        "{error}"
+    );
+    bulk_insert
+        .store_with_id(&User::new("two"), "users/2")
+        .await?;
+    bulk_insert.finish().await?;
+
+    let (_, stored) = attachment(&store, "users/1", "first.bin")
+        .await?
+        .expect("stored");
+    assert!(stored == content);
+    assert!(attachment(&store, "users/1", "second.bin").await?.is_none());
+    assert!(raw_document(&store, "users/2").await?.is_some());
+    store.close().await;
+    Ok(())
+}
+
 /// Canceling a call while it streams an attachment breaks the bulk insert: the next calls
 /// and `finish` fail instead of sending a corrupt stream (or waiting forever).
 #[tokio::test]
@@ -1312,6 +1365,382 @@ async fn dropping_finishes_in_the_background() -> TestResult {
         tokio::time::sleep(std::time::Duration::from_millis(100)).await;
     }
     assert!(stored);
+    store.close().await;
+    Ok(())
+}
+
+// --- typed time series (Java `test/client/timeSeries/TypedBulkInsert.java`) -------------------
+
+/// Java's `TimeSeriesTypedSessionTest.HeartRateMeasure`.
+#[derive(Debug, Clone, Default, PartialEq, TimeSeriesValues)]
+struct HeartRateMeasure {
+    #[time_series_value(0)]
+    heart_rate: f64,
+}
+
+impl HeartRateMeasure {
+    fn create(heart_rate: f64) -> Self {
+        Self { heart_rate }
+    }
+}
+
+/// Java's `TimeSeriesTypedSessionTest.StockPrice`.
+#[derive(Debug, Clone, Default, PartialEq, TimeSeriesValues)]
+struct StockPrice {
+    #[time_series_value(0)]
+    open: f64,
+    #[time_series_value(1)]
+    close: f64,
+    #[time_series_value(2)]
+    high: f64,
+    #[time_series_value(3)]
+    low: f64,
+    #[time_series_value(4)]
+    volume: f64,
+}
+
+/// The typed entries of a time series, read through a session.
+async fn typed_time_series<V: TimeSeriesValues + Send + 'static>(
+    store: &DocumentStore,
+    id: &str,
+    name: Option<&str>,
+) -> Result<Vec<TypedTimeSeriesEntry<V>>> {
+    let mut session = store.open_session()?;
+    Ok(session
+        .typed_time_series_for::<V>(id, name)?
+        .get()
+        .await?
+        .unwrap_or_default())
+}
+
+// Java TypedBulkInsert.canCreateSimpleTimeSeries and canCreateSimpleTimeSeries2.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn typed_bulk_insert_can_create_simple_time_series() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    let baseline = base_line();
+    let id = "users/ayende";
+
+    let mut bulk_insert = store.bulk_insert()?;
+    bulk_insert.store_with_id(&User::new("Oren"), id).await?;
+    {
+        let mut series =
+            bulk_insert.typed_time_series_for::<HeartRateMeasure>(id, Some("heartrate"))?;
+        let measure = TypedTimeSeriesEntry::new(baseline, HeartRateMeasure::create(59.0))
+            .with_tag("watches/fitbit");
+        series.append_entry(&measure).await?;
+    }
+    bulk_insert.finish().await?;
+
+    let entries = typed_time_series::<HeartRateMeasure>(&store, id, Some("heartrate")).await?;
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].value.heart_rate, 59.0);
+    assert_eq!(entries[0].tag.as_deref(), Some("watches/fitbit"));
+    assert_eq!(entries[0].timestamp, baseline);
+
+    // Two appends at one timestamp: the last one stays.
+    let mut bulk_insert = store.bulk_insert()?;
+    {
+        let mut series =
+            bulk_insert.typed_time_series_for::<HeartRateMeasure>(id, Some("heartrate"))?;
+        let at = |minutes| baseline + Duration::minutes(minutes);
+        series
+            .append_with_tag(at(1), &HeartRateMeasure::create(59.0), "watches/fitbit")
+            .await?;
+        series
+            .append_with_tag(at(2), &HeartRateMeasure::create(60.0), "watches/fitbit")
+            .await?;
+        series
+            .append_with_tag(at(2), &HeartRateMeasure::create(61.0), "watches/fitbit")
+            .await?;
+    }
+    bulk_insert.finish().await?;
+    let entries = typed_time_series::<HeartRateMeasure>(&store, id, Some("heartrate")).await?;
+    assert_eq!(entries.len(), 3);
+    assert_eq!(entries[2].value.heart_rate, 61.0);
+    store.close().await;
+    Ok(())
+}
+
+// Java TypedBulkInsert.canCreateTimeSeriesWithoutPassingName.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn typed_bulk_insert_names_the_time_series_after_the_type() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    let baseline = base_line();
+    let id = "users/ayende";
+
+    let mut bulk_insert = store.bulk_insert()?;
+    bulk_insert.store_with_id(&User::new("Oren"), id).await?;
+    {
+        let mut series = bulk_insert.typed_time_series_for::<StockPrice>(id, None)?;
+        let price = StockPrice {
+            close: 1.0,
+            open: 2.0,
+            high: 3.0,
+            low: 4.0,
+            volume: 55.0,
+        };
+        series
+            .append_entry(&TypedTimeSeriesEntry::new(baseline, price).with_tag("tag"))
+            .await?;
+    }
+    bulk_insert.finish().await?;
+
+    let entries = typed_time_series::<StockPrice>(&store, id, None).await?;
+    assert_eq!(entries.len(), 1);
+    let value = &entries[0].value;
+    assert_eq!(value.close, 1.0);
+    assert_eq!(value.open, 2.0);
+    assert_eq!(value.high, 3.0);
+    assert_eq!(value.low, 4.0);
+    assert_eq!(value.volume, 55.0);
+    assert_eq!(entries[0].tag.as_deref(), Some("tag"));
+    assert_eq!(entries[0].timestamp, baseline);
+    // The values in index order, as the plain writer would send them.
+    assert_eq!(entries[0].values, [2.0, 1.0, 3.0, 4.0, 55.0]);
+
+    let mut session = store.open_session()?;
+    let user = session.load::<User>(id).await?.ok_or("no document")?;
+    assert_eq!(session.advanced().time_series_for(&user)?, ["StockPrices"]);
+    store.close().await;
+    Ok(())
+}
+
+// Java TypedBulkInsert.canDeleteTimestamp and usingDifferentTags.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn typed_bulk_insert_entries_read_as_plain_entries() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    let baseline = base_line();
+    let at = |minutes| baseline + Duration::minutes(minutes);
+    let id = "users/ayende";
+
+    let mut bulk_insert = store.bulk_insert()?;
+    bulk_insert.store_with_id(&User::new("Oren"), id).await?;
+    {
+        let mut series =
+            bulk_insert.typed_time_series_for::<HeartRateMeasure>(id, Some("heartrate"))?;
+        series
+            .append_with_tag(at(1), &HeartRateMeasure::create(59.0), "watches/fitbit")
+            .await?;
+        series
+            .append_with_tag(at(2), &HeartRateMeasure::create(69.0), "watches/apple")
+            .await?;
+        // Without a tag.
+        series
+            .append(at(3), &HeartRateMeasure::create(79.0))
+            .await?;
+    }
+    bulk_insert.finish().await?;
+
+    let entries = time_series(&store, id, "heartrate").await?;
+    assert_eq!(entries.len(), 3);
+    assert_eq!(entries[0].values, [59.0]);
+    assert_eq!(entries[0].tag.as_deref(), Some("watches/fitbit"));
+    assert_eq!(entries[0].timestamp, at(1));
+    assert_eq!(entries[1].values, [69.0]);
+    assert_eq!(entries[1].tag.as_deref(), Some("watches/apple"));
+    assert_eq!(entries[2].values, [79.0]);
+    assert_eq!(entries[2].tag, None);
+
+    {
+        let mut session = store.open_session()?;
+        session.time_series_for(id, "heartrate")?.delete_at(at(2))?;
+        session.save_changes().await?;
+    }
+    let entries = time_series(&store, id, "heartrate").await?;
+    assert_eq!(entries.len(), 2);
+    assert_eq!(entries[0].values, [59.0]);
+    assert_eq!(entries[0].timestamp, at(1));
+    assert_eq!(entries[1].values, [79.0]);
+    assert_eq!(entries[1].timestamp, at(3));
+    store.close().await;
+    Ok(())
+}
+
+// Java TypedBulkInsert.canStoreAndReadMultipleTimestamps and
+// canStoreAndReadMultipleTimeseriesForDifferentDocuments.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn typed_bulk_insert_can_store_and_read_multiple_timestamps() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    let baseline = base_line();
+    let at = |minutes| baseline + Duration::minutes(minutes);
+    let (ayende, grisha) = ("users/ayende", "users/grisha");
+
+    let mut bulk_insert = store.bulk_insert()?;
+    bulk_insert
+        .store_with_id(&User::new("Oren"), ayende)
+        .await?;
+    bulk_insert
+        .typed_time_series_for::<HeartRateMeasure>(ayende, None)?
+        .append_with_tag(at(1), &HeartRateMeasure::create(59.0), "watches/fitbit")
+        .await?;
+    // Another document and its time series in the same bulk insert.
+    bulk_insert
+        .store_with_id(&User::new("Grisha"), grisha)
+        .await?;
+    bulk_insert
+        .typed_time_series_for::<HeartRateMeasure>(grisha, None)?
+        .append_with_tag(at(1), &HeartRateMeasure::create(59.0), "watches/fitbit")
+        .await?;
+    bulk_insert.finish().await?;
+
+    let mut bulk_insert = store.bulk_insert()?;
+    {
+        let mut series = bulk_insert.typed_time_series_for::<HeartRateMeasure>(ayende, None)?;
+        series
+            .append_with_tag(at(2), &HeartRateMeasure::create(61.0), "watches/fitbit")
+            .await?;
+        series
+            .append_with_tag(
+                at(3),
+                &HeartRateMeasure::create(62.0),
+                "watches/apple-watch",
+            )
+            .await?;
+    }
+    {
+        let mut series = bulk_insert.typed_time_series_for::<HeartRateMeasure>(grisha, None)?;
+        let measure = TypedTimeSeriesEntry::new(at(2), HeartRateMeasure::create(61.0))
+            .with_tag("watches/fitbit");
+        series.append_entry(&measure).await?;
+    }
+    bulk_insert.finish().await?;
+
+    let entries = typed_time_series::<HeartRateMeasure>(&store, ayende, None).await?;
+    let read: Vec<_> = entries
+        .iter()
+        .map(|entry| {
+            (
+                entry.timestamp,
+                entry.value.heart_rate,
+                entry.tag.as_deref(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        read,
+        [
+            (at(1), 59.0, Some("watches/fitbit")),
+            (at(2), 61.0, Some("watches/fitbit")),
+            (at(3), 62.0, Some("watches/apple-watch")),
+        ]
+    );
+    let entries = typed_time_series::<HeartRateMeasure>(&store, grisha, None).await?;
+    let rates: Vec<f64> = entries.iter().map(|entry| entry.value.heart_rate).collect();
+    assert_eq!(rates, [59.0, 61.0]);
+    store.close().await;
+    Ok(())
+}
+
+// Java TypedBulkInsert.canGetTimeSeriesNames.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn typed_bulk_insert_time_series_are_named_in_the_metadata() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    let (karmel, ayende) = ("users/karmel", "users/ayende");
+    let price = StockPrice {
+        open: 7547.31,
+        close: 7123.5,
+        ..StockPrice::default()
+    };
+
+    let mut bulk_insert = store.bulk_insert()?;
+    bulk_insert
+        .store_with_id(&User::new("Karmel"), karmel)
+        .await?;
+    bulk_insert
+        .typed_time_series_for::<StockPrice>(karmel, Some("nasdaq2"))?
+        .append_with_tag(Utc::now(), &price, "web")
+        .await?;
+    bulk_insert.finish().await?;
+
+    let mut bulk_insert = store.bulk_insert()?;
+    bulk_insert
+        .typed_time_series_for::<HeartRateMeasure>(karmel, Some("heartrate2"))?
+        .append_with_tag(Utc::now(), &HeartRateMeasure::create(76.0), "watches/apple")
+        .await?;
+    bulk_insert.finish().await?;
+
+    let mut bulk_insert = store.bulk_insert()?;
+    bulk_insert
+        .store_with_id(&User::new("Oren"), ayende)
+        .await?;
+    bulk_insert
+        .typed_time_series_for::<StockPrice>(ayende, Some("nasdaq"))?
+        .append_with_tag(Utc::now(), &price, "web")
+        .await?;
+    bulk_insert.finish().await?;
+
+    let mut bulk_insert = store.bulk_insert()?;
+    bulk_insert
+        .typed_time_series_for::<HeartRateMeasure>(ayende, Some("heartrate"))?
+        .append_with_tag(Utc::now(), &HeartRateMeasure::create(58.0), "fitbit")
+        .await?;
+    bulk_insert.finish().await?;
+
+    let mut session = store.open_session()?;
+    let user = session.load::<User>(ayende).await?.ok_or("no document")?;
+    // sorted
+    assert_eq!(
+        session.advanced().time_series_for(&user)?,
+        ["heartrate", "nasdaq"]
+    );
+    let user = session.load::<User>(karmel).await?.ok_or("no document")?;
+    assert_eq!(
+        session.advanced().time_series_for(&user)?,
+        ["heartrate2", "nasdaq2"]
+    );
+    store.close().await;
+    Ok(())
+}
+
+/// The typed writer checks the id and the name as the plain one does, and uses the
+/// conventions' collection name for the type.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn typed_bulk_insert_checks_its_arguments_and_follows_the_conventions() -> TestResult {
+    let db = database().await?;
+    let store = store_with(&db, |conventions| {
+        conventions.find_collection_name(|entity| {
+            entity.is::<HeartRateMeasure>().then(|| "Pulse".to_owned())
+        })
+    })?;
+    let baseline = base_line();
+
+    let mut bulk_insert = store.bulk_insert()?;
+    bulk_insert
+        .store_with_id(&User::new("Oren"), "users/1")
+        .await?;
+    for (id, name) in [
+        ("", Some("heartrate")),
+        ("users/1", Some("")),
+        ("users/1", Some("INC:heartrate")),
+    ] {
+        let error = bulk_insert
+            .typed_time_series_for::<HeartRateMeasure>(id, name)
+            .unwrap_err();
+        assert!(
+            matches!(error, Error::InvalidArgument { .. }),
+            "{id:?} {name:?}: {error:?}"
+        );
+    }
+    bulk_insert
+        .typed_time_series_for::<HeartRateMeasure>("users/1", None)?
+        .append(baseline, &HeartRateMeasure::create(60.0))
+        .await?;
+    bulk_insert.finish().await?;
+
+    let entries = time_series(&store, "users/1", "Pulse").await?;
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].values, [60.0]);
     store.close().await;
     Ok(())
 }

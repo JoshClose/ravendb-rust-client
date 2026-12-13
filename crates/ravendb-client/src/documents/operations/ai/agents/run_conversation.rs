@@ -18,11 +18,15 @@
 
 use super::{AiAgentActionResponse, AiAgentArtificialActionResponse, ConversationResult};
 use crate::documents::ai::{AiConversationCreationOptions, AiOutputOptions, ContentPart};
-use crate::documents::commands::batches::{CommandData, multipart};
+use crate::documents::commands::batches::{
+    CommandData, StreamFailure, multipart_body, stream_failure_error, validate_attachment_streams,
+};
 use crate::documents::conventions::DocumentConventions;
 use crate::documents::operations::MaintenanceOperation;
+use crate::documents::operations::attachments::AttachmentContent;
 use crate::exceptions::{BoxError, Error, Result, dispatcher};
 use crate::http::raven_command::take_result;
+use crate::http::request_executor::compression_encoding;
 use crate::http::{
     HttpCache, RavenCommand, RavenRequest, RavenResponse, RequestBody, ResponseDisposeHandling,
     ResponseType, ServerNode,
@@ -251,6 +255,17 @@ impl<T> RunConversationOperation<T> {
     ///
     /// When set, even to an empty list, the turn is sent as a `multipart/mixed` request, as C#
     /// sends it: the turn's JSON, then `{"Commands":[…]}`, then each attachment's content.
+    /// The two JSON parts are compressed as the conventions say (`use_http_compression` and
+    /// `http_compression_algorithm`) and name their `Content-Encoding`; the attachments are
+    /// sent as they are.
+    ///
+    /// The body is streamed, as a batch with attachments is (see
+    /// [`SingleNodeBatchCommand`](crate::documents::commands::batches::SingleNodeBatchCommand)):
+    /// content given as a [`StreamBody`](crate::http::StreamBody) is read while the turn is
+    /// sent. A stream is read once, so each put needs its own, and a turn whose stream was
+    /// read can't be sent again (to another node after a failure): that fails with
+    /// [`Error::InvalidOperation`]. Give the content as bytes when the turn must survive a
+    /// failover.
     #[must_use]
     pub fn attachment_commands(mut self, commands: Vec<Box<dyn CommandData>>) -> Self {
         self.attachment_commands = Some(commands);
@@ -326,7 +341,7 @@ struct Attachments {
     /// `{"Commands":[…]}`.
     commands: Bytes,
     /// Each attachment's content, in the commands' order.
-    contents: Vec<Bytes>,
+    contents: Vec<AttachmentContent>,
 }
 
 impl<T: DeserializeOwned + Send + 'static> MaintenanceOperation for RunConversationOperation<T> {
@@ -355,14 +370,19 @@ impl<T: DeserializeOwned + Send + 'static> MaintenanceOperation for RunConversat
                     .iter()
                     .map(|command| command.to_json(conventions))
                     .collect::<Result<Vec<_>>>()?;
+                // Port of the command's constructor: the streams are checked when the
+                // command is made (PutAttachmentCommandHelper.TryValidateStream skips content
+                // that is already in remote storage, and so does `attachment_content`).
+                let contents: Vec<&AttachmentContent> = commands
+                    .iter()
+                    .filter_map(|command| command.attachment_content())
+                    .collect();
+                validate_attachment_streams(&contents)?;
                 Some(Attachments {
                     commands: serde_json::to_vec(&Commands { commands: &json })
                         .map(Bytes::from)
                         .map_err(|e| Error::serialization("the attachment commands", e))?,
-                    contents: commands
-                        .iter()
-                        .filter_map(|command| command.attachment_content().cloned())
-                        .collect(),
+                    contents: contents.into_iter().cloned().collect(),
                 })
             }
         };
@@ -384,6 +404,8 @@ impl<T: DeserializeOwned + Send + 'static> MaintenanceOperation for RunConversat
             cancel_pending_action_tools: self.cancel_pending_action_tools,
             body: Bytes::from(body),
             attachments,
+            encoding: compression_encoding(conventions),
+            stream_failure: StreamFailure::default(),
             raft_unique_request_id,
             result: None,
         })
@@ -401,6 +423,12 @@ pub struct RunConversationCommand<T> {
     cancel_pending_action_tools: bool,
     body: Bytes,
     attachments: Option<Attachments>,
+    /// The `Content-Encoding` of the JSON parts of a multipart turn (C#'s
+    /// `BlittableJsonContent` with the conventions).
+    encoding: Option<&'static str>,
+    /// Why an attachment's stream failed while the turn was sent, for the error of the next
+    /// attempt.
+    stream_failure: StreamFailure,
     raft_unique_request_id: String,
     result: Option<ConversationResult<T>>,
 }
@@ -483,10 +511,25 @@ impl<T: DeserializeOwned + Send + 'static> RavenCommand for RunConversationComma
         let Some(attachments) = &self.attachments else {
             return Ok(RavenRequest::post(url).with_body(RequestBody::Json(self.body.clone())));
         };
+        // C# rewinds the streams here (PutAttachmentCommandHelper.PrepareStream); a stream
+        // that was read can't be.
+        let contents: Vec<&AttachmentContent> = attachments.contents.iter().collect();
+        if let Err(error) = validate_attachment_streams(&contents) {
+            return Err(stream_failure_error(
+                &self.stream_failure,
+                "conversation turn",
+                error,
+            ));
+        }
         let boundary = uuid::Uuid::new_v4().to_string();
-        let contents: Vec<&Bytes> = attachments.contents.iter().collect();
-        let body = multipart(&[&self.body, &attachments.commands], &contents, &boundary);
-        let mut request = RavenRequest::post(url).with_body(RequestBody::Bytes(body));
+        let body = multipart_body(
+            &[&self.body, &attachments.commands],
+            self.encoding,
+            &contents,
+            &boundary,
+            &self.stream_failure,
+        )?;
+        let mut request = RavenRequest::post(url).with_body(RequestBody::Stream(body));
         request.add_header(
             http::header::CONTENT_TYPE.as_str(),
             &format!("multipart/mixed; boundary=\"{boundary}\""),

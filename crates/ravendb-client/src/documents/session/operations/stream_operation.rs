@@ -14,18 +14,27 @@
 //! property doesn't break it. An `Error` property, before or after the results, fails the
 //! stream with the server's message.
 //!
-//! A time-series query result is read as a whole, its entries included; C#'s
-//! `SetResultForTimeSeries` and `TimeSeriesStreamEnumerator` stream the entries of each result
-//! one by one. `TimeSeriesStreamOperation` (streaming one document's time series) isn't
-//! ported.
+//! Time series are streamed two ways, both entry by entry:
+//! - [`TimeSeriesStreamOperation`] asks for one time series of one document
+//!   (`streams/timeseries`); the response is a document stream whose results are the entries.
+//! - A time-series query is a query stream whose results are
+//!   `{"@metadata":{…},"__timeSeriesQueryFunction…":[entry,…]}`. [`YieldTimeSeriesStreamResults`]
+//!   (C#'s `SetResultForTimeSeries` and `TimeSeriesStreamEnumerator`) reads each result's
+//!   metadata, then its entries one at a time, so a long series is never held in memory.
+//!
+//! C#'s parser accepts a comma before the end of an array, and the server writes one after
+//! the last entry of `streams/timeseries`; this reader accepts it too.
 
+use crate::constants::documents::metadata;
 use crate::documents::commands::{QueryStreamCommand, StreamCommand, StreamResultResponse};
 use crate::documents::queries::IndexQuery;
 use crate::documents::session::AdvancedSessionOperations;
 use crate::documents::session::stream_query_statistics::StreamQueryStatistics;
 use crate::exceptions::{Error, Result};
+use crate::serde::{format_date_time, format_time_span};
 use crate::util::escape_data_string;
 use bytes::{Buf, Bytes, BytesMut};
+use chrono::{DateTime, TimeDelta, Utc};
 use futures_util::stream::BoxStream;
 use futures_util::{Stream, StreamExt};
 use http::StatusCode;
@@ -105,6 +114,90 @@ impl StreamOperation {
         response: StreamResultResponse,
     ) -> Result<YieldStreamResults> {
         YieldStreamResults::initialize(response, self.is_query_stream).await
+    }
+
+    /// Port of `SetResultForTimeSeriesAsync`: as [`set_result`](Self::set_result), for a
+    /// time-series query, whose results are read entry by entry.
+    pub(crate) async fn set_result_for_time_series(
+        &self,
+        response: StreamResultResponse,
+    ) -> Result<YieldTimeSeriesStreamResults> {
+        let results = YieldStreamResults::initialize(response, self.is_query_stream).await?;
+        Ok(YieldTimeSeriesStreamResults::new(results))
+    }
+}
+
+/// Port of `TimeSeriesStreamOperation`: the request that streams the entries of one time
+/// series of one document.
+#[derive(Debug)]
+pub(crate) struct TimeSeriesStreamOperation {
+    doc_id: String,
+    name: String,
+    from: Option<DateTime<Utc>>,
+    to: Option<DateTime<Utc>>,
+    offset: Option<TimeDelta>,
+}
+
+impl TimeSeriesStreamOperation {
+    /// Port of the `TimeSeriesStreamOperation(session, docId, name, from, to, offset)`
+    /// constructor.
+    pub(crate) fn new(
+        doc_id: impl Into<String>,
+        name: impl Into<String>,
+        from: Option<DateTime<Utc>>,
+        to: Option<DateTime<Utc>>,
+        offset: Option<TimeDelta>,
+    ) -> Result<Self> {
+        let doc_id = doc_id.into();
+        let name = name.into();
+        if doc_id.is_empty() {
+            return Err(Error::invalid_argument(
+                "Value cannot be null. (Parameter 'docId')",
+            ));
+        }
+        if name.is_empty() {
+            return Err(Error::invalid_argument(
+                "Value cannot be null. (Parameter 'name')",
+            ));
+        }
+        Ok(Self {
+            doc_id,
+            name,
+            from,
+            to,
+            offset,
+        })
+    }
+
+    /// Port of `CreateRequest()`: `streams/timeseries?` plus the parameters, each followed
+    /// by `&`, as C# builds it. Like the document streams, it doesn't count as a session
+    /// request.
+    pub(crate) fn create_request(&self) -> StreamCommand {
+        let mut url = String::from("streams/timeseries?");
+        let _ = write!(url, "docId={}&", escape_data_string(&self.doc_id));
+        let _ = write!(url, "name={}&", escape_data_string(&self.name));
+        if let Some(from) = &self.from {
+            let _ = write!(url, "from={}&", format_date_time(from));
+        }
+        if let Some(to) = &self.to {
+            let _ = write!(url, "to={}&", format_date_time(to));
+        }
+        if let Some(offset) = &self.offset {
+            let _ = write!(url, "offset={}&", format_signed_time_span(offset));
+        }
+        StreamCommand::new(url)
+    }
+}
+
+/// .NET's `TimeSpan.ToString()` (the constant format, `[-][d.]hh:mm:ss[.fffffff]`), which C#
+/// appends to the URL as it is.
+fn format_signed_time_span(value: &TimeDelta) -> String {
+    let magnitude = value.abs().to_std().unwrap_or_default();
+    let text = format_time_span(&magnitude);
+    if *value < TimeDelta::zero() {
+        format!("-{text}")
+    } else {
+        text
     }
 }
 
@@ -204,27 +297,33 @@ impl YieldStreamResults {
 
     /// Port of `MoveNextAsync`: the next result, or `None` after the last one.
     pub(crate) async fn next(&mut self) -> Result<Option<Value>> {
-        if self.done {
+        if !self.move_next().await? {
             return Ok(None);
         }
-        match self.reader.peek().await? {
-            Some(b']') => {
-                self.reader.advance(1);
-                self.finish().await?;
-                self.done = true;
-                return Ok(None);
-            }
-            Some(b',') if !self.first_result => self.reader.advance(1),
-            Some(_) if self.first_result => {}
-            found => {
-                return Err(invalid_json(format!(
-                    "expected ',' or ']' in the results, found {}",
-                    describe(found)
-                )));
-            }
-        }
-        self.first_result = false;
         self.reader.read_parsed_value().await.map(Some)
+    }
+
+    /// As [`next`](Self::next), with the result as the bytes of its JSON.
+    pub(crate) async fn next_raw(&mut self) -> Result<Option<Bytes>> {
+        if !self.move_next().await? {
+            return Ok(None);
+        }
+        self.reader.read_value().await.map(Some)
+    }
+
+    /// Moves to the next result: `false` after the last one, once the end of the response
+    /// was read.
+    async fn move_next(&mut self) -> Result<bool> {
+        if self.done {
+            return Ok(false);
+        }
+        if self.reader.next_in_array(self.first_result).await? {
+            self.first_result = false;
+            return Ok(true);
+        }
+        self.finish().await?;
+        self.done = true;
+        Ok(false)
     }
 
     /// After the results: C# expects the end of the object. Properties written after the
@@ -261,6 +360,156 @@ impl YieldStreamResults {
             Ok(results.next().await?.map(|value| (value, results)))
         })
     }
+
+    /// The results as a stream of the bytes of their JSON; it ends after the first error.
+    pub(crate) fn into_raw_stream(self) -> impl Stream<Item = Result<Bytes>> + Send + 'static {
+        futures_util::stream::try_unfold(self, |mut results| async move {
+            Ok(results.next_raw().await?.map(|value| (value, results)))
+        })
+    }
+}
+
+/// What [`YieldTimeSeriesStreamResults`] reads from the response of a time-series query.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum TimeSeriesStreamEvent {
+    /// The start of a result: its object without the time series, which is its `@metadata`
+    /// (C#'s `YieldStreamResults.Current` of a time-series stream).
+    Result(Value),
+    /// The JSON of the next entry of the result (C#'s `TimeSeriesStreamEnumerator.Current`).
+    Entry(Bytes),
+    /// The result has no more entries.
+    EndOfEntries,
+}
+
+/// Where [`YieldTimeSeriesStreamResults`] is in the response.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum TimeSeriesStreamPosition {
+    /// Between results; `first` until a result was read.
+    Results {
+        first: bool,
+    },
+    /// In the entries of a result; `first` until an entry was read.
+    Entries {
+        first: bool,
+    },
+    Done,
+}
+
+/// Port of `YieldStreamResults` with `isTimeSeriesStream` and of `TimeSeriesStreamEnumerator`:
+/// the results of a time-series query stream, read one token at a time: a result's metadata,
+/// then each of its entries.
+///
+/// Each result is `{"@metadata":{…},"__timeSeriesQueryFunction…":[entry,…]}`. C# reads the
+/// first property whatever its name and requires the name of the second to start with
+/// `__timeSeriesQueryFunction`; here the first must be `@metadata` and the second may have
+/// any name (an alias given in RQL), as long as its value is an array.
+pub(crate) struct YieldTimeSeriesStreamResults {
+    results: YieldStreamResults,
+    position: TimeSeriesStreamPosition,
+}
+
+impl YieldTimeSeriesStreamResults {
+    fn new(results: YieldStreamResults) -> Self {
+        Self {
+            results,
+            position: TimeSeriesStreamPosition::Results { first: true },
+        }
+    }
+
+    /// The query statistics, read before the first result.
+    pub(crate) fn statistics(&self) -> Option<&StreamQueryStatistics> {
+        self.results.statistics()
+    }
+
+    /// Port of `YieldStreamResults.MoveNextAsync` and `TimeSeriesStreamEnumerator`'s
+    /// `InitializeAsync`, `MoveNextAsync` and `DisposeAsync`: what comes next in the
+    /// response, or `None` after the last result.
+    pub(crate) async fn next(&mut self) -> Result<Option<TimeSeriesStreamEvent>> {
+        match self.position {
+            TimeSeriesStreamPosition::Done => Ok(None),
+            TimeSeriesStreamPosition::Results { first } => {
+                let reader = &mut self.results.reader;
+                if !reader.next_in_array(first).await? {
+                    self.results.finish().await?;
+                    self.position = TimeSeriesStreamPosition::Done;
+                    return Ok(None);
+                }
+                // `ReadPropertyAsync`: the result's first property, its metadata.
+                reader.expect(b'{').await?;
+                let name = reader.read_property_name().await?;
+                if name != metadata::KEY {
+                    return Err(not_a_time_series_result(format!(
+                        "it starts with '{name}', not '{}'",
+                        metadata::KEY
+                    )));
+                }
+                reader.expect(b':').await?;
+                let value = reader.read_parsed_value().await?;
+                let mut result = Map::new();
+                result.insert(name, value);
+                // `TimeSeriesStreamEnumerator.InitializeAsync`: the name of the time series
+                // and the start of its entries.
+                match reader.peek().await? {
+                    Some(b',') => reader.advance(1),
+                    Some(b'}') => {
+                        return Err(not_a_time_series_result("it has no time series".to_owned()));
+                    }
+                    found => {
+                        return Err(invalid_json(format!(
+                            "expected ',' after the metadata of a result, found {}",
+                            describe(found)
+                        )));
+                    }
+                }
+                let name = reader.read_property_name().await?;
+                reader.expect(b':').await?;
+                match reader.peek().await? {
+                    // The start of the entries, or a response that ends here.
+                    Some(b'[') | None => reader.expect(b'[').await?,
+                    found => {
+                        return Err(not_a_time_series_result(format!(
+                            "'{name}' is not a list of entries (found {})",
+                            describe(found)
+                        )));
+                    }
+                }
+                self.position = TimeSeriesStreamPosition::Entries { first: true };
+                Ok(Some(TimeSeriesStreamEvent::Result(Value::Object(result))))
+            }
+            TimeSeriesStreamPosition::Entries { first } => {
+                let reader = &mut self.results.reader;
+                if reader.next_in_array(first).await? {
+                    let entry = reader.read_value().await?;
+                    self.position = TimeSeriesStreamPosition::Entries { first: false };
+                    return Ok(Some(TimeSeriesStreamEvent::Entry(entry)));
+                }
+                // `TimeSeriesStreamEnumerator.DisposeAsync`: the end of the result.
+                reader.expect(b'}').await?;
+                self.position = TimeSeriesStreamPosition::Results { first: false };
+                Ok(Some(TimeSeriesStreamEvent::EndOfEntries))
+            }
+        }
+    }
+
+    /// The events as a stream; it ends after the first error.
+    pub(crate) fn into_stream(
+        self,
+    ) -> impl Stream<Item = Result<TimeSeriesStreamEvent>> + Send + 'static {
+        futures_util::stream::try_unfold(self, |mut results| async move {
+            Ok(results.next().await?.map(|event| (event, results)))
+        })
+    }
+}
+
+/// The error of a stream result that isn't the result of a time-series query.
+fn not_a_time_series_result(details: String) -> Error {
+    Error::InvalidData {
+        message: format!(
+            "The stream result is not the result of a time-series query: {details}. Select the \
+             time series with select_time_series or 'select timeseries(…)'."
+        ),
+        source: None,
+    }
 }
 
 #[cfg(test)]
@@ -271,6 +520,27 @@ impl YieldStreamResults {
         Self::initialize_body(chunks, StatusCode::OK, false)
             .await
             .unwrap()
+    }
+}
+
+#[cfg(test)]
+impl YieldStreamResults {
+    /// The results of a document stream whose body `body` gives.
+    pub(crate) async fn for_test_chunks(
+        body: impl Stream<Item = Result<Bytes>> + Send + 'static,
+    ) -> Result<Self> {
+        Self::initialize_body(body, StatusCode::OK, false).await
+    }
+}
+
+#[cfg(test)]
+impl YieldTimeSeriesStreamResults {
+    /// The results of a time-series query stream whose body `body` gives.
+    pub(crate) async fn for_test(
+        body: impl Stream<Item = Result<Bytes>> + Send + 'static,
+    ) -> Result<Self> {
+        let results = YieldStreamResults::initialize_body(body, StatusCode::OK, true).await?;
+        Ok(Self::new(results))
     }
 }
 
@@ -366,6 +636,33 @@ impl JsonStreamReader {
     /// Consumes `count` bytes already seen with [`peek`](Self::peek).
     pub(crate) fn advance(&mut self, count: usize) {
         self.buffer.advance(count);
+    }
+
+    /// Moves to the next value of an array (`first`: none was read yet): consumes the comma
+    /// before it and returns `true`, or consumes the `]` and returns `false`.
+    ///
+    /// A comma before the `]` is accepted, as C#'s parser does: the server writes one after
+    /// the last entry of `streams/timeseries`.
+    pub(crate) async fn next_in_array(&mut self, first: bool) -> Result<bool> {
+        match self.peek().await? {
+            Some(b']') => {
+                self.advance(1);
+                Ok(false)
+            }
+            Some(b',') if !first => {
+                self.advance(1);
+                if self.peek().await? == Some(b']') {
+                    self.advance(1);
+                    return Ok(false);
+                }
+                Ok(true)
+            }
+            Some(_) if first => Ok(true),
+            found => Err(invalid_json(format!(
+                "expected ',' or ']' in the results, found {}",
+                describe(found)
+            ))),
+        }
     }
 
     /// Consumes the next non-whitespace byte, which must be `expected`.
@@ -655,8 +952,9 @@ mod tests {
             b"[]",
             b"{\"Results\":{}}",
             b"{\"Results\":[1 2]}",
-            b"{\"Results\":[1,]}",
+            b"{\"Results\":[1,,]}",
             b"{\"Results\":[,1]}",
+            b"{\"Results\":[,]}",
             b"{\"Results\":[{\"a\":1}",
             b"{\"Results\":[{\"a\":1},",
             b"{\"Results\":[{\"a\":tru}]}",
@@ -698,6 +996,308 @@ mod tests {
                     serde_json::json!(-1.5e10)
                 ]
             );
+        }
+    }
+
+    /// Captured from a 6.2.24 server: `streams/timeseries?docId=users%2F1&name=Heartrate&`.
+    const TIME_SERIES_BODY: &str =
+        include_str!("../../../../tests/fixtures/streaming/time_series_stream.json");
+
+    /// Captured from a 6.2.24 server: `from Users select timeseries(from Heartrate) as
+    /// __timeSeriesQueryFunction` (what `select_time_series` sends), streamed.
+    const TIME_SERIES_QUERY_BODY: &str =
+        include_str!("../../../../tests/fixtures/streaming/time_series_query_stream_raw.json");
+
+    /// Captured from a 6.2.24 server: the same with `group by '1 month' select min(), max(),
+    /// avg(), count()`.
+    const TIME_SERIES_AGGREGATION_BODY: &str = include_str!(
+        "../../../../tests/fixtures/streaming/time_series_query_stream_aggregation.json"
+    );
+
+    #[tokio::test]
+    async fn a_comma_before_the_end_of_the_results_is_accepted() {
+        // C#'s parser accepts it, and `streams/timeseries` ends its entries with one.
+        let (_, values) = read_all(split(b"{\"Results\":[1,2,]}", &[]), false)
+            .await
+            .unwrap();
+        assert_eq!(values, vec![Value::from(1), Value::from(2)]);
+        let (_, values) = read_all(split(b"{\"Results\":[1 , ] }", &[]), false)
+            .await
+            .unwrap();
+        assert_eq!(values, vec![Value::from(1)]);
+    }
+
+    /// The entries of a `streams/timeseries` response delivered in the given chunks.
+    async fn read_time_series(chunks: Vec<Bytes>) -> Result<Vec<Value>> {
+        let results = results_of(chunks.into_iter().map(Ok).collect(), false).await?;
+        assert!(results.statistics().is_none());
+        let entries: Vec<Bytes> = results.into_raw_stream().try_collect().await?;
+        Ok(entries
+            .iter()
+            .map(|entry| serde_json::from_slice(entry).unwrap())
+            .collect())
+    }
+
+    #[tokio::test]
+    async fn reads_a_time_series_stream_split_at_every_byte() {
+        let body = TIME_SERIES_BODY.as_bytes();
+        // The server ends the entries with a comma, which isn't JSON.
+        assert!(TIME_SERIES_BODY.ends_with("},]}"));
+        assert!(serde_json::from_str::<Value>(TIME_SERIES_BODY).is_err());
+        let expected = serde_json::json!([
+            { "Tag": "watches/fitbit", "Timestamp": "2026-01-01T00:01:00.0000000Z", "Values": [59.0], "IsRollup": false },
+            { "Tag": null, "Timestamp": "2026-01-01T00:02:00.0000000Z", "Values": [79.0, 1.5], "IsRollup": false },
+            { "Tag": "watches/apple", "Timestamp": "2026-02-01T00:03:00.0000000Z", "Values": [69.0], "IsRollup": false },
+        ]);
+        for at in 0..=body.len() {
+            let entries = read_time_series(split(body, &[at]))
+                .await
+                .unwrap_or_else(|e| panic!("split at {at}: {e}"));
+            assert_eq!(Value::Array(entries), expected, "split at {at}");
+        }
+        let at: Vec<usize> = (1..body.len()).collect();
+        let entries = read_time_series(split(body, &at)).await.unwrap();
+        assert_eq!(Value::Array(entries), expected);
+
+        // A document or a time series that doesn't exist.
+        let entries = read_time_series(split(b"{\"Results\":[]}", &[]))
+            .await
+            .unwrap();
+        assert!(entries.is_empty());
+    }
+
+    /// Every event of a time-series query stream delivered in the given chunks.
+    async fn read_time_series_query(
+        chunks: Vec<Bytes>,
+    ) -> Result<(Option<StreamQueryStatistics>, Vec<TimeSeriesStreamEvent>)> {
+        let body = stream::iter(chunks.into_iter().map(Ok).collect::<Vec<Result<Bytes>>>());
+        let results = YieldTimeSeriesStreamResults::for_test(body).await?;
+        let statistics = results.statistics().cloned();
+        let events = results.into_stream().try_collect().await?;
+        Ok((statistics, events))
+    }
+
+    /// What reading `body` must give: for each result its metadata, each entry of its time
+    /// series and the end of the entries.
+    fn expected_events(body: &str) -> Vec<TimeSeriesStreamEvent> {
+        let full: Value = serde_json::from_str(body).unwrap();
+        let mut events = Vec::new();
+        for result in full["Results"].as_array().unwrap() {
+            let result = result.as_object().unwrap();
+            assert_eq!(result.len(), 2);
+            events.push(TimeSeriesStreamEvent::Result(
+                serde_json::json!({ "@metadata": result["@metadata"] }),
+            ));
+            let (_, entries) = result
+                .iter()
+                .find(|(name, _)| *name != "@metadata")
+                .unwrap();
+            for entry in entries.as_array().unwrap() {
+                events.push(TimeSeriesStreamEvent::Entry(Bytes::from(entry.to_string())));
+            }
+            events.push(TimeSeriesStreamEvent::EndOfEntries);
+        }
+        events
+    }
+
+    /// Compares events, the entries by their JSON value (the fixture's number formatting
+    /// differs from serde's).
+    fn assert_events(actual: &[TimeSeriesStreamEvent], expected: &[TimeSeriesStreamEvent]) {
+        fn normalize(event: &TimeSeriesStreamEvent) -> (u8, Value) {
+            match event {
+                TimeSeriesStreamEvent::Result(value) => (0, value.clone()),
+                TimeSeriesStreamEvent::Entry(entry) => (1, serde_json::from_slice(entry).unwrap()),
+                TimeSeriesStreamEvent::EndOfEntries => (2, Value::Null),
+            }
+        }
+        let actual: Vec<_> = actual.iter().map(normalize).collect();
+        let expected: Vec<_> = expected.iter().map(normalize).collect();
+        assert_eq!(actual, expected);
+    }
+
+    #[tokio::test]
+    async fn reads_a_time_series_query_stream_split_at_every_byte() {
+        for text in [TIME_SERIES_QUERY_BODY, TIME_SERIES_AGGREGATION_BODY] {
+            let body = text.as_bytes();
+            let expected = expected_events(text);
+            // Three results: one without entries, one with three or two, one with two.
+            assert_eq!(
+                expected
+                    .iter()
+                    .filter(|event| matches!(event, TimeSeriesStreamEvent::Result(_)))
+                    .count(),
+                3
+            );
+            for at in 0..=body.len() {
+                let (statistics, events) = read_time_series_query(split(body, &[at]))
+                    .await
+                    .unwrap_or_else(|e| panic!("split at {at}: {e}"));
+                let statistics = statistics.unwrap();
+                assert_eq!(statistics.index_name.as_deref(), Some("collection/Users"));
+                assert_eq!(statistics.total_results, 3);
+                assert_events(&events, &expected);
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn reads_a_time_series_query_stream_one_byte_at_a_time() {
+        for text in [TIME_SERIES_QUERY_BODY, TIME_SERIES_AGGREGATION_BODY] {
+            let body = text.as_bytes();
+            let at: Vec<usize> = (1..body.len()).collect();
+            let (_, events) = read_time_series_query(split(body, &at)).await.unwrap();
+            assert_events(&events, &expected_events(text));
+            // In chunks of 7 bytes, so tokens straddle chunks every which way.
+            let at: Vec<usize> = (1..body.len()).filter(|i| i % 7 == 0).collect();
+            let (_, events) = read_time_series_query(split(body, &at)).await.unwrap();
+            assert_events(&events, &expected_events(text));
+        }
+    }
+
+    const STATISTICS: &str = r#""ResultEtag":1,"IsStale":false,"IndexName":"collection/Users","TotalResults":1,"IndexTimestamp":"0001-01-01T00:00:00.0000000Z""#;
+
+    #[tokio::test]
+    async fn a_time_series_query_stream_accepts_aliases_and_spaces() {
+        // An alias given in RQL names the time series; C# insists on its own name.
+        let body = format!(
+            "{{{STATISTICS}, \"Results\" : [ {{ \"@metadata\" : {{\"@id\":\"users/1\"}} , \"heartrate\" : [ {{\"Values\":[1]}} , {{\"Values\":[2]}} , ] }} , ] , \"Extra\": 1 }}"
+        );
+        let (_, events) = read_time_series_query(split(body.as_bytes(), &[]))
+            .await
+            .unwrap();
+        assert_events(
+            &events,
+            &[
+                TimeSeriesStreamEvent::Result(
+                    serde_json::json!({ "@metadata": { "@id": "users/1" } }),
+                ),
+                TimeSeriesStreamEvent::Entry(Bytes::from_static(b"{\"Values\":[1]}")),
+                TimeSeriesStreamEvent::Entry(Bytes::from_static(b"{\"Values\":[2]}")),
+                TimeSeriesStreamEvent::EndOfEntries,
+            ],
+        );
+        let body = format!("{{{STATISTICS},\"Results\":[]}}");
+        let (statistics, events) = read_time_series_query(split(body.as_bytes(), &[]))
+            .await
+            .unwrap();
+        assert!(statistics.is_some());
+        assert!(events.is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_time_series_query_stream_fails_on_other_results_and_errors() {
+        let failure = |results: &str| {
+            let body = format!("{{{STATISTICS},\"Results\":[{results}");
+            async move {
+                let body = stream::iter([Ok(Bytes::from(body))]);
+                let results = YieldTimeSeriesStreamResults::for_test(body).await.unwrap();
+                let events: Vec<Result<TimeSeriesStreamEvent>> =
+                    results.into_stream().collect().await;
+                let (last, before) = events.split_last().unwrap();
+                assert!(before.iter().all(Result::is_ok), "{before:?}");
+                last.as_ref().unwrap_err().to_string()
+            }
+        };
+        // A document, not a time-series result.
+        let error = failure(r#"{"Name":"a","@metadata":{}}]}"#).await;
+        assert!(
+            error.contains("not the result of a time-series query"),
+            "{error}"
+        );
+        assert!(error.contains("'Name'"), "{error}");
+        // A projection of something else.
+        let error = failure(r#"{"@metadata":{},"Name":"a"}]}"#).await;
+        assert!(error.contains("'Name' is not a list of entries"), "{error}");
+        // What the server sends for a declared time-series function: no time series.
+        let error = failure(r#"{"@metadata":{}}]}"#).await;
+        assert!(error.contains("it has no time series"), "{error}");
+        // Truncated, in a result and in the entries.
+        for results in [
+            r#"{"@metadata":{"#,
+            r#"{"@metadata":{},"#,
+            r#"{"@metadata":{},"ts":"#,
+            r#"{"@metadata":{},"ts":[{"Values":[1]}"#,
+            r#"{"@metadata":{},"ts":[{"Values":[1]},"#,
+            r#"{"@metadata":{},"ts":[{"Values":[1]}]"#,
+            r#"{"@metadata":{},"ts":[{"Values":[1]}]}"#,
+            r#"{"@metadata":{},"ts":[{"Values":[1]}]}]"#,
+        ] {
+            let error = failure(results).await;
+            assert!(error.contains("Invalid JSON"), "{results}: {error}");
+        }
+        // More than the time series in a result.
+        let error = failure(r#"{"@metadata":{},"ts":[],"Name":"a"}]}"#).await;
+        assert!(error.contains("expected '}'"), "{error}");
+        // An error the server writes after the results it could send.
+        let error = failure(r#"{"@metadata":{},"ts":[]}],"Error":"boom"}"#).await;
+        assert_eq!(
+            error,
+            Error::Server {
+                type_name: String::new(),
+                message: "boom".to_owned(),
+                status: StatusCode::OK,
+            }
+            .to_string()
+        );
+        // A failing connection passes through.
+        let body = stream::iter([
+            Ok(Bytes::from(format!(
+                "{{{STATISTICS},\"Results\":[{{\"@metadata\":{{}},\"ts\":[{{}}"
+            ))),
+            Err(Error::invalid_operation("connection reset")),
+        ]);
+        let results = YieldTimeSeriesStreamResults::for_test(body).await.unwrap();
+        let events: Vec<Result<TimeSeriesStreamEvent>> = results.into_stream().collect().await;
+        assert_eq!(events.len(), 3);
+        assert!(matches!(&events[2], Err(Error::InvalidOperation { .. })));
+    }
+
+    #[test]
+    fn builds_time_series_stream_urls_like_csharp() {
+        let operation =
+            TimeSeriesStreamOperation::new("users/1 a", "Heart rate@by+hour", None, None, None)
+                .unwrap();
+        assert_eq!(
+            operation.create_request().url(),
+            "streams/timeseries?docId=users%2F1%20a&name=Heart%20rate%40by%2Bhour&"
+        );
+        let from = Utc.with_ymd_and_hms(2026, 1, 2, 3, 4, 5).unwrap()
+            + chrono::Duration::nanoseconds(123_456_700);
+        let to = Utc.with_ymd_and_hms(2026, 2, 1, 0, 0, 0).unwrap();
+        let operation = TimeSeriesStreamOperation::new(
+            "users/1",
+            "Heartrate",
+            Some(from),
+            Some(to),
+            Some(TimeDelta::hours(2)),
+        )
+        .unwrap();
+        assert_eq!(
+            operation.create_request().url(),
+            "streams/timeseries?docId=users%2F1&name=Heartrate&from=2026-01-02T03:04:05.1234567Z&to=2026-02-01T00:00:00.0000000Z&offset=02:00:00&"
+        );
+        // `TimeSpan.ToString()`: a sign, days and a fraction when there are any.
+        for (offset, text) in [
+            (TimeDelta::minutes(-330), "-05:30:00"),
+            (TimeDelta::zero(), "00:00:00"),
+            (
+                TimeDelta::hours(26) + TimeDelta::milliseconds(500),
+                "1.02:00:00.5000000",
+            ),
+            (-(TimeDelta::days(2) + TimeDelta::seconds(1)), "-2.00:00:01"),
+        ] {
+            let operation =
+                TimeSeriesStreamOperation::new("a", "b", None, Some(to), Some(offset)).unwrap();
+            assert_eq!(
+                operation.create_request().url(),
+                format!(
+                    "streams/timeseries?docId=a&name=b&to=2026-02-01T00:00:00.0000000Z&offset={text}&"
+                )
+            );
+        }
+        for (doc_id, name) in [("", "b"), ("a", "")] {
+            let error = TimeSeriesStreamOperation::new(doc_id, name, None, None, None).unwrap_err();
+            assert!(matches!(error, Error::InvalidArgument { .. }), "{error:?}");
         }
     }
 

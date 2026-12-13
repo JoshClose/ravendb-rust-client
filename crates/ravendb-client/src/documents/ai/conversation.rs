@@ -17,9 +17,9 @@ use crate::documents::operations::ai::agents::{
     AiAgentActionRequest, AiAgentActionResponse, AiAgentArtificialActionResponse,
     ConversationResult, RunConversationOperation,
 };
+use crate::documents::operations::attachments::AttachmentContent;
 use crate::documents::queries::FieldPath;
 use crate::exceptions::{BoxError, Error, Result};
-use bytes::Bytes;
 use futures_util::FutureExt;
 use futures_util::future::BoxFuture;
 use indexmap::IndexMap;
@@ -508,10 +508,15 @@ impl AiConversation {
     /// conversation document as `name` with the next turn, for the model to read. A
     /// descriptive name helps the model understand the file. Fails, as C# does, when the name
     /// is empty or whitespace.
+    ///
+    /// `content` is bytes (`Vec<u8>`, [`Bytes`](bytes::Bytes), `&'static [u8]`, `String`) or
+    /// a [`StreamBody`](crate::http::StreamBody), which is read while the turn is sent. A
+    /// stream is read once: see
+    /// [`RunConversationOperation::attachment_commands`](crate::documents::operations::ai::agents::RunConversationOperation::attachment_commands).
     pub fn add_attachment(
         &mut self,
         name: impl Into<String>,
-        content: impl Into<Bytes>,
+        content: impl Into<AttachmentContent>,
         content_type: &str,
     ) -> Result<()> {
         let command =
