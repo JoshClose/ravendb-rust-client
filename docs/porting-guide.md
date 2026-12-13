@@ -205,6 +205,36 @@ it as `ravendb-license.json` in the workspace root. The file is gitignored, and
 `cargo xtask test-server up --cluster` both pick it up. `RAVEN_License` (the license JSON
 itself) takes precedence when set; CI sets it from the `RAVEN_License` repository secret.
 
+### AI agent tests and the fake model
+
+Tests that need the server to call an AI model use the fake OpenAI-compatible model in
+`crates/ravendb-client/tests/support/fake_model.rs` (`mod support;` in the test file; see
+`tests/ai_conversations.rs`). It runs in the test process on `0.0.0.0` and an ephemeral port,
+answers the server's `POST <endpoint>/chat/completions` calls from a script of replies
+(content, tool calls, or a raw HTTP response; streamed as server-sent events when the server
+asks for `stream: true`), and records every request. Its connection string carries a dummy
+API key; no real provider or key is ever involved.
+
+```rust
+let model = FakeModel::start().await?;
+model.put_connection_string(&store, "fake-model").await?; // OpenAI settings, plain http
+model.reply(Reply::json(&json!({ "Answer": "Sunny" })));
+model.reply(Reply::tool_call("call_1", "GetTemperature", &json!({ "City": "Paris" })));
+// ... run conversation steps for an agent on "fake-model" ...
+let calls = model.chat_requests(); // the bodies the server sent
+```
+
+The server reaches the model at `http://$RAVENDB_TEST_MODEL_HOST:<port>/v1`. The default host,
+`host.docker.internal`, reaches the host from a container: Docker Desktop provides the name,
+and on Linux the containers get `--add-host=host.docker.internal:host-gateway` (the test
+driver, `cargo xtask test-server up` and the CI service containers pass it). Set
+`RAVENDB_TEST_MODEL_HOST=127.0.0.1` for a server that runs on the host itself, or another
+address the server can reach.
+
+AI agents need a licensed server, so these tests are behind `licensed-tests`. With
+`RAVENDB_RECORD_FIXTURES=1` they record their wire traffic into
+`tests/fixtures/ai_conversations/` (see the README there).
+
 ### Where ported tests come from
 
 - Port tests from the **Node.js, Python and Java** clients. They are MIT-licensed ports of

@@ -1,0 +1,87 @@
+[
+  {
+    "request": {
+      "body": {
+        "messages": [
+          {
+            "content": "You answer questions about the weather.",
+            "role": "system"
+          },
+          {
+            "content": [
+              {
+                "text": "Break mid-stream.",
+                "type": "text"
+              }
+            ],
+            "role": "user"
+          }
+        ],
+        "model": "fake-model",
+        "prompt_cache_key": "rWP8VvxW0hfhiVJonhc4RRjE4vJIuoVgCl4YL+3Zchs=",
+        "response_format": {
+          "json_schema": {
+            "name": "VnpmMk02WXF2WFNudjQ5L2NGVmhuN2VqK2FMdlEwUXJhdUc3WGViQUt0VT0",
+            "schema": {
+              "additionalProperties": false,
+              "properties": {
+                "Answer": {
+                  "description": "the answer",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "Answer"
+              ],
+              "type": "object"
+            },
+            "strict": true
+          },
+          "type": "json_schema"
+        },
+        "stream": true,
+        "stream_options": {
+          "include_usage": true
+        },
+        "tools": [
+          {
+            "function": {
+              "description": "Gets the temperature in a city",
+              "name": "GetTemperature",
+              "parameters": {
+                "additionalProperties": false,
+                "properties": {
+                  "City": {
+                    "description": "the city name",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "City"
+                ],
+                "type": "object"
+              }
+            },
+            "strict": true,
+            "type": "function"
+          }
+        ]
+      },
+      "headers": {
+        "Accept": "application/json",
+        "Accept-Encoding": "gzip, deflate",
+        "Authorization": "Bearer fake-api-key",
+        "Content-Type": "application/json",
+        "Host": "host.docker.internal:<port>",
+        "Transfer-Encoding": "chunked"
+      },
+      "method": "POST",
+      "path": "/v1/chat/completions"
+    },
+    "response": {
+      "body": "data: {\"choices\":[{\"delta\":{\"content\":\"\",\"role\":\"assistant\"},\"finish_reason\":null,\"index\":0}],\"created\":1765000000,\"id\":\"chatcmpl-broken\",\"model\":\"fake-model\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"delta\":{\"content\":\"{\\\"Answer\\\":\\\"Partial\"},\"finish_reason\":null,\"index\":0}],\"created\":1765000000,\"id\":\"chatcmpl-broken\",\"model\":\"fake-model\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"delta\":{\"content\":\" answer\"},\"finish_reason\":null,\"index\":0}],\"created\":1765000000,\"id\":\"chatcmpl-broken\",\"model\":\"fake-model\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\",\"index\":0}],\"created\":1765000000,\"id\":\"chatcmpl-broken\",\"model\":\"fake-model\",\"object\":\"chat.completion.chunk\"}\n\ndata: [DONE]\n\n",
+      "content_type": "text/event-stream",
+      "status": 200
+    }
+  }
+]
