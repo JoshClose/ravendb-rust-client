@@ -15,7 +15,7 @@ use super::documents_changes::DocumentsChanges;
 use super::events::{
     AfterConversionToDocumentEvent, AfterConversionToEntityEvent, AfterSaveChangesEvent,
     BeforeConversionToDocumentEvent, BeforeConversionToEntityEvent, BeforeDeleteEvent,
-    BeforeStoreEvent, SessionDisposingEvent, SessionEvents,
+    BeforeQueryEvent, BeforeStoreEvent, SessionDisposingEvent, SessionEvents,
 };
 use super::in_memory_document_session_operations::{DeferredCommand, DeferredKey, id_key};
 use super::loaders::LoadStartingWithBuilder;
@@ -160,6 +160,13 @@ impl AdvancedSessionOperations {
     /// Port of `DatabaseName`.
     pub fn database_name(&self) -> &str {
         &self.database
+    }
+
+    /// Port of `StoreIdentifier`: the store's
+    /// [`identifier`](crate::DocumentStore::identifier) and the session's database, joined
+    /// by `;`. It names where the session's requests go, for logs.
+    pub fn store_identifier(&self) -> String {
+        format!("{};{}", self.store.identifier(), self.database)
     }
 
     /// Port of `Conventions`: the conventions of the session's request executor.
@@ -332,6 +339,10 @@ impl AdvancedSessionOperations {
     /// session's own puts and deletes). A deferred
     /// [`PatchCommandData`](crate::documents::commands::batches::PatchCommandData) on a
     /// tracked document updates the entity with the patched document after the save.
+    ///
+    /// When `save_changes` builds its batch, the session calls the command's
+    /// [`on_before_save_changes`](CommandData::on_before_save_changes) (C#'s
+    /// `ICommandData.OnBeforeSaveChanges`), for the crate's commands and custom ones alike.
     pub fn defer<C: CommandData + 'static>(&mut self, command: C) {
         self.defer_command(DeferredCommand::new(command));
     }
@@ -572,6 +583,15 @@ impl AdvancedSessionOperations {
         handler: impl Fn(&BeforeDeleteEvent<'_>) + Send + Sync + 'static,
     ) -> EventRegistration {
         self.events.before_delete.add(Arc::new(handler))
+    }
+
+    /// Port of `OnBeforeQuery` on the session: runs before each query of this session is
+    /// built and sent. See [`DocumentStore::on_before_query`].
+    pub fn on_before_query(
+        &mut self,
+        handler: impl Fn(&mut BeforeQueryEvent<'_, '_>) + Send + Sync + 'static,
+    ) -> EventRegistration {
+        self.events.before_query.add(Arc::new(handler))
     }
 
     /// Port of `OnBeforeConversionToDocument` on the session.

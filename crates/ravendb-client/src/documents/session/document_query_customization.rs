@@ -1,5 +1,6 @@
 //! Port of `IDocumentQueryCustomization` (implemented by `AbstractDocumentQuery` in C#).
 
+use super::AdvancedSessionOperations;
 use super::abstract_document_query::AbstractDocumentQuery;
 use crate::documents::queries::timings::QueryTimings;
 use crate::documents::queries::{IndexQuery, ProjectionBehavior, QueryResult};
@@ -7,7 +8,9 @@ use std::fmt;
 use std::time::Duration;
 
 /// Port of `IDocumentQueryCustomization`: the settings
-/// [`DocumentQuery::customize`](super::DocumentQuery::customize) changes.
+/// [`DocumentQuery::customize`](super::DocumentQuery::customize) changes, and the ones a
+/// [`BeforeQueryEvent`](super::BeforeQueryEvent) handler may change
+/// ([`DocumentStore::on_before_query`](crate::DocumentStore::on_before_query)).
 pub struct DocumentQueryCustomization<'q, 's> {
     query: &'q mut AbstractDocumentQuery<'s>,
 }
@@ -22,6 +25,11 @@ impl fmt::Debug for DocumentQueryCustomization<'_, '_> {
 impl<'q, 's> DocumentQueryCustomization<'q, 's> {
     pub(crate) fn new(query: &'q mut AbstractDocumentQuery<'s>) -> Self {
         Self { query }
+    }
+
+    /// The session the query runs in (C#'s `BeforeQueryEventArgs.Session`).
+    pub(crate) fn session(&self) -> &AdvancedSessionOperations {
+        self.query.session
     }
 
     /// Port of `BeforeQueryExecuted`.

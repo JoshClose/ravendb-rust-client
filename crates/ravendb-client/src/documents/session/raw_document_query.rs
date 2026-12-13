@@ -314,7 +314,7 @@ impl<'s, T, M> RawDocumentQuery<'s, T, M> {
     where
         W: AsyncWrite + Unpin + Send + ?Sized,
     {
-        stream_query_into(self.inner.into_stream_parts()?, output).await
+        stream_query_into(self.inner.into_stream_into_parts()?, output).await
     }
 }
 

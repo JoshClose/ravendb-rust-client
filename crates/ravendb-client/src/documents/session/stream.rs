@@ -261,9 +261,11 @@ impl AdvancedSessionOperations {
         &mut self,
         query: IndexQuery,
         index_name: Option<&str>,
+        after_stream_executed: Vec<AfterStreamCallback>,
     ) -> Result<StreamResults<T>> {
         let results = self.start_query_stream(query, index_name).await?;
-        Ok(StreamResults::new(results, EntityConversion::new(self)))
+        let conversion = EntityConversion::new(self).with_after_stream(after_stream_executed);
+        Ok(StreamResults::new(results, conversion))
     }
 
     /// Sends a query stream request and reads up to the first result (the statistics).
@@ -489,9 +491,11 @@ impl<'s, T: Document> IntoFuture for StreamQueryBuilder<'s, T> {
 
     fn into_future(self) -> Self::IntoFuture {
         Box::pin(async move {
-            let query = self.query?;
+            let mut query = self.query?;
+            // C#'s StreamAsync(query) raises OnBeforeQuery (InitializeQueryOperation).
+            let after_stream = self.session.invoke_before_query_for_stream(&mut query)?;
             self.session
-                .perform_query_stream(query, self.index_name.as_deref())
+                .perform_query_stream(query, self.index_name.as_deref(), after_stream)
                 .await
         })
     }

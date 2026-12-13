@@ -1090,11 +1090,15 @@ impl<'s, T, M> DocumentQuery<'s, T, M> {
     /// Port of `Advanced.StreamIntoAsync(query, output)`: writes the raw stream response
     /// (the JSON object with the statistics and `Results`) to `output` as it arrives.
     /// Counts as a session request.
+    ///
+    /// As in C#, it doesn't raise the session's
+    /// [`on_before_query`](super::AdvancedSessionOperations::on_before_query) event
+    /// (`stream` does).
     pub async fn stream_into<W>(self, output: &mut W) -> Result<()>
     where
         W: AsyncWrite + Unpin + Send + ?Sized,
     {
-        stream_query_into(self.inner.into_stream_parts()?, output).await
+        stream_query_into(self.inner.into_stream_into_parts()?, output).await
     }
 }
 

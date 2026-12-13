@@ -2,7 +2,8 @@
 //! the Node.js client's test/Documents/DisableTrackingTests.ts,
 //! test/Ported/Issues/RavenDB_11217.ts and test/Ported/Issues/RavenDB_21339.ts (MIT).
 //!
-//! Not ported: test/Ported/MailingList/NoTrackingTest.ts (needs queries).
+//! test/Ported/MailingList/NoTrackingTest.ts (a before-query handler that turns tracking
+//! off) is ported in `events.rs`.
 
 use super::common::*;
 use ravendb_client::prelude::*;
