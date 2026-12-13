@@ -297,16 +297,18 @@ pub async fn print_conversation(store: &DocumentStore, conversation_id: &str) ->
 }
 // ANCHOR_END: messages
 
+/// The fake OpenAI-compatible model of ravendb-client's integration tests, which the
+/// conversation samples talk to instead of a real model. Declared here rather than in `mod
+/// tests`, so the path starts at `src/`: from inside `mod tests` it would start at
+/// `src/ai/tests/`, which doesn't exist, and Linux won't resolve `..` through a missing
+/// directory.
+#[cfg(all(test, feature = "licensed-tests"))]
+#[path = "../../../crates/ravendb-client/tests/support/fake_model.rs"]
+mod fake_model;
+
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    /// The fake OpenAI-compatible model of ravendb-client's integration tests, which the
-    /// conversation samples talk to instead of a real model. (Inside `mod tests` of
-    /// `src/ai.rs`, the path starts at `src/ai/tests/`.)
-    #[cfg(feature = "licensed-tests")]
-    #[path = "../../../../../crates/ravendb-client/tests/support/fake_model.rs"]
-    mod fake_model;
 
     #[tokio::test]
     #[ignore = "requires a RavenDB server"]
@@ -337,7 +339,7 @@ mod tests {
     #[tokio::test]
     #[ignore = "requires a RavenDB server"]
     async fn the_conversation_samples_run() -> std::result::Result<(), Box<dyn std::error::Error>> {
-        use fake_model::{FakeModel, Reply};
+        use super::fake_model::{FakeModel, Reply};
         use serde_json::json;
 
         let db = ravendb_test_driver::database().await?;
