@@ -542,6 +542,55 @@ fn attachments_in_the_session() -> TestResult {
     Ok(())
 }
 
+// Ours: a `Read` given to the blocking session is read while `save_changes` sends the batch,
+// not when it is stored, and it is read once.
+#[test]
+#[ignore = "requires a RavenDB server"]
+fn attachments_are_read_from_a_reader_while_they_are_saved() -> TestResult {
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    struct Counting {
+        content: std::io::Cursor<Vec<u8>>,
+        reads: Arc<AtomicUsize>,
+    }
+    impl Read for Counting {
+        fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+            self.reads.fetch_add(1, Ordering::SeqCst);
+            self.content.read(buffer)
+        }
+    }
+
+    let fixture = fixture()?;
+    let store = &fixture.store;
+    let content: Vec<u8> = (0..1_000_000u32).map(|i| (i % 251) as u8).collect();
+    let reads = Arc::new(AtomicUsize::new(0));
+    let mut session = store.open_session()?;
+    session.store_with_id(User::new("John", 3), "users/1")?;
+    session.advanced().attachments().store_stream(
+        "users/1",
+        "big.bin",
+        Counting {
+            content: std::io::Cursor::new(content.clone()),
+            reads: Arc::clone(&reads),
+        },
+        Some("application/octet-stream"),
+    )?;
+    assert_eq!(reads.load(Ordering::SeqCst), 0);
+    session.save_changes()?;
+    // A megabyte in chunks of up to 64 KiB, and the read that finds the end.
+    assert!(reads.load(Ordering::SeqCst) >= 17);
+
+    let stored = session
+        .advanced()
+        .attachments()
+        .get("users/1", "big.bin")?
+        .expect("stored");
+    assert_eq!(stored.details.size, content.len() as i64);
+    assert!(stored.stream.bytes()?.as_ref() == &content[..]);
+    Ok(())
+}
+
 // Node SessionCountersTest.ts "session increment counter" and "session get counters"
 #[test]
 #[ignore = "requires a RavenDB server"]

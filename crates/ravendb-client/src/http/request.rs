@@ -118,6 +118,12 @@ impl StreamBody {
             .unwrap_or_else(PoisonError::into_inner)
             .take()
     }
+
+    /// Whether `other` is a clone of this body, sharing its stream (C# compares the `Stream`
+    /// references to refuse one stream given to two attachments).
+    pub(crate) fn shares_stream_with(&self, other: &StreamBody) -> bool {
+        Arc::ptr_eq(&self.stream, &other.stream)
+    }
 }
 
 impl fmt::Debug for StreamBody {
@@ -282,6 +288,10 @@ mod tests {
         ]));
         let chunks: Vec<Bytes> = body.take().unwrap().try_collect().await.unwrap();
         assert_eq!(chunks.concat(), b"ab");
+
+        // Clones share the stream; another body is another stream.
+        assert!(body.shares_stream_with(&body.clone()));
+        assert!(!body.shares_stream_with(&StreamBody::from_reader(&b""[..])));
     }
 
     #[test]

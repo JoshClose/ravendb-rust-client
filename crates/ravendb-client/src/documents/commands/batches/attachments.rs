@@ -4,21 +4,50 @@
 
 use super::command_data::{CommandData, CommandType, require_not_blank, to_raw};
 use crate::documents::conventions::DocumentConventions;
+use crate::documents::operations::attachments::{AttachmentContent, stream_was_already_used};
 use crate::exceptions::Result;
-use bytes::Bytes;
 use serde::Serialize;
 use serde_json::value::RawValue;
 
 /// `AttachmentPUT`: stores an attachment. The batch is sent as a multipart request with the
 /// content after the commands.
 ///
-/// C# takes a `Stream` and checks that each stream is used once and positioned at zero; the
-/// content here is an owned buffer, so those checks don't apply.
+/// The content is an [`AttachmentContent`]: bytes, or a
+/// [`StreamBody`](crate::http::StreamBody) that is read while the batch is sent and never
+/// held in memory as a whole.
+///
+/// ```no_run
+/// # async fn demo(store: ravendb_client::DocumentStore) -> ravendb_client::Result<()> {
+/// use ravendb_client::documents::commands::batches::{
+///     CommandData, PutAttachmentCommandData, SingleNodeBatchCommand,
+/// };
+/// use ravendb_client::http::StreamBody;
+///
+/// let video = tokio::fs::File::open("intro.mp4").await.expect("the file");
+/// let commands: Vec<Box<dyn CommandData>> = vec![
+///     Box::new(PutAttachmentCommandData::new(
+///         "users/1",
+///         "intro.mp4",
+///         StreamBody::from_reader(video),
+///         Some("video/mp4"),
+///         None,
+///     )?),
+///     Box::new(PutAttachmentCommandData::new("users/1", "notes.txt", "hello", None, None)?),
+/// ];
+/// let executor = store.request_executor(None)?;
+/// let mut batch = SingleNodeBatchCommand::new(executor.conventions(), commands);
+/// executor.execute(&mut batch, None).await?;
+/// # Ok(()) }
+/// ```
+///
+/// C# takes a seekable `Stream` and rewinds it before each attempt. A stream here is read
+/// once, so each put needs its own stream, and a batch whose stream was already read can't be
+/// sent again; see [`SingleNodeBatchCommand`](super::SingleNodeBatchCommand).
 #[derive(Debug, Clone)]
 pub struct PutAttachmentCommandData {
     id: String,
     name: String,
-    content: Bytes,
+    content: AttachmentContent,
     content_type: Option<String>,
     change_vector: Option<String>,
     from_etl: bool,
@@ -26,10 +55,17 @@ pub struct PutAttachmentCommandData {
 
 impl PutAttachmentCommandData {
     /// Port of `PutAttachmentCommandData(documentId, name, stream, contentType, changeVector)`.
+    /// `content` is bytes (`Vec<u8>`, [`Bytes`](bytes::Bytes), `&'static [u8]`, `String`) or
+    /// a [`StreamBody`](crate::http::StreamBody).
+    ///
+    /// Fails with [`Error::InvalidArgument`](crate::Error::InvalidArgument) when the document
+    /// ID or name is empty or whitespace, and with
+    /// [`Error::InvalidOperation`](crate::Error::InvalidOperation) when the stream was
+    /// already sent with another request.
     pub fn new(
         document_id: impl Into<String>,
         name: impl Into<String>,
-        content: impl Into<Bytes>,
+        content: impl Into<AttachmentContent>,
         content_type: Option<&str>,
         change_vector: Option<&str>,
     ) -> Result<Self> {
@@ -37,10 +73,16 @@ impl PutAttachmentCommandData {
         let name = name.into();
         require_not_blank(&id, "documentId")?;
         require_not_blank(&name, "name")?;
+        let content = content.into();
+        // Port of PutAttachmentCommandHelper.ValidateStream: C# refuses a stream that isn't
+        // at its start; a stream that was sent can't be read again.
+        if content.is_consumed() {
+            return Err(stream_was_already_used());
+        }
         Ok(Self {
             id,
             name,
-            content: content.into(),
+            content,
             content_type: content_type.map(str::to_owned),
             change_vector: change_vector.map(str::to_owned),
             from_etl: false,
@@ -93,7 +135,7 @@ impl CommandData for PutAttachmentCommandData {
         })
     }
 
-    fn attachment_content(&self) -> Option<&Bytes> {
+    fn attachment_content(&self) -> Option<&AttachmentContent> {
         Some(&self.content)
     }
 }
@@ -347,6 +389,32 @@ impl CommandData for MoveAttachmentCommandData {
 mod tests {
     use super::*;
     use crate::Error;
+    use crate::http::StreamBody;
+    use bytes::Bytes;
+
+    #[test]
+    fn content_is_bytes_or_a_stream_that_was_not_sent() {
+        let put = PutAttachmentCommandData::new("users/1", "a", vec![1, 2, 3], None, None).unwrap();
+        assert!(matches!(
+            put.attachment_content(),
+            Some(AttachmentContent::Bytes(bytes)) if bytes[..] == [1, 2, 3]
+        ));
+
+        let body = StreamBody::from_reader(&b"abc"[..]);
+        let put = PutAttachmentCommandData::new("users/1", "a", body.clone(), None, None).unwrap();
+        assert!(matches!(
+            put.attachment_content(),
+            Some(AttachmentContent::Stream(stream)) if stream.shares_stream_with(&body)
+        ));
+
+        // What sending the stream does.
+        assert!(body.take().is_some());
+        let error = PutAttachmentCommandData::new("users/2", "a", body, None, None).unwrap_err();
+        assert!(matches!(error, Error::InvalidOperation { .. }));
+        assert!(error.to_string().starts_with(
+            "It is forbidden to re-use the same stream for more than one attachment."
+        ));
+    }
 
     #[test]
     fn writes_json_like_csharp() {

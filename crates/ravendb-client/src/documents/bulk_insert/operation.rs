@@ -955,6 +955,14 @@ impl Inner {
         content: AttachmentContent,
         content_type: Option<&str>,
     ) -> Result<()> {
+        // Port of PutAttachmentCommandHelper.ValidateStream: a stream that was already sent
+        // is refused before anything about the attachment is written, so the bulk insert
+        // can go on.
+        if let AttachmentContent::Stream(body, _) = &content
+            && body.is_consumed()
+        {
+            return Err(crate::documents::operations::attachments::stream_was_already_used());
+        }
         let mut stream = self.stream.lock().await;
         self.writer().end_previous_command_if_needed()?;
         self.execute_before_store(&mut stream).await?;
@@ -997,9 +1005,16 @@ impl Inner {
         length: u64,
     ) -> Result<()> {
         let Some(mut content) = body.take() else {
-            return Err(Error::invalid_operation(
-                "The attachment stream was already sent and cannot be sent again.",
-            ));
+            // Another request took the stream after `store_attachment` checked it. The
+            // attachment's command is already written, so the bulk insert can't go on.
+            let message = format!(
+                "Write to stream failed at document with id {id}. The stream of the attachment '{name}' was already sent and cannot be sent again."
+            );
+            if let Some(sink) = &stream.sink {
+                sink.fail(message.clone()).await;
+            }
+            stream.broken = Some(message.clone());
+            return Err(Error::BulkInsertAborted { message });
         };
         stream.broken = Some(format!(
             "The bulk insert can't continue: streaming the attachment '{name}' of '{id}' was canceled"
@@ -1472,7 +1487,10 @@ impl AttachmentsBulkInsert<'_> {
     /// Port of `StoreAsync(name, stream)` for content read from a stream while it is sent:
     /// exactly `length` bytes are read from `content` (C# reads the stream's `Length`).
     ///
-    /// A stream that ends early or fails aborts the bulk insert.
+    /// A stream is read once. One that another request already took is refused with
+    /// [`Error::InvalidOperation`] before anything is written (C#'s
+    /// `PutAttachmentCommandHelper.ValidateStream`), and the bulk insert goes on. A stream
+    /// that ends early or fails aborts the bulk insert.
     pub fn store_stream(
         &mut self,
         name: impl Into<String>,
