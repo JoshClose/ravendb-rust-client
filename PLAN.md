@@ -48,7 +48,7 @@ The port stays **traceable file by file**, so each new RavenDB release becomes a
 | Other official clients (all MIT) | Node.js is at `7.2.10`. Python is at `7.2.11` and uses versions like `7.2.7.post1` for client-only fixes. Java is at `v7.2.7`. Go and PHP lag behind. They are all ports of the C# client, so they show how to translate C#-isms without LINQ, and their test suites are MIT-licensed ports of the C# tests. **None of them has a 6.2 release**: Node.js stops at 6.0.0, Java at 6.0.2, and Python has no 6.x releases. |
 | Compatibility | Since 4.2, a client works with servers of its own version and higher. RavenDB promises source compatibility across minor versions and binary compatibility within one. The 7.x client defaults to zstd HTTP compression; servers 5.4 and older need gzip. |
 | Docker | Every release has an exact image tag, such as `ravendb/ravendb:7.2.11-ubuntu.24.04-x64` and `ravendb/ravendb:6.2.24-ubuntu.22.04-x64`. `latest-lts` currently points to 7.2.11, and `6.2-latest` tracks the 6.2 line. |
-| crates.io | `ravendb` is version 0.2.16 from January 2023. It is based on Python examples and says it is not for production. `ravendb-client` is free. |
+| crates.io | `ravendb` is version 0.2.16 from January 2023. It is based on Python examples and says it is not for production. `ravendb-client` was free; this project's first release claimed it (§11, decision 14). |
 | Local tooling | Rust 1.99.1, .NET SDK 10.0.402, Docker 29.6 and the gh CLI are installed, which covers everything the plan needs. The code lives at https://github.com/JoshClose/ravendb-rust-client. |
 
 ## 3. Versions and supported lines
@@ -93,7 +93,7 @@ Advice for users, which goes in the README:
 
 | Rust crate | Branch | Synced upstream | Why |
 |---|---|---|---|
-| `6.2.0-alpha.1`, `7.2.0-alpha.1` | `v6.2`, `v7.2` | 6.2.24, 7.2.11 | First releases on crates.io: pre-releases that claim the names and prove the release pipeline (§11, decision 14) |
+| `6.2.0-alpha.1`, `7.2.0-alpha.1` | `v6.2`, `v7.2` | 6.2.24, 7.2.11 | First releases on crates.io, published on 2026-12-12: pre-releases that claim the names and prove the release pipeline (§11, decision 14) |
 | `6.2.0` and `7.2.0` | `v6.2`, `v7.2` | e.g. 6.2.26, 7.2.14 | First stable releases, published together |
 | `7.2.1` | `v7.2` | 7.2.15 | Routine sync |
 | `7.2.2` | `v7.2` | 7.2.15 | Rust-only fix |
@@ -164,7 +164,7 @@ The rules behind these choices:
 - **Not `ravendb`.** That name belongs to an individual. It has one release, 0.2.16 from January 2023, and 3 recent downloads. crates.io only transfers a name when its owner agrees. Even if they would, an unofficial client is better off leaving the bare brand name for RavenDB Ltd.
 - **Not `ravendb-sdk` or `ravendb-driver`.** RavenDB calls this a client everywhere.
 - **Trademark.** RavenDB is a trademark of RavenDB Ltd. Using the name to say what the crate works with is normal practice. The README, the crate description and the site must still say the project is unofficial and not affiliated with RavenDB Ltd. Asking RavenDB Ltd for their blessing is worth considering.
-- **Claim the names with real releases.** All four crate names are free today. Publishing the first alpha early, in Phase 1, secures them. Placeholder crates would be name squatting, which crates.io discourages.
+- **Claim the names with real releases.** Placeholder crates would be name squatting, which crates.io discourages. The plan was to publish the first alpha in Phase 1; in the end nothing was published until the build-out was done, and `6.2.0-alpha.1` claimed all four names on 2026-12-12 (§11, decision 14).
 
 ### 4.2 Workspace layout
 
@@ -264,7 +264,7 @@ The modules mirror C# namespaces so the C# → Rust mapping is obvious to both p
 | Sync API duplicates | Rust doesn't need both | A single async API, plus the optional blocking facade |
 | `Raven.Embedded` | It ships a .NET server | A later `ravendb-embedded` crate that downloads and runs the server binary |
 
-Each of these is still listed in the port map, with status `n/a` and a reason, so upstream changes to them are still seen. `Raven.Embedded` is the exception: its files are `deferred`, because Phase 8 ports their server-launch logic into `ravendb-embedded`.
+Each of these is still listed in the port map, with status `n/a` and a reason, so upstream changes to them are still seen. `Raven.Embedded` is the exception: Phase 8 ported its server-launch logic into the `ravendb-embedded` crate (ADR-0012).
 
 ## 5. Keeping the client up to date (the core of the plan)
 
@@ -432,7 +432,8 @@ The project has a documentation site on GitHub Pages, built and deployed by GitH
 | **mdBook** (currently v0.5.x) for the guide | The standard for Rust projects: the Rust Book, Cargo and many crates use it. It's a single binary with no Node or Python toolchain, and it has built-in search. `{{#include file:anchor}}` lets a page pull code from files that are compiled. |
 | **rustdoc** for the API reference | Built the way docs.rs builds it (nightly rustdoc, `--cfg docsrs`, all features), so feature badges match |
 | Our own version menu | mdBook has no versioning. Each line's book is built into its own folder. A small script, added through mdBook's `additional-js`, reads `versions.json` and shows a menu for switching lines. |
-| Optional extras | `mdbook-admonish` for callout boxes, `mdbook-mermaid` for diagrams, `lychee` for link checking |
+| Our own theme | Built with Tailwind CSS from Tailwind Plus components (`book/tailwind`, rebuilt by `cargo xtask docs theme`), following `docs/style-guide.md`. It draws callouts and code blocks itself, so no mdBook preprocessors are needed. Not MIT: see `book/theme/README.md`. |
+| `lychee` for link checking | Run by `cargo xtask docs check` and on every pull request (§7.4) |
 
 *Alternatives considered:*
 - **MkDocs Material with `mike`** has the best ready-made versioning across branches, but brings in a Python toolchain.
@@ -442,7 +443,7 @@ The project has a documentation site on GitHub Pages, built and deployed by GitH
 
 ```
 https://joshclose.github.io/ravendb-rust-client/
-├─ index.html          # landing page: pick a line; links to crates.io, docs.rs, GitHub
+├─ index.html          # redirects to the newest supported line's guide (no landing page)
 ├─ versions.json       # generated from lines.toml: line, status, latest release, path
 ├─ latest/             # redirects to the newest supported line
 ├─ 7.2/                # guide built from the v7.2 branch
@@ -509,6 +510,12 @@ Notes:
 - **One-time setup:** in Settings → Pages, set Source to "GitHub Actions". The workflow needs `pages: write` and `id-token: write` permissions and uses the `github-pages` environment.
 - **The repository should be public.** GitHub Pages is free for public repositories but needs a paid plan for private ones, and a crate published to crates.io is public anyway.
 - **A custom domain is optional.** It only needs a `CNAME` file in the site artifact.
+
+How `release.yml` publishes:
+- **One-time setup, done on 2026-12-12.** On crates.io, each of the four crates has a trusted publisher: repository `JoshClose/ravendb-rust-client`, workflow `release.yml`, environment `crates-io`. On GitHub, the `crates-io` environment accepts only `v6.2.*` and `v7.2.*` tags, and the repository variable `CRATES_IO_PUBLISH` is `true`.
+- **Without `CRATES_IO_PUBLISH=true`, every run is a dry run:** `cargo publish --dry-run` and no GitHub Release.
+- **Pushing a tag publishes for real.** A published version can never be changed or deleted, only yanked.
+- **A manual run repeats a release.** It takes an existing tag and skips the crates already published at that version, so it can finish a release that stopped part-way. Start it on the tag (`gh workflow run release.yml --ref <tag> -f tag=<tag> -f dry_run=false`): the environment refuses branch refs.
 
 ## 9. Roadmap
 
@@ -635,7 +642,7 @@ Exit criteria apply to both lines, except for features marked *(7.2 only)*. Each
 
 ### Phase 8: Polish and the first stable release
 - The `blocking` facade, `ravendb-embedded`, and a public test-driver API.
-- A docs pass: the landing page, a complete "Coming from C#" guide, a review of every guide section, and rustdoc on every public item.
+- A docs pass: the site's theme and its redirect to the latest line, a complete "Coming from C#" guide, a review of every guide section, and rustdoc on every public item.
 - Benchmarks.
 - A semver baseline per line, then publish `6.2.0` and `7.2.0` together to crates.io (or whichever lines `lines.toml` lists by then). Nothing was published during the build-out. The first releases were the pre-releases `6.2.0-alpha.1` and `7.2.0-alpha.1` (§11, decision 14), so these are each line's first stable releases; set them with `cargo xtask upstream bump <version> --crate-version 6.2.0` (and `7.2.0` on `v7.2`). The first release of each line is its semver baseline: `release.yml` checks every later release of the same major version against the newest stable one before it (§5.6).
 
@@ -690,16 +697,13 @@ Decided on 2026-12-11: the recommended option for every question was accepted.
 11. **Hosting:** GitHub, with CI, releases and the docs site on GitHub Actions and the site served by GitHub Pages. This needs a public repository, plus a RavenDB developer license stored as a CI secret for the licensed-feature tests.
 12. **MSRV:** Rust 1.92, about 10 months behind the current stable release. Raise it deliberately, never by accident; CI checks it.
 13. **Session model:** tracked handles, `Doc<T>`, with dirty flags on by default ([ADR-001](docs/adr/0001-session-model.md), accepted on 2026-12-11).
-14. **First releases (2026-12-12):** `6.2.0-alpha.1` and `7.2.0-alpha.1`, not `6.2.0` and `7.2.0`. A pre-release claims the crate names and proves the release pipeline without committing to a stable API: nobody had used the client outside its tests yet. `6.2.0` and `7.2.0` follow as each line's semver baseline. Each crate's first version is published with a token, since crates.io only offers trusted publishing for crates that exist; later releases go through `release.yml`.
+14. **First releases (2026-12-12):** `6.2.0-alpha.1` and `7.2.0-alpha.1`, not `6.2.0` and `7.2.0`. A pre-release claims the crate names and proves the release pipeline without committing to a stable API: nobody had used the client outside its tests yet. `6.2.0` and `7.2.0` follow as each line's semver baseline. `6.2.0-alpha.1` was published from a maintainer's machine with a token, since crates.io only offers trusted publishing for crates that already exist. `7.2.0-alpha.1` was the first release that `release.yml` published, and every later release goes through it (§8).
 
-## 12. Next steps (Phase 0 kickoff)
+## 12. Next steps
 
-1. ~~Settle the decisions in §11.~~ Done on 2026-12-11.
-2. ~~Rename the folder to `ravendb-rust-client`, run `git init` and create the public GitHub repository.~~ Done on 2026-12-11; LICENSE and NOTICE are in the initial commit. Still to do: enable Pages with GitHub Actions as its source, and create the workspace skeleton, `CLAUDE.md`, the porting-guide stub, the ADR template and `upstream/lines.toml`.
-3. Build `xtask upstream fetch/drift/verify/parity/mark` and `route`. Generate the port maps at 6.2.24 and 7.2.11 and do the first triage pass.
-4. Build `tools/api-extractor` and commit `upstream/api/6.2.24.json` and `upstream/api/7.2.11.json`.
-5. Build the Docker harness in the test driver, and add the workflows from §8 on both branches.
-6. Set up the docs site: the `book/` skeleton, the version menu, `xtask docs site` and the first deploy to GitHub Pages.
-7. Cut `v6.2` and `v7.2`, build `xtask merge-forward`, and check that a trivial change merges forward cleanly.
-8. Write the `upstream-sync`, `merge-forward`, `port-area` and `port-test` skills.
-9. Start Phase 1 on `v6.2`.
+The Phase 0 kickoff steps are done, and so is the build-out through Phase 8, except for these:
+
+1. Port the 7.2 areas marked `deferred` in PARITY.md: conversations with AI agents, which need a model provider to test against, and the CDC sink operations that read the source database's schema or test a mapping, which need a source database.
+2. Publish `6.2.0` and `7.2.0` together as each line's semver baseline (Phase 8).
+
+The `partial` entries in each line's PARITY.md list the smaller gaps.

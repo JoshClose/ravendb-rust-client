@@ -10,6 +10,10 @@
 # other nodes and from the host. That lets the public URLs the cluster topology reports work
 # for test clients on the host, on Docker Desktop and on Linux alike.
 #
+# `host.docker.internal` reaches the host from the nodes (node-a's hosts file, shared like
+# its network), so a server can call back into the test process: 7.2's AI agent tests run a fake
+# model there.
+#
 # Variables (all set by xtask):
 #   RAVENDB_IMAGE                         server image, test_image from upstream/upstream.toml
 #   RAVENDB_PORT_A/B/C                    HTTP ports (default 8081, 8082, 8083)
@@ -45,6 +49,8 @@ services:
       RAVEN_PublicServerUrl: http://127.0.0.1:${RAVENDB_PORT_A:-8081}
       RAVEN_ServerUrl_Tcp: tcp://0.0.0.0:${RAVENDB_TCP_PORT_A:-38889}
       RAVEN_PublicServerUrl_Tcp: tcp://127.0.0.1:${RAVENDB_TCP_PORT_A:-38889}
+    extra_hosts:
+      - host.docker.internal:host-gateway
     ports:
       - 127.0.0.1:${RAVENDB_PORT_A:-8081}:${RAVENDB_PORT_A:-8081}
       - 127.0.0.1:${RAVENDB_TCP_PORT_A:-38889}:${RAVENDB_TCP_PORT_A:-38889}
