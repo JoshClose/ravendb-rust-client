@@ -7,6 +7,37 @@ GitHub Release notes.
 
 ## Unreleased
 
+Closes the gaps that `PARITY.md` listed as `partial` and that were not deliberate
+differences. Synced to RavenDB.Client 6.2.24.
+
+- **Breaking:** session attachments are streamed. `attachments().store_stream` is no longer
+  `async` and no longer reads the stream into memory: the stream is read while
+  `save_changes` sends the batch (the blocking form needs `Read + Send + 'static`). `store`,
+  `store_for` and `PutAttachmentCommandData::new` take bytes or a stream
+  (`impl Into<AttachmentContent>`), and `CommandData::attachment_content` returns
+  `Option<&AttachmentContent>`. A stream is sent once: a batch can't be sent again after one
+  of its streams was read, and a used stream is refused (in bulk insert too). The commands
+  part of a multipart batch is compressed as the conventions say.
+- The `on_before_query` event on the store and the session (`BeforeQueryEvent`), which can
+  change a query's customization before it is sent; `advanced().store_identifier()`.
+- `CommandData::on_before_save_changes`, so a custom deferred command gets the call the
+  built-in ones get. A deferred `DeletePrefixedCommandData` now raises `on_before_delete`.
+- Time series are streamed entry by entry: `stream()` on the session's time-series handles
+  (plain, typed, incremental and rollup) reads one document's series, and
+  `stream_time_series()` on `DocumentQuery` and `RawDocumentQuery` reads the series of each
+  query result. The typed query results `TypedTimeSeriesRawResult`,
+  `TypedTimeSeriesAggregationResult` and `TypedTimeSeriesRangeAggregation` are new.
+- Bulk insert has the typed time-series writer: `typed_time_series_for::<V>(id, name)`.
+- Document metadata: the `MetadataExt` trait gives every metadata map the typed getters
+  (`get_string`, `get_object`, `get_objects`, …), and `MetadataDictionary` changes nested
+  objects in place (`get_object_mut`, `get_objects_mut`). `MetadataDictionary::clear` now
+  keeps the reserved keys (`@collection`, `@id`, …) as C# does; an `insert` of the same
+  value and a `remove` of a missing key no longer count as changes.
+- Subscriptions: the `SubscriptionTryout` DTO; `SubscriptionWorker::on_closed`; the store's
+  request events now run for the sessions a batch opens; a worker no longer redirects to a
+  node with recorded failures, and it acknowledges an empty batch with the previous batch's
+  change vector, as C# does. `enable` and `disable` send `ToggleOngoingTaskStateOperation`.
+- The blocking API has the same additions.
 - `ravendb-test-driver` starts server containers with
   `--add-host=host.docker.internal:host-gateway`, so a server reaches the host at
   `host.docker.internal` on Linux as on Docker Desktop.
