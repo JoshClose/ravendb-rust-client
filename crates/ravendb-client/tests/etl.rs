@@ -44,6 +44,9 @@ use std::time::{Duration, Instant};
 /// tests here run in parallel on one server, and a reset restarts the ETL process.
 const DELIVERY_TIMEOUT: Duration = Duration::from_secs(30);
 
+/// How many times `can_reset_raven_etl_task` resets the task, sharing [`DELIVERY_TIMEOUT`].
+const RESET_ATTEMPTS: u32 = 3;
+
 const SCRIPT: &str = "var userData = { UserId: id(this), Name: this.Name }; loadToTest(userData)";
 
 /// Adds the ETL task. `Ok(None)` (after a note) when the server's license doesn't include
@@ -256,16 +259,29 @@ async fn can_reset_raven_etl_task() -> TestResult {
     assert!(result.task_id > 0);
     assert!(wait_for_document(&setup.dst, "users/1", DELIVERY_TIMEOUT).await?);
 
+    // Unlike the Node.js test, which never saves its delete, the copy is really gone: only a
+    // reset brings it back.
     delete_document(&setup.dst, "users/1").await?;
     assert!(!exists(&setup.dst, "users/1").await?);
 
-    setup
-        .src
-        .maintenance()
-        .send(ResetEtlOperation::new("etlToDst", "Script Q&A"))
-        .await?;
-    // The task was reset: it sends users/1 again.
-    assert!(wait_for_document(&setup.dst, "users/1", DELIVERY_TIMEOUT).await?);
+    // The task saves how far it got after the destination has the document, so a reset that
+    // reaches the server before that save can be undone by it, and users/1 is never sent
+    // again (seen once in CI). C#'s reset tests wait for the batch to finish through
+    // server-side hooks a client doesn't have; this test resets again when users/1 doesn't
+    // come back, by which time the save is done.
+    let mut sent_again = false;
+    for _ in 0..RESET_ATTEMPTS {
+        setup
+            .src
+            .maintenance()
+            .send(ResetEtlOperation::new("etlToDst", "Script Q&A"))
+            .await?;
+        if wait_for_document(&setup.dst, "users/1", DELIVERY_TIMEOUT / RESET_ATTEMPTS).await? {
+            sent_again = true;
+            break;
+        }
+    }
+    assert!(sent_again, "the reset task didn't send users/1 again");
     setup.close().await
 }
 
