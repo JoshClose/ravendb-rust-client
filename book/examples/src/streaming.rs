@@ -123,6 +123,33 @@ pub async fn companies_with_orders(store: &DocumentStore) -> Result<Vec<String>>
 // ANCHOR_END: document_query
 
 // ANCHOR: time_series
+use ravendb_client::documents::queries::time_series::TimeSeriesRawResult;
+
+/// The highest heart rate of each employee. The entries are read from the response one at
+/// a time, so only one of them is in memory however long the time series are.
+pub async fn highest_heart_rates(store: &DocumentStore) -> Result<Vec<(String, f64)>> {
+    let mut session = store.open_session()?;
+    let mut results = session
+        .query_collection::<serde_json::Value>("Employees")
+        .select_time_series::<TimeSeriesRawResult>("from HeartRates")
+        .stream_time_series()
+        .await?;
+
+    let mut highest = Vec::new();
+    // One result per employee...
+    while let Some(mut result) = results.try_next().await? {
+        let mut maximum = f64::MIN;
+        // ...whose entries arrive one by one. Read them before the next result.
+        while let Some(entry) = result.entries.try_next().await? {
+            maximum = maximum.max(entry.value()?);
+        }
+        highest.push((result.id.unwrap_or_default(), maximum));
+    }
+    Ok(highest)
+}
+// ANCHOR_END: time_series
+
+// ANCHOR: time_series_whole
 use ravendb_client::documents::queries::time_series::TimeSeriesAggregationResult;
 
 /// The highest heart rate of each employee per day, streamed one employee at a time. Each
@@ -148,7 +175,7 @@ pub async fn daily_heart_rate_maximums(store: &DocumentStore) -> Result<Vec<(Str
         .try_collect()
         .await
 }
-// ANCHOR_END: time_series
+// ANCHOR_END: time_series_whole
 
 // ANCHOR: into
 use tokio::io::AsyncWrite;
@@ -297,6 +324,10 @@ mod tests {
         store_heart_rates(&store).await?;
         let maximums = daily_heart_rate_maximums(&store).await?;
         assert_eq!(maximums, [("employees/1".to_owned(), vec![80.0, 95.0])]);
+        assert_eq!(
+            highest_heart_rates(&store).await?,
+            [("employees/1".to_owned(), 95.0)]
+        );
 
         let mut output = Vec::new();
         export_some_orders(&store, &["orders/1", "orders/3"], &mut output).await?;

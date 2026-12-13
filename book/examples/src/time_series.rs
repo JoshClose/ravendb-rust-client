@@ -231,6 +231,29 @@ pub async fn read_in_session(store: &DocumentStore) -> Result<(usize, usize, i32
 }
 // ANCHOR_END: session_read
 
+// ANCHOR: session_stream
+use futures_util::TryStreamExt;
+
+/// The highest heart rate of `users/1` since 2 May, read from the server one entry at a
+/// time.
+pub async fn highest_heart_rate(store: &DocumentStore) -> Result<Option<f64>> {
+    let from = parse_date_time("2024-05-02T00:00:00Z")?;
+    let mut session = store.open_session()?;
+    let mut entries = session
+        .time_series_for("users/1", "HeartRate")?
+        .stream()
+        .from(from)
+        .await?;
+
+    let mut highest: Option<f64> = None;
+    while let Some(entry) = entries.try_next().await? {
+        let bpm = entry.value()?;
+        highest = Some(highest.map_or(bpm, |highest| highest.max(bpm)));
+    }
+    Ok(highest)
+}
+// ANCHOR_END: session_stream
+
 // ANCHOR: session_include
 /// Loads `users/1` with its heart rates of 2 May: reading them afterwards needs no request.
 pub async fn load_with_heart_rates(store: &DocumentStore) -> Result<usize> {
@@ -401,6 +424,7 @@ mod tests {
         record_in_session(&store).await?;
         // two entries, the second read from the cache: one request
         assert_eq!(read_in_session(&store).await?, (2, 2, 1));
+        assert_eq!(highest_heart_rate(&store).await?, Some(76.0));
         assert_eq!(load_with_heart_rates(&store).await?, 2);
         assert_eq!(
             typed_blood_pressure(&store).await?,

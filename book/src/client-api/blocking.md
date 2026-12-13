@@ -74,7 +74,9 @@ and suggestions (`suggest_using(…).execute()`) work the same way.
 ### Streams are iterators
 
 Query and document streams are iterators of `Result<StreamResult<T>>`; `next()` blocks
-until the next result arrives. Attachment contents are both iterators of chunks and
+until the next result arrives. Time-series streams are iterators too: `stream().wait()?` on
+a time-series handle iterates over entries, and `stream_time_series()?` on a query iterates
+over results whose `entries` are iterators. Attachment contents are both iterators of chunks and
 `std::io::Read`, and `stream_into` and `load_into_stream` write to any `std::io::Write`.
 
 Going the other way, `attachments().store_stream` takes a `std::io::Read` (an open

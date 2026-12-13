@@ -107,11 +107,11 @@ pub use session_revisions::{
 pub use session_time_series::{
     SessionDocumentIncrementalTimeSeries, SessionDocumentRollupTypedTimeSeries,
     SessionDocumentTimeSeries, SessionDocumentTypedIncrementalTimeSeries,
-    SessionDocumentTypedTimeSeries, TimeSeriesGetBuilder,
+    SessionDocumentTypedTimeSeries, TimeSeriesGetBuilder, TimeSeriesStreamBuilder,
 };
 pub use stream::{
     LoadStartingWithIntoStreamBuilder, StreamIntoBuilder, StreamQueryBuilder, StreamResults,
-    StreamStartsWithBuilder,
+    StreamStartsWithBuilder, TimeSeriesEntryStream, TimeSeriesStreamResults,
 };
 pub use stream_query_statistics::StreamQueryStatistics;
 pub use suggestion_document_query::SuggestionDocumentQuery;

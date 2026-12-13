@@ -188,6 +188,17 @@ impl<V: TimeSeriesValues> TimeSeriesEntryType for TypedTimeSeriesEntry<V> {
     }
 }
 
+/// Reads the entry as the server writes a plain one (in a time-series query result or a
+/// stream), then its values into a `V`.
+impl<'de, V: TimeSeriesValues> serde::Deserialize<'de> for TypedTimeSeriesEntry<V> {
+    fn deserialize<D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> std::result::Result<Self, D::Error> {
+        let entry = TimeSeriesEntry::deserialize(deserializer)?;
+        Self::from_entry(entry).map_err(serde::de::Error::custom)
+    }
+}
+
 /// The position of an aggregation in the six values a rollup keeps per value (C#'s
 /// `AggregationType`; the order matters).
 #[derive(Debug, Clone, Copy)]

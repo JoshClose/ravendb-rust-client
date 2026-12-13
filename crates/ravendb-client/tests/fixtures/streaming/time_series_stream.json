@@ -1,0 +1,1 @@
+{"Results":[{"Tag":"watches/fitbit","Timestamp":"2026-01-01T00:01:00.0000000Z","Values":[59.0],"IsRollup":false},{"Tag":null,"Timestamp":"2026-01-01T00:02:00.0000000Z","Values":[79.0,1.5],"IsRollup":false},{"Tag":"watches/apple","Timestamp":"2026-02-01T00:03:00.0000000Z","Values":[69.0],"IsRollup":false},]}

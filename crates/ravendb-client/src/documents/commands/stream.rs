@@ -2,11 +2,11 @@
 //!
 //! C#'s `StreamResult` (the HTTP response of a stream request) is [`StreamResultResponse`]
 //! here, as in the Node.js client: Rust can't have `StreamResult` and `StreamResult<T>` side
-//! by side. `AbstractStreamResult` is folded into [`StreamResult<T>`], and so is
-//! `TimeSeriesStreamResult<T>`: a streamed time-series query gives a `StreamResult` of a
-//! [`TimeSeriesRawResult`](crate::documents::queries::time_series::TimeSeriesRawResult) or
-//! [`TimeSeriesAggregationResult`](crate::documents::queries::time_series::TimeSeriesAggregationResult).
+//! by side. `AbstractStreamResult` is folded into [`StreamResult<T>`] and
+//! [`TimeSeriesStreamResult<R>`].
 
+use crate::documents::queries::time_series::TimeSeriesQueryStreamResult;
+use crate::documents::session::TimeSeriesEntryStream;
 use crate::exceptions::Result;
 use crate::http::{
     HttpCache, RavenCommand, RavenRequest, RavenResponse, ResponseDisposeHandling, ResponseType,
@@ -76,6 +76,43 @@ pub struct StreamResult<T> {
     /// Port of `Document`: the document deserialized to `T`. Streamed entities are not
     /// tracked by the session.
     pub document: T,
+}
+
+/// Port of `TimeSeriesStreamResult<TType>` (with `AbstractStreamResult`): one result of a
+/// streamed time-series query
+/// ([`DocumentQuery::stream_time_series`](crate::documents::session::DocumentQuery::stream_time_series)):
+/// the document's id, change vector and metadata, and the entries of its time series, read
+/// from the response one by one.
+///
+/// `R` is the result type the query selected
+/// ([`TimeSeriesRawResult`](crate::documents::queries::time_series::TimeSeriesRawResult),
+/// [`TimeSeriesAggregationResult`](crate::documents::queries::time_series::TimeSeriesAggregationResult)
+/// or a typed form); the entries are its
+/// [`Entry`](TimeSeriesQueryStreamResult::Entry) type.
+#[non_exhaustive]
+pub struct TimeSeriesStreamResult<R: TimeSeriesQueryStreamResult> {
+    /// Port of `Id`: the document id, from `@metadata.@id`.
+    pub id: Option<String>,
+    /// Port of `ChangeVector`: the document's change vector (when it has an id).
+    pub change_vector: Option<String>,
+    /// Port of `Metadata`: the document's `@metadata`.
+    pub metadata: Map<String, Value>,
+    /// Port of `Result` (its `StreamAsync`): the entries of the document's time series (the
+    /// ranges, for an aggregating query), read as they arrive. Read them before asking for
+    /// the next result; see
+    /// [`TimeSeriesStreamResults`](crate::documents::session::TimeSeriesStreamResults).
+    pub entries: TimeSeriesEntryStream<R::Entry>,
+}
+
+impl<R: TimeSeriesQueryStreamResult> fmt::Debug for TimeSeriesStreamResult<R> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("TimeSeriesStreamResult")
+            .field("id", &self.id)
+            .field("change_vector", &self.change_vector)
+            .field("metadata", &self.metadata)
+            .field("entries", &self.entries)
+            .finish()
+    }
 }
 
 /// Port of `StreamCommand`: `GET /databases/{db}/{url}` for a stream of documents, with the

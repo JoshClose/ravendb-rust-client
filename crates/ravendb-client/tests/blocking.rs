@@ -782,6 +782,120 @@ fn streams_are_iterators() -> TestResult {
     Ok(())
 }
 
+/// Node's `HeartRateMeasure` (`test/Ported/TimeSeries/TimeSeriesTypedSession.ts`).
+#[derive(Debug, Clone, Default, PartialEq, ravendb_client::TimeSeriesValues)]
+struct HeartRateMeasure {
+    #[time_series_value(0)]
+    heart_rate: f64,
+}
+
+// Node TimeSeriesStreamingTest.ts "canStream", "canStreamTyped" and "canStreamRawQuery", and
+// Java TypedBulkInsert.java "canCreateTimeSeriesWithoutPassingName", as iterators
+#[test]
+#[ignore = "requires a RavenDB server"]
+fn time_series_streams_are_iterators() -> TestResult {
+    use ravendb_client::documents::operations::time_series::TypedTimeSeriesEntry;
+    use ravendb_client::documents::queries::time_series::{
+        TimeSeriesRawResult, TypedTimeSeriesAggregationResult,
+    };
+
+    let fixture = fixture()?;
+    let store = &fixture.store;
+    // Time series keep milliseconds.
+    let base = chrono::TimeZone::with_ymd_and_hms(&chrono::Utc, 2026, 1, 1, 0, 0, 0).unwrap();
+    let at = |minutes: i32| base + chrono::Duration::minutes(i64::from(minutes));
+
+    // The typed bulk-insert writer.
+    let mut bulk_insert = store.bulk_insert()?;
+    for (factor, id) in [(1, "users/1"), (2, "users/2")] {
+        bulk_insert.store_with_id(&User::new(id, 30), id)?;
+        let mut series = bulk_insert.typed_time_series_for::<HeartRateMeasure>(id, None)?;
+        for i in 0..8 {
+            let value = HeartRateMeasure {
+                heart_rate: f64::from(i * factor),
+            };
+            series.append_with_tag(at(i), &value, "stream")?;
+        }
+        series.append(at(8), &HeartRateMeasure { heart_rate: 100.0 })?;
+        let entry = TypedTimeSeriesEntry::new(at(9), HeartRateMeasure { heart_rate: 200.0 })
+            .with_tag("entry");
+        series.append_entry(&entry)?;
+    }
+    bulk_insert.finish()?;
+
+    // One time series of one document.
+    let mut session = store.open_session()?;
+    let entries = session
+        .time_series_for("users/1", "HeartRateMeasures")?
+        .stream()
+        .wait()?
+        .collect::<Result<Vec<_>>>()?;
+    assert_eq!(entries.len(), 10);
+    assert_eq!(entries[3].values, [3.0]);
+    assert_eq!(entries[3].tag.as_deref(), Some("stream"));
+    assert_eq!(entries[8].tag, None);
+    assert_eq!(entries[9].tag.as_deref(), Some("entry"));
+
+    let rates = session
+        .typed_time_series_for::<HeartRateMeasure>("users/2", None)?
+        .stream()
+        .from(at(2))
+        .to(at(4))
+        .offset(chrono::TimeDelta::hours(1))
+        .wait()?
+        .map(|entry| entry.map(|entry| (entry.timestamp, entry.value.heart_rate)))
+        .collect::<Result<Vec<_>>>()?;
+    let hour = chrono::Duration::hours(1);
+    assert_eq!(
+        rates,
+        [
+            (at(2) + hour, 4.0),
+            (at(3) + hour, 6.0),
+            (at(4) + hour, 8.0)
+        ]
+    );
+    assert_eq!(session.advanced().number_of_requests(), 0);
+
+    // A time-series query, result by result and entry by entry.
+    let results = session
+        .query::<User>()
+        .select_time_series::<TimeSeriesRawResult>("from HeartRateMeasures")
+        .stream_time_series()?;
+    assert_eq!(results.statistics().expect("statistics").total_results, 2);
+    let mut read = 0;
+    for result in results {
+        let result = result?;
+        assert!(result.id.is_some());
+        assert!(result.change_vector.is_some());
+        assert!(!result.metadata.is_empty());
+        for entry in result.entries {
+            assert_eq!(entry?.values.len(), 1);
+            read += 1;
+        }
+    }
+    assert_eq!(read, 20);
+
+    let mut results = session
+        .raw_query::<User>(
+            "from Users select timeseries(from HeartRateMeasures group by '1 day' select max())",
+        )
+        .as_projection::<TypedTimeSeriesAggregationResult<HeartRateMeasure>>()
+        .stream_time_series()?;
+    let first = results.next().expect("a result")?;
+    let mut second = results.next().expect("a result")?;
+    // The entries the stream moved past can't be read anymore.
+    let mut skipped = first.entries;
+    assert!(skipped.next().expect("an error").is_err());
+    assert!(skipped.next().is_none());
+    let mut maximum = 0.0_f64;
+    for range in second.entries.by_ref() {
+        maximum = maximum.max(range?.max()?.heart_rate);
+    }
+    assert_eq!(maximum, 200.0);
+    assert!(results.next().is_none());
+    Ok(())
+}
+
 // Node BulkInsertsTest.ts "simple bulk insert should work", with counters and an attachment
 #[test]
 #[ignore = "requires a RavenDB server"]

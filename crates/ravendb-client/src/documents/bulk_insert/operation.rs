@@ -1,5 +1,5 @@
 //! Port of `Raven.Client/Documents/BulkInsert/BulkInsertOperation.cs` (with its nested
-//! counters, time-series and attachments writers) and `BulkInsertOperationBase.cs`, plus
+//! counters, time-series, typed time-series and attachments writers) and `BulkInsertOperationBase.cs`, plus
 //! `Raven.Client/Documents/Operations/BulkInsertObserver.cs`.
 //!
 //! C# serializes the store methods with a semaphore (`_streamLock`) and a concurrency check;
@@ -18,6 +18,7 @@ use crate::documents::commands::{GetNextOperationIdCommand, KillOperationCommand
 use crate::documents::conventions::{DocumentConventions, EntityRef, EntityType};
 use crate::documents::events::{Event, EventRegistration};
 use crate::documents::identity::GenerateEntityIdOnTheClient;
+use crate::documents::operations::time_series::{TimeSeriesValues, TypedTimeSeriesEntry};
 use crate::documents::operations::{
     BulkInsertProgress, GetOperationStateCommand, OperationProgress, OperationResult,
     OperationStatus,
@@ -30,7 +31,8 @@ use chrono::{DateTime, Utc};
 use futures_util::future::BoxFuture;
 use futures_util::{FutureExt, StreamExt};
 use serde_json::{Map, Value};
-use std::future::IntoFuture;
+use std::future::{Future, IntoFuture};
+use std::marker::PhantomData;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
@@ -1316,6 +1318,66 @@ impl BulkInsertOperation {
         })
     }
 
+    /// Port of `TimeSeriesFor<TValues>(id, name)`: appends entries whose values are a `V`
+    /// (a [`TimeSeriesValues`] type) to a time series of the document `id`. `name` defaults
+    /// to the collection name the conventions give `V` (`HeartRate` → `HeartRates`), as for
+    /// [`DocumentSession::typed_time_series_for`](crate::DocumentSession::typed_time_series_for).
+    ///
+    /// As for [`time_series_for`](Self::time_series_for), the time series command stays open
+    /// until the returned writer is dropped.
+    ///
+    /// ```no_run
+    /// use ravendb_client::TimeSeriesValues;
+    ///
+    /// #[derive(Debug, Default, TimeSeriesValues)]
+    /// struct HeartRate {
+    ///     #[time_series_value(0)]
+    ///     bpm: f64,
+    /// }
+    ///
+    /// # async fn demo(store: ravendb_client::DocumentStore) -> ravendb_client::Result<()> {
+    /// let now = chrono::Utc::now();
+    /// let mut bulk_insert = store.bulk_insert()?;
+    /// {
+    ///     // the time series "HeartRates"
+    ///     let mut heart_rates = bulk_insert.typed_time_series_for::<HeartRate>("users/1", None)?;
+    ///     heart_rates.append(now, &HeartRate { bpm: 72.0 }).await?;
+    ///     heart_rates
+    ///         .append_with_tag(now + chrono::TimeDelta::minutes(1), &HeartRate { bpm: 75.0 }, "watches/fitbit")
+    ///         .await?;
+    /// }
+    /// bulk_insert.finish().await?;
+    /// # Ok(()) }
+    /// ```
+    pub fn typed_time_series_for<V: TimeSeriesValues + 'static>(
+        &mut self,
+        id: &str,
+        name: Option<&str>,
+    ) -> Result<TypedTimeSeriesBulkInsert<'_, V>> {
+        require_document_id(id)?;
+        // Port of `TimeSeriesOperations.GetTimeSeriesName<TValues>(conventions)`.
+        let default_name;
+        let name = match name {
+            Some(name) => name,
+            None => {
+                default_name = self
+                    .inner
+                    .conventions
+                    .collection_name(&EntityType::of::<V>())?
+                    .ok_or_else(|| {
+                        Error::invalid_argument(
+                            "Time series name cannot be null or empty, (Parameter 'name')",
+                        )
+                    })?;
+                &default_name
+            }
+        };
+        Ok(TypedTimeSeriesBulkInsert {
+            inner: self.time_series_for(id, name)?,
+            _values: PhantomData,
+        })
+    }
+
     /// Port of `AttachmentsFor(id)`: stores attachments of the document `id`.
     pub fn attachments_for(&mut self, id: &str) -> Result<AttachmentsBulkInsert<'_>> {
         require_document_id(id)?;
@@ -1447,6 +1509,72 @@ impl Drop for TimeSeriesBulkInsert<'_> {
     }
 }
 
+/// Port of `BulkInsertOperation.TypedTimeSeriesBulkInsert<TValues>`: appends entries whose
+/// values are a `V` to one time series; from
+/// [`BulkInsertOperation::typed_time_series_for`].
+///
+/// Dropping it ends the time series command (C#'s `Dispose`).
+pub struct TypedTimeSeriesBulkInsert<'a, V> {
+    inner: TimeSeriesBulkInsert<'a>,
+    _values: PhantomData<fn() -> V>,
+}
+
+impl<V> std::fmt::Debug for TypedTimeSeriesBulkInsert<'_, V> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("TypedTimeSeriesBulkInsert")
+            .field("id", &self.inner.series.id)
+            .field("name", &self.inner.series.name)
+            .field("values", &std::any::type_name::<V>())
+            .finish_non_exhaustive()
+    }
+}
+
+impl<V: TimeSeriesValues> TypedTimeSeriesBulkInsert<'_, V> {
+    /// Port of `AppendAsync(timestamp, value)`: appends an entry with the values of `value`.
+    ///
+    /// The values are read from `value` at the call, so the future doesn't hold it.
+    pub fn append(
+        &mut self,
+        timestamp: DateTime<Utc>,
+        value: &V,
+    ) -> impl Future<Output = Result<()>> + Send {
+        let values = value.to_values();
+        async move { self.inner.append_internal(timestamp, &values, None).await }
+    }
+
+    /// Port of `AppendAsync(timestamp, value, tag)`.
+    pub fn append_with_tag(
+        &mut self,
+        timestamp: DateTime<Utc>,
+        value: &V,
+        tag: &str,
+    ) -> impl Future<Output = Result<()>> + Send {
+        let values = value.to_values();
+        async move {
+            self.inner
+                .append_internal(timestamp, &values, Some(tag))
+                .await
+        }
+    }
+
+    /// Port of `AppendAsync(TimeSeriesEntry<TValues>)`: appends a typed entry: its
+    /// timestamp, its [`value`](TypedTimeSeriesEntry::value) and its tag (as in C#, the
+    /// entry's `values` aren't what is sent).
+    pub fn append_entry(
+        &mut self,
+        entry: &TypedTimeSeriesEntry<V>,
+    ) -> impl Future<Output = Result<()>> + Send {
+        let values = entry.value.to_values();
+        let timestamp = entry.timestamp;
+        let tag = entry.tag.clone();
+        async move {
+            self.inner
+                .append_internal(timestamp, &values, tag.as_deref())
+                .await
+        }
+    }
+}
+
 /// Port of `BulkInsertOperation.AttachmentsBulkInsert`: stores attachments of one document;
 /// from [`BulkInsertOperation::attachments_for`].
 #[derive(Debug)]
@@ -1556,6 +1684,27 @@ impl<'a> IntoFuture for StoreAttachment<'a> {
 mod tests {
     use super::*;
     use chrono::TimeZone;
+
+    #[derive(Debug, Default, PartialEq)]
+    struct HeartRate {
+        bpm: f64,
+    }
+
+    impl TimeSeriesValues for HeartRate {
+        fn value_names() -> &'static [&'static str] {
+            &["Bpm"]
+        }
+
+        fn to_values(&self) -> Vec<f64> {
+            vec![self.bpm]
+        }
+
+        fn from_values(values: &[f64]) -> Self {
+            Self {
+                bpm: values.first().copied().unwrap_or(f64::NAN),
+            }
+        }
+    }
 
     fn text(writer: &CommandWriter) -> &str {
         std::str::from_utf8(&writer.buffer).unwrap()
@@ -1723,6 +1872,46 @@ mod tests {
         assert!(validate_time_series_name("inc:Heartrate").is_err());
     }
 
+    #[tokio::test]
+    async fn typed_time_series_writers_default_their_name() {
+        let store = DocumentStore::builder()
+            .urls(["http://127.0.0.1:1"])
+            .database("db")
+            .initialize()
+            .unwrap();
+        let mut operation = store.bulk_insert().unwrap();
+        {
+            // C#'s `TimeSeriesOperations.GetTimeSeriesName<TValues>`: the collection name.
+            let series = operation
+                .typed_time_series_for::<HeartRate>("users/1", None)
+                .unwrap();
+            let debug = format!("{series:?}");
+            assert!(debug.contains("\"HeartRates\""), "{debug}");
+            assert!(debug.contains("users/1"), "{debug}");
+        }
+        {
+            let series = operation
+                .typed_time_series_for::<HeartRate>("users/1", Some("Pulse"))
+                .unwrap();
+            assert!(format!("{series:?}").contains("\"Pulse\""));
+        }
+        let error = operation
+            .typed_time_series_for::<HeartRate>("", None)
+            .unwrap_err();
+        assert!(matches!(error, Error::InvalidArgument { .. }), "{error:?}");
+        for name in ["", "INC:Pulse"] {
+            let error = operation
+                .typed_time_series_for::<HeartRate>("users/1", Some(name))
+                .unwrap_err();
+            assert!(matches!(error, Error::InvalidArgument { .. }), "{error:?}");
+        }
+        // A writer that was refused leaves no time series command open.
+        drop(operation.counters_for("users/1").unwrap());
+        // Nothing was written, so finishing sends nothing.
+        operation.finish().await.unwrap();
+        store.close().await;
+    }
+
     #[test]
     fn heartbeats_need_a_recent_server() {
         assert!(check_server_version(Some("6.2.24")));
@@ -1757,6 +1946,15 @@ mod tests {
             let mut series = operation.time_series_for("users/1", "Heartrate").unwrap();
             assert_send(&series.append(Utc::now(), 1.0));
             drop(series);
+            let mut typed = operation
+                .typed_time_series_for::<HeartRate>("users/1", None)
+                .unwrap();
+            let value = HeartRate { bpm: 1.0 };
+            assert_send(&typed.append(Utc::now(), &value));
+            assert_send(&typed.append_with_tag(Utc::now(), &value, "tag"));
+            let entry = TypedTimeSeriesEntry::new(Utc::now(), HeartRate { bpm: 1.0 });
+            assert_send(&typed.append_entry(&entry));
+            drop(typed);
             let mut attachments = operation.attachments_for("users/1").unwrap();
             assert_send(&attachments.store("a", vec![1u8]).into_future());
             drop(attachments);
