@@ -542,6 +542,55 @@ fn attachments_in_the_session() -> TestResult {
     Ok(())
 }
 
+// Ours: a `Read` given to the blocking session is read while `save_changes` sends the batch,
+// not when it is stored, and it is read once.
+#[test]
+#[ignore = "requires a RavenDB server"]
+fn attachments_are_read_from_a_reader_while_they_are_saved() -> TestResult {
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    struct Counting {
+        content: std::io::Cursor<Vec<u8>>,
+        reads: Arc<AtomicUsize>,
+    }
+    impl Read for Counting {
+        fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+            self.reads.fetch_add(1, Ordering::SeqCst);
+            self.content.read(buffer)
+        }
+    }
+
+    let fixture = fixture()?;
+    let store = &fixture.store;
+    let content: Vec<u8> = (0..1_000_000u32).map(|i| (i % 251) as u8).collect();
+    let reads = Arc::new(AtomicUsize::new(0));
+    let mut session = store.open_session()?;
+    session.store_with_id(User::new("John", 3), "users/1")?;
+    session.advanced().attachments().store_stream(
+        "users/1",
+        "big.bin",
+        Counting {
+            content: std::io::Cursor::new(content.clone()),
+            reads: Arc::clone(&reads),
+        },
+        Some("application/octet-stream"),
+    )?;
+    assert_eq!(reads.load(Ordering::SeqCst), 0);
+    session.save_changes()?;
+    // A megabyte in chunks of up to 64 KiB, and the read that finds the end.
+    assert!(reads.load(Ordering::SeqCst) >= 17);
+
+    let stored = session
+        .advanced()
+        .attachments()
+        .get("users/1", "big.bin")?
+        .expect("stored");
+    assert_eq!(stored.details.size, content.len() as i64);
+    assert!(stored.stream.bytes()?.as_ref() == &content[..]);
+    Ok(())
+}
+
 // Node SessionCountersTest.ts "session increment counter" and "session get counters"
 #[test]
 #[ignore = "requires a RavenDB server"]
@@ -733,6 +782,120 @@ fn streams_are_iterators() -> TestResult {
     Ok(())
 }
 
+/// Node's `HeartRateMeasure` (`test/Ported/TimeSeries/TimeSeriesTypedSession.ts`).
+#[derive(Debug, Clone, Default, PartialEq, ravendb_client::TimeSeriesValues)]
+struct HeartRateMeasure {
+    #[time_series_value(0)]
+    heart_rate: f64,
+}
+
+// Node TimeSeriesStreamingTest.ts "canStream", "canStreamTyped" and "canStreamRawQuery", and
+// Java TypedBulkInsert.java "canCreateTimeSeriesWithoutPassingName", as iterators
+#[test]
+#[ignore = "requires a RavenDB server"]
+fn time_series_streams_are_iterators() -> TestResult {
+    use ravendb_client::documents::operations::time_series::TypedTimeSeriesEntry;
+    use ravendb_client::documents::queries::time_series::{
+        TimeSeriesRawResult, TypedTimeSeriesAggregationResult,
+    };
+
+    let fixture = fixture()?;
+    let store = &fixture.store;
+    // Time series keep milliseconds.
+    let base = chrono::TimeZone::with_ymd_and_hms(&chrono::Utc, 2026, 1, 1, 0, 0, 0).unwrap();
+    let at = |minutes: i32| base + chrono::Duration::minutes(i64::from(minutes));
+
+    // The typed bulk-insert writer.
+    let mut bulk_insert = store.bulk_insert()?;
+    for (factor, id) in [(1, "users/1"), (2, "users/2")] {
+        bulk_insert.store_with_id(&User::new(id, 30), id)?;
+        let mut series = bulk_insert.typed_time_series_for::<HeartRateMeasure>(id, None)?;
+        for i in 0..8 {
+            let value = HeartRateMeasure {
+                heart_rate: f64::from(i * factor),
+            };
+            series.append_with_tag(at(i), &value, "stream")?;
+        }
+        series.append(at(8), &HeartRateMeasure { heart_rate: 100.0 })?;
+        let entry = TypedTimeSeriesEntry::new(at(9), HeartRateMeasure { heart_rate: 200.0 })
+            .with_tag("entry");
+        series.append_entry(&entry)?;
+    }
+    bulk_insert.finish()?;
+
+    // One time series of one document.
+    let mut session = store.open_session()?;
+    let entries = session
+        .time_series_for("users/1", "HeartRateMeasures")?
+        .stream()
+        .wait()?
+        .collect::<Result<Vec<_>>>()?;
+    assert_eq!(entries.len(), 10);
+    assert_eq!(entries[3].values, [3.0]);
+    assert_eq!(entries[3].tag.as_deref(), Some("stream"));
+    assert_eq!(entries[8].tag, None);
+    assert_eq!(entries[9].tag.as_deref(), Some("entry"));
+
+    let rates = session
+        .typed_time_series_for::<HeartRateMeasure>("users/2", None)?
+        .stream()
+        .from(at(2))
+        .to(at(4))
+        .offset(chrono::TimeDelta::hours(1))
+        .wait()?
+        .map(|entry| entry.map(|entry| (entry.timestamp, entry.value.heart_rate)))
+        .collect::<Result<Vec<_>>>()?;
+    let hour = chrono::Duration::hours(1);
+    assert_eq!(
+        rates,
+        [
+            (at(2) + hour, 4.0),
+            (at(3) + hour, 6.0),
+            (at(4) + hour, 8.0)
+        ]
+    );
+    assert_eq!(session.advanced().number_of_requests(), 0);
+
+    // A time-series query, result by result and entry by entry.
+    let results = session
+        .query::<User>()
+        .select_time_series::<TimeSeriesRawResult>("from HeartRateMeasures")
+        .stream_time_series()?;
+    assert_eq!(results.statistics().expect("statistics").total_results, 2);
+    let mut read = 0;
+    for result in results {
+        let result = result?;
+        assert!(result.id.is_some());
+        assert!(result.change_vector.is_some());
+        assert!(!result.metadata.is_empty());
+        for entry in result.entries {
+            assert_eq!(entry?.values.len(), 1);
+            read += 1;
+        }
+    }
+    assert_eq!(read, 20);
+
+    let mut results = session
+        .raw_query::<User>(
+            "from Users select timeseries(from HeartRateMeasures group by '1 day' select max())",
+        )
+        .as_projection::<TypedTimeSeriesAggregationResult<HeartRateMeasure>>()
+        .stream_time_series()?;
+    let first = results.next().expect("a result")?;
+    let mut second = results.next().expect("a result")?;
+    // The entries the stream moved past can't be read anymore.
+    let mut skipped = first.entries;
+    assert!(skipped.next().expect("an error").is_err());
+    assert!(skipped.next().is_none());
+    let mut maximum = 0.0_f64;
+    for range in second.entries.by_ref() {
+        maximum = maximum.max(range?.max()?.heart_rate);
+    }
+    assert_eq!(maximum, 200.0);
+    assert!(results.next().is_none());
+    Ok(())
+}
+
 // Node BulkInsertsTest.ts "simple bulk insert should work", with counters and an attachment
 #[test]
 #[ignore = "requires a RavenDB server"]
@@ -859,7 +1022,13 @@ fn subscription_workers_run_synchronous_processors() -> TestResult {
         ]
     );
     assert!(run.wait_timeout(Duration::from_millis(100)).is_none());
+    let (closed, was_closed) = mpsc::channel();
+    let _registration = worker.on_closed(move || {
+        let _ = closed.send(());
+    });
+    assert!(was_closed.try_recv().is_err());
     worker.close();
+    was_closed.try_recv().expect("the closed handler ran");
     run.wait_timeout(WAIT).expect("stopped")?;
 
     let mut session = store.open_session()?;
@@ -926,6 +1095,40 @@ fn operations_are_sent_synchronously() -> TestResult {
 
     let statistics = store.maintenance().send(GetStatisticsOperation::new())?;
     assert_eq!(statistics.count_of_documents, 2);
+    Ok(())
+}
+
+// The blocking store and session forward `on_before_query`; the handlers run inside the
+// blocking call that runs the query, and their customization reaches the query sent.
+#[test]
+#[ignore = "requires a RavenDB server"]
+fn before_query_handlers_run_in_blocking_queries() -> TestResult {
+    let fixture = fixture()?;
+    let store = &fixture.store;
+    store_users(store, &[("users/1", "John", 3)])?;
+
+    let calls = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let counter = std::sync::Arc::clone(&calls);
+    let _store_level = store.on_before_query(move |event| {
+        counter.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        // The dynamic query below sees the user just saved.
+        event.query_customization().wait_for_non_stale_results(None);
+    });
+    let mut session = store.open_session()?;
+    let _session_level = session.advanced().on_before_query(|event| {
+        event.query_customization().no_tracking();
+    });
+    let johns = session
+        .query::<User>()
+        .where_equals("Name", "John")
+        .to_list()?;
+    assert_eq!(johns.len(), 1);
+    assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 1);
+    assert!(!session.advanced().is_loaded("users/1"), "not tracked");
+    assert_eq!(
+        session.advanced().store_identifier(),
+        format!("{};{}", store.identifier(), fixture._db.name())
+    );
     Ok(())
 }
 

@@ -1,18 +1,18 @@
 //! Attachments in the blocking session: [`AttachmentsSessionOperations`].
 
 use super::AdvancedSessionOperations;
+use crate::blocking::documents::bulk_insert::reader_body;
 use crate::blocking::documents::operations::attachments::{
     AttachmentResult, AttachmentsEnumerator,
 };
 use crate::blocking::runtime::Runtime;
 use crate::documents::operations::attachments::{
-    AttachmentName, AttachmentRequest, AttachmentResult as AsyncAttachmentResult,
+    AttachmentContent, AttachmentName, AttachmentRequest, AttachmentResult as AsyncAttachmentResult,
 };
 use crate::documents::session::{
     AttachmentsSessionOperations as AsyncAttachmentsSessionOperations, Doc,
 };
-use crate::exceptions::{Error, Result};
-use bytes::Bytes;
+use crate::exceptions::Result;
 use std::fmt;
 use std::io::Read;
 
@@ -56,12 +56,14 @@ impl AttachmentsSessionOperations<'_> {
         self.inner.names(doc)
     }
 
-    /// Same as [`store`](AsyncAttachmentsSessionOperations::store) in the async API.
+    /// Same as [`store`](AsyncAttachmentsSessionOperations::store) in the async API: content
+    /// from memory, or a [`StreamBody`](crate::http::StreamBody) that `save_changes` reads
+    /// while it sends the batch. For a [`Read`], use [`store_stream`](Self::store_stream).
     pub fn store(
         &mut self,
         document_id: &str,
         name: &str,
-        content: impl Into<Bytes>,
+        content: impl Into<AttachmentContent>,
         content_type: Option<&str>,
     ) -> Result<()> {
         self.inner.store(document_id, name, content, content_type)
@@ -72,28 +74,46 @@ impl AttachmentsSessionOperations<'_> {
         &mut self,
         doc: &Doc<T>,
         name: &str,
-        content: impl Into<Bytes>,
+        content: impl Into<AttachmentContent>,
         content_type: Option<&str>,
     ) -> Result<()> {
         self.inner.store_for(doc, name, content, content_type)
     }
 
     /// The blocking form of
-    /// [`store_stream`](AsyncAttachmentsSessionOperations::store_stream): reads `reader` to
-    /// the end, then records the attachment like [`store`](Self::store). The content is held
-    /// in memory until `save_changes` sends it.
-    pub fn store_stream<R: Read>(
+    /// [`store_stream`](AsyncAttachmentsSessionOperations::store_stream): records an
+    /// attachment whose content `save_changes` reads from `reader` while it sends the batch
+    /// (on the runtime's blocking threads, in chunks of up to 64 KiB). Nothing is read now,
+    /// and the content is never held in memory as a whole.
+    ///
+    /// ```no_run
+    /// # fn demo(store: ravendb_client::blocking::DocumentStore) -> ravendb_client::Result<()> {
+    /// let mut session = store.open_session()?;
+    /// let video = std::fs::File::open("intro.mp4").expect("the file");
+    /// session
+    ///     .advanced()
+    ///     .attachments()
+    ///     .store_stream("users/1", "intro.mp4", video, Some("video/mp4"))?;
+    /// session.save_changes()?;
+    /// # Ok(()) }
+    /// ```
+    ///
+    /// The reader is read once: once `save_changes` started reading it, the batch can't be
+    /// sent again (to another node, or by another `save_changes` after a failed one), which
+    /// fails with [`Error::InvalidOperation`](crate::Error::InvalidOperation). Store bytes
+    /// when the save must survive a failover.
+    pub fn store_stream<R>(
         &mut self,
         document_id: &str,
         name: &str,
-        mut reader: R,
+        reader: R,
         content_type: Option<&str>,
-    ) -> Result<()> {
-        let mut content = Vec::new();
-        reader.read_to_end(&mut content).map_err(|e| {
-            Error::invalid_operation(format!("Could not read the attachment content: {e}"))
-        })?;
-        self.inner.store(document_id, name, content, content_type)
+    ) -> Result<()>
+    where
+        R: Read + Send + 'static,
+    {
+        self.inner
+            .store(document_id, name, reader_body(reader), content_type)
     }
 
     /// Same as [`delete`](AsyncAttachmentsSessionOperations::delete) in the async API.

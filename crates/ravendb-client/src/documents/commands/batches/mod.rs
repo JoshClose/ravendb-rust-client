@@ -11,6 +11,7 @@
 //! | `DeleteCommandData`, `DeletePrefixedCommandData` | [`DeleteCommandData`], [`DeletePrefixedCommandData`] |
 //! | `PatchCommandData`, `BatchPatchCommandData` | [`PatchCommandData`], [`BatchPatchCommandData`] |
 //! | `PutAttachmentCommandData`, `DeleteAttachmentCommandData`, `CopyAttachmentCommandData`, `MoveAttachmentCommandData` | [`PutAttachmentCommandData`], [`DeleteAttachmentCommandData`], [`CopyAttachmentCommandData`], [`MoveAttachmentCommandData`] |
+//! | `PutAttachmentCommandHelper` (internal) | the stream checks of [`PutAttachmentCommandData`] and [`SingleNodeBatchCommand`] (a stream is read once, where C# rewinds a seekable one) |
 //! | `CountersBatchCommandData` | [`CountersBatchCommandData`] |
 //! | `TimeSeriesBatchCommandData`, `IncrementalTimeSeriesBatchCommandData` | [`TimeSeriesBatchCommandData`], [`IncrementalTimeSeriesBatchCommandData`] |
 //! | `PutCompareExchangeCommandData`, `DeleteCompareExchangeCommandData` | [`PutCompareExchangeCommandData`], [`DeleteCompareExchangeCommandData`] |

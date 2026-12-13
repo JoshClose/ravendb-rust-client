@@ -15,7 +15,7 @@ use crate::documents::indexes::IndexCreationTask;
 use crate::documents::session::{
     AfterConversionToDocumentEvent, AfterConversionToEntityEvent, AfterSaveChangesEvent,
     BeforeConversionToDocumentEvent, BeforeConversionToEntityEvent, BeforeDeleteEvent,
-    BeforeStoreEvent, SessionCreatedEvent, SessionDisposingEvent, SessionOptions,
+    BeforeQueryEvent, BeforeStoreEvent, SessionCreatedEvent, SessionDisposingEvent, SessionOptions,
 };
 use crate::documents::{EventRegistration, RequestTimeoutGuard};
 use crate::exceptions::Result;
@@ -394,6 +394,14 @@ impl DocumentStore {
         handler: impl Fn(&BeforeDeleteEvent<'_>) + Send + Sync + 'static,
     ) -> EventRegistration {
         self.as_async().on_before_delete(handler)
+    }
+
+    /// Same as [`on_before_query`](crate::DocumentStore::on_before_query) in the async API.
+    pub fn on_before_query(
+        &self,
+        handler: impl Fn(&mut BeforeQueryEvent<'_, '_>) + Send + Sync + 'static,
+    ) -> EventRegistration {
+        self.as_async().on_before_query(handler)
     }
 
     /// Same as

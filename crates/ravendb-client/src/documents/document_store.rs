@@ -520,11 +520,24 @@ impl DocumentStore {
 
     /// Port of the `RequestExecutorCreated` event: `handler` runs each time the store creates
     /// the request executor of a database.
+    ///
+    /// It also runs for the single-node executor a subscription worker creates for the
+    /// sessions of its batches (once per connection), so request events registered here cover
+    /// those sessions' requests, as the store's request events do in C#.
     pub fn on_request_executor_created(
         &self,
         handler: impl Fn(&RequestExecutor) + Send + Sync + 'static,
     ) -> EventRegistration {
         self.inner.events.request_executor_created.add(handler)
+    }
+
+    /// Port of `RegisterEvents(requestExecutor)` for an executor the store didn't create
+    /// through [`request_executor`](Self::request_executor) (a subscription worker's
+    /// single-node executor). The request events are registered on each executor by the
+    /// [`on_request_executor_created`](Self::on_request_executor_created) handlers, so this
+    /// runs them.
+    pub(crate) fn register_events(&self, executor: &RequestExecutor) {
+        self.inner.events.request_executor_created.invoke(executor);
     }
 
     /// Port of `Dispose`: runs the before-close handlers, closes the Changes API connections,

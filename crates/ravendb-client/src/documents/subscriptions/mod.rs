@@ -19,7 +19,8 @@
 //! | `SubscriptionWorker<T>`, `AbstractSubscriptionWorker` | [`SubscriptionWorker`], with [`SubscriptionRun`] for `Run`'s task |
 //! | `SubscriptionBatch<T>`, `SubscriptionBatchBase<T>.Item` | [`SubscriptionBatch`], [`SubscriptionBatchItem`] |
 //! | `SubscriptionConnectionClientMessage`, `SubscriptionConnectionServerMessage` | internal |
-//! | `SubscriptionTryout`, `SubscriptionBatchBase.Initialize` for tests | not ported |
+//! | `SubscriptionTryout` (internal) | [`SubscriptionTryout`], the DTO only: no client sends it |
+//! | `SubscriptionBatchBase.Initialize` for tests | not ported |
 
 mod batch;
 mod connection;
@@ -33,7 +34,9 @@ mod worker;
 mod worker_options;
 
 pub use batch::{CounterIncludes, SubscriptionBatch, SubscriptionBatchItem};
-pub use criteria::{Revision, SubscriptionCreationOptions, SubscriptionUpdateOptions};
+pub use criteria::{
+    Revision, SubscriptionCreationOptions, SubscriptionTryout, SubscriptionUpdateOptions,
+};
 pub use document_subscriptions::DocumentSubscriptions;
 pub(crate) use document_subscriptions::SubscriptionRegistry;
 pub use include_builder::{SubscriptionIncludeBuilder, TimeSeriesRangeType};

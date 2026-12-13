@@ -7,7 +7,7 @@ use super::document_info::ConcurrencyCheckMode;
 use super::events::{
     AfterConversionToDocumentEvent, AfterConversionToEntityEvent, AfterSaveChangesEvent,
     BeforeConversionToDocumentEvent, BeforeConversionToEntityEvent, BeforeDeleteEvent,
-    BeforeStoreEvent, SessionCreatedEvent, SessionDisposingEvent,
+    BeforeQueryEvent, BeforeStoreEvent, SessionCreatedEvent, SessionDisposingEvent,
 };
 use super::loaders::{LoadBuilder, LoadManyBuilder, MultiLoaderWithInclude};
 use super::operations::batch_operation::BatchOperation;
@@ -239,6 +239,30 @@ impl DocumentStore {
         self.session_events()
             .session
             .before_delete
+            .add(Arc::new(handler))
+    }
+
+    /// Port of `OnBeforeQuery`: runs before a query is built and sent, in every session
+    /// opened afterwards. The closure sees the session and may change the query through
+    /// its [`query_customization`](BeforeQueryEvent::query_customization).
+    ///
+    /// ```no_run
+    /// # fn demo(store: ravendb_client::DocumentStore) {
+    /// // Every query of this store waits for its index to catch up.
+    /// store.on_before_query(|event| {
+    ///     event.query_customization().wait_for_non_stale_results(None);
+    /// });
+    /// # }
+    /// ```
+    ///
+    /// [`BeforeQueryEvent`] lists the queries that raise the event.
+    pub fn on_before_query(
+        &self,
+        handler: impl Fn(&mut BeforeQueryEvent<'_, '_>) + Send + Sync + 'static,
+    ) -> EventRegistration {
+        self.session_events()
+            .session
+            .before_query
             .add(Arc::new(handler))
     }
 
@@ -726,6 +750,165 @@ mod tests {
         assert_eq!(session.advanced().deferred_commands_count(), 1);
     }
 
+    /// A custom command with an `on_before_save_changes`: it records what it saw of the
+    /// session, and fails when told to.
+    #[derive(Debug)]
+    struct Probe {
+        id: String,
+        loaded: Option<bool>,
+        deferred_while_running: usize,
+        calls: usize,
+        fail: bool,
+    }
+
+    impl Probe {
+        fn new(id: &str, fail: bool) -> Self {
+            Self {
+                id: id.to_owned(),
+                loaded: None,
+                deferred_while_running: 0,
+                calls: 0,
+                fail,
+            }
+        }
+    }
+
+    impl crate::documents::commands::batches::CommandData for Probe {
+        fn id(&self) -> Option<&str> {
+            Some(&self.id)
+        }
+
+        fn command_type(&self) -> crate::documents::commands::batches::CommandType {
+            crate::documents::commands::batches::CommandType::Unknown("Probe".to_owned())
+        }
+
+        fn to_json(
+            &self,
+            _conventions: &crate::documents::conventions::DocumentConventions,
+        ) -> Result<Box<serde_json::value::RawValue>> {
+            let json = serde_json::json!({
+                "Id": self.id,
+                "Loaded": self.loaded,
+                "Deferred": self.deferred_while_running,
+                "Calls": self.calls,
+            });
+            serde_json::value::to_raw_value(&json).map_err(|e| Error::serialization("probe", e))
+        }
+
+        fn on_before_save_changes(&mut self, session: &AdvancedSessionOperations) -> Result<()> {
+            self.calls += 1;
+            self.loaded = Some(session.is_loaded(&self.id));
+            self.deferred_while_running = session.deferred_commands_count();
+            if self.fail {
+                return Err(Error::invalid_operation("the probe refuses"));
+            }
+            Ok(())
+        }
+    }
+
+    fn batch_json(session: &mut DocumentSession) -> Vec<serde_json::Value> {
+        let data = session
+            .advanced
+            .prepare_for_save_changes()
+            .expect("prepared");
+        let conventions = session.advanced.conventions.clone();
+        let json = data
+            .deferred_commands
+            .iter()
+            .map(|command| {
+                serde_json::from_str(command.to_json(&conventions).expect("json").get())
+                    .expect("valid")
+            })
+            .collect();
+        session.advanced.restore_after_failed_save(&data);
+        json
+    }
+
+    #[test]
+    fn deferred_commands_run_on_before_save_changes() {
+        use crate::documents::commands::batches::{
+            DeleteCommandData, DeletePrefixedCommandData, JsonPatchCommandData, JsonPatchDocument,
+            PatchCommandData,
+        };
+        use crate::documents::operations::PatchRequest;
+        use std::sync::Mutex;
+
+        let store = offline_store();
+        let deleted = Arc::new(Mutex::new(Vec::new()));
+        let seen = Arc::clone(&deleted);
+        let _before_delete = store.on_before_delete(move |event| {
+            assert!(event.entity::<Item>().is_none() && event.metadata().is_none());
+            seen.lock().unwrap().push(event.document_id().to_owned());
+        });
+        let mut session = store.open_session().expect("session");
+        // The session holds items/1 and items/3 (from an include, say), not items/2.
+        for id in ["items/1", "items/3"] {
+            session
+                .advanced
+                .included_documents_by_id
+                .insert(id.to_owned(), serde_json::json!({ "Name": "x" }));
+        }
+        let patch = || PatchRequest::new("this.Name = 'y'");
+        let advanced = session.advanced();
+        advanced.defer(PatchCommandData::new("items/1", None, patch()));
+        advanced.defer(PatchCommandData::new("items/2", None, patch()));
+        advanced.defer(JsonPatchCommandData::new(
+            "items/3",
+            JsonPatchDocument::new().remove("/Name"),
+        ));
+        advanced.defer(JsonPatchCommandData::new(
+            "items/4",
+            JsonPatchDocument::new().remove("/Name"),
+        ));
+        advanced.defer(DeleteCommandData::new("items/5", None));
+        advanced.defer(DeletePrefixedCommandData::new("old/"));
+        advanced.defer(Probe::new("items/1", false));
+        advanced.defer(Probe::new("items/9", false));
+
+        let json = batch_json(&mut session);
+        // PatchCommandData and JsonPatchCommandData: ReturnDocument = session.IsLoaded(Id).
+        assert_eq!(json[0]["ReturnDocument"], true);
+        assert!(json[1].get("ReturnDocument").is_none(), "{}", json[1]);
+        assert_eq!(json[2]["ReturnDocument"], true);
+        assert_eq!(json[3]["ReturnDocument"], false);
+        // DeleteCommandData (and the prefixed delete that inherits it): OnBeforeDelete.
+        assert_eq!(*deleted.lock().unwrap(), ["items/5", "old/"]);
+        // A custom command sees the session, with every deferred command still counted,
+        // and what it changed in itself is what the batch sends.
+        assert_eq!(
+            json[6],
+            serde_json::json!({ "Id": "items/1", "Loaded": true, "Deferred": 8, "Calls": 1 })
+        );
+        assert_eq!(
+            json[7],
+            serde_json::json!({ "Id": "items/9", "Loaded": false, "Deferred": 8, "Calls": 1 })
+        );
+
+        // The session keeps its commands for a retry, which runs the hooks again on the
+        // same commands: the session state they see may have changed.
+        session.advanced.included_documents_by_id.remove("items/1");
+        assert_eq!(session.advanced().deferred_commands_count(), 8);
+        let json = batch_json(&mut session);
+        assert!(json[0].get("ReturnDocument").is_none(), "{}", json[0]);
+        assert_eq!(json[6]["Loaded"], false);
+        assert_eq!(json[6]["Calls"], 2);
+        assert_eq!(deleted.lock().unwrap().len(), 4);
+    }
+
+    #[tokio::test]
+    async fn a_failing_on_before_save_changes_stops_the_save() {
+        let store = offline_store();
+        let mut session = store.open_session().expect("session");
+        let entity = session.store_with_id(item("a"), "items/1").expect("stored");
+        session.advanced().defer(Probe::new("items/2", true));
+        let error = session.save_changes().await.expect_err("refused");
+        assert!(error.to_string().contains("the probe refuses"), "{error}");
+        // Nothing was sent, and the session still has the entity's change and the command.
+        assert_eq!(session.advanced().number_of_requests(), 0);
+        assert_eq!(session.advanced().deferred_commands_count(), 1);
+        assert!(session.advanced().has_changed(&entity));
+    }
+
     #[tokio::test]
     async fn untracked_handles_and_changed_entities_are_rejected() {
         let store = offline_store();
@@ -838,6 +1021,32 @@ mod tests {
         let include = session.load::<Item>("items/1").include("Other").await;
         assert!(include.is_err(), "includes are rejected without tracking");
         session.save_changes().await.expect("nothing to save");
+    }
+
+    #[test]
+    fn store_identifier_names_the_store_and_the_database() {
+        // C#: `_documentStore.Identifier + ";" + DatabaseName`.
+        let store = offline_store();
+        let mut session = store.open_session().expect("session");
+        assert_eq!(
+            session.advanced().store_identifier(),
+            "http://127.0.0.1:1 (DB: db);db"
+        );
+        let mut session = store
+            .open_session_with(SessionOptions::new().database("other"))
+            .expect("session");
+        assert_eq!(
+            session.advanced().store_identifier(),
+            "http://127.0.0.1:1 (DB: db);other"
+        );
+        let store = DocumentStore::builder()
+            .urls(["http://127.0.0.1:1"])
+            .database("db")
+            .identifier("mine")
+            .initialize()
+            .expect("store");
+        let mut session = store.open_session().expect("session");
+        assert_eq!(session.advanced().store_identifier(), "mine;db");
     }
 
     #[test]

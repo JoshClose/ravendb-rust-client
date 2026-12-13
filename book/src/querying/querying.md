@@ -66,6 +66,10 @@ The documents a query returns join the session's identity map. If the session al
 tracks a document, the query returns the same `Doc<T>`, and your unsaved changes win over
 the server's copy. `no_tracking()` skips tracking for one query.
 
+To change the settings of every query of a session or a store (skip the cache, wait for
+indexes, skip tracking), register an `on_before_query` handler: see
+[Session events](../client-api/session.md#before-a-query).
+
 ## Ordering and paging
 
 `order_by` and `order_by_descending` sort as strings. `order_by_with(field,
@@ -216,6 +220,17 @@ index that stores term vectors for the compared fields:
 raw values. Both are in `ravendb_client::documents::queries::time_series`. The RQL is the
 inside of C#'s `RavenQuery.TimeSeries(...)`, such as `from HeartRate between $start and
 $end group by '1 hour' select max()`.
+
+`TypedTimeSeriesRawResult<V>` and `TypedTimeSeriesAggregationResult<V>` read the same
+results into a [`TimeSeriesValues`](../document-extensions/time-series.md#typed-entries)
+type `V` (C#'s `TimeSeriesRawResult<T>` and `TimeSeriesAggregationResult<T>`): the entries
+of the first have their values in `value`, and the ranges of the second have `max()`,
+`min()`, `first()`, `last()`, `sum()`, `average()` and `count()`, each a `V`. An
+aggregation the query didn't select is an error.
+
+A time series can be long. `stream_time_series()` in place of `to_list()` reads the
+results from the server entry by entry; see
+[Streaming](../client-api/streaming.md#time-series).
 
 ## Lazy queries
 

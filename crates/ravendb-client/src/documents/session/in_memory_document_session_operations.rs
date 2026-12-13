@@ -31,9 +31,9 @@ use crate::documents::commands::batches::{
     PatchCommandData, PutCommandData, TimeSeriesBatchCommandData,
 };
 use crate::documents::conventions::{ChangeTracking, DocumentConventions, EntityRef};
+use crate::documents::operations::attachments::AttachmentContent;
 use crate::exceptions::{Error, Result};
 use crate::util::client_change_vector_utils::etag_by_id;
-use bytes::Bytes;
 use serde_json::value::RawValue;
 use serde_json::{Map, Value};
 use std::any::Any;
@@ -50,11 +50,11 @@ pub(crate) fn id_key(id: &str) -> String {
 /// Port of the key of `DeferredCommandsDictionary`: `(id, type, name)`.
 pub(crate) type DeferredKey = (String, CommandType, Option<String>);
 
-/// A command passed to `defer`. Patches and deletes keep their concrete type so the session
-/// can run their `OnBeforeSaveChanges` (C#'s `ICommandData.OnBeforeSaveChanges`): a patch
-/// asks for the patched document when the session tracks it, a delete raises
-/// `before_delete`. Time-series commands stay typed so later appends, deletes and
-/// increments of the same series join them (C#'s `SessionTimeSeriesBase`).
+/// A command passed to `defer`. Patches keep their concrete type so later patches of the
+/// same document join them, counters and time-series commands so later operations on the
+/// same document join them (C#'s `SessionTimeSeriesBase`); they, JSON patches and deletes
+/// are copied into each batch. Anything else is shared with the batch, so it survives a
+/// failed `save_changes`.
 #[derive(Debug)]
 pub(crate) enum DeferredCommand {
     Patch(PatchCommandData),
@@ -123,6 +123,49 @@ impl DeferredCommand {
         }
     }
 
+    /// Port of the `OnBeforeSaveChanges` call of `PrepareForSaveChanges`, on the session's
+    /// own copy of the command (the one C# mutates).
+    fn on_before_save_changes(&mut self, session: &AdvancedSessionOperations) -> Result<()> {
+        match self {
+            DeferredCommand::Patch(command) => command.on_before_save_changes(session),
+            DeferredCommand::JsonPatch(command) => command.on_before_save_changes(session),
+            DeferredCommand::Delete(command) => command.on_before_save_changes(session),
+            // C#: "this command does not update session state after SaveChanges call!"
+            DeferredCommand::BatchPatch(_) => Ok(()),
+            DeferredCommand::Counters(command) => command.on_before_save_changes(session),
+            DeferredCommand::TimeSeries(command) => command.on_before_save_changes(session),
+            DeferredCommand::IncrementalTimeSeries(command) => {
+                command.on_before_save_changes(session)
+            }
+            // A batch holds the other reference only while its `save_changes` runs, and
+            // that call borrows the session, so here the session's reference is the only
+            // one.
+            DeferredCommand::Other(command) => match Arc::get_mut(command) {
+                Some(command) => command.on_before_save_changes(session),
+                None => Err(Error::invalid_operation(
+                    "A deferred command is still used by an earlier save_changes",
+                )),
+            },
+        }
+    }
+
+    /// The batch's copy of the command, after its `OnBeforeSaveChanges`.
+    fn for_batch(&self) -> Box<dyn CommandData> {
+        match self {
+            DeferredCommand::Patch(command) => Box::new(command.clone()),
+            DeferredCommand::JsonPatch(command) => Box::new(command.clone()),
+            DeferredCommand::Delete(command) => Box::new(command.clone()),
+            DeferredCommand::BatchPatch(command) => {
+                let command: Arc<dyn CommandData> = command.clone();
+                Box::new(SharedCommand(command))
+            }
+            DeferredCommand::Counters(command) => Box::new(command.clone()),
+            DeferredCommand::TimeSeries(command) => Box::new(command.clone()),
+            DeferredCommand::IncrementalTimeSeries(command) => Box::new(command.clone()),
+            DeferredCommand::Other(command) => Box::new(SharedCommand(Arc::clone(command))),
+        }
+    }
+
     pub(crate) fn command(&self) -> &dyn CommandData {
         match self {
             DeferredCommand::Patch(command) => command,
@@ -156,7 +199,7 @@ impl CommandData for EmptyCommand {
 }
 
 /// A deferred command shared between the session and a batch, so it survives a failed
-/// `save_changes`.
+/// `save_changes`. The session ran its `OnBeforeSaveChanges` before sharing it.
 #[derive(Debug)]
 struct SharedCommand(Arc<dyn CommandData>);
 
@@ -181,7 +224,7 @@ impl CommandData for SharedCommand {
         self.0.to_json(conventions)
     }
 
-    fn attachment_content(&self) -> Option<&Bytes> {
+    fn attachment_content(&self) -> Option<&AttachmentContent> {
         self.0.attachment_content()
     }
 }
@@ -1004,47 +1047,33 @@ impl AdvancedSessionOperations {
             self.restore_after_failed_save(&result);
             return Err(error);
         }
-        let deferred: Vec<Box<dyn CommandData>> = (0..self.deferred_commands.len())
-            .map(|index| self.deferred_for_batch(index))
+        if let Err(error) = self.invoke_on_before_save_changes() {
+            self.restore_after_failed_save(&result);
+            return Err(error);
+        }
+        result.deferred_commands = self
+            .deferred_commands
+            .iter()
+            .map(DeferredCommand::for_batch)
             .collect();
-        result.deferred_commands = deferred;
         Ok(result)
     }
 
-    /// The batch copy of a deferred command, after its `OnBeforeSaveChanges`.
-    fn deferred_for_batch(&self, index: usize) -> Box<dyn CommandData> {
-        match &self.deferred_commands[index] {
-            DeferredCommand::Patch(command) => {
-                let mut command = command.clone();
-                let loaded = command.id().is_some_and(|id| self.is_loaded_or_deleted(id));
-                command.set_return_document(loaded);
-                Box::new(command)
-            }
-            DeferredCommand::JsonPatch(command) => {
-                let mut command = command.clone();
-                let loaded = command.id().is_some_and(|id| self.is_loaded_or_deleted(id));
-                command.set_return_document(loaded);
-                Box::new(command)
-            }
-            DeferredCommand::Delete(command) => {
-                if let Some(id) = command.id() {
-                    self.events.invoke_before_delete(&BeforeDeleteEvent {
-                        document_id: id,
-                        entity: None,
-                        metadata: None,
-                    });
-                }
-                Box::new(command.clone())
-            }
-            DeferredCommand::BatchPatch(command) => {
-                let command: Arc<dyn CommandData> = command.clone();
-                Box::new(SharedCommand(command))
-            }
-            DeferredCommand::Counters(command) => Box::new(command.clone()),
-            DeferredCommand::TimeSeries(command) => Box::new(command.clone()),
-            DeferredCommand::IncrementalTimeSeries(command) => Box::new(command.clone()),
-            DeferredCommand::Other(command) => Box::new(SharedCommand(Arc::clone(command))),
+    /// Port of the end of `PrepareForSaveChanges`: every deferred command's
+    /// `OnBeforeSaveChanges`, in the order they were deferred.
+    fn invoke_on_before_save_changes(&mut self) -> Result<()> {
+        for index in 0..self.deferred_commands.len() {
+            // The command leaves the list while it runs, so it can look at the session;
+            // the list keeps its length for `deferred_commands_count` and `has_changes`.
+            let mut command = std::mem::replace(
+                &mut self.deferred_commands[index],
+                DeferredCommand::Other(Arc::new(EmptyCommand)),
+            );
+            let result = command.on_before_save_changes(self);
+            self.deferred_commands[index] = command;
+            result?;
         }
+        Ok(())
     }
 
     /// Port of `PrepareForEntitiesDeletion` (without the `changes` part, which is in

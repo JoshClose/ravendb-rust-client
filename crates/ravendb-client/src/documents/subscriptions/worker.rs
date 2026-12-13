@@ -2,8 +2,16 @@
 //! `SubscriptionWorker.cs`: the worker that connects to a subscription over TCP, receives its
 //! batches, runs the batch processor and acknowledges each batch (ADR-0011).
 //!
-//! Not ported: the sharded worker's overrides (`TrySetRedirectNodeOnConnectToServerAsync` is
-//! a no-op for a regular database) and the `ForTestingPurposes` hooks.
+//! `AbstractSubscriptionWorker`'s virtual methods (`TrySetRedirectNodeOnConnectToServerAsync`,
+//! `HandleSubscriberError`, `SendAckAsync`, `PrepareBatchAsync`, `CheckIfShouldReconnectWorker`
+//! and the `Handle…` methods, `GetTimeToWaitBeforeConnectionRetry`, `TrySetRedirectNode`) are
+//! here with `SubscriptionWorker<T>`'s behavior. Their other implementation is the server's
+//! `ShardedSubscriptionWorker`, which an orchestrator node uses to read from each shard; a
+//! client never runs it. A worker on a sharded database talks to an orchestrator with the same
+//! protocol as on a regular one.
+//!
+//! Not ported: the internal `ForTestingPurposesOnly` (`SimulateUnexpectedException`) and the
+//! internal `SubscriptionTcpVersion` override, which only C#'s tests set.
 
 use super::batch::{BatchFromServer, CounterIncludes, ItemOps, SubscriptionBatch};
 use super::connection::SubscriptionNegotiator;
@@ -17,7 +25,7 @@ use crate::documents::EventRegistration;
 use crate::documents::commands::GetTcpInfoForRemoteTaskCommand;
 use crate::documents::events::Event;
 use crate::exceptions::{BoxError, Error, Result};
-use crate::http::{RavenCommand, RequestExecutor, ServerNode};
+use crate::http::{NodeSelector, RavenCommand, RequestExecutor, ServerNode};
 use crate::serde::format_time_span;
 use crate::server_wide::commands::{GetTcpInfoCommand, TcpConnectionInfo};
 use crate::server_wide::tcp::SUBSCRIPTION_TCP_VERSION;
@@ -119,9 +127,10 @@ pub(crate) struct WorkerShared<T: 'static> {
     /// `true` while no subscription task runs.
     finished: watch::Sender<bool>,
     state: Mutex<WorkerState>,
-    on_established: Event<()>,
+    on_established_subscription_connection: Event<()>,
     on_connection_retry: Event<Error>,
     on_unexpected_error: Event<Error>,
+    on_closed: Event<()>,
     after_acknowledgment: Mutex<Vec<(u64, AfterAcknowledgment<T>)>>,
     next_handler_id: AtomicU64,
     registry_id: Mutex<Option<u64>>,
@@ -159,9 +168,10 @@ impl<T: Send + Sync + 'static> SubscriptionWorker<T> {
             cancel: watch::Sender::new(false),
             finished: watch::Sender::new(true),
             state: Mutex::new(WorkerState::default()),
-            on_established: Event::new(),
+            on_established_subscription_connection: Event::new(),
             on_connection_retry: Event::new(),
             on_unexpected_error: Event::new(),
+            on_closed: Event::new(),
             after_acknowledgment: Mutex::new(Vec::new()),
             next_handler_id: AtomicU64::new(0),
             registry_id: Mutex::new(None),
@@ -296,8 +306,14 @@ impl<T: Send + Sync + 'static> SubscriptionWorker<T> {
 
     /// Port of `OnEstablishedSubscriptionConnection` (internal in C#): runs `handler` each
     /// time the worker's connection is accepted.
-    pub fn on_established(&self, handler: impl Fn() + Send + Sync + 'static) -> EventRegistration {
-        self.handle.shared.on_established.add(move |()| handler())
+    pub fn on_established_subscription_connection(
+        &self,
+        handler: impl Fn() + Send + Sync + 'static,
+    ) -> EventRegistration {
+        self.handle
+            .shared
+            .on_established_subscription_connection
+            .add(move |()| handler())
     }
 
     /// Port of `OnSubscriptionConnectionRetry`: runs `handler` with the error each time the
@@ -316,6 +332,15 @@ impl<T: Send + Sync + 'static> SubscriptionWorker<T> {
         handler: impl Fn(&Error) + Send + Sync + 'static,
     ) -> EventRegistration {
         self.handle.shared.on_unexpected_error.add(handler)
+    }
+
+    /// Port of `OnDisposed`: runs `handler` once, when the worker has been closed by
+    /// [`close`](Self::close) or [`close_without_waiting`](Self::close_without_waiting), or by
+    /// the store closing. With `close`, the handler runs after the wait for the batch being
+    /// processed (or when the `close` future is dropped before that). A worker that is only
+    /// dropped doesn't run it.
+    pub fn on_closed(&self, handler: impl Fn() + Send + Sync + 'static) -> EventRegistration {
+        self.handle.shared.on_closed.add(move |()| handler())
     }
 }
 
@@ -417,6 +442,25 @@ impl<T: 'static> WorkerShared<T> {
     }
 }
 
+/// The end of `DisposeAsync`: closes the worker's request executor, takes the worker out of
+/// the store's registry and runs the `on_closed` handlers (C#'s
+/// `finally { OnDisposed(this); }`).
+struct FinishClose<'a, T: 'static>(&'a WorkerShared<T>);
+
+impl<T: 'static> Drop for FinishClose<'_, T> {
+    fn drop(&mut self) {
+        let shared = self.0;
+        let executor = shared.state().local_executor.take();
+        if let Some(executor) = executor {
+            executor.close();
+        }
+        if let Some(id) = lock(&shared.registry_id).take() {
+            shared.store.subscription_registry().remove(id);
+        }
+        shared.on_closed.invoke(&());
+    }
+}
+
 impl<T: Send + Sync + 'static> WorkerShared<T> {
     /// Port of `DisposeAsync(waitForSubscriptionTask)`.
     async fn close(&self, wait: bool) {
@@ -427,6 +471,10 @@ impl<T: Send + Sync + 'static> WorkerShared<T> {
             }
             state.disposed = true;
         }
+        // The rest of the disposal runs when this future completes, and also when it is
+        // dropped while it waits (the store gives its workers 3 seconds; in C# the disposal
+        // goes on in the background then).
+        let _finish = FinishClose(self);
         // Cancelling also disconnects: the task drops the connection when it sees it.
         self.cancel();
         if wait {
@@ -440,13 +488,6 @@ impl<T: Send + Sync + 'static> WorkerShared<T> {
                     "the subscription worker wasn't done after 60 seconds, cannot hold its disposal any longer"
                 );
             }
-        }
-        let executor = self.state().local_executor.take();
-        if let Some(executor) = executor {
-            executor.close();
-        }
-        if let Some(id) = lock(&self.registry_id).take() {
-            self.store.subscription_registry().remove(id);
         }
     }
 
@@ -516,7 +557,9 @@ impl<T: Send + Sync + 'static> WorkerShared<T> {
         }
     }
 
-    /// Port of `TrySetRedirectNode`: the next node of the topology, round robin.
+    /// Port of `TrySetRedirectNode`: the next node of the topology, round robin, unless it
+    /// has failures (`GetRequestedNode(tag, throwIfContainsFailures: true)`); then the
+    /// redirect node stays empty and the topology decides.
     async fn try_set_redirect_node(&self) {
         let Ok(executor) = self.store.request_executor(Some(&self.database)) else {
             return;
@@ -533,8 +576,15 @@ impl<T: Send + Sync + 'static> WorkerShared<T> {
         let Some(tag) = nodes[index].cluster_tag.clone() else {
             return;
         };
-        match executor.requested_node(&tag).await {
-            Ok((_, node)) => self.state().redirect_node = Some(node),
+        let requested = executor
+            .requested_node(&tag)
+            .await
+            .and_then(|(index, node)| {
+                assert_node_has_no_failures(executor.node_selector().as_deref(), index, &tag)?;
+                Ok(node)
+            });
+        match requested {
+            Ok(node) => self.state().redirect_node = Some(node),
             Err(error) => tracing::info!(
                 subscription = self.options.subscription_name(),
                 %error,
@@ -690,7 +740,7 @@ impl<T: Send + Sync + 'static> WorkerShared<T> {
         if self.is_cancelled() {
             return Ok(());
         }
-        self.on_established.invoke(&());
+        self.on_established_subscription_connection.invoke(&());
         let writer: SharedWriter = Arc::new(tokio::sync::Mutex::new(Some(writer)));
         let mut subscriber: Option<JoinHandle<Result<()>>> = None;
         let result = self
@@ -760,12 +810,19 @@ impl<T: Send + Sync + 'static> WorkerShared<T> {
                 return Ok(());
             }
             let executor = self.local_executor()?;
+            // C# initializes the connection's one batch object again, which keeps
+            // `LastSentChangeVectorInBatch` when the new batch has no documents.
+            let previous_change_vector = last_batch
+                .as_ref()
+                .and_then(|batch| batch.last_sent_change_vector_in_batch())
+                .map(str::to_owned);
             let batch = SubscriptionBatch::initialize(
                 incoming,
                 self.ops,
                 self.store.clone(),
                 self.database.clone(),
                 executor,
+                previous_change_vector,
             )?;
             last_batch = Some(batch.clone());
             *subscriber = Some(tokio::spawn(Self::notify_subscriber(
@@ -1122,6 +1179,9 @@ impl<T: Send + Sync + 'static> WorkerShared<T> {
             executor.certificate().cloned(),
             self.store.conventions().clone(),
         )?;
+        // `_store.RegisterEvents(_subscriptionLocalRequestExecutor)`: the requests of batch
+        // sessions raise the store's request events too.
+        self.store.register_events(&local);
         let previous = self.state().local_executor.replace(local);
         if let Some(previous) = previous {
             previous.close();
@@ -1156,6 +1216,23 @@ impl<T: Send + Sync + 'static> WorkerShared<T> {
             }
         }
     }
+}
+
+/// The `throwIfContainsFailures` check of `RequestExecutor.GetRequestedNode`: a node with
+/// recorded failures isn't one to redirect to.
+fn assert_node_has_no_failures(
+    selector: Option<&NodeSelector>,
+    index: usize,
+    node_tag: &str,
+) -> Result<()> {
+    if selector.is_some_and(|selector| !selector.node_is_available(index)) {
+        return Err(Error::RequestedNodeUnavailable {
+            message: format!(
+                "Requested node {node_tag} currently unavailable, please try again later."
+            ),
+        });
+    }
+    Ok(())
 }
 
 fn push_recent(recent: &mut VecDeque<Error>, error: Error) {
@@ -1384,6 +1461,25 @@ mod tests {
         assert!(worker.is_cancelled());
     }
 
+    #[test]
+    fn a_failing_node_is_not_a_redirect_target() {
+        use crate::http::Topology;
+
+        let node = |tag: &str| ServerNode::new(format!("http://{tag}"), "db").with_cluster_tag(tag);
+        let selector = NodeSelector::new(Topology::new(1, vec![node("A"), node("B")]));
+        let (index, _) = selector.requested_node("B").unwrap();
+        assert!(assert_node_has_no_failures(Some(&selector), index, "B").is_ok());
+        selector.on_failed_request(index);
+        let error = assert_node_has_no_failures(Some(&selector), index, "B").unwrap_err();
+        assert!(matches!(error, Error::RequestedNodeUnavailable { .. }));
+        assert_eq!(
+            error.to_string(),
+            "Requested node B currently unavailable, please try again later."
+        );
+        assert!(assert_node_has_no_failures(Some(&selector), 0, "A").is_ok());
+        assert!(assert_node_has_no_failures(None, 0, "A").is_ok());
+    }
+
     #[tokio::test]
     async fn a_worker_runs_once_and_closes_before_running() {
         let store = DocumentStore::builder()
@@ -1398,8 +1494,17 @@ mod tests {
             ItemOps::documents(),
         );
         assert_eq!(store.subscription_registry().len(), 1);
+        let closed = Arc::new(AtomicU64::new(0));
+        let counter = closed.clone();
+        let _registration = worker.on_closed(move || {
+            counter.fetch_add(1, Ordering::SeqCst);
+        });
         worker.close().await;
         assert!(store.subscription_registry().len() == 0);
+        // `OnDisposed` runs once, however often the worker is closed.
+        worker.close().await;
+        worker.close_without_waiting().await;
+        assert_eq!(closed.load(Ordering::SeqCst), 1);
 
         let worker = SubscriptionWorker::<Value>::new(
             store.clone(),
@@ -1413,9 +1518,64 @@ mod tests {
             second.unwrap_err().to_string(),
             "The subscription is already running"
         );
+        let closed = Arc::new(AtomicU64::new(0));
+        let counter = closed.clone();
+        let removed = worker.on_closed(|| panic!("unregistered"));
+        removed.unregister();
+        let _registration = worker.on_closed(move || {
+            counter.fetch_add(1, Ordering::SeqCst);
+        });
         worker.close().await;
+        assert_eq!(closed.load(Ordering::SeqCst), 1);
         first.await.unwrap();
         drop(worker);
         assert!(store.subscription_registry().len() == 0);
+
+        // Dropping a worker isn't closing it; the store closing its workers is.
+        let dropped = SubscriptionWorker::<Value>::new(
+            store.clone(),
+            "db".into(),
+            SubscriptionWorkerOptions::new("sub"),
+            ItemOps::documents(),
+        );
+        let counter = closed.clone();
+        let _registration = dropped.on_closed(move || {
+            counter.fetch_add(10, Ordering::SeqCst);
+        });
+        drop(dropped);
+        let kept = SubscriptionWorker::<Value>::new(
+            store.clone(),
+            "db".into(),
+            SubscriptionWorkerOptions::new("sub"),
+            ItemOps::documents(),
+        );
+        let counter = closed.clone();
+        let _registration = kept.on_closed(move || {
+            counter.fetch_add(100, Ordering::SeqCst);
+        });
+        store.close().await;
+        assert_eq!(closed.load(Ordering::SeqCst), 101);
+    }
+
+    /// The store waits 3 seconds for its workers and then drops their `close` futures.
+    #[tokio::test]
+    async fn an_abandoned_close_still_finishes() {
+        let (worker, shared) = shared(SubscriptionOpeningStrategy::OpenIfFree);
+        let store = shared.store.clone();
+        let closed = Arc::new(AtomicU64::new(0));
+        let counter = closed.clone();
+        let _registration = worker.on_closed(move || {
+            counter.fetch_add(1, Ordering::SeqCst);
+        });
+        // A worker whose task doesn't end.
+        shared.finished.send_replace(false);
+        let abandoned = tokio::time::timeout(Duration::from_millis(50), shared.close(true)).await;
+        assert!(abandoned.is_err());
+        assert_eq!(closed.load(Ordering::SeqCst), 1);
+        assert_eq!(store.subscription_registry().len(), 0);
+        assert!(shared.is_cancelled());
+        // Closed already: nothing more happens.
+        worker.close().await;
+        assert_eq!(closed.load(Ordering::SeqCst), 1);
     }
 }

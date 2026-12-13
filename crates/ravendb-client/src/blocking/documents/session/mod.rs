@@ -39,12 +39,13 @@ pub use revisions::{
 };
 pub use stream::{
     LoadStartingWithIntoStreamBuilder, StreamIntoBuilder, StreamQueryBuilder, StreamResults,
-    StreamStartsWithBuilder,
+    StreamStartsWithBuilder, TimeSeriesEntryStream, TimeSeriesStreamResult,
+    TimeSeriesStreamResults,
 };
 pub use time_series::{
     SessionDocumentIncrementalTimeSeries, SessionDocumentRollupTypedTimeSeries,
     SessionDocumentTimeSeries, SessionDocumentTypedIncrementalTimeSeries,
-    SessionDocumentTypedTimeSeries, TimeSeriesGetBuilder,
+    SessionDocumentTypedTimeSeries, TimeSeriesGetBuilder, TimeSeriesStreamBuilder,
 };
 
 use crate::blocking::DocumentStore;
@@ -58,9 +59,9 @@ use crate::documents::indexes::IndexCreationTask;
 use crate::documents::session::{
     AfterConversionToDocumentEvent, AfterConversionToEntityEvent, AfterSaveChangesEvent,
     BeforeConversionToDocumentEvent, BeforeConversionToEntityEvent, BeforeDeleteEvent,
-    BeforeStoreEvent, ConditionalLoadResult, Doc, Document, DocumentsChanges, EntityInfo,
-    JavaScriptArray, JavaScriptDictionary, MetadataDictionary, SessionDisposingEvent, SessionInfo,
-    TransactionMode,
+    BeforeQueryEvent, BeforeStoreEvent, ConditionalLoadResult, Doc, Document, DocumentsChanges,
+    EntityInfo, JavaScriptArray, JavaScriptDictionary, MetadataDictionary, SessionDisposingEvent,
+    SessionInfo, TransactionMode,
 };
 use crate::exceptions::Result;
 use crate::http::RequestExecutor;
@@ -314,6 +315,13 @@ impl AdvancedSessionOperations {
     /// in the async API.
     pub fn database_name(&self) -> &str {
         self.inner_advanced().database_name()
+    }
+
+    /// Same as
+    /// [`store_identifier`](crate::documents::session::AdvancedSessionOperations::store_identifier)
+    /// in the async API.
+    pub fn store_identifier(&self) -> String {
+        self.inner_advanced().store_identifier()
     }
 
     /// Same as [`conventions`](crate::documents::session::AdvancedSessionOperations::conventions)
@@ -766,6 +774,16 @@ impl AdvancedSessionOperations {
         handler: impl Fn(&BeforeDeleteEvent<'_>) + Send + Sync + 'static,
     ) -> EventRegistration {
         self.advanced_mut().on_before_delete(handler)
+    }
+
+    /// Same as
+    /// [`on_before_query`](crate::documents::session::AdvancedSessionOperations::on_before_query)
+    /// in the async API.
+    pub fn on_before_query(
+        &mut self,
+        handler: impl Fn(&mut BeforeQueryEvent<'_, '_>) + Send + Sync + 'static,
+    ) -> EventRegistration {
+        self.advanced_mut().on_before_query(handler)
     }
 
     /// Same as

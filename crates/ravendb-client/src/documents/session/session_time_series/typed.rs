@@ -7,6 +7,7 @@
 //! RavenDB-16060 (`GetTypedFromCache`).
 
 use super::document_time_series::{TimeSeriesGetBuilder, TimeSeriesHandle, delete_methods};
+use super::stream::stream_method;
 use super::{validate_incremental_time_series_name, validate_time_series_name};
 use crate::documents::conventions::EntityType;
 use crate::documents::operations::time_series::{
@@ -94,6 +95,8 @@ impl<'s, V: TimeSeriesValues + Send + 'static> SessionDocumentTypedTimeSeries<'s
     pub fn get(&mut self) -> TimeSeriesGetBuilder<'_, 's, TypedTimeSeriesEntry<V>> {
         TimeSeriesGetBuilder::new(&mut self.inner)
     }
+
+    stream_method!(TypedTimeSeriesEntry<V>, "[`TypedTimeSeriesEntry<V>`]s,");
 }
 
 /// Port of `IAsyncSessionDocumentRollupTypedTimeSeries<TValues>`: a rollup time series
@@ -150,6 +153,11 @@ impl<'s, V: TimeSeriesValues + Send + 'static> SessionDocumentRollupTypedTimeSer
     pub fn get(&mut self) -> TimeSeriesGetBuilder<'_, 's, TimeSeriesRollupEntry<V>> {
         TimeSeriesGetBuilder::new(&mut self.inner)
     }
+
+    stream_method!(
+        TimeSeriesRollupEntry<V>,
+        "[`TimeSeriesRollupEntry<V>`]s (an entry that isn't a rollup is an error item),"
+    );
 }
 
 /// Port of `IAsyncSessionDocumentTypedIncrementalTimeSeries<TValues>`: an incremental time
@@ -178,6 +186,8 @@ impl<'s, V: TimeSeriesValues + Send + 'static> SessionDocumentTypedIncrementalTi
     pub fn get(&mut self) -> TimeSeriesGetBuilder<'_, 's, TypedTimeSeriesEntry<V>> {
         TimeSeriesGetBuilder::new(&mut self.inner)
     }
+
+    stream_method!(TypedTimeSeriesEntry<V>, "[`TypedTimeSeriesEntry<V>`]s,");
 }
 
 macro_rules! debug_impl {
