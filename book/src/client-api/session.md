@@ -189,7 +189,8 @@ Other ways to control what gets saved, all in `advanced()`:
   value; loading the id again sends a request.
 - `clear()`: forget everything (entities, includes, deletions, deferred commands).
 - `refresh(&doc)`: reload the entity from the server, in place, discarding unsaved changes.
-- `metadata_for(&doc)`: the document's `@metadata`; changes to it are saved.
+- `metadata_for(&doc)`: the document's `@metadata`; changes to it are saved (see
+  [Document metadata](metadata.md)).
   `change_vector_for`, `last_modified_for`, `counters_for` (the names of its counters, as
   of the last load or save) and `get_document_id` read single values.
 

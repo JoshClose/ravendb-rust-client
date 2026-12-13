@@ -87,7 +87,7 @@ pub use lazy::{
     LazySessionOperations,
 };
 pub use loaders::{LoadBuilder, LoadManyBuilder, LoadStartingWithBuilder, MultiLoaderWithInclude};
-pub use metadata::MetadataDictionary;
+pub use metadata::{MetadataDictionary, MetadataExt};
 pub use method_call::{CmpXchg, MethodCall};
 pub use query_result_mode::{Projected, QueryResultMode, Tracked};
 pub use query_statistics::{OrderingType, QueryStatistics};

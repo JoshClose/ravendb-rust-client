@@ -15,6 +15,7 @@ mod hilo;
 mod includes;
 mod lazy;
 mod load;
+mod metadata;
 mod no_tracking;
 mod optimistic_concurrency;
 mod patch;
