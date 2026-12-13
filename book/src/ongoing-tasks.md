@@ -128,8 +128,41 @@ be embedded in their parent's documents (`embedded_tables`) or referenced by id
 {{#include ../examples/src/ongoing_tasks.rs:cdc_sink}}
 ```
 
-`UpdateCdcSinkOperation` replaces a sink's configuration. The operations that inspect the
-source schema or test a mapping against it aren't ported yet.
+`UpdateCdcSinkOperation` replaces a sink's configuration.
+
+### Trying a sink out first
+
+Three operations help before a sink is added. None of them saves anything, and they work
+through a connection string that isn't saved in the database yet:
+
+- `GetCdcSinkSchemaOperation` (in `cdc_sink::schema`) reads the source's tables: columns
+  with their types, primary keys, foreign keys, and whether a sink can capture them. Each
+  column carries a suggested type, `Json` for JSON columns and `Attachment` for binary ones.
+- `TestCdcSinkMappingOperation` (in `cdc_sink::test`) previews a table's mapping. The server
+  reads the table's first rows, or one row by its primary key, and returns the documents
+  they would become, with the table's patch applied and the patch's `output()` lines. Run it
+  as a delete (`TestCdcSinkOperation::Delete`) to see what a deleted row would do.
+- `VerifyCdcSinkOperation` is a dry run. The server reads one row of every table the way a
+  running sink would, and removes what it set up at the source for the run.
+
+This sample builds a sink for one table from what the source reports, then previews and
+dry-runs it:
+
+```rust
+{{#include ../examples/src/ongoing_tasks.rs:cdc_sink_plan}}
+```
+
+A request the server can't serve comes back as a result, not as an error: an unreachable
+source or an unknown connection string is in the schema's or the preview's `errors`, and a
+failed dry run has `success` set to `false` and the reason in `error`. A row whose patch
+throws has its own `error`, and the other rows are still returned. The preview covers a
+table's own rows only; embedded and linked tables are left out, with a warning.
+
+Differences from C#, where these operations are `internal` (RavenDB's Studio uses the
+endpoints): they are public here, and the request classes are builder methods on the
+operations. RavenDB 7.2.11 runs a dry run only through a connection sent with the request,
+so give `VerifyCdcSinkOperation` its `connection`; the other two also take the name of a
+saved connection string.
 
 ## Managing tasks
 

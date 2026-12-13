@@ -7,16 +7,16 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Totals
 
-**1317 of 1363 files done (96.6 %).**
+**1332 of 1363 files done (97.7 %).**
 
 | Status | Files |
 |---|---:|
 | todo | 0 |
-| ported | 938 |
+| ported | 953 |
 | partial | 31 |
 | merged | 87 |
 | n/a | 292 |
-| deferred | 15 |
+| deferred | 0 |
 | **total** | **1363** |
 
 ## By area
@@ -35,7 +35,7 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | Documents/Identity | 7 | 0 | 6 | 0 | 0 | 1 | 0 | 100.0 % |
 | Documents/Indexes | 79 | 0 | 48 | 5 | 12 | 14 | 0 | 93.7 % |
 | Documents/Linq | 11 | 0 | 0 | 0 | 0 | 11 | 0 | 100.0 % |
-| Documents/Operations | 329 | 0 | 297 | 1 | 6 | 10 | 15 | 95.1 % |
+| Documents/Operations | 329 | 0 | 312 | 1 | 6 | 10 | 0 | 99.7 % |
 | Documents/Queries | 74 | 0 | 60 | 0 | 5 | 9 | 0 | 100.0 % |
 | Documents/Replication | 10 | 0 | 6 | 0 | 0 | 4 | 0 | 100.0 % |
 | Documents/Session | 192 | 0 | 134 | 6 | 49 | 3 | 0 | 96.9 % |
@@ -86,21 +86,6 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 - `src/Raven.Client/Documents/Indexes/IndexDefinitionBuilder.cs` (partial): fields are named by string; the expression-keyed overloads are n/a (ADR-0003)
 - `src/Raven.Client/Documents/Indexes/IndexDefinitionHelper.cs` (partial): index type detection and query sources; the LINQ translation is n/a
 - `src/Raven.Client/Documents/Indexes/TimeSeries/TimeSeriesIndexDefinitionBuilder.cs` (partial): fields are named by string; the expression-keyed overloads are n/a (ADR-0003)
-- `src/Raven.Client/Documents/Operations/CdcSink/Schema/CdcSinkSchemaRequest.cs` (deferred): the operations that read the source database's schema or test a mapping against it are not ported yet (they need a source database to test against)
-- `src/Raven.Client/Documents/Operations/CdcSink/Schema/CdcSinkSourceColumn.cs` (deferred): the operations that read the source database's schema or test a mapping against it are not ported yet (they need a source database to test against)
-- `src/Raven.Client/Documents/Operations/CdcSink/Schema/CdcSinkSourceForeignKey.cs` (deferred): the operations that read the source database's schema or test a mapping against it are not ported yet (they need a source database to test against)
-- `src/Raven.Client/Documents/Operations/CdcSink/Schema/CdcSinkSourceSchema.cs` (deferred): the operations that read the source database's schema or test a mapping against it are not ported yet (they need a source database to test against)
-- `src/Raven.Client/Documents/Operations/CdcSink/Schema/CdcSinkSourceTable.cs` (deferred): the operations that read the source database's schema or test a mapping against it are not ported yet (they need a source database to test against)
-- `src/Raven.Client/Documents/Operations/CdcSink/Schema/GetCdcSinkSchemaOperation.cs` (deferred): the operations that read the source database's schema or test a mapping against it are not ported yet (they need a source database to test against)
-- `src/Raven.Client/Documents/Operations/CdcSink/Test/CdcTestRequest.cs` (deferred): the operations that read the source database's schema or test a mapping against it are not ported yet (they need a source database to test against)
-- `src/Raven.Client/Documents/Operations/CdcSink/Test/CdcTestResult.cs` (deferred): the operations that read the source database's schema or test a mapping against it are not ported yet (they need a source database to test against)
-- `src/Raven.Client/Documents/Operations/CdcSink/Test/TestCdcSinkMappingOperation.cs` (deferred): the operations that read the source database's schema or test a mapping against it are not ported yet (they need a source database to test against)
-- `src/Raven.Client/Documents/Operations/CdcSink/Test/TestCdcSinkMappingRequest.cs` (deferred): the operations that read the source database's schema or test a mapping against it are not ported yet (they need a source database to test against)
-- `src/Raven.Client/Documents/Operations/CdcSink/Test/TestCdcSinkMappingResult.cs` (deferred): the operations that read the source database's schema or test a mapping against it are not ported yet (they need a source database to test against)
-- `src/Raven.Client/Documents/Operations/CdcSink/Test/TestCdcSinkOperation.cs` (deferred): the operations that read the source database's schema or test a mapping against it are not ported yet (they need a source database to test against)
-- `src/Raven.Client/Documents/Operations/CdcSink/Test/TestCdcSinkRowResult.cs` (deferred): the operations that read the source database's schema or test a mapping against it are not ported yet (they need a source database to test against)
-- `src/Raven.Client/Documents/Operations/CdcSink/Test/TestCdcSinkRowSelector.cs` (deferred): the operations that read the source database's schema or test a mapping against it are not ported yet (they need a source database to test against)
-- `src/Raven.Client/Documents/Operations/CdcSink/Test/VerifyCdcSinkOperation.cs` (deferred): the operations that read the source database's schema or test a mapping against it are not ported yet (they need a source database to test against)
 - `src/Raven.Client/Documents/Operations/Replication/UpdatePullReplicationAsSinkOperation.cs` (partial): C# loads CertificateWithPrivateKey and fails when it has no private key; without a PKCS#12 parser only the base64 check is done and the server rejects a certificate it can't use (not scheduled)
 - `src/Raven.Client/Documents/Session/AsyncDocumentSession.TimeSeriesStream.cs` (partial): a time-series query streams through DocumentQuery::stream as `StreamResult<TimeSeriesRawResult>` or `StreamResult<TimeSeriesAggregationResult>`; the entries of each result are read with it, not one by one
 - `src/Raven.Client/Documents/Session/Events.cs` (partial): BeforeQueryEventArgs (the OnBeforeQuery event) is not ported; a query's own BeforeQueryExecuted customization is
