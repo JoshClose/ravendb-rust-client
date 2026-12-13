@@ -1,13 +1,13 @@
 //! Port of `Raven.Client.Documents.Operations.AI` (7.2): AI connection strings and their
-//! provider settings, the AI tasks (embeddings generation and GenAI) and their operations, and
-//! AI agents ([`agents`]).
+//! provider settings, the AI tasks (embeddings generation and GenAI) and their operations, AI
+//! agents and conversations with them ([`agents`]), and the token usage the conversations
+//! report ([`AiUsage`]).
 //!
 //! An [`AiConnectionString`] names a model and holds the settings of one provider. It is put
 //! with [`PutConnectionStringOperation`](crate::documents::operations::connection_strings::PutConnectionStringOperation)
 //! like any other connection string.
 //!
-//! Deferred: conversations with agents (see [`agents`]) and `AiUsage`, which only their
-//! results use. Not ported: `AiSettingsCompareDifferences` and the `Compare` methods (the server
+//! Not ported: `AiSettingsCompareDifferences` and the `Compare` methods (the server
 //! uses them to decide whether embeddings must be generated again), the internal
 //! `IAiSettings`, and `AbstractAiIntegrationConfiguration` (its computed `AiConnectorType` is
 //! not sent; [`AiConnectionString::active_provider`] gives it).
@@ -20,6 +20,7 @@ mod gen_ai;
 mod identifier;
 mod operations;
 mod settings;
+mod usage;
 
 pub use chunking::{ChunkingMethod, ChunkingOptions};
 pub use connection_string::{AiConnectionString, AiConnectorType, AiModelType};
@@ -37,6 +38,7 @@ pub use settings::{
     HuggingFaceSettings, MistralAiSettings, OllamaSettings, OpenAiSettings, VertexAiVersion,
     VertexSettings,
 };
+pub use usage::AiUsage;
 
 #[cfg(test)]
 mod fixture_tests;

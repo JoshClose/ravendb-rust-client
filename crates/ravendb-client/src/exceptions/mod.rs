@@ -175,6 +175,20 @@ pub enum Error {
         message: String,
     },
 
+    /// A callback given to the client returned an error, which stopped the operation that
+    /// called it: for example, the chunk callback of a streamed AI conversation turn
+    /// ([`RunConversationOperation::stream`](crate::documents::operations::ai::agents::RunConversationOperation::stream)).
+    /// C# lets the callback's exception propagate; here it is the `source`.
+    #[error("{message}")]
+    #[non_exhaustive]
+    Callback {
+        /// Which callback failed, and its error.
+        message: String,
+        /// The callback's error.
+        #[source]
+        source: BoxError,
+    },
+
     /// A server error whose `Type` has no variant: C#'s plain `RavenException`.
     ///
     /// C# throws a `RavenException` for these in two ways, and `message` follows it:
@@ -1218,7 +1232,8 @@ impl Error {
     /// code catches. False for the client-side errors ([`Error::InvalidArgument`],
     /// [`Error::InvalidOperation`], [`Error::Aggregate`], [`Error::NotSupported`],
     /// [`Error::EntityLocked`], [`Error::TypeMismatch`], [`Error::Serialization`],
-    /// [`Error::InvalidData`], [`Error::Transport`], [`Error::Timeout`]) and for the
+    /// [`Error::InvalidData`], [`Error::Transport`], [`Error::Timeout`],
+    /// [`Error::Callback`]) and for the
     /// `Raven.Client` exceptions that derive from `System.Exception` directly
     /// ([`Error::AllTopologyNodesDown`], [`Error::InvalidNetworkTopology`],
     /// [`Error::LegacyReplicationViolation`], [`Error::RequestedNodeUnavailable`],
@@ -1236,6 +1251,7 @@ impl Error {
                 | Error::InvalidData { .. }
                 | Error::Transport { .. }
                 | Error::Timeout { .. }
+                | Error::Callback { .. }
                 | Error::AllTopologyNodesDown { .. }
                 | Error::InvalidNetworkTopology { .. }
                 | Error::LegacyReplicationViolation { .. }
