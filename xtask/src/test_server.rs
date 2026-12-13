@@ -34,6 +34,9 @@ const SECURE_DIR: [&str; 3] = ["target", "test-server", "secure"];
 const LABEL: &str = "ravendb-rust-test";
 const ROLE_LABEL: &str = "ravendb-rust-test.role";
 const URL_LABEL: &str = "ravendb-rust-test.url";
+/// Maps `host.docker.internal` to the host, so the server can call back into the test process
+/// (7.2's AI agent tests run a fake model there). Docker Desktop resolves the name on its own.
+const HOST_GATEWAY_ARG: &str = "--add-host=host.docker.internal:host-gateway";
 
 const DEFAULT_PORT: u16 = 8080;
 const DEFAULT_CLUSTER_PORT: u16 = 8081;
@@ -202,6 +205,7 @@ fn ensure_container(
         format!("127.0.0.1:{http}:{http}"),
         "--publish".into(),
         format!("127.0.0.1:{tcp}:{tcp}"),
+        HOST_GATEWAY_ARG.into(),
     ];
     for (k, v) in env {
         args.push("--env".into());
