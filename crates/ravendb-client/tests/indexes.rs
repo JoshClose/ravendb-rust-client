@@ -841,6 +841,12 @@ async fn can_get_indexes_statistics_and_terms() -> TestResult {
 }
 
 // Node IndexesFromClientTest "can reset" and "can delete index".
+//
+// Node compares the index's last indexing time before and after the reset. That only works
+// while the server's clock moves forward, and a container's wall clock can step backwards:
+// Docker Desktop on Windows corrects its VM's clock that way every 30 seconds, by more than a
+// second. A reset replaces the index with a new one, so this test watches the index's creation
+// timestamp change instead, which holds whatever the clock does.
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn can_reset_and_delete() -> TestResult {
@@ -851,35 +857,35 @@ async fn can_reset_and_delete() -> TestResult {
     store.execute_index(&UsersByName).await?;
     wait_for_indexing(&store).await?;
 
-    let last_indexing_time = || async {
-        let statistics = maintenance.send(GetStatisticsOperation::new()).await?;
-        Ok::<_, Error>(statistics.indexes[0].last_indexing_time.expect("indexed"))
-    };
-    let first = last_indexing_time().await?;
-
-    tokio::time::sleep(Duration::from_millis(1500)).await;
-    maintenance
-        .send(ResetIndexOperation::new("Users/ByName"))
-        .await?;
-    wait_for_indexing(&store).await?;
-    let second = last_indexing_time().await?;
-    assert!(first < second);
-
-    for mode in [IndexResetMode::InPlace, IndexResetMode::SideBySide] {
-        tokio::time::sleep(Duration::from_millis(1100)).await;
-        maintenance
-            .send(ResetIndexOperation::with_mode("Users/ByName", mode))
+    let created = || async {
+        let stats = maintenance
+            .send(GetIndexStatisticsOperation::new("Users/ByName"))
             .await?;
-        wait_for_indexing(&store).await?;
+        Ok::<_, Error>(stats.created_timestamp.expect("created"))
+    };
+    let mut last_created = created().await?;
+
+    let resets = [
+        ResetIndexOperation::new("Users/ByName"),
+        ResetIndexOperation::with_mode("Users/ByName", IndexResetMode::InPlace),
+        ResetIndexOperation::with_mode("Users/ByName", IndexResetMode::SideBySide),
+    ];
+    for reset in resets {
+        maintenance.send(reset).await?;
+        // The new index is there (side by side: it has replaced the old one) ...
         wait_until(|| async {
             let names = maintenance.send(GetIndexNamesOperation::new(0, 10)).await?;
-            Ok(names == ["Users/ByName"])
+            Ok(names == ["Users/ByName"] && created().await? != last_created)
         })
         .await?;
+        last_created = created().await?;
+        // ... and it indexes the documents again.
+        wait_for_indexing(&store).await?;
         let stats = maintenance
             .send(GetIndexStatisticsOperation::new("Users/ByName"))
             .await?;
         assert_eq!(stats.entries_count, 2);
+        assert!(stats.last_indexing_time.is_some());
     }
 
     maintenance
