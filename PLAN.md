@@ -94,6 +94,7 @@ Advice for users, which goes in the README:
 | Rust crate | Branch | Synced upstream | Why |
 |---|---|---|---|
 | `6.2.0-alpha.1`, `7.2.0-alpha.1` | `v6.2`, `v7.2` | 6.2.24, 7.2.11 | First releases on crates.io, published on 2026-12-12: pre-releases that claim the names and prove the release pipeline (§11, decision 14) |
+| `7.2.0-alpha.2` | `v7.2` | 7.2.11 | Published on 2026-12-13: adds conversations with AI agents and the CDC sink's schema and test operations, the two areas that were `deferred` at the first releases |
 | `6.2.0` and `7.2.0` | `v6.2`, `v7.2` | e.g. 6.2.26, 7.2.14 | First stable releases, published together |
 | `7.2.1` | `v7.2` | 7.2.15 | Routine sync |
 | `7.2.2` | `v7.2` | 7.2.15 | Rust-only fix |
@@ -705,6 +706,6 @@ The Phase 0 kickoff steps are done, and so is the build-out through Phase 8, exc
 
 1. Publish `6.2.0` and `7.2.0` together as each line's semver baseline (Phase 8).
 
-The two 7.2 areas that were `deferred` at the first releases were ported on 2026-12-13, and no file is deferred on either line. Conversations with AI agents are tested against a fake model inside the test process. The CDC sink operations that read the source database's schema or try a sink out are tested against PostgreSQL in a container. Both are on `v7.2` and not in a release yet.
+The two 7.2 areas that were `deferred` at the first releases were ported on 2026-12-13, and no file is deferred on either line. Conversations with AI agents are tested against a fake model inside the test process. The CDC sink operations that read the source database's schema or try a sink out are tested against PostgreSQL in a container. Both were released in `7.2.0-alpha.2` on 2026-12-13.
 
 The `partial` entries in each line's PARITY.md list the smaller gaps.

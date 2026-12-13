@@ -5,7 +5,12 @@ upstream RavenDB.Client version it is synced to. Release headings are
 `## <crate version> (<date>)`; the release workflow publishes that section as the
 GitHub Release notes.
 
-## Unreleased
+## 7.2.0-alpha.2 (2026-12-13)
+
+The second pre-release of this line. It adds the two areas that were deferred at
+`7.2.0-alpha.1`: conversations with AI agents, and the CDC sink operations that try a sink
+out. Synced to RavenDB.Client 7.2.11. As with every pre-release, Cargo only picks it when
+the requirement names it: `ravendb-client = "7.2.0-alpha.2"`.
 
 - Conversations with AI agents. `store.ai().conversation(agent_id, conversation_id, …)`
   runs turns from a user prompt and returns typed answers (`run`, `run_with_schema`,
