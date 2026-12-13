@@ -136,7 +136,7 @@ pub(crate) struct WorkerShared<T: 'static> {
     /// Port of `_status` and `_failingSinceUtc`.
     status: Mutex<StatusCell>,
     on_state_changed: Event<SubscriptionWorkerStatus>,
-    on_established: Event<()>,
+    on_established_subscription_connection: Event<()>,
     on_connection_retry: Event<Error>,
     on_unexpected_error: Event<Error>,
     on_closed: Event<()>,
@@ -193,7 +193,7 @@ impl<T: Send + Sync + 'static> SubscriptionWorker<T> {
                 failing_since: None,
             }),
             on_state_changed: Event::new(),
-            on_established: Event::new(),
+            on_established_subscription_connection: Event::new(),
             on_connection_retry: Event::new(),
             on_unexpected_error: Event::new(),
             on_closed: Event::new(),
@@ -379,8 +379,14 @@ impl<T: Send + Sync + 'static> SubscriptionWorker<T> {
     /// Port of `OnEstablishedSubscriptionConnection` (public since RavenDB 7.2): runs
     /// `handler` each time the worker's connection is accepted, after the worker's state
     /// became [`WaitingForDocuments`](SubscriptionWorkerState::WaitingForDocuments).
-    pub fn on_established(&self, handler: impl Fn() + Send + Sync + 'static) -> EventRegistration {
-        self.handle.shared.on_established.add(move |()| handler())
+    pub fn on_established_subscription_connection(
+        &self,
+        handler: impl Fn() + Send + Sync + 'static,
+    ) -> EventRegistration {
+        self.handle
+            .shared
+            .on_established_subscription_connection
+            .add(move |()| handler())
     }
 
     /// Port of `OnSubscriptionConnectionRetry`: runs `handler` with the error each time the
@@ -868,7 +874,7 @@ impl<T: Send + Sync + 'static> WorkerShared<T> {
         // Set before raising the event, so that a handler reading the status sees the worker
         // connected.
         self.set_state(SubscriptionWorkerState::WaitingForDocuments, None);
-        self.on_established.invoke(&());
+        self.on_established_subscription_connection.invoke(&());
         let writer: SharedWriter = Arc::new(tokio::sync::Mutex::new(Some(writer)));
         let mut subscriber: Option<JoinHandle<Result<()>>> = None;
         let result = self

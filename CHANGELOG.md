@@ -25,6 +25,8 @@ RavenDB.Client 7.2.11.
   sent, and the JSON parts of a turn with attachments are compressed as the conventions
   say, as the C# client sends them. A turn can't be sent again after one of its streams
   was read.
+- **Breaking:** the subscription worker's `on_established` event is named
+  `on_established_subscription_connection`, as in C# and like the worker's other events.
 - The `on_before_query` event on the store and the session (`BeforeQueryEvent`), which can
   change a query's customization before it is sent, its tag (`with_tag`) included;
   `advanced().store_identifier()`.

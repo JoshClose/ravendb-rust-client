@@ -40,8 +40,9 @@ The Rust client needs the same wire format byte for byte, TLS from the store's
 connection and runs the C# loop; each batch runs the processor in a task of its own while the
 connection task reads on. `run` returns a `SubscriptionRun` future for the task's result.
 Hooks (`on_after_acknowledgment`, `on_subscription_connection_retry`,
-`on_unexpected_subscription_error`, `on_established`, `on_closed`) are closures registered on
-the worker, returning an `EventRegistration` like the store's events.
+`on_unexpected_subscription_error`, `on_established_subscription_connection`, `on_closed`)
+are closures registered on the worker, returning an `EventRegistration` like the store's
+events.
 
 ### Option 2: a `Stream` of batches the caller acknowledges
 
