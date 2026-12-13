@@ -1,0 +1,4 @@
+# Raw bytes as the server sent them (streamed lines and multipart parts end with CRLF):
+# no line-ending conversion.
+*.ndjson    -text
+*.multipart -text

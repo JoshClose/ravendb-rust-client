@@ -1,0 +1,44 @@
+{
+  "attachment_commands": {
+    "Commands": [
+      {
+        "ChangeVector": null,
+        "ContentType": "text/plain",
+        "FromEtl": false,
+        "Hash": null,
+        "Id": "__this__",
+        "Name": "notes.txt",
+        "RemoteParameters": null,
+        "Type": "AttachmentPUT"
+      },
+      {
+        "ChangeVector": null,
+        "ContentType": "image/png",
+        "FromEtl": false,
+        "Hash": null,
+        "Id": "__this__",
+        "Name": "dot.png",
+        "RemoteParameters": null,
+        "Type": "AttachmentPUT"
+      }
+    ]
+  },
+  "body": {
+    "ActionResponses": [],
+    "ArtificialActions": [],
+    "CreationOptions": {
+      "ExpirationInSec": null,
+      "MaxModelIterationsPerCall": null,
+      "Parameters": null
+    },
+    "UserPrompt": [
+      {
+        "text": "Read my notes.",
+        "type": "text"
+      }
+    ]
+  },
+  "content_type": "multipart/mixed; boundary=\"9b8f3b6e-5a8e-4c41-9d39-2f1c6a3e7d10\"",
+  "method": "POST",
+  "path": "/databases/{database}/ai/agent?conversationId=chats%2F&agentId=weather&cancelPendingActionTools=False"
+}

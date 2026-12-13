@@ -86,6 +86,10 @@ jobs:
         ports:
           - 8080:8080
           - 38888:38888
+        # host.docker.internal reaches the runner, where the AI agent tests run a fake model
+        # (tests/support/fake_model.rs) that the server calls. Docker Desktop has the name;
+        # on Linux it takes this mapping, as in the containers the test driver starts.
+        options: --add-host=host.docker.internal:host-gateway
         env:
           RAVEN_Setup_Mode: None
           RAVEN_License_Eula_Accepted: "true"

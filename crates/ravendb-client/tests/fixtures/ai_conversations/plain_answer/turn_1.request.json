@@ -1,0 +1,19 @@
+{
+  "body": {
+    "ActionResponses": [],
+    "ArtificialActions": [],
+    "CreationOptions": {
+      "ExpirationInSec": null,
+      "MaxModelIterationsPerCall": null,
+      "Parameters": null
+    },
+    "UserPrompt": [
+      {
+        "text": "What is the weather in Paris?",
+        "type": "text"
+      }
+    ]
+  },
+  "method": "POST",
+  "path": "/databases/{database}/ai/agent?conversationId=chats%2F&agentId=weather&cancelPendingActionTools=False"
+}

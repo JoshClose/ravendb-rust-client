@@ -1,0 +1,9 @@
+"T"
+"he wea"
+"ther i"
+"n Pari"
+"s is s"
+"unny a"
+"nd war"
+"m."
+{"ConversationId":"chats/0000000000000000001-A","ChangeVector":"A:2-GJ5xuDbOpEWb2u6NPpHo7g","Response":{"Answer":"The weather in Paris is sunny and warm."},"ActionRequests":[],"TotalUsage":{"PromptTokens":21,"CompletionTokens":8,"TotalTokens":29,"CachedTokens":3,"ReasoningTokens":0},"Usage":{"PromptTokens":21,"CompletionTokens":8,"TotalTokens":29,"CachedTokens":3,"ReasoningTokens":0},"Elapsed":"00:00:00.3795571","ToolsIterations":1}

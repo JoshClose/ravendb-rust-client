@@ -1,0 +1,178 @@
+[
+  {
+    "request": {
+      "body": {
+        "messages": [
+          {
+            "content": "You answer questions about the weather.",
+            "role": "system"
+          },
+          {
+            "content": [
+              {
+                "text": "Answer in plain text.",
+                "type": "text"
+              }
+            ],
+            "role": "user"
+          }
+        ],
+        "model": "fake-model",
+        "prompt_cache_key": "hAom6Z9IZ0u68NPnxsXKPk0gRtd3G45S5lDfMwQdnPM=",
+        "tools": [
+          {
+            "function": {
+              "description": "Gets the temperature in a city",
+              "name": "GetTemperature",
+              "parameters": {
+                "additionalProperties": false,
+                "properties": {
+                  "City": {
+                    "description": "the city name",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "City"
+                ],
+                "type": "object"
+              }
+            },
+            "strict": true,
+            "type": "function"
+          }
+        ]
+      },
+      "headers": {
+        "Accept": "application/json",
+        "Accept-Encoding": "gzip, deflate",
+        "Authorization": "Bearer fake-api-key",
+        "Content-Type": "application/json",
+        "Host": "host.docker.internal:<port>",
+        "Transfer-Encoding": "chunked"
+      },
+      "method": "POST",
+      "path": "/v1/chat/completions"
+    },
+    "response": {
+      "body": {
+        "choices": [
+          {
+            "finish_reason": "stop",
+            "index": 0,
+            "logprobs": null,
+            "message": {
+              "annotations": [],
+              "content": "Sunny all day.",
+              "refusal": null,
+              "role": "assistant"
+            }
+          }
+        ],
+        "created": 1765000000,
+        "id": "chatcmpl-fake-1",
+        "model": "fake-model",
+        "object": "chat.completion",
+        "service_tier": "default",
+        "system_fingerprint": "fp_fake",
+        "usage": {
+          "completion_tokens": 8,
+          "completion_tokens_details": {
+            "accepted_prediction_tokens": 0,
+            "audio_tokens": 0,
+            "reasoning_tokens": 0,
+            "rejected_prediction_tokens": 0
+          },
+          "prompt_tokens": 21,
+          "prompt_tokens_details": {
+            "audio_tokens": 0,
+            "cached_tokens": 3
+          },
+          "total_tokens": 29
+        }
+      },
+      "content_type": "application/json",
+      "status": 200
+    }
+  },
+  {
+    "request": {
+      "body": {
+        "messages": [
+          {
+            "content": "You answer questions about the weather.",
+            "role": "system"
+          },
+          {
+            "content": [
+              {
+                "text": "Answer in plain text.",
+                "type": "text"
+              }
+            ],
+            "role": "user"
+          },
+          {
+            "annotations": [],
+            "content": "Sunny all day.",
+            "refusal": null,
+            "role": "assistant"
+          },
+          {
+            "content": [
+              {
+                "text": "And tomorrow?",
+                "type": "text"
+              }
+            ],
+            "role": "user"
+          }
+        ],
+        "model": "fake-model",
+        "prompt_cache_key": "hAom6Z9IZ0u68NPnxsXKPk0gRtd3G45S5lDfMwQdnPM=",
+        "stream": true,
+        "stream_options": {
+          "include_usage": true
+        },
+        "tools": [
+          {
+            "function": {
+              "description": "Gets the temperature in a city",
+              "name": "GetTemperature",
+              "parameters": {
+                "additionalProperties": false,
+                "properties": {
+                  "City": {
+                    "description": "the city name",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "City"
+                ],
+                "type": "object"
+              }
+            },
+            "strict": true,
+            "type": "function"
+          }
+        ]
+      },
+      "headers": {
+        "Accept": "application/json",
+        "Accept-Encoding": "gzip, deflate",
+        "Authorization": "Bearer fake-api-key",
+        "Content-Type": "application/json",
+        "Host": "host.docker.internal:<port>",
+        "Transfer-Encoding": "chunked"
+      },
+      "method": "POST",
+      "path": "/v1/chat/completions"
+    },
+    "response": {
+      "body": "data: {\"choices\":[{\"delta\":{\"content\":\"\",\"refusal\":null,\"role\":\"assistant\"},\"finish_reason\":null,\"index\":0,\"logprobs\":null}],\"created\":1765000000,\"id\":\"chatcmpl-fake-2\",\"model\":\"fake-model\",\"object\":\"chat.completion.chunk\",\"service_tier\":\"default\",\"system_fingerprint\":\"fp_fake\",\"usage\":null}\n\ndata: {\"choices\":[{\"delta\":{\"content\":\"Still \"},\"finish_reason\":null,\"index\":0,\"logprobs\":null}],\"created\":1765000000,\"id\":\"chatcmpl-fake-2\",\"model\":\"fake-model\",\"object\":\"chat.completion.chunk\",\"service_tier\":\"default\",\"system_fingerprint\":\"fp_fake\",\"usage\":null}\n\ndata: {\"choices\":[{\"delta\":{\"content\":\"sunny \"},\"finish_reason\":null,\"index\":0,\"logprobs\":null}],\"created\":1765000000,\"id\":\"chatcmpl-fake-2\",\"model\":\"fake-model\",\"object\":\"chat.completion.chunk\",\"service_tier\":\"default\",\"system_fingerprint\":\"fp_fake\",\"usage\":null}\n\ndata: {\"choices\":[{\"delta\":{\"content\":\"tomorr\"},\"finish_reason\":null,\"index\":0,\"logprobs\":null}],\"created\":1765000000,\"id\":\"chatcmpl-fake-2\",\"model\":\"fake-model\",\"object\":\"chat.completion.chunk\",\"service_tier\":\"default\",\"system_fingerprint\":\"fp_fake\",\"usage\":null}\n\ndata: {\"choices\":[{\"delta\":{\"content\":\"ow.\"},\"finish_reason\":null,\"index\":0,\"logprobs\":null}],\"created\":1765000000,\"id\":\"chatcmpl-fake-2\",\"model\":\"fake-model\",\"object\":\"chat.completion.chunk\",\"service_tier\":\"default\",\"system_fingerprint\":\"fp_fake\",\"usage\":null}\n\ndata: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\",\"index\":0,\"logprobs\":null}],\"created\":1765000000,\"id\":\"chatcmpl-fake-2\",\"model\":\"fake-model\",\"object\":\"chat.completion.chunk\",\"service_tier\":\"default\",\"system_fingerprint\":\"fp_fake\",\"usage\":null}\n\ndata: {\"choices\":[],\"created\":1765000000,\"id\":\"chatcmpl-fake-2\",\"model\":\"fake-model\",\"object\":\"chat.completion.chunk\",\"service_tier\":\"default\",\"system_fingerprint\":\"fp_fake\",\"usage\":{\"completion_tokens\":8,\"completion_tokens_details\":{\"accepted_prediction_tokens\":0,\"audio_tokens\":0,\"reasoning_tokens\":0,\"rejected_prediction_tokens\":0},\"prompt_tokens\":21,\"prompt_tokens_details\":{\"audio_tokens\":0,\"cached_tokens\":3},\"total_tokens\":29}}\n\ndata: [DONE]\n\n",
+      "content_type": "text/event-stream",
+      "status": 200
+    }
+  }
+]
