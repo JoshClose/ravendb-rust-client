@@ -38,6 +38,7 @@ pub use attachments::{
     CopyAttachmentCommandData, DeleteAttachmentCommandData, MoveAttachmentCommandData,
     PutAttachmentCommandData,
 };
+pub(crate) use batch_command::multipart;
 pub use batch_command::{BatchCommandResult, SingleNodeBatchCommand};
 pub use batch_options::{
     BatchOptions, IndexBatchOptions, ReplicationBatchOptions, ShardedBatchOptions,

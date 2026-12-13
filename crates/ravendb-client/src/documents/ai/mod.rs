@@ -1,10 +1,26 @@
 //! Port of `Raven.Client.Documents.AI` (7.2): [`AiOperations`], the store's helpers for AI
-//! agents (`store.AI` in C#).
+//! agents (`store.AI` in C#), and the data of a conversation turn: the prompt's parts
+//! ([`ContentPart`]), the conversation's parameters ([`AiConversationCreationOptions`]), the
+//! shape of the answer ([`AiOutputOptions`]) and the answer itself ([`AiAnswer`],
+//! [`AiConversationResult`]).
 //!
-//! Deferred: conversations with agents (`AiConversation`, `IAiConversationOperations`,
-//! `AiConversationCreationOptions`, `AiAnswer`, `AiConversationResult`, `AiOutputOptions`,
-//! `ContentPart`, `AiMessagePromptTypes`, and `AiOperations.Conversation` and
-//! `GetConversationMessages`), which need a model provider to test against.
+//! A turn is sent with
+//! [`RunConversationOperation`](crate::documents::operations::ai::agents::RunConversationOperation).
+//!
+//! Still to come: the stateful conversation (`AiConversation`, `IAiConversationOperations`)
+//! and `AiOperations.Conversation` and `GetConversationMessages`.
+
+mod answer;
+mod content_part;
+mod creation_options;
+mod output_options;
+
+pub use answer::{AiAnswer, AiConversationResult};
+pub use content_part::{ContentPart, TextPart};
+pub use creation_options::{
+    AiConversationCreationOptions, AiConversationParameter, AiConversationParameterOptions,
+};
+pub use output_options::AiOutputOptions;
 
 use crate::documents::DocumentStore;
 use crate::documents::operations::MaintenanceOperationExecutor;
