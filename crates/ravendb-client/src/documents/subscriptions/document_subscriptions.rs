@@ -2,7 +2,8 @@
 //! subscription API (`store.Subscriptions`).
 //!
 //! Not ported 1:1: the LINQ overloads (`Create<T>(predicate)`, `Filter`, `Projection`)
-//! take RQL instead, and the sync twins merge into the async methods.
+//! take RQL instead, and the sync twins merge into the async methods. `Enable` and `Disable`
+//! send [`ToggleOngoingTaskStateOperation`] through the maintenance executor, as in C#.
 
 use super::batch::ItemOps;
 use super::{
@@ -15,10 +16,12 @@ use crate::documents::commands::{
     GetSubscriptionStateCommand, GetSubscriptionsCommand, UpdateSubscriptionCommand,
 };
 use crate::documents::conventions::EntityType;
+use crate::documents::operations::ongoing_tasks::{
+    OngoingTaskType, ToggleOngoingTaskStateOperation,
+};
 use crate::documents::session::Document;
 use crate::exceptions::{Error, Result};
-use crate::http::{RavenCommand, RavenRequest, ServerNode};
-use crate::util::{RaftIdGenerator, escape_data_string};
+use crate::http::RavenCommand;
 use futures_util::future::BoxFuture;
 use serde::de::DeserializeOwned;
 use std::collections::HashMap;
@@ -199,14 +202,26 @@ impl DocumentSubscriptions {
 
     /// Port of `EnableAsync`: enables a disabled subscription.
     pub async fn enable(&self, name: &str) -> Result<()> {
-        self.execute(ToggleSubscriptionStateCommand::new(name, false)?)
-            .await
+        self.toggle(name, false).await
     }
 
     /// Port of `DisableAsync`: disables a subscription; its workers are disconnected.
     pub async fn disable(&self, name: &str) -> Result<()> {
-        self.execute(ToggleSubscriptionStateCommand::new(name, true)?)
-            .await
+        self.toggle(name, true).await
+    }
+
+    /// `EnableAsync` and `DisableAsync` send a [`ToggleOngoingTaskStateOperation`] by task
+    /// name through the database's maintenance executor and ignore its result.
+    async fn toggle(&self, name: &str, disable: bool) -> Result<()> {
+        let database = self.database()?;
+        let operation =
+            ToggleOngoingTaskStateOperation::by_name(name, OngoingTaskType::Subscription, disable)?;
+        self.store
+            .maintenance()
+            .for_database(&database)
+            .send(operation)
+            .await?;
+        Ok(())
     }
 
     /// Port of `GetSubscriptionWorker<T>(options)`: a worker that processes the
@@ -244,63 +259,6 @@ impl DocumentSubscriptions {
             options,
             ops,
         ))
-    }
-}
-
-/// Port of `ToggleOngoingTaskStateOperation`'s command for a subscription:
-/// `POST /databases/{db}/admin/tasks/state?key=0&type=Subscription&disable=…&taskName=…`
-/// (a raft command). The server's `ModifyOngoingTaskResult` is ignored, as
-/// `DocumentSubscriptions` ignores it.
-#[derive(Debug)]
-struct ToggleSubscriptionStateCommand {
-    name: String,
-    disable: bool,
-    raft_id: String,
-}
-
-impl ToggleSubscriptionStateCommand {
-    fn new(name: &str, disable: bool) -> Result<Self> {
-        if name.trim().is_empty() {
-            return Err(Error::invalid_argument(
-                "Value cannot be null or whitespace. (Parameter 'taskName')",
-            ));
-        }
-        Ok(Self {
-            name: name.to_owned(),
-            disable,
-            raft_id: RaftIdGenerator::new_id(),
-        })
-    }
-}
-
-impl RavenCommand for ToggleSubscriptionStateCommand {
-    type Result = ();
-
-    fn is_read_request(&self) -> bool {
-        false
-    }
-
-    fn create_request(&self, node: &ServerNode) -> Result<RavenRequest> {
-        Ok(RavenRequest::post(format!(
-            "{}/databases/{}/admin/tasks/state?key=0&type=Subscription&disable={}&taskName={}",
-            node.url,
-            node.database,
-            if self.disable { "True" } else { "False" },
-            escape_data_string(&self.name)
-        )))
-    }
-
-    fn set_response(&mut self, response: Option<&[u8]>, _from_cache: bool) -> Result<()> {
-        match response {
-            Some(_) => Ok(()),
-            None => Err(Error::invalid_response()),
-        }
-    }
-
-    fn into_result(self) {}
-
-    fn raft_unique_request_id(&self) -> Option<&str> {
-        Some(&self.raft_id)
     }
 }
 
@@ -371,30 +329,56 @@ impl SubscriptionRegistry {
 mod tests {
     use super::*;
 
+    /// `EnableAsync` and `DisableAsync` build `ToggleOngoingTaskStateOperation(name,
+    /// OngoingTaskType.Subscription, disable)`.
     #[test]
-    fn toggle_builds_the_csharp_request() {
+    fn toggling_sends_the_ongoing_task_request() {
+        use crate::documents::conventions::DocumentConventions;
+        use crate::documents::operations::MaintenanceOperation;
+        use crate::http::ServerNode;
+
         let node = ServerNode::new("http://a:8080", "db");
-        let command = ToggleSubscriptionStateCommand::new("my sub", true).unwrap();
-        let request = command.create_request(&node).unwrap();
-        assert_eq!(request.method, http::Method::POST);
+        let request = |disable| {
+            let operation = ToggleOngoingTaskStateOperation::by_name(
+                "my sub",
+                OngoingTaskType::Subscription,
+                disable,
+            )
+            .unwrap();
+            let command = operation
+                .get_command(&DocumentConventions::default())
+                .unwrap();
+            assert!(command.raft_unique_request_id().is_some());
+            assert!(!command.is_read_request());
+            command.create_request(&node).unwrap()
+        };
+        let disable = request(true);
+        assert_eq!(disable.method, http::Method::POST);
         assert_eq!(
-            request.url,
+            disable.url,
             "http://a:8080/databases/db/admin/tasks/state?key=0&type=Subscription&disable=True&taskName=my%20sub"
         );
-        assert!(command.raft_unique_request_id().is_some());
-        let command = ToggleSubscriptionStateCommand::new("s", false).unwrap();
-        assert!(
-            command
-                .create_request(&node)
-                .unwrap()
-                .url
-                .contains("disable=False")
-        );
         assert_eq!(
-            ToggleSubscriptionStateCommand::new(" ", false)
-                .unwrap_err()
-                .to_string(),
-            "Value cannot be null or whitespace. (Parameter 'taskName')"
+            request(false).url,
+            "http://a:8080/databases/db/admin/tasks/state?key=0&type=Subscription&disable=False&taskName=my%20sub"
         );
+    }
+
+    #[tokio::test]
+    async fn toggling_checks_the_name_before_sending() {
+        let store = DocumentStore::builder()
+            .urls(["http://127.0.0.1:1"])
+            .database("db")
+            .initialize()
+            .unwrap();
+        for result in [
+            store.subscriptions().enable(" ").await,
+            store.subscriptions().disable("").await,
+        ] {
+            assert_eq!(
+                result.unwrap_err().to_string(),
+                "Value cannot be null or whitespace. (Parameter 'taskName')"
+            );
+        }
     }
 }
