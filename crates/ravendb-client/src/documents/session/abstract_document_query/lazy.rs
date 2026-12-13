@@ -9,7 +9,9 @@
 //! parameters and runs its `AfterQueryExecuted` callbacks when the lazy value is evaluated.
 //! Here those borrow from the query builder (`'s`), which a [`Lazy`] outlives, so a lazy
 //! query that has any of them fails with [`Error::InvalidOperation`]; run the query now to
-//! get them. `before_query_executed` callbacks run when the query is queued, as in C#.
+//! get them. `before_query_executed` callbacks run when the query is queued, as in C#, and
+//! so do the session's `before_query` handlers (`InitializeQueryOperation`); callbacks and
+//! out parameters a handler adds are refused like the query's own.
 
 use super::AbstractDocumentQuery;
 use super::facets::facet_results;
@@ -45,6 +47,18 @@ impl AbstractDocumentQuery<'_> {
         Ok(())
     }
 
+    /// Port of `InitializeQueryOperation` for a lazy query: raises `OnBeforeQuery`, then
+    /// refuses what a lazy query can't fill (whether the query or a handler asked for it)
+    /// and builds the operation.
+    fn lazy_query_operation(&mut self) -> Result<QueryOperation> {
+        if let Some(error) = self.take_error() {
+            return Err(error);
+        }
+        self.invoke_before_query();
+        self.check_lazy()?;
+        self.build_query_operation()
+    }
+
     /// Queues `operation` with `process`, which turns the query result into the value.
     fn queue<V: Send + 'static>(
         self,
@@ -76,10 +90,7 @@ impl AbstractDocumentQuery<'_> {
         mut self,
         on_eval: Option<OnEval<Vec<M::Item>>>,
     ) -> Lazy<Vec<M::Item>> {
-        let operation = match self
-            .check_lazy()
-            .and_then(|()| self.initialize_query_operation())
-        {
+        let operation = match self.lazy_query_operation() {
             Ok(operation) => operation,
             Err(error) => return Lazy::failed(error),
         };
@@ -91,10 +102,7 @@ impl AbstractDocumentQuery<'_> {
     /// Port of `LongCountLazilyAsync`: the number of matching documents (`Take(0)`).
     pub(crate) fn long_count_lazily(mut self) -> Lazy<i64> {
         self.take(0);
-        let operation = match self
-            .check_lazy()
-            .and_then(|()| self.initialize_query_operation())
-        {
+        let operation = match self.lazy_query_operation() {
             Ok(operation) => operation,
             Err(error) => return Lazy::failed(error),
         };
@@ -105,10 +113,7 @@ impl AbstractDocumentQuery<'_> {
     /// when the count doesn't fit an `i32`.
     pub(crate) fn count_lazily(mut self) -> Lazy<i32> {
         self.take(0);
-        let operation = match self
-            .check_lazy()
-            .and_then(|()| self.initialize_query_operation())
-        {
+        let operation = match self.lazy_query_operation() {
             Ok(operation) => operation,
             Err(error) => return Lazy::failed(error),
         };

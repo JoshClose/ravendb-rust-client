@@ -2,6 +2,7 @@
 //! `CommandType`).
 
 use crate::documents::conventions::DocumentConventions;
+use crate::documents::session::AdvancedSessionOperations;
 use crate::exceptions::{Error, Result};
 use bytes::Bytes;
 use serde::{Deserialize, Serialize};
@@ -15,6 +16,50 @@ use std::fmt;
 /// ([`PutCommandData`](super::PutCommandData), [`DeleteCommandData`](super::DeleteCommandData),
 /// [`PatchCommandData`](super::PatchCommandData), …). Custom implementations write whatever
 /// JSON object the server's `bulk_docs` endpoint accepts.
+///
+/// ```
+/// use ravendb_client::documents::commands::batches::{CommandData, CommandType};
+/// use ravendb_client::documents::conventions::DocumentConventions;
+/// use ravendb_client::documents::session::AdvancedSessionOperations;
+/// use serde_json::value::RawValue;
+///
+/// /// A patch that marks a document as reviewed. It asks the server for the patched
+/// /// document only when the session has the document loaded and can update its entity.
+/// #[derive(Debug)]
+/// struct MarkReviewed {
+///     id: String,
+///     return_document: bool,
+/// }
+///
+/// impl CommandData for MarkReviewed {
+///     fn id(&self) -> Option<&str> {
+///         Some(&self.id)
+///     }
+///
+///     fn command_type(&self) -> CommandType {
+///         CommandType::Patch
+///     }
+///
+///     fn to_json(&self, _conventions: &DocumentConventions) -> ravendb_client::Result<Box<RawValue>> {
+///         let json = serde_json::json!({
+///             "Id": self.id,
+///             "ChangeVector": null,
+///             "Patch": { "Script": "this.Reviewed = true;", "Values": {} },
+///             "Type": "PATCH",
+///             "ReturnDocument": self.return_document,
+///         });
+///         Ok(serde_json::value::to_raw_value(&json).expect("valid JSON"))
+///     }
+///
+///     fn on_before_save_changes(
+///         &mut self,
+///         session: &AdvancedSessionOperations,
+///     ) -> ravendb_client::Result<()> {
+///         self.return_document = session.is_loaded(&self.id);
+///         Ok(())
+///     }
+/// }
+/// ```
 pub trait CommandData: fmt::Debug + Send + Sync {
     /// Port of `Id`: the document id (or compare-exchange key) the command applies to.
     /// `None` for commands without one ([`BatchPatchCommandData`](super::BatchPatchCommandData),
@@ -42,6 +87,32 @@ pub trait CommandData: fmt::Debug + Send + Sync {
     /// [`PutAttachmentCommandData`](super::PutAttachmentCommandData) has one.
     fn attachment_content(&self) -> Option<&Bytes> {
         None
+    }
+
+    /// Port of `OnBeforeSaveChanges`: called by the session for each deferred command
+    /// ([`defer`](AdvancedSessionOperations::defer)) when `save_changes` builds its batch,
+    /// after the session's own deletes and puts are prepared and before
+    /// [`to_json`](Self::to_json). The command may look at the session and change itself;
+    /// by default it does nothing.
+    ///
+    /// Of the crate's commands, [`PatchCommandData`](super::PatchCommandData) and
+    /// [`JsonPatchCommandData`](super::JsonPatchCommandData) ask for the patched document
+    /// when the session has their document loaded (C#'s `ReturnDocument`), and
+    /// [`DeleteCommandData`](super::DeleteCommandData) and
+    /// [`DeletePrefixedCommandData`](super::DeletePrefixedCommandData) raise the session's
+    /// `before_delete` event. The others do nothing, as in C#.
+    ///
+    /// C#'s method returns nothing and stops `SaveChanges` by throwing. Here it returns a
+    /// `Result`, so an error from the session (`session.what_changed()?`, …) can be passed
+    /// on: it stops `save_changes` before anything is sent, and the session keeps its
+    /// changes and its deferred commands. A `save_changes` that failed is retried with the
+    /// same commands, so the method may run more than once for one command.
+    ///
+    /// Commands sent without a session
+    /// ([`SingleNodeBatchCommand`](super::SingleNodeBatchCommand)) never get this call.
+    fn on_before_save_changes(&mut self, session: &AdvancedSessionOperations) -> Result<()> {
+        let _ = session;
+        Ok(())
     }
 }
 

@@ -78,7 +78,7 @@ pub use documents_changes::{ChangeType, DocumentsChanges};
 pub use events::{
     AfterConversionToDocumentEvent, AfterConversionToEntityEvent, AfterSaveChangesEvent,
     BeforeConversionToDocumentEvent, BeforeConversionToEntityEvent, BeforeDeleteEvent,
-    BeforeStoreEvent, SessionCreatedEvent, SessionDisposingEvent,
+    BeforeQueryEvent, BeforeStoreEvent, SessionCreatedEvent, SessionDisposingEvent,
 };
 pub use group_by_document_query::{GroupByDocumentQuery, GroupByField};
 pub use include_builder::IncludeBuilder;

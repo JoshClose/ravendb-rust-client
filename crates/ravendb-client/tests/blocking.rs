@@ -929,6 +929,40 @@ fn operations_are_sent_synchronously() -> TestResult {
     Ok(())
 }
 
+// The blocking store and session forward `on_before_query`; the handlers run inside the
+// blocking call that runs the query, and their customization reaches the query sent.
+#[test]
+#[ignore = "requires a RavenDB server"]
+fn before_query_handlers_run_in_blocking_queries() -> TestResult {
+    let fixture = fixture()?;
+    let store = &fixture.store;
+    store_users(store, &[("users/1", "John", 3)])?;
+
+    let calls = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let counter = std::sync::Arc::clone(&calls);
+    let _store_level = store.on_before_query(move |event| {
+        counter.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        // The dynamic query below sees the user just saved.
+        event.query_customization().wait_for_non_stale_results(None);
+    });
+    let mut session = store.open_session()?;
+    let _session_level = session.advanced().on_before_query(|event| {
+        event.query_customization().no_tracking();
+    });
+    let johns = session
+        .query::<User>()
+        .where_equals("Name", "John")
+        .to_list()?;
+    assert_eq!(johns.len(), 1);
+    assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 1);
+    assert!(!session.advanced().is_loaded("users/1"), "not tracked");
+    assert_eq!(
+        session.advanced().store_identifier(),
+        format!("{};{}", store.identifier(), fixture._db.name())
+    );
+    Ok(())
+}
+
 // The store's runtime is shared: a session keeps working after the store handle is dropped
 #[test]
 #[ignore = "requires a RavenDB server"]

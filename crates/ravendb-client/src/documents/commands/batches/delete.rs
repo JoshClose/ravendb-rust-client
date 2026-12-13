@@ -3,6 +3,7 @@
 
 use super::command_data::{CommandData, CommandType, document_to_raw, to_raw};
 use crate::documents::conventions::DocumentConventions;
+use crate::documents::session::{AdvancedSessionOperations, BeforeDeleteEvent};
 use crate::exceptions::Result;
 use serde::Serialize;
 use serde_json::value::RawValue;
@@ -86,6 +87,17 @@ impl CommandData for DeleteCommandData {
     fn to_json(&self, _conventions: &DocumentConventions) -> Result<Box<RawValue>> {
         self.json(None)
     }
+
+    /// Port of `OnBeforeSaveChanges`: raises the session's `OnBeforeDelete` event for a
+    /// deferred delete, with the id and no entity.
+    fn on_before_save_changes(&mut self, session: &AdvancedSessionOperations) -> Result<()> {
+        session.events.invoke_before_delete(&BeforeDeleteEvent {
+            document_id: &self.id,
+            entity: None,
+            metadata: None,
+        });
+        Ok(())
+    }
 }
 
 /// `DELETE` with `IdPrefixed`: deletes every document whose id starts with the prefix.
@@ -114,6 +126,12 @@ impl CommandData for DeletePrefixedCommandData {
 
     fn to_json(&self, _conventions: &DocumentConventions) -> Result<Box<RawValue>> {
         self.inner.json(Some(true))
+    }
+
+    /// Port of the `OnBeforeSaveChanges` C#'s `DeletePrefixedCommandData` inherits from
+    /// `DeleteCommandData`: raises `OnBeforeDelete` with the prefix as the id.
+    fn on_before_save_changes(&mut self, session: &AdvancedSessionOperations) -> Result<()> {
+        self.inner.on_before_save_changes(session)
     }
 }
 

@@ -1,5 +1,5 @@
 //! Port of the session parts of `Raven.Client/Documents/Session/Events.cs`: the event
-//! arguments of `OnBeforeStore`, `OnAfterSaveChanges`, `OnBeforeDelete`,
+//! arguments of `OnBeforeStore`, `OnAfterSaveChanges`, `OnBeforeDelete`, `OnBeforeQuery`,
 //! `OnBeforeConversionToDocument`, `OnAfterConversionToDocument`,
 //! `OnBeforeConversionToEntity`, `OnAfterConversionToEntity`, `OnSessionCreated` and
 //! `OnSessionDisposing`.
@@ -9,12 +9,14 @@
 //! as C#'s `RegisterEvents` does; closures registered on a session apply to it alone. Each
 //! registration returns an [`EventRegistration`] that removes the closure again.
 //!
-//! The closures get the entity and its metadata, not the session: they run while the
+//! The entity closures get the entity and its metadata, not the session: they run while the
 //! session is busy (in `save_changes`, during a load), so they can't call it. Rust has no
 //! `object`, so the entity is offered typed: `event.entity::<User>()` is `None` for other
-//! types.
+//! types. [`BeforeQueryEvent`] does offer the session, read-only: the query that raises it
+//! holds the session and lends it out.
 
-use super::DocumentSession;
+use super::document_query_customization::DocumentQueryCustomization;
+use super::{AdvancedSessionOperations, DocumentSession};
 use crate::documents::conventions::EntityType;
 use crate::documents::events::EventRegistration;
 use serde_json::{Map, Value};
@@ -159,6 +161,66 @@ impl fmt::Debug for BeforeDeleteEvent<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("BeforeDeleteEvent")
             .field("document_id", &self.document_id)
+            .finish_non_exhaustive()
+    }
+}
+
+/// Port of `BeforeQueryEventArgs`: the session is about to run a query.
+///
+/// The handler may change the query through
+/// [`query_customization`](Self::query_customization) (wait for non-stale results, skip the
+/// cache, skip tracking, change the [`IndexQuery`](crate::documents::queries::IndexQuery)
+/// in a `before_query_executed` callback, …); the query is built and sent afterwards.
+///
+/// ```no_run
+/// # fn demo(store: ravendb_client::DocumentStore) {
+/// store.on_before_query(|event| {
+///     event.query_customization().no_caching();
+/// });
+/// # }
+/// ```
+///
+/// The event is raised where C# raises it (`InitializeQueryOperation`): once for each
+/// document query and raw query that is run (`.await`, `first`, `single`, `any`, `count`,
+/// …), queued lazily (`lazily`, `count_lazily`) or streamed (`stream`). As in C#,
+/// `stream_into`, aggregation (facet) queries, suggestion queries and
+/// [`index_query`](super::DocumentQuery::index_query) don't raise it.
+///
+/// A query streamed as an [`IndexQuery`](crate::documents::queries::IndexQuery)
+/// ([`stream_query`](AdvancedSessionOperations::stream_query),
+/// [`stream_raw_query`](AdvancedSessionOperations::stream_raw_query)) raises it too. It has
+/// no query builder, so the handlers customize a raw query with the same RQL, and what
+/// they change is applied to the `IndexQuery` that is sent.
+///
+/// A lazy query can't run `after_query_executed` callbacks (see
+/// [`lazily`](super::DocumentQuery::lazily)), whether the query or a handler of this event
+/// added them: it fails with [`Error::InvalidOperation`](crate::Error::InvalidOperation).
+pub struct BeforeQueryEvent<'q, 's> {
+    query_customization: DocumentQueryCustomization<'q, 's>,
+}
+
+impl<'q, 's> BeforeQueryEvent<'q, 's> {
+    pub(crate) fn new(query_customization: DocumentQueryCustomization<'q, 's>) -> Self {
+        Self {
+            query_customization,
+        }
+    }
+
+    /// Port of `Session`: the session that runs the query, read-only (the query holds it).
+    pub fn session(&self) -> &AdvancedSessionOperations {
+        self.query_customization.session()
+    }
+
+    /// Port of `QueryCustomization`: the settings of the query about to run.
+    pub fn query_customization(&mut self) -> &mut DocumentQueryCustomization<'q, 's> {
+        &mut self.query_customization
+    }
+}
+
+impl fmt::Debug for BeforeQueryEvent<'_, '_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("BeforeQueryEvent")
+            .field("query_customization", &self.query_customization)
             .finish_non_exhaustive()
     }
 }
@@ -352,6 +414,7 @@ impl fmt::Debug for SessionDisposingEvent<'_> {
 pub(crate) type BeforeStoreHandler = dyn Fn(&mut BeforeStoreEvent<'_>) + Send + Sync;
 pub(crate) type AfterSaveChangesHandler = dyn Fn(&AfterSaveChangesEvent<'_>) + Send + Sync;
 pub(crate) type BeforeDeleteHandler = dyn Fn(&BeforeDeleteEvent<'_>) + Send + Sync;
+pub(crate) type BeforeQueryHandler = dyn Fn(&mut BeforeQueryEvent<'_, '_>) + Send + Sync;
 pub(crate) type BeforeConversionToDocumentHandler =
     dyn Fn(&BeforeConversionToDocumentEvent<'_>) + Send + Sync;
 pub(crate) type AfterConversionToDocumentHandler =
@@ -444,6 +507,7 @@ pub(crate) struct SessionEvents {
     pub(crate) before_store: Handlers<BeforeStoreHandler>,
     pub(crate) after_save_changes: Handlers<AfterSaveChangesHandler>,
     pub(crate) before_delete: Handlers<BeforeDeleteHandler>,
+    pub(crate) before_query: Handlers<BeforeQueryHandler>,
     pub(crate) before_conversion_to_document: Handlers<BeforeConversionToDocumentHandler>,
     pub(crate) after_conversion_to_document: Handlers<AfterConversionToDocumentHandler>,
     pub(crate) before_conversion_to_entity: Handlers<BeforeConversionToEntityHandler>,
@@ -458,6 +522,7 @@ impl SessionEvents {
             before_store: self.before_store.copy(),
             after_save_changes: self.after_save_changes.copy(),
             before_delete: self.before_delete.copy(),
+            before_query: self.before_query.copy(),
             before_conversion_to_document: self.before_conversion_to_document.copy(),
             after_conversion_to_document: self.after_conversion_to_document.copy(),
             before_conversion_to_entity: self.before_conversion_to_entity.copy(),
