@@ -5,11 +5,14 @@ upstream RavenDB.Client version it is synced to. Release headings are
 `## <crate version> (<date>)`; the release workflow publishes that section as the
 GitHub Release notes.
 
-## Unreleased
+## 7.2.0-alpha.3 (2026-12-13)
 
-Closes the gaps that `PARITY.md` listed as `partial` and that were not deliberate
-differences, merged forward from the `6.2.x` series and completed for 7.2. Synced to
-RavenDB.Client 7.2.11.
+The third pre-release of this line, published together with `6.2.0-alpha.2` from `v6.2`.
+It closes the gaps that `PARITY.md` listed as `partial` and that were not deliberate
+differences, merged forward from the `6.2.x` series and completed for 7.2, and it changes
+parts of the `7.2.0-alpha.2` API (the entries marked **Breaking**). Synced to
+RavenDB.Client 7.2.11. As with every pre-release, Cargo only picks it when the requirement
+names it: `ravendb-client = "7.2.0-alpha.3"`.
 
 - **Breaking:** session attachments are streamed. `attachments().store_stream` and
   `attachments().store_with_parameters` are no longer `async` and no longer read a stream

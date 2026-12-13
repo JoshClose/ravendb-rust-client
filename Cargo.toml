@@ -12,7 +12,7 @@ exclude = ["spikes"]
 
 [workspace.package]
 # MAJOR.MINOR = the RavenDB line this branch targets; PATCH = our own counter (PLAN.md §3).
-version = "7.2.0-alpha.2"
+version = "7.2.0-alpha.3"
 edition = "2024"
 rust-version = "1.92"
 license = "MIT"
@@ -26,15 +26,15 @@ homepage = "https://joshclose.github.io/ravendb-rust-client/"
 # crates, and cargo drops unversioned dev-dependencies when it packages a crate.
 [workspace.dependencies.ravendb-client]
 path = "crates/ravendb-client"
-version = "7.2.0-alpha.2"
+version = "7.2.0-alpha.3"
 
 [workspace.dependencies.ravendb-client-derive]
 path = "crates/ravendb-client-derive"
-version = "7.2.0-alpha.2"
+version = "7.2.0-alpha.3"
 
 [workspace.dependencies.ravendb-embedded]
 path = "crates/ravendb-embedded"
-version = "7.2.0-alpha.2"
+version = "7.2.0-alpha.3"
 
 [workspace.dependencies.ravendb-test-driver]
 path = "crates/ravendb-test-driver"
