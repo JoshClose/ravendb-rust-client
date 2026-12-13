@@ -31,9 +31,9 @@ use crate::documents::commands::batches::{
     PatchCommandData, PutCommandData, TimeSeriesBatchCommandData,
 };
 use crate::documents::conventions::{ChangeTracking, DocumentConventions, EntityRef};
+use crate::documents::operations::attachments::AttachmentContent;
 use crate::exceptions::{Error, Result};
 use crate::util::client_change_vector_utils::etag_by_id;
-use bytes::Bytes;
 use serde_json::value::RawValue;
 use serde_json::{Map, Value};
 use std::any::Any;
@@ -181,7 +181,7 @@ impl CommandData for SharedCommand {
         self.0.to_json(conventions)
     }
 
-    fn attachment_content(&self) -> Option<&Bytes> {
+    fn attachment_content(&self) -> Option<&AttachmentContent> {
         self.0.attachment_content()
     }
 }

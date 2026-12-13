@@ -32,7 +32,7 @@ use crate::documents::operations::{
 };
 use crate::documents::queries::{IndexQuery, QueryOperationOptions};
 use crate::documents::session::{ForceRevisionStrategy, ShardedBatchBehavior, TransactionMode};
-use crate::http::{HttpCache, RavenCommand, ResponseType, ServerNode};
+use crate::http::{HttpCache, RavenCommand, RequestBody, ResponseType, ServerNode, StreamBody};
 use crate::serde::format_time_span;
 use crate::server_wide::operations::{
     CompactDatabaseOperation, CreateDatabaseOperation, DatabaseRecordBuilder,
@@ -42,7 +42,9 @@ use crate::server_wide::operations::{
 };
 use crate::server_wide::{CompactSettings, DatabaseLockMode, DatabaseRecord, DatabaseTopology};
 use crate::util::TimeValue;
+use bytes::Bytes;
 use chrono::{DateTime, Duration as ChronoDuration, TimeZone, Utc};
+use futures_util::{FutureExt, TryStreamExt, stream};
 use serde::Serialize;
 use serde_json::{Map, Value};
 use std::collections::BTreeSet;
@@ -119,10 +121,21 @@ fn check(case: &str, command: &impl RavenCommand, node: &ServerNode) {
         expected["headers"],
         "{case}: headers"
     );
-    let body = request
-        .body
-        .as_ref()
-        .map(|b| fix(String::from_utf8(b.as_bytes().to_vec()).unwrap()));
+    let body = request.body.as_ref().map(|body| {
+        let bytes = match body {
+            // A multipart batch is streamed; its fixture parts are all in memory.
+            RequestBody::Stream(stream) => stream
+                .take()
+                .expect("a body that was not sent")
+                .try_collect::<Vec<Bytes>>()
+                .now_or_never()
+                .expect("a body that is ready")
+                .unwrap()
+                .concat(),
+            other => other.as_bytes().to_vec(),
+        };
+        fix(String::from_utf8(bytes).unwrap())
+    });
     assert_eq!(body.as_deref(), expected["body"].as_str(), "{case}: body");
     assert_eq!(
         command.is_read_request(),
@@ -190,6 +203,16 @@ fn operation<O: Operation>(operation: O) -> O::Command {
 
 fn batch(commands: Vec<Box<dyn CommandData>>) -> SingleNodeBatchCommand {
     SingleNodeBatchCommand::new(&conventions(), commands)
+}
+
+/// A batch built like the fixtures' (`UseHttpCompression = false`), for the multipart
+/// requests, whose commands part the batch compresses itself.
+fn uncompressed_batch(commands: Vec<Box<dyn CommandData>>) -> SingleNodeBatchCommand {
+    let conventions = DocumentConventions::builder()
+        .use_http_compression(false)
+        .build()
+        .unwrap();
+    SingleNodeBatchCommand::new(&conventions, commands)
 }
 
 #[derive(Serialize)]
@@ -546,7 +569,7 @@ fn batches() {
     );
     check(
         "batch_put_attachment",
-        &batch(vec![Box::new(
+        &uncompressed_batch(vec![Box::new(
             PutAttachmentCommandData::new(
                 "users/1",
                 "photo.png",
@@ -558,9 +581,10 @@ fn batches() {
         )]),
         &legacy,
     );
+    // The second attachment is a stream, as every attachment is in C#.
     check(
         "batch_put_attachments",
-        &batch(vec![
+        &uncompressed_batch(vec![
             Box::new(PutCommandData::new("users/1", None, &Named { name: "John" }).unwrap()),
             Box::new(
                 PutAttachmentCommandData::new(
@@ -573,8 +597,14 @@ fn batches() {
                 .unwrap(),
             ),
             Box::new(
-                PutAttachmentCommandData::new("users/1", "notes.txt", "hello", None, Some("A:5-q"))
-                    .unwrap(),
+                PutAttachmentCommandData::new(
+                    "users/1",
+                    "notes.txt",
+                    StreamBody::new(stream::iter([Ok(Bytes::from_static(b"hello"))])),
+                    None,
+                    Some("A:5-q"),
+                )
+                .unwrap(),
             ),
         ]),
         &legacy,

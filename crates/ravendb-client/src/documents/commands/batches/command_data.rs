@@ -2,8 +2,8 @@
 //! `CommandType`).
 
 use crate::documents::conventions::DocumentConventions;
+use crate::documents::operations::attachments::AttachmentContent;
 use crate::exceptions::{Error, Result};
-use bytes::Bytes;
 use serde::{Deserialize, Serialize};
 use serde_json::value::RawValue;
 use std::fmt;
@@ -38,9 +38,10 @@ pub trait CommandData: fmt::Debug + Send + Sync {
     /// properties in the order C# writes them.
     fn to_json(&self, conventions: &DocumentConventions) -> Result<Box<RawValue>>;
 
-    /// The attachment content sent after the commands in a multipart request; only
-    /// [`PutAttachmentCommandData`](super::PutAttachmentCommandData) has one.
-    fn attachment_content(&self) -> Option<&Bytes> {
+    /// The attachment content sent after the commands in a multipart request (C#'s
+    /// `PutAttachmentCommandData.Stream`): bytes, or a stream read while the batch is sent.
+    /// Only [`PutAttachmentCommandData`](super::PutAttachmentCommandData) has one.
+    fn attachment_content(&self) -> Option<&AttachmentContent> {
         None
     }
 }

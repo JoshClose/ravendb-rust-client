@@ -90,7 +90,7 @@ AbstractTimeSeriesRange WithFields(object target, params (string, object)[] fiel
     return (AbstractTimeSeriesRange)target;
 }
 
-async Task Case(string name, Func<object> make, bool useAtomic = false, string? note = null)
+async Task Case(string name, Func<object> make, bool useAtomic = false, string? note = null, bool hexBody = false)
 {
     var node = useAtomic ? atomic : legacy;
     var entry = new JsonObject();
@@ -113,7 +113,12 @@ async Task Case(string name, Func<object> make, bool useAtomic = false, string? 
 
         string? body = null;
         if (request.Content != null)
-            body = await request.Content.ReadAsStringAsync();
+        {
+            // A body with a compressed part is binary: it is recorded as hex.
+            body = hexBody
+                ? Convert.ToHexString(await request.Content.ReadAsByteArrayAsync())
+                : await request.Content.ReadAsStringAsync();
+        }
 
         var headers = new JsonObject();
         foreach (var h in request.Headers)
@@ -129,13 +134,15 @@ async Task Case(string name, Func<object> make, bool useAtomic = false, string? 
             var boundary = ct.Parameters.First(p => p.Name == "boundary").Value!.Trim('"');
             foreach (var key in headers.Select(kv => kv.Key).ToList())
                 headers[key] = headers[key]!.GetValue<string>().Replace(boundary, "BOUNDARY");
-            body = body?.Replace(boundary, "BOUNDARY");
+            body = hexBody
+                ? body?.Replace(Convert.ToHexString(Encoding.ASCII.GetBytes(boundary)), Convert.ToHexString(Encoding.ASCII.GetBytes("BOUNDARY")))
+                : body?.Replace(boundary, "BOUNDARY");
         }
 
         entry["method"] = request.Method.Method;
         entry["url"] = url;
         entry["headers"] = headers;
-        entry["body"] = body;
+        entry[hexBody ? "body_hex" : "body"] = body;
         entry["is_read_request"] = (bool)GetProp(command, "IsReadRequest")!;
         entry["response_type"] = GetProp(command, "ResponseType")!.ToString();
         entry["selected_node_tag"] = (string?)GetProp(command, "SelectedNodeTag");
@@ -770,6 +777,23 @@ await Case("get_collection_fields_all", () => Construct("Raven.Client.Documents.
 await Case("preview_collection", () => Construct("Raven.Client.Documents.Commands.PreviewCollectionCommand", "Users é"));
 await Case("preview_collection_all", () => Construct("Raven.Client.Documents.Commands.PreviewCollectionCommand", new object?[] { null }));
 await Case("get_next_server_operation_id", () => Construct("Raven.Client.Documents.Commands.GetNextServerOperationIdCommand"));
+
+// ---------------------------------------------------------------- batches with attachments, compressed
+// With UseHttpCompression (the default), BlittableJsonContent compresses the commands part of
+// the multipart body and names the encoding in that part's headers.
+Area("requests_batch_compressed.json");
+foreach (var (encoding, algorithm) in new[] { ("gzip", HttpCompressionAlgorithm.Gzip), ("zstd", HttpCompressionAlgorithm.Zstd) })
+{
+    var compressing = new DocumentConventions { UseHttpCompression = true, HttpCompressionAlgorithm = algorithm };
+    await Case($"batch_put_attachments_{encoding}", () => new SingleNodeBatchCommand(compressing, ctx, new List<ICommandData>
+        {
+            new PutCommandData("users/1", null, Djv(("Name", "John"))),
+            new PutAttachmentCommandData("users/1", "photo.png", new MemoryStream(new byte[] { 1, 2, 3, 4 }), "image/png", null),
+            new PutAttachmentCommandData("users/1", "notes.txt", new MemoryStream(Encoding.UTF8.GetBytes("hello")), null, "A:5-q"),
+        }),
+        note: "The inputs of batch_put_attachments, with UseHttpCompression = true. The body is hex.",
+        hexBody: true);
+}
 
 current = results;
 

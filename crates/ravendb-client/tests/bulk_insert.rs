@@ -1046,6 +1046,51 @@ async fn a_short_attachment_stream_aborts() -> TestResult {
     Ok(())
 }
 
+/// A stream that was already sent is refused before anything about the attachment is
+/// written (C#'s `PutAttachmentCommandHelper.ValidateStream`), so the bulk insert goes on.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn a_used_attachment_stream_is_refused() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    let content = Bytes::from(noise(10_000, 11));
+    let body = StreamBody::new(stream::iter([Ok(content.clone())]));
+    let mut bulk_insert = store.bulk_insert()?;
+    bulk_insert
+        .store_with_id(&User::new("one"), "users/1")
+        .await?;
+    bulk_insert
+        .attachments_for("users/1")?
+        .store_stream("first.bin", body.clone(), content.len() as u64)
+        .await?;
+    assert!(body.is_consumed());
+    let error = bulk_insert
+        .attachments_for("users/1")?
+        .store_stream("second.bin", body, content.len() as u64)
+        .await
+        .unwrap_err();
+    assert!(matches!(error, Error::InvalidOperation { .. }), "{error:?}");
+    assert!(
+        error
+            .to_string()
+            .starts_with("It is forbidden to re-use the same stream"),
+        "{error}"
+    );
+    bulk_insert
+        .store_with_id(&User::new("two"), "users/2")
+        .await?;
+    bulk_insert.finish().await?;
+
+    let (_, stored) = attachment(&store, "users/1", "first.bin")
+        .await?
+        .expect("stored");
+    assert!(stored == content);
+    assert!(attachment(&store, "users/1", "second.bin").await?.is_none());
+    assert!(raw_document(&store, "users/2").await?.is_some());
+    store.close().await;
+    Ok(())
+}
+
 /// Canceling a call while it streams an attachment breaks the bulk insert: the next calls
 /// and `finish` fail instead of sending a corrupt stream (or waiting forever).
 #[tokio::test]

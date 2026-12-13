@@ -338,7 +338,7 @@ impl StoreAttachment<'_> {
 const CHUNK_SIZE: usize = 64 * 1024;
 
 /// A request body read from a [`Read`] on the runtime's blocking threads.
-fn reader_body<R: Read + Send + 'static>(reader: R) -> StreamBody {
+pub(crate) fn reader_body<R: Read + Send + 'static>(reader: R) -> StreamBody {
     let stream = futures_util::stream::unfold(Some(reader), |reader| async move {
         let mut reader = reader?;
         let read = tokio::task::spawn_blocking(move || {
