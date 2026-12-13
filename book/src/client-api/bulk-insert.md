@@ -72,6 +72,8 @@ it inserted or to documents already in the database:
   tag. The time series command stays open until the returned writer is dropped; while it
   lives, it borrows the bulk insert, so nothing else can be stored. Drop it (end its scope)
   before storing anything else.
+- `typed_time_series_for::<T>(id, name)` appends entries whose values are a
+  [`TimeSeriesValues`](../document-extensions/time-series.md#typed-entries) type (below).
 - `attachments_for(id)` stores attachments. `store(name, bytes)` takes content in memory;
   set the content type on the returned builder before awaiting it.
 
@@ -81,6 +83,19 @@ bulk insert.
 
 ```rust
 {{#include ../../examples/src/bulk_insert.rs:stream_attachment}}
+```
+
+## Typed time series
+
+`typed_time_series_for::<T>(id, name)` is the writer for a type that derives
+`TimeSeriesValues`: `append(timestamp, &value)` and `append_with_tag(timestamp, &value,
+tag)` send the fields of `value` as the entry's values, and `append_entry(&entry)` sends a
+`TypedTimeSeriesEntry<T>`. Without a name (`None`), the time series is named after the
+type, as in the session: the collection name the conventions give it (`Reading` →
+`Readings`). Like the plain writer, it borrows the bulk insert until it is dropped.
+
+```rust
+{{#include ../../examples/src/bulk_insert.rs:typed_time_series}}
 ```
 
 ## Errors
@@ -129,6 +144,7 @@ the last id) through the Changes API. Register it before the first store:
 | `Store(entity, id, metadata)` | `store_with_id_and_metadata(&entity, id, metadata)` |
 | `CountersFor(id).Increment(name, delta)` | `counters_for(id)?.increment(name, delta).await?` |
 | `using (var ts = TimeSeriesFor(id, name)) ts.Append(...)` | a scope around `time_series_for(id, name)?` and `append(...)` |
+| `TimeSeriesFor<TValues>(id, name).Append(timestamp, value, tag)` | `typed_time_series_for::<T>(id, name)?` and `append_with_tag(timestamp, &value, tag)` |
 | `AttachmentsFor(id).Store(name, stream, contentType)` | `attachments_for(id)?.store(name, bytes).content_type(...)` or `store_stream(name, body, length)` |
 | `Abort()` | `abort().await?` |
 | `Dispose()` / `DisposeAsync()` | `finish().await?` |
@@ -136,5 +152,4 @@ the last id) through the Changes API. Register it before the first store:
 | `CompressionLevel`, `SkipOverwriteIfUnchanged` | `with_compression_level`, `with_skip_overwrite_if_unchanged` |
 
 The calls take `&mut self`, so the compiler rules out the concurrent calls C# checks for at
-run time. Typed time series (`TimeSeriesFor<TValues>`) aren't supported yet; append the
-values with `append_values`.
+run time.
