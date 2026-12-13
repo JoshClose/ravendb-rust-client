@@ -142,8 +142,8 @@ impl AiOperations {
     /// conversation with the agent `agent_id`. No request is made until its first turn.
     ///
     /// A `conversation_id` ending with `/` or `|` starts a new conversation, which the server
-    /// names (with `|`, the turn is sent as a Raft command); any other id continues the
-    /// conversation with that id, or starts one with it. `creation_options` are the
+    /// names (with `|`, from the collection's identity: `chats/1`, `chats/2`, ...); any other
+    /// id continues the conversation with that id, or starts one with it. `creation_options` are the
     /// conversation's parameters and expiration (the defaults when `None`), sent with every
     /// turn. `change_vector` is the conversation document's expected change vector, for
     /// optimistic concurrency.

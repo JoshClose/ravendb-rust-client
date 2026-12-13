@@ -23,7 +23,9 @@ licensed-tests = ["ravendb-client/licensed-tests"]
 
 [dev-dependencies]
 ravendb-test-driver = { workspace = true }
-tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread"] }
+# `net` and `time` for the fake AI model the conversation samples' test includes from
+# ravendb-client's tests.
+tokio = { version = "1.54.1", features = ["macros", "net", "rt-multi-thread", "time"] }
 
 [lints]
 workspace = true
