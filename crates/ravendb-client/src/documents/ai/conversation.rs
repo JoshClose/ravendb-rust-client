@@ -4,38 +4,7 @@
 //!
 //! [`AiConversation`] is the port of the internal `AiConversation` class. C# returns it as the
 //! `IAiConversationOperations` interface; here the struct is public and has the interface's
-//! methods, so there is no trait.
-//!
-//! # Handlers
-//!
-//! The model asks for an action by name; the conversation runs the handler registered for
-//! that name and sends what it returns as the action's response in the next turn, all inside
-//! one [`run`](AiConversation::run). A handler is an `FnMut` closure that returns a future of
-//! `Result<_, E>`, with `E: Into<BoxError>`: the shape of the crate's other per-item
-//! asynchronous callbacks (the streamed chunk callback of
-//! [`RunConversationOperation::stream`](crate::documents::operations::ai::agents::RunConversationOperation::stream)
-//! and the subscription worker's batch processor). C#'s synchronous and asynchronous handler
-//! overloads both map to it: a closure with nothing to await returns `std::future::ready(…)`
-//! or an `async move` block.
-//!
-//! - The closure is `FnMut + Send + 'static` and its future `Send + 'static`, because the
-//!   conversation keeps it and calls it again for every request of that action. It gets the
-//!   action's arguments (and the request, for some forms) by value.
-//! - `Err` is C#'s exception. What happens to it is the action's
-//!   [`AiHandleErrorStrategy`]: by default it goes to the model as the action's response
-//!   (C#'s `CreateErrorMessageForLlm`); with
-//!   [`RaiseImmediately`](AiHandleErrorStrategy::RaiseImmediately) the run stops with
-//!   [`Error::Callback`].
-//! - Receivers ([`receive`](AiConversation::receive)) don't answer by returning a value. C#'s
-//!   receivers capture the conversation and call `AddActionResponse`; a closure here can't
-//!   borrow the conversation it is stored in, so it captures an [`AiActionResponder`] instead
-//!   ([`AiConversation::responder`]), which adds responses to the same conversation, from the
-//!   receiver or later. Or the receiver records the request and the response is added with
-//!   [`add_action_response`](AiConversation::add_action_response) after the run returns
-//!   [`ActionRequired`](AiConversationResult::ActionRequired).
-//!
-//! C#'s `CancellationToken` parameters (and the `Token` of the unhandled-action event) aren't
-//! ported: a run is canceled by dropping its future.
+//! methods, so there is no trait. Its documentation explains the handlers' shape.
 
 use super::{
     AiAnswer, AiConversationCreationOptions, AiConversationResult, AiOperations, AiOutputOptions,
@@ -96,7 +65,7 @@ pub struct UnhandledActionEventArgs {
 
 /// Adds responses to the actions a conversation is waiting for: the port of C#'s
 /// `AddActionResponse` overloads, as a handle that receivers and the unhandled-action handler
-/// can keep (see the [module documentation](self)).
+/// can keep (see [handlers](AiConversation#handlers)).
 ///
 /// Every clone adds to the same conversation, from [`AiConversation::responder`]. The
 /// responses are sent with the conversation's next turn.
@@ -301,6 +270,36 @@ struct StreamTarget {
 ///     .await?;
 /// # Ok(()) }
 /// ```
+///
+/// # Handlers
+///
+/// The model asks for an action by name; the conversation runs the handler registered for
+/// that name and sends what it returns as the action's response in the next turn, all inside
+/// one [`run`](Self::run). A handler is an `FnMut` closure that returns a future of
+/// `Result<_, E>`, with `E: Into<BoxError>`: the shape of the crate's other per-item
+/// asynchronous callbacks (the streamed chunk callback of
+/// [`RunConversationOperation::stream`] and the subscription worker's batch processor). C#'s
+/// synchronous and asynchronous handler overloads both map to it: a closure with nothing to
+/// await returns `std::future::ready(…)` or an `async move` block.
+///
+/// - The closure is `FnMut + Send + 'static` and its future `Send + 'static`, because the
+///   conversation keeps it and calls it again for every request of that action. It gets the
+///   action's arguments (and the request, for some forms) by value.
+/// - `Err` is C#'s exception. What happens to it is the action's [`AiHandleErrorStrategy`]:
+///   by default it goes to the model as the action's response (C#'s
+///   `CreateErrorMessageForLlm`); with
+///   [`RaiseImmediately`](AiHandleErrorStrategy::RaiseImmediately) the run stops with
+///   [`Error::Callback`].
+/// - Receivers ([`receive`](Self::receive)) don't answer by returning a value. C#'s receivers
+///   capture the conversation and call `AddActionResponse`; a closure here can't borrow the
+///   conversation it is stored in, so it captures an [`AiActionResponder`] instead
+///   ([`responder`](Self::responder)), which adds responses to the same conversation, from
+///   the receiver or later. Or the receiver records the request and the response is added
+///   with [`add_action_response`](Self::add_action_response) after the run returns
+///   [`ActionRequired`](AiConversationResult::ActionRequired).
+///
+/// C#'s `CancellationToken` parameters (and the `Token` of the unhandled-action event) aren't
+/// ported: a run is canceled by dropping its future.
 pub struct AiConversation {
     operations: AiOperations,
     agent_id: String,
@@ -554,7 +553,7 @@ impl AiConversation {
     /// handling too).
     ///
     /// Fails when the action already has a handler. The returned registration sets the error
-    /// strategy (see the [module documentation](self) for the handler's shape).
+    /// strategy (see [handlers](Self#handlers) for the handler's shape).
     pub fn handle<A, R, F, Fut, E>(
         &mut self,
         action_name: impl Into<String>,
