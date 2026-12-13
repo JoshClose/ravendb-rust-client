@@ -1,7 +1,7 @@
 # Getting started
 
-> **Pre-release.** The first releases on crates.io are `6.2.0-alpha.1` and `7.2.0-alpha.1`.
-> The API can still change before `6.2.0` and `7.2.0`.
+> **Pre-release.** The releases on crates.io are pre-releases so far (`6.2.0-alpha.N` and
+> `7.2.0-alpha.N`). The API can still change before `6.2.0` and `7.2.0`.
 
 ## Install
 

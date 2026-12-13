@@ -5,6 +5,12 @@ upstream RavenDB.Client version it is synced to. Release headings are
 `## <crate version> (<date>)`; the release workflow publishes that section as the
 GitHub Release notes.
 
+## Unreleased
+
+- `ravendb-test-driver` starts server containers with
+  `--add-host=host.docker.internal:host-gateway`, so a server reaches the host at
+  `host.docker.internal` on Linux as on Docker Desktop.
+
 ## 6.2.0-alpha.1 (2026-12-12)
 
 The first release from this branch, published together with `7.2.0-alpha.1` from `v7.2`.
