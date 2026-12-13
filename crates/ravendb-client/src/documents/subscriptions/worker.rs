@@ -1711,6 +1711,67 @@ mod tests {
         assert_eq!(closed.load(Ordering::SeqCst), 101);
     }
 
+    /// 7.2: C#'s `DisposeAsync` ends with `SetState(Stopped); OnDisposed(this);`, so an
+    /// `on_closed` handler sees a stopped worker, whether the worker ran or not.
+    #[tokio::test]
+    async fn a_closed_worker_is_stopped_before_on_closed_runs() {
+        let store = DocumentStore::builder()
+            .urls(["http://127.0.0.1:1"])
+            .database("db")
+            .initialize()
+            .unwrap();
+        let worker = |store: &DocumentStore| {
+            let worker = SubscriptionWorker::<Value>::new(
+                store.clone(),
+                "db".into(),
+                SubscriptionWorkerOptions::new("sub"),
+                ItemOps::documents(),
+            );
+            let events: Arc<Mutex<Vec<String>>> = Arc::default();
+            let states = events.clone();
+            let state_changes = worker.on_state_changed(move |status| {
+                lock(&states).push(format!("{:?}", status.state()));
+            });
+            let closed = events.clone();
+            let shared = Arc::downgrade(&worker.handle.shared);
+            let on_closed = worker.on_closed(move || {
+                let state = shared.upgrade().expect("the worker").status().state();
+                lock(&closed).push(format!("closed while {state:?}"));
+            });
+            (worker, events, (state_changes, on_closed))
+        };
+
+        // Never run: closing reports `Stopped` itself.
+        let (never_run, events, _registrations) = worker(&store);
+        assert_eq!(
+            never_run.status().state(),
+            SubscriptionWorkerState::NotStarted
+        );
+        never_run.close().await;
+        assert_eq!(*lock(&events), ["Stopped", "closed while Stopped"]);
+        assert_eq!(never_run.status().state(), SubscriptionWorkerState::Stopped);
+        never_run.close().await;
+        assert_eq!(lock(&events).len(), 2);
+
+        // Run: the worker's task reports `Stopped` when it ends, which `close` waits for.
+        let (run, events, _registrations) = worker(&store);
+        let task = run.run(|_| async { Ok::<(), Error>(()) });
+        run.close().await;
+        let events = lock(&events).clone();
+        assert_eq!(
+            events.last().map(String::as_str),
+            Some("closed while Stopped"),
+            "{events:?}"
+        );
+        assert_eq!(
+            events.iter().filter(|event| *event == "Stopped").count(),
+            1,
+            "{events:?}"
+        );
+        task.await.unwrap();
+        store.close().await;
+    }
+
     /// The store waits 3 seconds for its workers and then drops their `close` futures.
     #[tokio::test]
     async fn an_abandoned_close_still_finishes() {
