@@ -548,3 +548,125 @@ async fn querying_by_a_missing_prefix_fails() -> TestResult {
     db.delete().await?;
     Ok(())
 }
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, Document)]
+#[serde(rename_all = "PascalCase")]
+struct Person {
+    #[serde(default)]
+    id: Option<String>,
+    #[serde(default)]
+    name: String,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, Document)]
+#[serde(rename_all = "PascalCase")]
+struct Dog {
+    #[serde(default)]
+    id: Option<String>,
+    #[serde(default)]
+    name: String,
+    #[serde(default)]
+    owner: String,
+}
+
+/// A worker consumes a subscription of a sharded database through an orchestrator, and the
+/// batch's session holds the included documents, whichever shard they are on.
+///
+/// Ported from the Node.js client's `test/Ported/Sharding/ShardedSubscriptionSlowTests.ts`
+/// (MIT): canUseSubscriptionWithDocumentIncludes, sharded and prefixed. More dogs are stored
+/// here, so that the subscription reads from more than one shard, and the test waits for all
+/// of them.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn workers_consume_subscriptions_of_sharded_databases() -> TestResult {
+    use ravendb_client::documents::subscriptions::{
+        SubscriptionBatch, SubscriptionCreationOptions, SubscriptionWorkerOptions,
+    };
+    use std::collections::HashSet;
+    use std::time::Duration;
+
+    let prefixes = || {
+        vec![
+            PrefixedShardingSetting::new("people/", [0]),
+            PrefixedShardingSetting::new("dogs/", [1, 2]),
+        ]
+    };
+    for prefixed in [Vec::new(), prefixes()] {
+        let db = ShardedDatabase::create(prefixed).await?;
+        let store = &db.store;
+        let dogs: HashSet<String> = (1..=20).map(|i| format!("dogs/{i}")).collect();
+        {
+            let mut session = store.open_session()?;
+            session.store_with_id(
+                Person {
+                    name: "Arava".into(),
+                    ..Person::default()
+                },
+                "people/1",
+            )?;
+            for id in &dogs {
+                session.store_with_id(
+                    Dog {
+                        name: "Oscar".into(),
+                        owner: "people/1".into(),
+                        ..Dog::default()
+                    },
+                    id,
+                )?;
+            }
+            session.save_changes().await?;
+        }
+        let sharding = db.sharding().await?;
+        let shards: HashSet<i32> = dogs
+            .iter()
+            .map(|id| sharding.shard_number_for(id).expect("a shard"))
+            .collect();
+        assert!(shards.len() > 1, "the dogs are on shards {shards:?}");
+
+        let name = store
+            .subscriptions()
+            .create(SubscriptionCreationOptions::new().query("from Dogs include Owner"))
+            .await?;
+        let state = store.subscriptions().subscription_state(&name).await?;
+        assert_eq!(state.query.as_deref(), Some("from Dogs include Owner"));
+
+        let worker = store.subscriptions().subscription_worker::<Dog>(
+            SubscriptionWorkerOptions::new(&name)
+                .time_to_wait_before_connection_retry(Duration::from_millis(500))
+                .max_erroneous_period(Duration::from_secs(5)),
+        )?;
+        let (sender, mut received) = tokio::sync::mpsc::unbounded_channel();
+        let mut run = worker.run(move |batch: SubscriptionBatch<Dog>| {
+            let sender = sender.clone();
+            async move {
+                assert!(batch.number_of_items_in_batch() > 0);
+                let mut session = batch.open_session()?;
+                for item in batch.items() {
+                    let owner = item.result()?.read().owner.clone();
+                    let person = session.load::<Person>(owner).await?.expect("the owner");
+                    assert_eq!(person.read().name, "Arava");
+                    let dog = session.load::<Dog>(item.id()).await?.expect("the dog");
+                    assert!(dog.ptr_eq(item.result()?));
+                    let _ = sender.send(item.id().to_owned());
+                }
+                assert_eq!(session.advanced().number_of_requests(), 0);
+                Ok::<(), Error>(())
+            }
+        });
+        let mut seen = HashSet::new();
+        let deadline = tokio::time::sleep(Duration::from_secs(30));
+        tokio::pin!(deadline);
+        while seen.len() < dogs.len() {
+            tokio::select! {
+                id = received.recv() => { seen.insert(id.expect("the batch processor is gone")); }
+                result = &mut run => panic!("the worker stopped: {result:?}"),
+                () = &mut deadline => panic!("got {} of {} dogs", seen.len(), dogs.len()),
+            }
+        }
+        assert_eq!(seen, dogs);
+        worker.close().await;
+        run.await?;
+        db.delete().await?;
+    }
+    Ok(())
+}

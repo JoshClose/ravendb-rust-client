@@ -122,7 +122,7 @@ pub async fn process_until_stopped(store: &DocumentStore, subscription: &str) ->
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-/// Counts the orders the server has confirmed, and logs reconnections.
+/// Counts the orders the server has confirmed, and logs reconnections and the worker's end.
 pub fn count_confirmed(worker: &SubscriptionWorker<Order>) -> Arc<AtomicUsize> {
     let confirmed = Arc::new(AtomicUsize::new(0));
     let counter = confirmed.clone();
@@ -134,6 +134,7 @@ pub fn count_confirmed(worker: &SubscriptionWorker<Order>) -> Arc<AtomicUsize> {
     let _retries = worker.on_subscription_connection_retry(|error| {
         eprintln!("reconnecting after: {error}");
     });
+    let _closed = worker.on_closed(|| eprintln!("the worker was closed"));
     confirmed
 }
 // ANCHOR_END: hooks
@@ -159,6 +160,64 @@ pub async fn manage(store: &DocumentStore, subscription: &str) -> Result<()> {
     subscriptions.delete(subscription).await
 }
 // ANCHOR_END: manage
+
+// ANCHOR: tryout
+use ravendb_client::documents::subscriptions::SubscriptionTryout;
+use ravendb_client::http::{RavenCommand, RavenRequest, RequestBody, ServerNode};
+
+/// Asks the server which documents a subscription with this query would send.
+pub struct TrySubscriptionCommand {
+    tryout: SubscriptionTryout,
+    response: Vec<u8>,
+}
+
+impl RavenCommand for TrySubscriptionCommand {
+    /// The response's JSON: `{"Results": [...], "Includes": {...}}`.
+    type Result = Vec<u8>;
+
+    fn is_read_request(&self) -> bool {
+        false
+    }
+
+    fn create_request(&self, node: &ServerNode) -> Result<RavenRequest> {
+        let url = format!(
+            "{}/databases/{}/subscriptions/try?pageSize=10",
+            node.url, node.database
+        );
+        Ok(RavenRequest::post(url).with_body(RequestBody::json(&self.tryout)?))
+    }
+
+    fn set_response(&mut self, response: Option<&[u8]>, _from_cache: bool) -> Result<()> {
+        self.response = response.unwrap_or_default().to_vec();
+        Ok(())
+    }
+
+    fn into_result(self) -> Self::Result {
+        self.response
+    }
+}
+
+/// The ids of the first documents a subscription on `query` would send.
+pub async fn try_query(
+    store: &DocumentStore,
+    query: &str,
+) -> std::result::Result<Vec<String>, Box<dyn std::error::Error + Send + Sync>> {
+    let mut command = TrySubscriptionCommand {
+        tryout: SubscriptionTryout::new(query),
+        response: Vec::new(),
+    };
+    store
+        .request_executor(None)?
+        .execute(&mut command, None)
+        .await?;
+    let result: serde_json::Value = serde_json::from_slice(&command.into_result())?;
+    let documents = result["Results"].as_array().into_iter().flatten();
+    Ok(documents
+        .filter_map(|document| document["@metadata"]["@id"].as_str())
+        .map(str::to_owned)
+        .collect())
+}
+// ANCHOR_END: tryout
 
 // ANCHOR: revisions
 use ravendb_client::documents::subscriptions::Revision;
@@ -232,6 +291,11 @@ mod tests {
         assert_eq!(large_orders, "large-orders");
         create_with_includes(&store).await?;
         assert_eq!(store.subscriptions().subscriptions(0, 10).await?.len(), 3);
+
+        let large = try_query(&store, "from Orders where Total > 100")
+            .await
+            .map_err(|e| e.to_string())?;
+        assert_eq!(large, ["orders/2", "orders/3"]);
 
         let (worker, run) = ship_orders(&store, &all_orders)?;
         let confirmed = count_confirmed(&worker);
