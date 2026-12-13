@@ -7,13 +7,13 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Totals
 
-**1336 of 1363 files done (98.0 %).**
+**1350 of 1363 files done (99.0 %).**
 
 | Status | Files |
 |---|---:|
 | todo | 0 |
-| ported | 957 |
-| partial | 27 |
+| ported | 971 |
+| partial | 13 |
 | merged | 87 |
 | n/a | 292 |
 | deferred | 0 |
@@ -24,12 +24,12 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | Area | Files | todo | ported | partial | merged | n/a | deferred | Done |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | (root) | 6 | 0 | 1 | 0 | 1 | 4 | 0 | 100.0 % |
-| Documents | 7 | 0 | 2 | 2 | 1 | 2 | 0 | 71.4 % |
+| Documents | 7 | 0 | 4 | 0 | 1 | 2 | 0 | 100.0 % |
 | Documents/AI | 9 | 0 | 8 | 0 | 1 | 0 | 0 | 100.0 % |
 | Documents/Attachments | 6 | 0 | 6 | 0 | 0 | 0 | 0 | 100.0 % |
-| Documents/BulkInsert | 5 | 0 | 2 | 1 | 2 | 0 | 0 | 80.0 % |
+| Documents/BulkInsert | 5 | 0 | 3 | 0 | 2 | 0 | 0 | 100.0 % |
 | Documents/Changes | 20 | 0 | 20 | 0 | 0 | 0 | 0 | 100.0 % |
-| Documents/Commands | 65 | 0 | 60 | 3 | 1 | 1 | 0 | 95.4 % |
+| Documents/Commands | 65 | 0 | 63 | 0 | 1 | 1 | 0 | 100.0 % |
 | Documents/Conventions | 3 | 0 | 3 | 0 | 0 | 0 | 0 | 100.0 % |
 | Documents/DataArchival | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 100.0 % |
 | Documents/Identity | 7 | 0 | 6 | 0 | 0 | 1 | 0 | 100.0 % |
@@ -38,9 +38,9 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 | Documents/Operations | 329 | 0 | 312 | 1 | 6 | 10 | 0 | 99.7 % |
 | Documents/Queries | 74 | 0 | 60 | 0 | 5 | 9 | 0 | 100.0 % |
 | Documents/Replication | 10 | 0 | 6 | 0 | 0 | 4 | 0 | 100.0 % |
-| Documents/Session | 192 | 0 | 137 | 3 | 49 | 3 | 0 | 98.4 % |
+| Documents/Session | 192 | 0 | 139 | 1 | 49 | 3 | 0 | 99.5 % |
 | Documents/Smuggler | 13 | 0 | 13 | 0 | 0 | 0 | 0 | 100.0 % |
-| Documents/Subscriptions | 15 | 0 | 9 | 6 | 0 | 0 | 0 | 60.0 % |
+| Documents/Subscriptions | 15 | 0 | 15 | 0 | 0 | 0 | 0 | 100.0 % |
 | Documents/TimeSeries | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 100.0 % |
 | Exceptions | 93 | 0 | 92 | 0 | 0 | 1 | 0 | 100.0 % |
 | Extensions | 20 | 0 | 4 | 1 | 2 | 13 | 0 | 95.0 % |
@@ -75,27 +75,13 @@ Done means `ported`, `merged` (covered by another file's port, usually the async
 
 ## Partial and deferred
 
-- `src/Raven.Client/Documents/BulkInsert/BulkInsertOperation.cs` (partial): the typed TimeSeriesFor<TValues> writer is not ported yet; the untyped one is. Attachments take StoreAttachmentParameters' remote parameters through the store builder
-- `src/Raven.Client/Documents/Commands/Batches/BatchCommand.cs` (partial): attachments are sent from memory (a session reads a stored stream first) and the multipart JSON part is not compressed
-- `src/Raven.Client/Documents/Commands/Batches/ICommandData.cs` (partial): OnBeforeSaveChanges is not part of the CommandData trait: the session runs it for the built-in command types it keeps typed (patches, deletes), so a custom command has no hook
-- `src/Raven.Client/Documents/Commands/Batches/PutAttachmentCommandHelper.cs` (partial): ThrowStreamWasAlreadyUsed, PrepareStream and TryValidateStream's remote-storage case; the readable, seekable and position checks don't apply to bytes or a StreamBody, which is sent once
-- `src/Raven.Client/Documents/DocumentStore.cs` (partial): the store's methods live with the modules that own them (ai, bulk_insert, smuggler, subscriptions, time_series, execute_index in documents::indexes); the request events (OnBeforeRequest, …) are registered on each RequestExecutor, on all of them through on_request_executor_created; the OnBeforeQuery event is not ported
-- `src/Raven.Client/Documents/DocumentStoreBase.cs` (partial): the store's methods live with the modules that own them (ai, bulk_insert, smuggler, subscriptions, time_series, execute_index in documents::indexes); the request events (OnBeforeRequest, …) are registered on each RequestExecutor, on all of them through on_request_executor_created; the OnBeforeQuery event is not ported
 - `src/Raven.Client/Documents/Indexes/Counters/CountersIndexDefinitionBuilder.cs` (partial): fields are named by string; the expression-keyed overloads are n/a (ADR-0003)
 - `src/Raven.Client/Documents/Indexes/IndexCreation.cs` (partial): no assembly scanning: callers list the tasks
 - `src/Raven.Client/Documents/Indexes/IndexDefinitionBuilder.cs` (partial): fields are named by string; the expression-keyed overloads are n/a (ADR-0003)
 - `src/Raven.Client/Documents/Indexes/IndexDefinitionHelper.cs` (partial): index type detection and query sources; the LINQ translation is n/a
 - `src/Raven.Client/Documents/Indexes/TimeSeries/TimeSeriesIndexDefinitionBuilder.cs` (partial): fields are named by string; the expression-keyed overloads are n/a (ADR-0003)
 - `src/Raven.Client/Documents/Operations/Replication/UpdatePullReplicationAsSinkOperation.cs` (partial): C# loads CertificateWithPrivateKey and fails when it has no private key; without a PKCS#12 parser only the base64 check is done and the server rejects a certificate it can't use (not scheduled)
-- `src/Raven.Client/Documents/Session/IAdvancedDocumentSessionOperations.cs` (partial): the OnBeforeQuery event and StoreIdentifier are not ported
 - `src/Raven.Client/Documents/Session/Operations/Lazy/LazyGetCompareExchangeValuesOperation.cs` (partial): the keys form; the starts-with constructor has no public caller in 6.2
-- `src/Raven.Client/Documents/Session/Operations/StreamOperation.cs` (partial): the entries of a time-series query result are read with the result (C#'s TimeSeriesStreamEnumerator streams them one by one); TimeSeriesStreamOperation, which streams one document's time series, isn't ported
-- `src/Raven.Client/Documents/Subscriptions/AbstractSubscriptionWorker.cs` (partial): the sharded worker's overrides and the ForTestingPurposes hooks are not ported; OnStateChanged's handler gets the status only
-- `src/Raven.Client/Documents/Subscriptions/DocumentSubscriptions.cs` (partial): the LINQ overloads (and 7.2's PredicateSubscriptionCreationOptions ones) are n/a (criteria take RQL strings); Enable/Disable use a private copy of ToggleOngoingTaskStateOperation's command
-- `src/Raven.Client/Documents/Subscriptions/SubscriptionBatch.cs` (partial): open_session() doesn't register counter or time-series includes in the session; the batch exposes them as returned
-- `src/Raven.Client/Documents/Subscriptions/SubscriptionBatchBase.cs` (partial): open_session() doesn't register counter or time-series includes in the session; the batch exposes them as returned
-- `src/Raven.Client/Documents/Subscriptions/SubscriptionCriteria.cs` (partial): the Filter/Projection LINQ forms and 7.2's PredicateSubscriptionCreationOptions are n/a (RQL strings instead); SubscriptionTryout is not ported
-- `src/Raven.Client/Documents/Subscriptions/SubscriptionWorker.cs` (partial): the sharded worker's overrides and the ForTestingPurposes hooks are not ported; OnStateChanged's handler gets the status only
 - `src/Raven.Client/Extensions/RemoteAttachmentExtensions.cs` (partial): IsRemoteStorageAttachment and IsConfigured; the conversions to and from the backup S3Settings and AzureSettings are not ported, and GetRemoteAttachmentParameters is server-side
 - `src/Raven.Client/ServerWide/Tcp/TcpConnectionHeader.cs` (partial): DetailedReplicationHubAccess (replication only) is not modelled
 - `src/Raven.Client/Util/HttpClientHandlerHelper.cs` (partial): the pooled-connection idle timeout; reqwest has no pooled-connection lifetime setting (not possible with reqwest)
