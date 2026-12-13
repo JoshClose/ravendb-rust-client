@@ -57,6 +57,9 @@ not with a stream that is already half sent. A put from a stream fails with
 `StreamBody`. Use bytes when the put must survive a failover. (The C# client asks for a
 seekable stream and rewinds it for each attempt.)
 
+The session takes the same content, and streams it with its batch. See
+[Storing from a stream](#storing-from-a-stream).
+
 ## Reading an attachment
 
 `GetAttachmentOperation` returns `None` when the document or the attachment doesn't exist.
@@ -160,9 +163,9 @@ commands in its batch, together with the session's document changes:
 {{#include ../../examples/src/attachments.rs:session_store}}
 ```
 
-- `store` and `store_for` take bytes (`Vec<u8>`, `Bytes`, a static slice). `store_stream`
-  takes a `tokio::io::AsyncRead`. It reads the whole content into memory first, so a failed
-  `save_changes` can send it again.
+- `store` and `store_for` take bytes (`Vec<u8>`, `Bytes`, a static slice, a `String`) or a
+  `StreamBody`. `store_stream` takes a `tokio::io::AsyncRead`. See
+  [Storing from a stream](#storing-from-a-stream).
 - `delete`, `rename`, `move_to` (`move` is a Rust keyword) and `copy` queue the other
   commands. Moving or copying an attachment onto itself does nothing.
 - After `save_changes`, the batch results update the tracked documents' `@attachments`
@@ -177,6 +180,45 @@ it does nothing, since the document's attachments go with it.
 
 ```rust
 {{#include ../../examples/src/attachments.rs:session_change}}
+```
+
+### Storing from a stream
+
+`store` and `store_for` take what `PutAttachmentOperation` takes: bytes or a `StreamBody`.
+`store_stream` is the short form for a reader, such as an open file:
+
+```rust
+{{#include ../../examples/src/attachments.rs:session_store_stream}}
+```
+
+Storing a stream reads nothing. `save_changes` sends its batch as one multipart request:
+the commands first, then the content of each attachment in turn. A stream is read in
+chunks as the request gets to it, so a large attachment is never in memory as a whole.
+Large content given as bytes is sent from your buffer, without a copy.
+
+The commands part is compressed like any other request body, as the conventions say
+(`use_http_compression` and `http_compression_algorithm`). Attachment content is sent as
+it is.
+
+A stream is read once, and three things follow from that:
+
+- **Each attachment needs its own stream.** A save with two attachments that share a
+  `StreamBody` fails with `Error::InvalidOperation` before anything is sent, and `store`
+  refuses a `StreamBody` that another request already sent.
+- **A batch fails over until one of its streams is read.** When the node is down, nothing
+  was read, and the request executor sends the batch to the next node as usual. Once the
+  first chunk of a stream has been read, the batch can't be sent again. A retry on another
+  node then fails with `Error::InvalidOperation` instead of storing half an attachment.
+- **A failed save can't be repeated with the same stream.** The session keeps its pending
+  commands after a failed `save_changes`, but a stream that was read is gone, so saving
+  again fails with the same error. Open a new session and store the attachment from a new
+  stream (open the file again).
+
+Store bytes when a save must survive a failover or be repeated. The C# client asks for a
+seekable stream instead, and rewinds it for each attempt.
+
+```rust
+{{#include ../../examples/src/attachments.rs:session_stream_once}}
 ```
 
 ### Reading
@@ -200,6 +242,10 @@ Each operation builds a public command that you can also run with
 `GetAttachmentCommand`, `GetAttachmentsCommand` and `DeleteAttachmentCommand`. They check
 their arguments when created (a blank document ID or name is `Error::InvalidArgument`).
 
+In a batch you build yourself (`SingleNodeBatchCommand`), `PutAttachmentCommandData` stores
+an attachment. It takes bytes or a `StreamBody`, and the batch streams it as described in
+[Storing from a stream](#storing-from-a-stream).
+
 ## Coming from C#
 
 | C# | Rust |
@@ -211,7 +257,9 @@ their arguments when created (a blank document ID or name is `Error::InvalidArgu
 | `new GetAttachmentsOperation(requests, type)` | `GetAttachmentsOperation::new(requests).attachment_type(..)` |
 | `ArgumentNullException` for a blank ID or name | `Error::InvalidArgument` |
 | `InvalidAttachmentRangeException` | `Error::InvalidAttachmentRange` |
-| `session.Advanced.Attachments.Store(entity, name, stream, contentType)` | `attachments().store_for(&doc, name, bytes, content_type)`, or `store_stream` for a reader |
+| `session.Advanced.Attachments.Store(entity, name, stream, contentType)` | `attachments().store_for(&doc, name, content, content_type)` with bytes or a `StreamBody`, or `store_stream` for a reader |
+| a seekable `Stream`, rewound for each attempt | a `StreamBody`, read once: no failover after it was read |
+| `new PutAttachmentCommandData(id, name, stream, contentType, changeVector)` | `PutAttachmentCommandData::new(id, name, content, content_type, change_vector)` |
 | `Attachments.Move(...)` | `attachments().move_to(...)` |
 | `Attachments.GetNames(entity)` | `attachments().names(&doc)` |
 | `Attachments.GetAsync(IEnumerable<AttachmentRequest>)` | `attachments().get_many(requests)` |

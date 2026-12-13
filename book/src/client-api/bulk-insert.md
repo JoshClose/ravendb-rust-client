@@ -77,7 +77,8 @@ it inserted or to documents already in the database:
 
 Large attachments don't have to be in memory: `store_stream` reads the content from a
 `StreamBody` while it is sent. Give the exact length: a stream that ends early aborts the
-bulk insert.
+bulk insert. A `StreamBody` is read once. One that was already sent is refused with
+`Error::InvalidOperation` before anything is written, and the bulk insert goes on.
 
 ```rust
 {{#include ../../examples/src/bulk_insert.rs:stream_attachment}}
