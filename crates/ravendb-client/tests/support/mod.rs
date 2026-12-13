@@ -5,7 +5,7 @@
 //!
 //! - [`fake_model`]: a fake OpenAI-compatible chat model in the test process, for AI agent
 //!   conversations without a real provider.
-//! - [`conversations`]: raw commands for conversation steps and messages.
+//! - [`conversations`]: sending conversation operations and capturing their traffic.
 //! - [`fixtures`]: recording server transcripts as fixture files.
 
 pub mod conversations;

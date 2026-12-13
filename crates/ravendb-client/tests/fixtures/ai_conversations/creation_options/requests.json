@@ -1,0 +1,6 @@
+[
+  {
+    "method": "GET",
+    "path": "/databases/{database}/ai/agent/conversation/messages?conversationId=chats%2F0000000000000000001-A&pageSize=2147483647&detailLevel=Full"
+  }
+]

@@ -4,4 +4,4 @@
 "he onl"
 "y vege"
 "table."
-{"ConversationId":"chats/0000000000000000004-A","ChangeVector":"A:5-yjx4p3uuKkatfx4v+f0nmQ","Response":{"Answer":"Carrots are the only vegetable."},"ActionRequests":[],"TotalUsage":{"PromptTokens":42,"CompletionTokens":16,"TotalTokens":58,"CachedTokens":6,"ReasoningTokens":0},"Usage":{"PromptTokens":21,"CompletionTokens":8,"TotalTokens":29,"CachedTokens":3,"ReasoningTokens":0},"Elapsed":"00:00:00.6135652","ToolsIterations":2}
+{"ConversationId":"chats/0000000000000000004-A","ChangeVector":"A:5-1+EJl+dCxEyKsuvqH/pCIA","Response":{"Answer":"Carrots are the only vegetable."},"ActionRequests":[],"TotalUsage":{"PromptTokens":42,"CompletionTokens":16,"TotalTokens":58,"CachedTokens":6,"ReasoningTokens":0},"Usage":{"PromptTokens":21,"CompletionTokens":8,"TotalTokens":29,"CachedTokens":3,"ReasoningTokens":0},"Elapsed":"00:00:01.1041702","ToolsIterations":2}

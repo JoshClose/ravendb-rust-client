@@ -111,9 +111,10 @@ mod tests {
     use crate::documents::operations::ai::agents::AiAgentActionRequestType;
     use serde_json::Value;
 
-    // The shape of the server's result, inferred from C#'s ConversationResult.Convert (no
-    // captured traffic yet): PascalCase names, Elapsed as a constant-format TimeSpan, usages
-    // as AiUsage objects.
+    // A result in the shape a 7.2.11 server sends (see the recordings under
+    // tests/fixtures/ai_conversations/, checked in tests/ai_conversation_fixtures.rs):
+    // PascalCase names, Elapsed as a constant-format TimeSpan, usages as AiUsage objects,
+    // with values chosen here and a field the client doesn't know.
     const FULL: &str = r#"{
         "ConversationId": "chats/0000000000000000001-A",
         "ChangeVector": "A:12-abc",

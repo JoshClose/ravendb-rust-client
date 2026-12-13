@@ -159,7 +159,7 @@
             ]
           },
           {
-            "content": "[{\"Name\":\"Apples\",\"@metadata\":{\"@id\":\"products/1\",\"@last-modified\":\"2026-12-13T03:22:53.3749040Z\"}},{\"Name\":\"Pears\",\"@metadata\":{\"@id\":\"products/3\",\"@last-modified\":\"2026-12-13T03:22:53.4011734Z\"}}]",
+            "content": "[{\"Name\":\"Apples\",\"@metadata\":{\"@id\":\"products/1\",\"@last-modified\":\"2026-12-13T04:13:35.3440162Z\"}},{\"Name\":\"Pears\",\"@metadata\":{\"@id\":\"products/3\",\"@last-modified\":\"2026-12-13T04:13:35.4470155Z\"}}]",
             "role": "tool",
             "tool_call_id": "call_query_1"
           }

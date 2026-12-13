@@ -1,0 +1,28 @@
+{
+  "body": {
+    "ActionResponses": [],
+    "ArtificialActions": [],
+    "CreationOptions": {
+      "ExpirationInSec": 3600,
+      "MaxModelIterationsPerCall": 3,
+      "Parameters": {
+        "city": {
+          "SendToModel": true,
+          "Value": "Paris"
+        },
+        "user": {
+          "SendToModel": false,
+          "Value": "users/1-A"
+        }
+      }
+    },
+    "UserPrompt": [
+      {
+        "text": "What is the weather here?",
+        "type": "text"
+      }
+    ]
+  },
+  "method": "POST",
+  "path": "/databases/{database}/ai/agent?conversationId=chats%2F&agentId=weather&cancelPendingActionTools=False&raft-request-id="
+}

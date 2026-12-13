@@ -3,9 +3,11 @@
 //!
 //! The model is `support::fake_model::FakeModel`, an OpenAI-compatible chat completions
 //! server in this process; the server reaches it at `http://host.docker.internal:<port>/v1`
-//! (`RAVENDB_TEST_MODEL_HOST` overrides the host). No API key is involved. Until the client has
-//! `RunConversationOperation` and `GetConversationMessagesOperation`, the turns run through raw
-//! commands that send the same requests (`support::conversations`).
+//! (`RAVENDB_TEST_MODEL_HOST` overrides the host). No API key is involved. The turns are the
+//! client's own `RunConversationOperation`, and the messages its
+//! `GetConversationMessagesOperation`, sent with `store.maintenance()`;
+//! `support::conversations::Traffic` keeps the requests as they went over the wire, so the
+//! tests check those too.
 //!
 //! Written from the behavior of the C# client's `RunConversationOperation`,
 //! `GetConversationMessagesOperation` and `AiConversation` at 7.2.11 and of the server; the
@@ -15,7 +17,8 @@
 //! are behind the test-only `licensed-tests` feature. The fake model's own tests need no server.
 //!
 //! With `RAVENDB_RECORD_FIXTURES=1`, the server tests rewrite the transcripts in
-//! `tests/fixtures/ai_conversations/` (see the README there).
+//! `tests/fixtures/ai_conversations/` (see the README there), which
+//! `tests/ai_conversation_fixtures.rs` reads back through the client without a server.
 
 mod support;
 
@@ -180,19 +183,29 @@ fn chunked_bodies_are_decoded() {
 #[cfg(feature = "licensed-tests")]
 mod server {
     use super::TestResult;
-    use super::support::conversations::{
-        ConversationResponse, ConversationTurn, GetConversationMessagesCommand, MULTIPART_BOUNDARY,
-        RunConversationCommand,
-    };
+    use super::support::conversations::{Sent, Traffic, expect_error};
     use super::support::fake_model::{FAKE_API_KEY, FAKE_MODEL_NAME, FakeModel, Reply};
-    use super::support::fixtures::Recorder;
+    use super::support::fixtures::{Recorder, parse_multipart};
+    use ravendb_client::documents::ai::{
+        AiConversationCreationOptions, AiConversationParameterOptions, AiConversationResult,
+        AiOutputOptions,
+    };
     use ravendb_client::documents::commands::PutDocumentCommand;
+    use ravendb_client::documents::commands::batches::{CommandData, PutAttachmentCommandData};
+    use ravendb_client::documents::operations::ai::AiUsage;
     use ravendb_client::documents::operations::ai::agents::{
-        AiAgentConfiguration, AiAgentToolAction, AiAgentToolQuery,
+        AiAgentActionRequestType, AiAgentActionResponse, AiAgentConfiguration, AiAgentParameter,
+        AiAgentToolAction, AiAgentToolQuery, AiConversationDetailLevel,
+        AiConversationMessagesResult, AiMessageRole, ConversationResult,
+        GetConversationMessagesOperation, GetConversationMessagesOptions, RunConversationOperation,
     };
     use ravendb_client::prelude::*;
     use ravendb_test_driver::TestDatabase;
+    use serde::{Deserialize, Serialize};
     use serde_json::{Value, json};
+    use std::convert::Infallible;
+    use std::sync::{Arc, Mutex};
+    use std::time::Duration;
 
     type BoxResult<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -201,13 +214,53 @@ mod server {
     const SYSTEM_PROMPT: &str = "You answer questions about the weather.";
     /// The agent's sample object; the server derives the answer's JSON schema from it.
     const SAMPLE_OBJECT: &str = r#"{"Answer":"the answer"}"#;
+    /// The creation options C# sends when none are given.
+    const DEFAULT_CREATION_OPTIONS: &str =
+        r#"{"ExpirationInSec":null,"MaxModelIterationsPerCall":null,"Parameters":null}"#;
 
-    /// A fake model, a fresh database and a chat connection string to the model.
+    /// The answer of the agents here (their sample object).
+    #[derive(Debug, Clone, PartialEq, Deserialize)]
+    struct Answer {
+        #[serde(rename = "Answer")]
+        answer: String,
+    }
+
+    fn answer(text: &str) -> Option<Answer> {
+        Some(Answer {
+            answer: text.to_owned(),
+        })
+    }
+
+    /// A fake model, a fresh database, a chat connection string to the model, and the
+    /// requests the store sends.
     struct Setup {
         model: FakeModel,
         store: DocumentStore,
+        traffic: Traffic,
         /// Dropping it deletes the database.
         _db: TestDatabase,
+    }
+
+    impl Setup {
+        /// Sends a conversation turn with `store.maintenance()`.
+        async fn turn<T>(&self, turn: RunConversationOperation<T>) -> Sent<ConversationResult<T>>
+        where
+            T: serde::de::DeserializeOwned + Send + 'static,
+        {
+            self.traffic.send(&self.store, turn).await
+        }
+
+        /// The messages of a conversation with `store.maintenance()`.
+        async fn messages(
+            &self,
+            conversation_id: &str,
+            detail_level: AiConversationDetailLevel,
+        ) -> BoxResult<Sent<Option<AiConversationMessagesResult>>> {
+            let operation = GetConversationMessagesOperation::with_options(
+                GetConversationMessagesOptions::new(conversation_id).detail_level(detail_level),
+            )?;
+            Ok(self.traffic.send(&self.store, operation).await)
+        }
     }
 
     async fn setup() -> BoxResult<Setup> {
@@ -217,9 +270,11 @@ mod server {
         model
             .put_connection_string(&store, CONNECTION_STRING)
             .await?;
+        let traffic = Traffic::attach(&store)?;
         Ok(Setup {
             model,
             store,
+            traffic,
             _db: db,
         })
     }
@@ -239,112 +294,147 @@ mod server {
         Ok(created.identifier.expect("an agent identifier"))
     }
 
-    /// Runs a conversation step.
-    async fn run(
-        store: &DocumentStore,
-        turn: &ConversationTurn,
-    ) -> ravendb_client::Result<ConversationResponse> {
-        let executor = store.request_executor(None)?;
-        let mut command = RunConversationCommand::new(turn.clone());
-        executor.execute(&mut command, None).await?;
-        Ok(command
-            .into_result()
-            .unwrap_or_else(|e| panic!("reading the conversation response: {e}")))
-    }
+    /// The chunks a streamed turn passed to its callback.
+    type Chunks = Arc<Mutex<Vec<String>>>;
 
-    /// The messages of a conversation, as received; `None` for a 404.
-    async fn messages(
-        store: &DocumentStore,
-        conversation_id: &str,
-        detail_level: &'static str,
-    ) -> ravendb_client::Result<Option<Vec<u8>>> {
-        let executor = store.request_executor(None)?;
-        let mut command = GetConversationMessagesCommand::new(conversation_id, detail_level);
-        executor.execute(&mut command, None).await?;
-        Ok(command.into_result())
-    }
-
-    /// Writes a step's request and the server's response (`turn_<n>.*`). The database name in
-    /// the path is written as `{database}`.
-    fn record_turn(
-        recorder: &Recorder,
-        n: usize,
-        turn: &ConversationTurn,
-        response: &ConversationResponse,
+    /// A chunk callback for [`RunConversationOperation::stream`] that keeps the chunks.
+    fn chunk_collector() -> (
+        Chunks,
+        impl FnMut(String) -> std::future::Ready<Result<(), Infallible>> + Send + 'static,
     ) {
-        let mut request = json!({
-            "method": "POST",
-            "path": turn.path_and_query("{database}"),
-            "body": turn.body(),
-        });
-        if !turn.attachments.is_empty() {
-            request["content_type"] = json!(format!(
-                "multipart/mixed; boundary=\"{MULTIPART_BOUNDARY}\""
-            ));
-            request["attachment_commands"] = turn.attachment_commands();
-            recorder.bytes(
-                &format!("turn_{n}.request.multipart"),
-                &turn.multipart_body(MULTIPART_BOUNDARY),
-            );
-        }
-        recorder.json(&format!("turn_{n}.request.json"), &request);
-        let extension = if turn.stream_property_path.is_some() {
-            "ndjson"
-        } else {
-            "json"
-        };
-        recorder.bytes(&format!("turn_{n}.response.{extension}"), &response.raw);
+        let chunks = Chunks::default();
+        let kept = Arc::clone(&chunks);
+        (chunks, move |chunk: String| {
+            kept.lock().unwrap().push(chunk);
+            std::future::ready(Ok(()))
+        })
     }
 
-    /// The usage the fake model reports, `calls` times over, as the server writes it.
-    fn usage(calls: u64) -> Value {
-        json!({
-            "PromptTokens": 21 * calls,
-            "CompletionTokens": 8 * calls,
-            "TotalTokens": 29 * calls,
-            "CachedTokens": 3 * calls,
-            "ReasoningTokens": 0
-        })
+    fn chunks(chunks: &Chunks) -> Vec<String> {
+        chunks.lock().unwrap().clone()
+    }
+
+    /// Writes a turn's request and the server's response (`turn_<n>.*`).
+    fn record_turn<R>(recorder: &Recorder, n: usize, sent: &Sent<R>) {
+        let request = &sent.request;
+        let mut json = json!({ "method": request.method, "path": request.path });
+        match request.multipart_boundary() {
+            Some(boundary) => {
+                let parts = parse_multipart(&request.body, boundary);
+                json["content_type"] = json!(request.content_type);
+                json["body"] = serde_json::from_slice(&parts[0].body).expect("the turn's JSON");
+                json["attachment_commands"] =
+                    serde_json::from_slice(&parts[1].body).expect("the attachment commands");
+                recorder.bytes(&format!("turn_{n}.request.multipart"), &request.body);
+            }
+            None => json["body"] = request.json_body(),
+        }
+        recorder.json(&format!("turn_{n}.request.json"), &json);
+        if let Some(response) = &sent.response {
+            let extension = if request.path.contains("&streaming=true") {
+                "ndjson"
+            } else {
+                "json"
+            };
+            recorder.bytes(&format!("turn_{n}.response.{extension}"), response);
+        }
+    }
+
+    /// Writes the messages at each detail level (`messages_<level>.json`) and their requests
+    /// (`requests.json`).
+    fn record_messages(
+        recorder: &Recorder,
+        pages: &[(
+            AiConversationDetailLevel,
+            &Sent<Option<AiConversationMessagesResult>>,
+        )],
+    ) {
+        let mut requests = Vec::new();
+        for (level, sent) in pages {
+            if let Some(response) = &sent.response {
+                let file = format!("messages_{}.json", level.as_str().to_lowercase());
+                recorder.bytes(&file, response);
+            }
+            requests.push(json!({ "method": sent.request.method, "path": sent.request.path }));
+        }
+        recorder.json("requests.json", &Value::Array(requests));
+    }
+
+    /// The usage the fake model reports, `calls` times over, as the server sums it.
+    fn usage(calls: i64) -> AiUsage {
+        let mut usage = AiUsage::default();
+        usage.prompt_tokens = 21 * calls;
+        usage.completion_tokens = 8 * calls;
+        usage.total_tokens = 29 * calls;
+        usage.cached_tokens = 3 * calls;
+        usage
     }
 
     fn text_message(role: &str, text: &str) -> Value {
         json!({ "role": role, "content": [{ "type": "text", "text": text }] })
     }
 
-    /// (a) The model answers with JSON; the server returns it as the step's `Response`.
+    /// The path of a turn, as the client sends it: the query string of C#'s
+    /// `RunConversationOperation`, then the empty `raft-request-id` of a Raft command whose
+    /// conversation id doesn't end with `|`.
+    fn turn_path(query: &str) -> String {
+        format!("/databases/{{database}}/ai/agent?{query}&raft-request-id=")
+    }
+
+    /// The body of a turn with one prompt and nothing else, as C# sends it.
+    fn prompt_body(prompt: &str) -> Value {
+        json!({
+            "ActionResponses": [],
+            "ArtificialActions": [],
+            "CreationOptions": serde_json::from_str::<Value>(DEFAULT_CREATION_OPTIONS).unwrap(),
+            "UserPrompt": [{ "type": "text", "text": prompt }]
+        })
+    }
+
+    /// (a) The model answers with JSON; the server returns it as the turn's `Response`.
     #[tokio::test]
     #[ignore = "requires a RavenDB server"]
     async fn plain_answer() -> TestResult {
         let recorder = Recorder::new(AREA, "plain_answer");
-        let Setup { model, store, _db } = setup().await?;
-        let agent_id = create_agent(&store, weather_agent()).await?;
-        model.reply(Reply::json(&json!({ "Answer": "Sunny, 21 degrees." })));
+        let s = setup().await?;
+        let agent_id = create_agent(&s.store, weather_agent()).await?;
+        s.model
+            .reply(Reply::json(&json!({ "Answer": "Sunny, 21 degrees." })));
 
-        let turn = ConversationTurn::new(&agent_id, "chats/", "What is the weather in Paris?");
-        let response = run(&store, &turn).await?;
-        record_turn(&recorder, 1, &turn, &response);
-        recorder.json("model_exchanges.json", &model.transcript());
+        let turn = RunConversationOperation::<Answer>::new(&agent_id, "chats/")?
+            .user_prompt(["What is the weather in Paris?"]);
+        let sent = s.turn(turn).await;
+        record_turn(&recorder, 1, &sent);
+        recorder.json("model_exchanges.json", &s.model.transcript());
+
+        // The request on the wire.
+        assert_eq!(sent.request.method, "POST");
+        assert_eq!(
+            sent.request.path,
+            turn_path("conversationId=chats%2F&agentId=weather&cancelPendingActionTools=False")
+        );
+        assert_eq!(sent.request.content_type, None);
+        assert_eq!(
+            sent.request.json_body(),
+            prompt_body("What is the weather in Paris?")
+        );
 
         // The server's answer: a new conversation document and the model's JSON.
-        assert!(
-            response.conversation_id().starts_with("chats/"),
-            "{}",
-            response.conversation_id()
-        );
-        assert!(response.change_vector().is_some());
-        assert_eq!(
-            response.result["Response"],
-            json!({ "Answer": "Sunny, 21 degrees." })
-        );
-        assert!(response.action_requests().is_empty());
-        assert_eq!(response.result["Usage"], usage(1));
-        assert_eq!(response.result["TotalUsage"], usage(1));
-        assert!(response.result["Elapsed"].is_string());
+        let result = sent.result?;
+        let conversation_id = result.conversation_id.as_deref().unwrap_or_default();
+        assert!(conversation_id.starts_with("chats/"), "{conversation_id}");
+        assert!(result.change_vector.is_some());
+        assert_eq!(result.response, answer("Sunny, 21 degrees."));
+        assert!(result.action_requests.is_empty());
+        assert_eq!(result.status(), AiConversationResult::Done);
+        assert_eq!(result.usage, Some(usage(1)));
+        assert_eq!(result.total_usage, Some(usage(1)));
+        assert!(result.elapsed > Duration::ZERO);
 
         // What the server sent the model.
-        let exchanges = model.exchanges();
+        let exchanges = s.model.exchanges();
         assert_eq!(exchanges.len(), 1);
-        assert_eq!(model.remaining_replies(), 0);
+        assert_eq!(s.model.remaining_replies(), 0);
         let request = &exchanges[0].request;
         assert_eq!(request.method, "POST");
         assert_eq!(request.path, "/v1/chat/completions");
@@ -379,41 +469,41 @@ mod server {
         Ok(())
     }
 
-    /// Runs the two steps of an action: the model calls `GetTemperature`, the server asks the
+    /// The two turns of an action: the model calls `GetTemperature`, the server asks the
     /// client, the client answers, the model answers.
-    async fn action_round_trip(
-        model: &FakeModel,
-        store: &DocumentStore,
-        agent_id: &str,
-        recorder: Option<&Recorder>,
-    ) -> BoxResult<(ConversationResponse, ConversationResponse)> {
-        model.reply(Reply::tool_call(
+    struct RoundTrip {
+        pending: Sent<ConversationResult<Answer>>,
+        done: Sent<ConversationResult<Answer>>,
+    }
+
+    async fn action_round_trip(s: &Setup, agent_id: &str) -> BoxResult<RoundTrip> {
+        s.model.reply(Reply::tool_call(
             "call_temperature_1",
             "GetTemperature",
             &json!({ "City": "Paris" }),
         ));
-        let first = ConversationTurn::new(agent_id, "chats/", "How warm is it in Paris?");
-        let pending = run(store, &first).await?;
+        let first = RunConversationOperation::<Answer>::new(agent_id, "chats/")?
+            .user_prompt(["How warm is it in Paris?"]);
+        let pending = s.turn(first).await;
+        let result = pending.result.as_ref().map_err(ToString::to_string)?;
 
-        model.reply(Reply::json(
+        s.model.reply(Reply::json(
             &json!({ "Answer": "It is 21 degrees in Paris." }),
         ));
-        let tool_id = pending.action_requests()[0]["ToolId"]
-            .as_str()
-            .expect("a tool id")
-            .to_owned();
-        let second = ConversationTurn::action_responses(
+        let responses = result
+            .action_requests
+            .iter()
+            .map(|request| AiAgentActionResponse::new(&request.tool_id, "21 degrees Celsius"));
+        let mut second = RunConversationOperation::<Answer>::new(
             agent_id,
-            pending.conversation_id(),
-            pending.change_vector(),
-            &[(&tool_id, "21 degrees Celsius")],
-        );
-        let done = run(store, &second).await?;
-        if let Some(recorder) = recorder {
-            record_turn(recorder, 1, &first, &pending);
-            record_turn(recorder, 2, &second, &done);
+            result.conversation_id.clone().expect("a conversation id"),
+        )?
+        .action_responses(responses);
+        if let Some(change_vector) = &result.change_vector {
+            second = second.change_vector(change_vector);
         }
-        Ok((pending, done))
+        let done = s.turn(second).await;
+        Ok(RoundTrip { pending, done })
     }
 
     /// (b) The model calls one of the agent's actions; the server returns an action request,
@@ -422,40 +512,61 @@ mod server {
     #[ignore = "requires a RavenDB server"]
     async fn action_round_trip_returns_the_final_answer() -> TestResult {
         let recorder = Recorder::new(AREA, "action_round_trip");
-        let Setup { model, store, _db } = setup().await?;
-        let agent_id = create_agent(&store, weather_agent()).await?;
-        let (pending, done) = action_round_trip(&model, &store, &agent_id, Some(&recorder)).await?;
-        recorder.json("model_exchanges.json", &model.transcript());
+        let s = setup().await?;
+        let agent_id = create_agent(&s.store, weather_agent()).await?;
+        let RoundTrip { pending, done } = action_round_trip(&s, &agent_id).await?;
+        record_turn(&recorder, 1, &pending);
+        record_turn(&recorder, 2, &done);
+        recorder.json("model_exchanges.json", &s.model.transcript());
 
-        // First step: no answer yet, one action request.
-        assert_eq!(pending.result["Response"], Value::Null);
+        // First turn: no answer yet, one action request.
+        let pending_result = pending.result?;
+        assert_eq!(pending_result.response, None);
         assert_eq!(
-            pending.action_requests(),
-            vec![json!({
-                "Name": "GetTemperature",
-                "ToolId": "call_temperature_1",
-                "Arguments": r#"{"City":"Paris"}"#,
-                "Type": "UserAction",
-                "SubConversationId": null
-            })]
+            pending_result.status(),
+            AiConversationResult::ActionRequired
         );
-        assert_eq!(pending.result["Usage"], usage(1));
+        assert_eq!(pending_result.action_requests.len(), 1);
+        let request = &pending_result.action_requests[0];
+        assert_eq!(request.name, "GetTemperature");
+        assert_eq!(request.tool_id, "call_temperature_1");
+        assert_eq!(request.arguments, r#"{"City":"Paris"}"#);
+        assert_eq!(request.request_type, AiAgentActionRequestType::UserAction);
+        assert_eq!(request.sub_conversation_id, None);
+        assert_eq!(pending_result.usage, Some(usage(1)));
 
-        // Second step: the same conversation, a new change vector, the answer.
-        assert_eq!(done.conversation_id(), pending.conversation_id());
-        assert_ne!(done.change_vector(), pending.change_vector());
+        // Second turn on the wire: the response, no prompt (an empty list), the change vector.
+        let conversation_id = pending_result.conversation_id.clone().unwrap();
+        let change_vector = pending_result.change_vector.clone().unwrap();
         assert_eq!(
-            done.result["Response"],
-            json!({ "Answer": "It is 21 degrees in Paris." })
+            done.request.path,
+            turn_path(&format!(
+                "conversationId={}&agentId=weather&changeVector={}&cancelPendingActionTools=False",
+                escape(&conversation_id),
+                escape(&change_vector)
+            ))
         );
-        assert!(done.action_requests().is_empty());
-        assert_eq!(done.result["Usage"], usage(1));
-        assert_eq!(done.result["TotalUsage"], usage(2));
+        let body = done.request.json_body();
+        assert_eq!(
+            body["ActionResponses"],
+            json!([{ "ToolId": "call_temperature_1", "Content": "21 degrees Celsius" }])
+        );
+        assert_eq!(body["UserPrompt"], json!([]));
+
+        // Second turn: the same conversation, a new change vector, the answer.
+        let done_result = done.result?;
+        assert_eq!(done_result.conversation_id, Some(conversation_id));
+        assert_ne!(done_result.change_vector, Some(change_vector));
+        assert_eq!(done_result.response, answer("It is 21 degrees in Paris."));
+        assert!(done_result.action_requests.is_empty());
+        assert_eq!(done_result.status(), AiConversationResult::Done);
+        assert_eq!(done_result.usage, Some(usage(1)));
+        assert_eq!(done_result.total_usage, Some(usage(2)));
 
         // The model got the action as a tool, then the client's response as a tool message.
-        let calls = model.chat_requests();
+        let calls = s.model.chat_requests();
         assert_eq!(calls.len(), 2);
-        assert_eq!(model.remaining_replies(), 0);
+        assert_eq!(s.model.remaining_replies(), 0);
         assert_eq!(
             calls[0]["tools"],
             json!([{
@@ -494,35 +605,52 @@ mod server {
         Ok(())
     }
 
+    /// `Uri.EscapeDataString`, as the client escapes query values.
+    fn escape(value: &str) -> String {
+        ravendb_client::util::escape_data_string(value).into_owned()
+    }
+
     /// (c) Streaming: the server asks the model to stream and streams the value of
     /// `streamPropertyPath` to the client, one JSON string per line, then the result.
     #[tokio::test]
     #[ignore = "requires a RavenDB server"]
     async fn streaming_sends_the_property_in_chunks() -> TestResult {
         let recorder = Recorder::new(AREA, "streaming");
-        let Setup { model, store, _db } = setup().await?;
-        let agent_id = create_agent(&store, weather_agent()).await?;
-        let answer = "The weather in Paris is sunny and warm.";
-        model.reply(Reply::json(&json!({ "Answer": answer })));
+        let s = setup().await?;
+        let agent_id = create_agent(&s.store, weather_agent()).await?;
+        let text = "The weather in Paris is sunny and warm.";
+        s.model.reply(Reply::json(&json!({ "Answer": text })));
 
-        let turn =
-            ConversationTurn::new(&agent_id, "chats/", "What is the weather?").streaming("Answer");
-        let response = run(&store, &turn).await?;
-        record_turn(&recorder, 1, &turn, &response);
-        recorder.json("model_exchanges.json", &model.transcript());
+        let (streamed, on_chunk) = chunk_collector();
+        let turn = RunConversationOperation::<Answer>::new(&agent_id, "chats/")?
+            .user_prompt(["What is the weather?"])
+            .stream("Answer", on_chunk);
+        let sent = s.turn(turn).await;
+        record_turn(&recorder, 1, &sent);
+        recorder.json("model_exchanges.json", &s.model.transcript());
 
-        assert!(response.chunks.len() > 1, "{:?}", response.chunks);
-        assert_eq!(response.chunks.concat(), answer);
-        assert_eq!(response.result["Response"], json!({ "Answer": answer }));
-        assert_eq!(response.result["Usage"], usage(1));
-        // Every line but the last is a JSON string; the last is the result.
-        let text = String::from_utf8(response.raw.clone())?;
-        let lines: Vec<&str> = text.lines().filter(|l| !l.is_empty()).collect();
-        assert_eq!(lines.len(), response.chunks.len() + 1);
-        assert!(lines[..lines.len() - 1].iter().all(|l| l.starts_with('"')));
-        assert!(lines[lines.len() - 1].starts_with('{'));
+        assert_eq!(
+            sent.request.path,
+            turn_path(
+                "conversationId=chats%2F&agentId=weather&streaming=true&streamPropertyPath=Answer&cancelPendingActionTools=False"
+            )
+        );
+        let result = sent.result?;
+        let streamed = chunks(&streamed);
+        assert!(streamed.len() > 1, "{streamed:?}");
+        assert_eq!(streamed.concat(), text);
+        assert_eq!(result.response, answer(text));
+        assert_eq!(result.usage, Some(usage(1)));
+        if let Some(raw) = &sent.response {
+            // Every line but the last is a JSON string; the last is the result.
+            let raw = String::from_utf8(raw.to_vec())?;
+            let lines: Vec<&str> = raw.split("\r\n").collect();
+            assert_eq!(lines.len(), streamed.len() + 1);
+            assert!(lines[..lines.len() - 1].iter().all(|l| l.starts_with('"')));
+            assert!(lines[lines.len() - 1].starts_with('{'));
+        }
 
-        let call = &model.chat_requests()[0];
+        let call = &s.model.chat_requests()[0];
         assert_eq!(call["stream"], true);
         assert_eq!(call["stream_options"], json!({ "include_usage": true }));
         assert_eq!(call["response_format"]["type"], "json_schema");
@@ -534,77 +662,96 @@ mod server {
     #[ignore = "requires a RavenDB server"]
     async fn conversation_messages_after_a_turn() -> TestResult {
         let recorder = Recorder::new(AREA, "conversation_messages");
-        let Setup { model, store, _db } = setup().await?;
-        let agent_id = create_agent(&store, weather_agent()).await?;
-        let (_, done) = action_round_trip(&model, &store, &agent_id, None).await?;
-        let conversation_id = done.conversation_id().to_owned();
+        let s = setup().await?;
+        let agent_id = create_agent(&s.store, weather_agent()).await?;
+        let RoundTrip { done, .. } = action_round_trip(&s, &agent_id).await?;
+        let conversation_id = done.result?.conversation_id.expect("a conversation id");
 
-        let levels = ["Simple", "Detailed", "Full"];
+        let levels = [
+            AiConversationDetailLevel::Simple,
+            AiConversationDetailLevel::Detailed,
+            AiConversationDetailLevel::Full,
+        ];
+        let mut sent = Vec::new();
+        for level in &levels {
+            sent.push(s.messages(&conversation_id, level.clone()).await?);
+        }
+        let pages: Vec<_> = levels.iter().cloned().zip(sent.iter()).collect();
+        record_messages(&recorder, &pages);
+
         let mut by_level = Vec::new();
-        for level in levels {
-            let raw = messages(&store, &conversation_id, level)
-                .await?
-                .expect("the conversation's messages");
-            recorder.bytes(&format!("messages_{}.json", level.to_lowercase()), &raw);
-            by_level.push(serde_json::from_slice::<Value>(&raw)?);
+        for (level, page) in levels.iter().zip(sent) {
+            assert_eq!(page.request.method, "GET");
+            assert_eq!(
+                page.request.path,
+                format!(
+                    "/databases/{{database}}/ai/agent/conversation/messages?conversationId={}&pageSize=2147483647&detailLevel={level}",
+                    escape(&conversation_id)
+                )
+            );
+            by_level.push(page.result?.expect("the conversation's messages"));
         }
-        let requests: Vec<Value> = levels
-            .iter()
-            .map(|level| {
-                json!({
-                    "method": "GET",
-                    "path": GetConversationMessagesCommand::new(&conversation_id, level)
-                        .path_and_query("{database}"),
-                })
-            })
-            .collect();
-        recorder.json("requests.json", &Value::Array(requests));
-
         for result in &by_level {
-            assert_eq!(result["ConversationId"], conversation_id);
-            assert_eq!(result["Agent"], agent_id);
-            assert_eq!(result["TotalUsage"], usage(2));
-            assert_eq!(result["HasMoreMessages"], false);
-            assert_eq!(result["Parameters"], json!({}));
+            assert_eq!(result.conversation_id.as_deref(), Some(&*conversation_id));
+            assert_eq!(result.agent.as_deref(), Some(&*agent_id));
+            assert_eq!(result.total_usage, Some(usage(2)));
+            assert!(!result.has_more_messages);
+            assert_eq!(result.parameters.as_ref().map(|p| p.len()), Some(0));
+            assert!(result.sub_conversation_ids.is_empty());
+            assert!(result.attachments.is_empty());
+            // Timestamps are unique and increasing; the last is LastMessageAt.
+            let times: Vec<_> = result.messages.iter().map(|m| m.timestamp).collect();
+            assert!(times.windows(2).all(|w| w[0] < w[1]), "{times:?}");
+            assert_eq!(times.last(), Some(&result.last_message_at));
         }
-        let roles = |result: &Value| -> Vec<String> {
-            result["Messages"]
-                .as_array()
-                .expect("messages")
-                .iter()
-                .map(|m| m["Role"].as_str().unwrap_or_default().to_owned())
-                .collect()
+        let roles = |result: &AiConversationMessagesResult| -> Vec<AiMessageRole> {
+            result.messages.iter().map(|m| m.role.clone()).collect()
         };
         // Simple: the user's prompt and the final answer.
         let simple = &by_level[0];
-        assert_eq!(roles(simple), ["User", "Assistant"]);
-        assert_eq!(simple["Messages"][0]["Content"], "How warm is it in Paris?");
         assert_eq!(
-            simple["Messages"][1]["Content"],
-            r#"{"Answer":"It is 21 degrees in Paris."}"#
+            roles(simple),
+            [AiMessageRole::User, AiMessageRole::Assistant]
+        );
+        assert_eq!(
+            simple.messages[0].content.as_deref(),
+            Some("How warm is it in Paris?")
+        );
+        assert_eq!(
+            simple.messages[1].content.as_deref(),
+            Some(r#"{"Answer":"It is 21 degrees in Paris."}"#)
         );
         // Detailed: also the system prompt and the tool call with its result.
         let detailed = &by_level[1];
         assert_eq!(
             roles(detailed),
-            ["System", "User", "Assistant", "Assistant"]
+            [
+                AiMessageRole::System,
+                AiMessageRole::User,
+                AiMessageRole::Assistant,
+                AiMessageRole::Assistant
+            ]
         );
-        assert_eq!(detailed["Messages"][0]["Content"], SYSTEM_PROMPT);
+        assert_eq!(detailed.messages[0].content.as_deref(), Some(SYSTEM_PROMPT));
+        let call = &detailed.messages[2];
+        assert_eq!(call.content, None);
+        assert_eq!(call.tool_calls.len(), 1);
+        assert_eq!(call.tool_calls[0].id, "call_temperature_1");
+        assert_eq!(call.tool_calls[0].name, "GetTemperature");
+        assert_eq!(call.tool_calls[0].arguments, r#"{"City":"Paris"}"#);
         assert_eq!(
-            detailed["Messages"][2]["ToolCalls"],
-            json!([{
-                "Id": "call_temperature_1",
-                "Name": "GetTemperature",
-                "Arguments": r#"{"City":"Paris"}"#,
-                "Result": "21 degrees Celsius",
-                "SubConversationId": null
-            }])
+            call.tool_calls[0].result.as_deref(),
+            Some("21 degrees Celsius")
         );
-        assert_eq!(detailed["Messages"][2]["Usage"], usage(1));
+        assert_eq!(call.tool_calls[0].sub_conversation_id, None);
+        assert_eq!(call.usage, Some(usage(1)));
         assert_eq!(roles(&by_level[2]), roles(detailed));
 
-        // A conversation that doesn't exist: 404 (C# returns null).
-        assert_eq!(messages(&store, "chats/missing", "Simple").await?, None);
+        // A conversation that doesn't exist: 404, which C# returns as null.
+        let missing = s
+            .messages("chats/missing", AiConversationDetailLevel::Simple)
+            .await?;
+        assert!(missing.result?.is_none());
         Ok(())
     }
 
@@ -644,35 +791,36 @@ mod server {
     }
 
     /// (e) A query tool: the server runs the query the model asks for and sends the results
-    /// back to the model, within one step; the client sees only the answer.
+    /// back to the model, within one turn; the client sees only the answer.
     #[tokio::test]
     #[ignore = "requires a RavenDB server"]
     async fn query_tools_run_on_the_server() -> TestResult {
         let recorder = Recorder::new(AREA, "query_tool");
-        let Setup { model, store, _db } = setup().await?;
-        put_products(&store).await?;
-        let agent_id = create_agent(&store, shop_agent()).await?;
-        model.reply(Reply::tool_call(
+        let s = setup().await?;
+        put_products(&s.store).await?;
+        let agent_id = create_agent(&s.store, shop_agent()).await?;
+        s.model.reply(Reply::tool_call(
             "call_query_1",
             "ProductsByCategory",
             &json!({ "category": "Fruit" }),
         ));
-        model.reply(Reply::json(&json!({ "Answer": "Apples and Pears" })));
+        s.model
+            .reply(Reply::json(&json!({ "Answer": "Apples and Pears" })));
 
-        let turn = ConversationTurn::new(&agent_id, "chats/", "Which fruit do you sell?");
-        let response = run(&store, &turn).await?;
-        record_turn(&recorder, 1, &turn, &response);
-        recorder.json("model_exchanges.json", &model.transcript());
+        let turn = RunConversationOperation::<Answer>::new(&agent_id, "chats/")?
+            .user_prompt(["Which fruit do you sell?"]);
+        let sent = s.turn(turn).await;
+        record_turn(&recorder, 1, &sent);
+        recorder.json("model_exchanges.json", &s.model.transcript());
 
-        assert_eq!(
-            response.result["Response"],
-            json!({ "Answer": "Apples and Pears" })
-        );
-        assert!(response.action_requests().is_empty());
-        assert_eq!(response.result["TotalUsage"], usage(2));
-        let calls = model.chat_requests();
+        let result = sent.result?;
+        assert_eq!(result.response, answer("Apples and Pears"));
+        assert!(result.action_requests.is_empty());
+        assert_eq!(result.usage, Some(usage(1)));
+        assert_eq!(result.total_usage, Some(usage(2)));
+        let calls = s.model.chat_requests();
         assert_eq!(calls.len(), 2);
-        assert_eq!(model.remaining_replies(), 0);
+        assert_eq!(s.model.remaining_replies(), 0);
         assert_eq!(
             calls[0]["tools"][0]["function"]["name"],
             "ProductsByCategory"
@@ -698,32 +846,36 @@ mod server {
     #[ignore = "requires a RavenDB server"]
     async fn query_tools_with_streaming() -> TestResult {
         let recorder = Recorder::new(AREA, "query_tool_streaming");
-        let Setup { model, store, _db } = setup().await?;
-        put_products(&store).await?;
-        let agent_id = create_agent(&store, shop_agent()).await?;
-        model.reply(Reply::tool_call(
+        let s = setup().await?;
+        put_products(&s.store).await?;
+        let agent_id = create_agent(&s.store, shop_agent()).await?;
+        s.model.reply(Reply::tool_call(
             "call_query_2",
             "ProductsByCategory",
             &json!({ "category": "Vegetable" }),
         ));
-        model.reply(Reply::json(
+        s.model.reply(Reply::json(
             &json!({ "Answer": "Carrots are the only vegetable." }),
         ));
 
-        let turn = ConversationTurn::new(&agent_id, "chats/", "Which vegetables do you sell?")
-            .streaming("Answer");
-        let response = run(&store, &turn).await?;
-        record_turn(&recorder, 1, &turn, &response);
-        recorder.json("model_exchanges.json", &model.transcript());
+        let (streamed, on_chunk) = chunk_collector();
+        let turn = RunConversationOperation::<Answer>::new(&agent_id, "chats/")?
+            .user_prompt(["Which vegetables do you sell?"])
+            .stream("Answer", on_chunk);
+        let sent = s.turn(turn).await;
+        record_turn(&recorder, 1, &sent);
+        recorder.json("model_exchanges.json", &s.model.transcript());
 
-        assert_eq!(response.chunks.concat(), "Carrots are the only vegetable.");
+        let result = sent.result?;
         assert_eq!(
-            response.result["Response"],
-            json!({ "Answer": "Carrots are the only vegetable." })
+            chunks(&streamed).concat(),
+            "Carrots are the only vegetable."
         );
-        let calls = model.chat_requests();
+        assert_eq!(result.response, answer("Carrots are the only vegetable."));
+        assert_eq!(result.total_usage, Some(usage(2)));
+        let calls = s.model.chat_requests();
         assert_eq!(calls.len(), 2);
-        assert_eq!(model.remaining_replies(), 0);
+        assert_eq!(s.model.remaining_replies(), 0);
         assert!(calls.iter().all(|c| c["stream"] == true));
         let tool_message = &calls[1]["messages"][3];
         assert_eq!(tool_message["tool_call_id"], "call_query_2");
@@ -744,29 +896,82 @@ mod server {
         0x01, 0x00, 0x00, 0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00, 0x00, 0x00, 0x00, 0x49,
         0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
     ];
+    const NOTES: &[u8] = b"Rain is expected at noon.";
 
-    /// (e) Attachments: a multipart step stores them on the conversation and the server sends
+    /// (e) Attachments: a multipart turn stores them on the conversation and the server sends
     /// them to the model, text as a text part and images as a data URL.
     #[tokio::test]
     #[ignore = "requires a RavenDB server"]
     async fn attachments_reach_the_model() -> TestResult {
         let recorder = Recorder::new(AREA, "attachments");
-        let Setup { model, store, _db } = setup().await?;
-        let agent_id = create_agent(&store, weather_agent()).await?;
-        model.reply(Reply::json(&json!({ "Answer": "Take an umbrella." })));
+        let s = setup().await?;
+        let agent_id = create_agent(&s.store, weather_agent()).await?;
+        s.model
+            .reply(Reply::json(&json!({ "Answer": "Take an umbrella." })));
 
-        let turn = ConversationTurn::new(&agent_id, "chats/", "Read my notes.")
-            .attachment("notes.txt", "text/plain", b"Rain is expected at noon.")
-            .attachment("dot.png", "image/png", PNG);
-        let response = run(&store, &turn).await?;
-        record_turn(&recorder, 1, &turn, &response);
-        recorder.json("model_exchanges.json", &model.transcript());
+        // C#'s AiConversation.AddAttachment: a PUT on the conversation document, "__this__".
+        let commands: Vec<Box<dyn CommandData>> = vec![
+            Box::new(PutAttachmentCommandData::new(
+                "__this__",
+                "notes.txt",
+                NOTES,
+                Some("text/plain"),
+                None,
+            )?),
+            Box::new(PutAttachmentCommandData::new(
+                "__this__",
+                "dot.png",
+                PNG,
+                Some("image/png"),
+                None,
+            )?),
+        ];
+        let turn = RunConversationOperation::<Answer>::new(&agent_id, "chats/")?
+            .user_prompt(["Read my notes."])
+            .attachment_commands(commands);
+        let sent = s.turn(turn).await;
+        record_turn(&recorder, 1, &sent);
+        recorder.json("model_exchanges.json", &s.model.transcript());
+
+        // On the wire: the turn's JSON, the commands, then each attachment, read by position.
         assert_eq!(
-            response.result["Response"],
-            json!({ "Answer": "Take an umbrella." })
+            sent.request.path,
+            turn_path("conversationId=chats%2F&agentId=weather&cancelPendingActionTools=False")
         );
+        let boundary = sent.request.multipart_boundary().expect("a multipart turn");
+        assert_eq!(
+            sent.request.content_type.as_deref(),
+            Some(&*format!("multipart/mixed; boundary=\"{boundary}\""))
+        );
+        let parts = parse_multipart(&sent.request.body, boundary);
+        assert_eq!(parts.len(), 4);
+        assert!(parts[0].headers.is_empty() && parts[1].headers.is_empty());
+        assert_eq!(
+            serde_json::from_slice::<Value>(&parts[0].body)?,
+            prompt_body("Read my notes.")
+        );
+        let put = |name: &str, content_type: &str| {
+            json!({
+                "Id": "__this__", "Name": name, "ContentType": content_type,
+                "ChangeVector": null, "Type": "AttachmentPUT", "FromEtl": false,
+                "RemoteParameters": null, "Hash": null
+            })
+        };
+        assert_eq!(
+            serde_json::from_slice::<Value>(&parts[1].body)?,
+            json!({ "Commands": [put("notes.txt", "text/plain"), put("dot.png", "image/png")] })
+        );
+        for (part, content) in parts[2..].iter().zip([NOTES, PNG]) {
+            assert_eq!(
+                part.headers,
+                [("Command-Type".to_owned(), "AttachmentStream".to_owned())]
+            );
+            assert_eq!(part.body, content);
+        }
 
-        let call = &model.chat_requests()[0];
+        let result = sent.result?;
+        assert_eq!(result.response, answer("Take an umbrella."));
+        let call = &s.model.chat_requests()[0];
         let messages_sent = call["messages"].as_array().expect("messages");
         assert_eq!(messages_sent.len(), 3);
         assert_eq!(
@@ -782,31 +987,24 @@ mod server {
             })
         );
 
-        let raw = messages(&store, response.conversation_id(), "Full")
-            .await?
-            .expect("the conversation's messages");
-        recorder.bytes("messages_full.json", &raw);
-        let result: Value = serde_json::from_slice(&raw)?;
-        let mut attachments: Vec<&str> = result["Attachments"]
-            .as_array()
-            .expect("the conversation's attachments")
-            .iter()
-            .filter_map(Value::as_str)
-            .collect();
+        let conversation_id = result.conversation_id.expect("a conversation id");
+        let page = s
+            .messages(&conversation_id, AiConversationDetailLevel::Full)
+            .await?;
+        record_messages(&recorder, &[(AiConversationDetailLevel::Full, &page)]);
+        let page = page.result?.expect("the conversation's messages");
+        let mut attachments = page.attachments.clone();
         attachments.sort_unstable();
         assert_eq!(attachments, ["dot.png", "notes.txt"]);
-        let with_attachments: Vec<&Value> = result["Messages"]
-            .as_array()
-            .expect("messages")
+        let with_attachments: Vec<_> = page
+            .messages
             .iter()
-            .filter(|m| m["Attachments"].is_array())
+            .filter(|m| !m.attachments.is_empty())
             .collect();
         assert_eq!(with_attachments.len(), 1);
-        assert_eq!(with_attachments[0]["Role"], "User");
-        assert_eq!(
-            with_attachments[0]["Attachments"],
-            json!(["notes.txt", "dot.png"])
-        );
+        assert_eq!(with_attachments[0].role, AiMessageRole::User);
+        assert_eq!(with_attachments[0].content, None);
+        assert_eq!(with_attachments[0].attachments, ["notes.txt", "dot.png"]);
         Ok(())
     }
 
@@ -817,29 +1015,53 @@ mod server {
     #[ignore = "requires a RavenDB server"]
     async fn plain_text_answers() -> TestResult {
         let recorder = Recorder::new(AREA, "plain_text");
-        let Setup { model, store, _db } = setup().await?;
-        let agent_id = create_agent(&store, weather_agent()).await?;
-        model.reply(Reply::content("Sunny all day."));
-        model.reply(Reply::content("Still sunny tomorrow."));
+        let s = setup().await?;
+        let agent_id = create_agent(&s.store, weather_agent()).await?;
+        s.model.reply(Reply::content("Sunny all day."));
+        s.model.reply(Reply::content("Still sunny tomorrow."));
 
-        let mut first = ConversationTurn::new(&agent_id, "chats/", "Answer in plain text.");
-        first.output_options = Some(json!({ "NoSchema": true }));
-        let response = run(&store, &first).await?;
-        assert_eq!(response.result["Response"], "Sunny all day.");
+        let first = RunConversationOperation::<String>::new(&agent_id, "chats/")?
+            .user_prompt(["Answer in plain text."])
+            .output_options(AiOutputOptions::no_schema());
+        let sent_first = s.turn(first).await;
+        assert_eq!(
+            sent_first.request.json_body()["OutputOptions"],
+            json!({ "NoSchema": true })
+        );
+        let result = sent_first.result.as_ref().map_err(ToString::to_string)?;
+        assert_eq!(result.response.as_deref(), Some("Sunny all day."));
 
-        let mut second =
-            ConversationTurn::new(&agent_id, response.conversation_id(), "And tomorrow?")
-                .streaming("");
-        second.change_vector = response.change_vector().map(str::to_owned);
-        second.output_options = Some(json!({ "NoSchema": true }));
-        let streamed = run(&store, &second).await?;
-        record_turn(&recorder, 1, &first, &response);
-        record_turn(&recorder, 2, &second, &streamed);
-        recorder.json("model_exchanges.json", &model.transcript());
+        let (streamed, on_chunk) = chunk_collector();
+        let mut second = RunConversationOperation::<String>::new(
+            &agent_id,
+            result.conversation_id.clone().expect("a conversation id"),
+        )?
+        .user_prompt(["And tomorrow?"])
+        .output_options(AiOutputOptions::no_schema())
+        .stream("", on_chunk);
+        if let Some(change_vector) = &result.change_vector {
+            second = second.change_vector(change_vector);
+        }
+        let sent_second = s.turn(second).await;
+        record_turn(&recorder, 1, &sent_first);
+        record_turn(&recorder, 2, &sent_second);
+        recorder.json("model_exchanges.json", &s.model.transcript());
 
-        assert_eq!(streamed.chunks.concat(), "Still sunny tomorrow.");
-        assert_eq!(streamed.result["Response"], "Still sunny tomorrow.");
-        let calls = model.chat_requests();
+        assert!(
+            sent_second
+                .request
+                .path
+                .contains("&streaming=true&streamPropertyPath=&cancelPendingActionTools=False"),
+            "{}",
+            sent_second.request.path
+        );
+        let streamed_result = sent_second.result?;
+        assert_eq!(chunks(&streamed).concat(), "Still sunny tomorrow.");
+        assert_eq!(
+            streamed_result.response.as_deref(),
+            Some("Still sunny tomorrow.")
+        );
+        let calls = s.model.chat_requests();
         assert_eq!(calls[0].get("response_format"), None);
         assert_eq!(calls[1].get("response_format"), None);
         assert_eq!(calls[1]["stream"], true);
@@ -861,13 +1083,16 @@ mod server {
     #[ignore = "requires a RavenDB server"]
     async fn errors_reach_the_client() -> TestResult {
         let recorder = Recorder::new(AREA, "stream_error_after_start");
-        let Setup { model, store, _db } = setup().await?;
-        let agent_id = create_agent(&store, weather_agent()).await?;
+        let s = setup().await?;
+        let agent_id = create_agent(&s.store, weather_agent()).await?;
 
         // The model fails: an AiException (the server doesn't retry a 400).
-        model.reply(Reply::error(400, "the fake model refuses this request"));
-        let turn = ConversationTurn::new(&agent_id, "chats/", "Fail, please.");
-        let error = run(&store, &turn).await.unwrap_err();
+        s.model
+            .reply(Reply::error(400, "the fake model refuses this request"));
+        let turn = RunConversationOperation::<Answer>::new(&agent_id, "chats/")?
+            .user_prompt(["Fail, please."]);
+        let sent = s.turn(turn).await;
+        let error = expect_error(&sent);
         assert!(matches!(error, Error::Ai { .. }), "{error:?}");
         assert!(
             error
@@ -875,34 +1100,34 @@ mod server {
                 .contains("the fake model refuses this request"),
             "{error}"
         );
-        assert_eq!(model.exchanges().len(), 1);
+        assert_eq!(s.model.exchanges().len(), 1);
 
         // A stale change vector: a ConcurrencyException, and the model isn't called.
-        model.reply(Reply::json(&json!({ "Answer": "Fine." })));
-        let done = run(
-            &store,
-            &ConversationTurn::new(&agent_id, "chats/", "Hello."),
-        )
-        .await?;
-        let mut stale = ConversationTurn::new(&agent_id, done.conversation_id(), "Again.");
-        stale.change_vector = Some("A:1-AAAAAAAAAAAAAAAAAAAAAA".to_owned());
-        let error = run(&store, &stale).await.unwrap_err();
-        match &error {
+        s.model.reply(Reply::json(&json!({ "Answer": "Fine." })));
+        let turn =
+            RunConversationOperation::<Answer>::new(&agent_id, "chats/")?.user_prompt(["Hello."]);
+        let done = s.turn(turn).await.result?;
+        let conversation_id = done.conversation_id.clone().expect("a conversation id");
+        let stale = RunConversationOperation::<Answer>::new(&agent_id, &conversation_id)?
+            .user_prompt(["Again."])
+            .change_vector("A:1-AAAAAAAAAAAAAAAAAAAAAA");
+        let sent = s.turn(stale).await;
+        match expect_error(&sent) {
             Error::Concurrency {
                 id,
                 actual_change_vector,
                 ..
             } => {
-                assert_eq!(id.as_deref(), Some(done.conversation_id()));
-                assert_eq!(actual_change_vector.as_deref(), done.change_vector());
+                assert_eq!(id.as_deref(), Some(&*conversation_id));
+                assert_eq!(actual_change_vector, &done.change_vector);
             }
             other => panic!("expected a concurrency error: {other:?}"),
         }
-        assert_eq!(model.chat_requests().len(), 2);
+        assert_eq!(s.model.chat_requests().len(), 2);
 
         // The model's stream ends without a complete JSON answer, after some of the answer
-        // was streamed: the error comes as the stream's last line.
-        model.clear_exchanges();
+        // was streamed: the error comes as the stream's last line, and the turn fails with it.
+        s.model.clear_exchanges();
         let chunk = |delta: Value, finish_reason: Value| {
             json!({
                 "id": "chatcmpl-broken",
@@ -912,33 +1137,302 @@ mod server {
                 "choices": [{ "index": 0, "delta": delta, "finish_reason": finish_reason }]
             })
         };
-        model.reply(Reply::event_stream(&[
+        s.model.reply(Reply::event_stream(&[
             chunk(json!({ "role": "assistant", "content": "" }), Value::Null),
             chunk(json!({ "content": r#"{"Answer":"Partial"# }), Value::Null),
             chunk(json!({ "content": " answer" }), Value::Null),
             chunk(json!({}), json!("stop")),
         ]));
-        let turn =
-            ConversationTurn::new(&agent_id, "chats/", "Break mid-stream.").streaming("Answer");
-        let response = run(&store, &turn).await?;
-        record_turn(&recorder, 1, &turn, &response);
-        recorder.json("model_exchanges.json", &model.transcript());
-        assert_eq!(response.chunks, ["Partial", " answer"]);
+        let (streamed, on_chunk) = chunk_collector();
+        let turn = RunConversationOperation::<Answer>::new(&agent_id, "chats/")?
+            .user_prompt(["Break mid-stream."])
+            .stream("Answer", on_chunk);
+        let sent = s.turn(turn).await;
+        record_turn(&recorder, 1, &sent);
+        recorder.json("model_exchanges.json", &s.model.transcript());
+        assert_eq!(chunks(&streamed), ["Partial", " answer"]);
+        let error = expect_error(&sent);
+        let Error::Ai { message, .. } = error else {
+            panic!("expected an AI error: {error:?}");
+        };
+        assert!(
+            message.contains("did not form a complete JSON object"),
+            "{message}"
+        );
+        assert!(
+            message.contains("/ai/agent?") && message.ends_with("responded with status code: OK."),
+            "{message}"
+        );
+        Ok(())
+    }
+
+    /// The conversation's creation options: its parameters (the model sees only those it may;
+    /// the messages list them all, by name), its expiration and its tool-call limit.
+    #[tokio::test]
+    #[ignore = "requires a RavenDB server"]
+    async fn creation_options_reach_the_server() -> TestResult {
+        let recorder = Recorder::new(AREA, "creation_options");
+        let s = setup().await?;
+        let mut agent = weather_agent();
+        agent.parameters = vec![
+            AiAgentParameter::with_description("city", "the user's city"),
+            AiAgentParameter::with_description("user", "the user's id"),
+        ];
+        let agent_id = create_agent(&s.store, agent).await?;
+        s.model
+            .reply(Reply::json(&json!({ "Answer": "Sunny in Paris." })));
+
+        let options = AiConversationCreationOptions::new()
+            .add_parameter("city", "Paris")?
+            .add_parameter_with_options(
+                "user",
+                "users/1-A",
+                AiConversationParameterOptions::new().send_to_model(false),
+            )?
+            .expiration_in_sec(3600)
+            .max_model_iterations_per_call(3);
+        let turn = RunConversationOperation::<Answer>::new(&agent_id, "chats/")?
+            .user_prompt(["What is the weather here?"])
+            .creation_options(options);
+        let sent = s.turn(turn).await;
+        record_turn(&recorder, 1, &sent);
+        recorder.json("model_exchanges.json", &s.model.transcript());
+
         assert_eq!(
-            response.result["Type"],
-            "Raven.Client.Exceptions.AiException"
+            sent.request.json_body()["CreationOptions"],
+            json!({
+                "ExpirationInSec": 3600,
+                "MaxModelIterationsPerCall": 3,
+                "Parameters": {
+                    "city": { "Value": "Paris", "SendToModel": true },
+                    "user": { "Value": "users/1-A", "SendToModel": false }
+                }
+            })
         );
+        let result = sent.result?;
+        assert_eq!(result.response, answer("Sunny in Paris."));
+
+        // The model gets the parameter it may see, after the system prompt.
+        let call = &s.model.chat_requests()[0];
+        assert_eq!(
+            call["messages"][1],
+            json!({ "role": "user", "content": "AI Agent Parameters:\ncity = Paris\n" })
+        );
+        assert!(!call.to_string().contains("users/1-A"), "{call}");
+
+        // The messages: every parameter, by name, with its value.
+        let conversation_id = result.conversation_id.expect("a conversation id");
+        let page = s
+            .messages(&conversation_id, AiConversationDetailLevel::Full)
+            .await?;
+        record_messages(&recorder, &[(AiConversationDetailLevel::Full, &page)]);
+        let page = page.result?.expect("the conversation's messages");
+        let parameters = page.parameters.expect("the parameters");
+        assert_eq!(
+            parameters.into_iter().collect::<Vec<_>>(),
+            [
+                ("city".to_owned(), json!("Paris")),
+                ("user".to_owned(), json!("users/1-A"))
+            ]
+        );
+        assert_eq!(
+            page.messages[1].content.as_deref(),
+            Some("AI Agent Parameters:\ncity = Paris\n")
+        );
+        Ok(())
+    }
+
+    /// A turn's answer as the sample object of `output_options_override_the_agent_schema`.
+    #[derive(Debug, PartialEq, Serialize, Deserialize)]
+    #[serde(rename_all = "PascalCase")]
+    struct Forecast {
+        summary: String,
+        score: i64,
+    }
+
+    /// An explicit schema for [`Forecast`], in the form the server sends the model.
+    const FORECAST_SCHEMA: &str = r#"{"name":"forecast","strict":true,"schema":{"type":"object","properties":{"Summary":{"type":"string"},"Score":{"type":"integer"}},"required":["Summary","Score"],"additionalProperties":false}}"#;
+
+    /// Output options override the agent's schema for one turn: a sample object (sent as a
+    /// JSON string), an explicit schema, and empty options (`{}`, the agent's schema again),
+    /// the last one with `debug=True`, which changes nothing in the result.
+    #[tokio::test]
+    #[ignore = "requires a RavenDB server"]
+    async fn output_options_override_the_agent_schema() -> TestResult {
+        let recorder = Recorder::new(AREA, "output_options");
+        let s = setup().await?;
+        let agent_id = create_agent(&s.store, weather_agent()).await?;
+        s.model
+            .reply(Reply::json(
+                &json!({ "Summary": "Rain later.", "Score": 3 }),
+            ))
+            .reply(Reply::json(&json!({ "Summary": "Dry.", "Score": 8 })))
+            .reply(Reply::json(&json!({ "Answer": "Back to answers." })));
+
+        let sample = Forecast {
+            summary: "a short summary".to_owned(),
+            score: 5,
+        };
+        let first = RunConversationOperation::<Forecast>::new(&agent_id, "chats/")?
+            .user_prompt(["Summarize the forecast."])
+            .output_options(AiOutputOptions::with_sample_object(&sample)?);
+        let sent_first = s.turn(first).await;
+        let first_result = sent_first.result.as_ref().map_err(ToString::to_string)?;
+        let conversation_id = first_result.conversation_id.clone().unwrap();
+
+        let second = RunConversationOperation::<Forecast>::new(&agent_id, &conversation_id)?
+            .user_prompt(["And tomorrow?"])
+            .output_options(AiOutputOptions::with_output_schema(FORECAST_SCHEMA)?)
+            .change_vector(first_result.change_vector.clone().unwrap());
+        let sent_second = s.turn(second).await;
+        let second_result = sent_second.result.as_ref().map_err(ToString::to_string)?;
+
+        let third = RunConversationOperation::<Answer>::new(&agent_id, &conversation_id)?
+            .user_prompt(["Just answer."])
+            .output_options(AiOutputOptions::new())
+            .debug(true)
+            .change_vector(second_result.change_vector.clone().unwrap());
+        let sent_third = s.turn(third).await;
+        record_turn(&recorder, 1, &sent_first);
+        record_turn(&recorder, 2, &sent_second);
+        record_turn(&recorder, 3, &sent_third);
+        recorder.json("model_exchanges.json", &s.model.transcript());
+
+        // On the wire: C#'s AiOutputOptions.ToJson.
+        assert_eq!(
+            sent_first.request.json_body()["OutputOptions"],
+            json!({ "SampleObject": r#"{"Summary":"a short summary","Score":5}"# })
+        );
+        assert_eq!(
+            sent_second.request.json_body()["OutputOptions"],
+            json!({ "OutputSchema": FORECAST_SCHEMA })
+        );
+        assert_eq!(sent_third.request.json_body()["OutputOptions"], json!({}));
         assert!(
-            response.result["Error"]
-                .as_str()
-                .is_some_and(|e| e.contains("did not form a complete JSON object")),
+            sent_third
+                .request
+                .path
+                .contains("&debug=True&cancelPendingActionTools=False&raft-request-id="),
             "{}",
-            response.result
+            sent_third.request.path
         );
+
+        // The answers, each in its turn's shape.
+        assert_eq!(
+            first_result.response,
+            Some(Forecast {
+                summary: "Rain later.".to_owned(),
+                score: 3
+            })
+        );
+        assert_eq!(
+            second_result.response,
+            Some(Forecast {
+                summary: "Dry.".to_owned(),
+                score: 8
+            })
+        );
+        let third_result = sent_third.result?;
+        assert_eq!(third_result.response, answer("Back to answers."));
+        assert_eq!(third_result.total_usage, Some(usage(3)));
+
+        // The schema the model got each time.
+        let schemas: Vec<Value> = s
+            .model
+            .chat_requests()
+            .iter()
+            .map(|call| call["response_format"]["json_schema"].clone())
+            .collect();
+        let forecast = |summary: Value| {
+            json!({
+                "type": "object",
+                "properties": { "Summary": summary, "Score": { "type": "integer" } },
+                "required": ["Summary", "Score"],
+                "additionalProperties": false
+            })
+        };
+        assert_eq!(
+            schemas[0]["schema"],
+            forecast(json!({ "type": "string", "description": "a short summary" }))
+        );
+        assert_eq!(schemas[1]["name"], "forecast");
+        assert_eq!(schemas[1]["schema"], forecast(json!({ "type": "string" })));
+        assert_eq!(
+            schemas[2]["schema"]["properties"],
+            json!({ "Answer": { "type": "string", "description": "the answer" } })
+        );
+        Ok(())
+    }
+
+    /// `cancelPendingActionTools=True`: a new prompt instead of the responses the model waits
+    /// for; the server answers the pending call itself.
+    #[tokio::test]
+    #[ignore = "requires a RavenDB server"]
+    async fn pending_actions_can_be_canceled() -> TestResult {
+        let recorder = Recorder::new(AREA, "cancel_pending_actions");
+        let s = setup().await?;
+        let agent_id = create_agent(&s.store, weather_agent()).await?;
+        s.model
+            .reply(Reply::tool_call(
+                "call_temperature_1",
+                "GetTemperature",
+                &json!({ "City": "Paris" }),
+            ))
+            .reply(Reply::json(&json!({ "Answer": "Never mind then." })));
+        let first = RunConversationOperation::<Answer>::new(&agent_id, "chats/")?
+            .user_prompt(["How warm is it in Paris?"]);
+        let sent_first = s.turn(first).await;
+        let pending = sent_first.result.as_ref().map_err(ToString::to_string)?;
+        assert_eq!(pending.status(), AiConversationResult::ActionRequired);
+        let conversation_id = pending.conversation_id.clone().unwrap();
+
+        let second = RunConversationOperation::<Answer>::new(&agent_id, &conversation_id)?
+            .user_prompt(["Never mind."])
+            .cancel_pending_action_tools(true)
+            .change_vector(pending.change_vector.clone().unwrap());
+        let sent_second = s.turn(second).await;
+        let page = s
+            .messages(&conversation_id, AiConversationDetailLevel::Detailed)
+            .await?;
+        record_turn(&recorder, 1, &sent_first);
+        record_turn(&recorder, 2, &sent_second);
+        record_messages(&recorder, &[(AiConversationDetailLevel::Detailed, &page)]);
+        recorder.json("model_exchanges.json", &s.model.transcript());
+
         assert!(
-            response.result["Url"]
-                .as_str()
-                .is_some_and(|u| u.contains("/ai/agent?"))
+            sent_second
+                .request
+                .path
+                .ends_with("&cancelPendingActionTools=True&raft-request-id="),
+            "{}",
+            sent_second.request.path
+        );
+        let result = sent_second.result?;
+        assert_eq!(result.response, answer("Never mind then."));
+        assert_eq!(result.status(), AiConversationResult::Done);
+
+        // The model got the canceled call answered, then the new prompt.
+        let messages = s.model.chat_requests()[1]["messages"].clone();
+        assert_eq!(
+            messages[3],
+            json!({
+                "role": "tool",
+                "tool_call_id": "call_temperature_1",
+                "content": "This action was canceled by the user"
+            })
+        );
+        assert_eq!(messages[4], text_message("user", "Never mind."));
+
+        // The messages show the canceled call with that result.
+        let page = page.result?.expect("the conversation's messages");
+        let call = page
+            .messages
+            .iter()
+            .find(|m| !m.tool_calls.is_empty())
+            .expect("the tool call");
+        assert_eq!(
+            call.tool_calls[0].result.as_deref(),
+            Some("This action was canceled by the user")
         );
         Ok(())
     }
