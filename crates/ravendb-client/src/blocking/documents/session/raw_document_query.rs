@@ -1,10 +1,11 @@
 //! The blocking [`RawDocumentQuery`].
 
 use super::Lazy;
-use super::stream::{StreamResults, SyncWriter};
+use super::stream::{StreamResults, SyncWriter, TimeSeriesStreamResults};
 use crate::blocking::forward_builder;
 use crate::blocking::runtime::Runtime;
 use crate::documents::queries::facets::FacetResult;
+use crate::documents::queries::time_series::TimeSeriesQueryStreamResult;
 use crate::documents::queries::timings::QueryTimings;
 use crate::documents::queries::{IndexQuery, ProjectionBehavior, QueryOperator, QueryResult};
 use crate::documents::session::{
@@ -190,5 +191,15 @@ impl<P: DeserializeOwned + Send + 'static> RawDocumentQuery<'_, P, Projected> {
     pub fn stream(self) -> Result<StreamResults<P>> {
         let results = self.runtime.block_on(self.inner.stream())?;
         Ok(StreamResults::new(results, self.runtime.clone()))
+    }
+}
+
+impl<R: TimeSeriesQueryStreamResult> RawDocumentQuery<'_, R, Projected> {
+    /// Same as [`stream_time_series`](AsyncRawDocumentQuery::stream_time_series) in the async API: the
+    /// results of a time-series query as an [`Iterator`], each with its entries as an
+    /// [`Iterator`] read from the response one by one.
+    pub fn stream_time_series(self) -> Result<TimeSeriesStreamResults<R>> {
+        let results = self.runtime.block_on(self.inner.stream_time_series())?;
+        Ok(TimeSeriesStreamResults::new(results, self.runtime.clone()))
     }
 }

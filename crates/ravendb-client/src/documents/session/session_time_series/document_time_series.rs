@@ -4,6 +4,7 @@
 //! handles.
 
 use super::cache::{self, CacheLookup};
+use super::stream::stream_method;
 use super::{validate_incremental_time_series_name, validate_time_series_name};
 use crate::constants::documents::metadata;
 use crate::documents::commands::batches::{
@@ -605,6 +606,8 @@ impl<'s> SessionDocumentTimeSeries<'s> {
     pub fn get(&mut self) -> TimeSeriesGetBuilder<'_, 's, TimeSeriesEntry> {
         TimeSeriesGetBuilder::new(&mut self.inner)
     }
+
+    stream_method!(TimeSeriesEntry, "[`TimeSeriesEntry`]s,");
 }
 
 /// Port of `IAsyncSessionDocumentIncrementalTimeSeries`: an incremental time series
@@ -648,6 +651,8 @@ impl<'s> SessionDocumentIncrementalTimeSeries<'s> {
     pub fn get(&mut self) -> TimeSeriesGetBuilder<'_, 's, TimeSeriesEntry> {
         TimeSeriesGetBuilder::new(&mut self.inner)
     }
+
+    stream_method!(TimeSeriesEntry, "[`TimeSeriesEntry`]s,");
 }
 
 impl DocumentSession {

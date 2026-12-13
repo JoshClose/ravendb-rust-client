@@ -11,7 +11,8 @@
 //!   `RavenDB_14272Test.java` (streaming a projection) and `RavenDB_16321Test.java`
 //!   (streaming from a missing index).
 //!
-//! - Node.js `test/Ported/TimeSeries/TimeSeriesStreamingTest.ts` (time-series queries).
+//! - Node.js `test/Ported/TimeSeries/TimeSeriesStreamingTest.ts` (time-series queries,
+//!   whole and entry by entry; streaming one time series is in `session/time_series.rs`).
 //!
 //! Most tests stream an `IndexQuery` or RQL through the session; the "query builder" section
 //! streams `DocumentQuery` and `RawDocumentQuery` (C#'s `Advanced.StreamAsync(query)`).
@@ -1153,6 +1154,325 @@ async fn can_load_starting_with_into_stream() -> TestResult {
         .await?;
     let json: Value = serde_json::from_slice(&page)?;
     assert_eq!(json["Results"].as_array().map(Vec::len), Some(2));
+    store.close().await;
+    Ok(())
+}
+
+// --- time-series queries, entry by entry -----------------------------------------------------
+
+/// Node's `HeartRateMeasure` (`test/Ported/TimeSeries/TimeSeriesTypedSession.ts`).
+#[derive(Debug, Clone, Default, PartialEq, ravendb_client::TimeSeriesValues)]
+struct HeartRateMeasure {
+    #[time_series_value(0)]
+    heart_rate: f64,
+}
+
+/// Node's `storeTypedHeartRates`: ten entries a minute apart in each document's
+/// `HeartRateMeasures`, with the values `i * (index of the document + 1)`.
+async fn store_typed_heart_rates(store: &DocumentStore, ids: &[&str]) -> TestResult {
+    use chrono::{Duration as Span, TimeZone, Utc};
+    let baseline = Utc.with_ymd_and_hms(2026, 1, 1, 0, 0, 0).unwrap();
+    let mut session = store.open_session()?;
+    for (factor, id) in (1_i32..).zip(ids) {
+        session.store_with_id(
+            AgedUser {
+                id: None,
+                name: (*id).to_owned(),
+                age: 30,
+            },
+            *id,
+        )?;
+        let mut ts = session.typed_time_series_for::<HeartRateMeasure>(*id, None)?;
+        for i in 0..10_i32 {
+            ts.append_with_tag(
+                baseline + Span::minutes(i64::from(i)),
+                &HeartRateMeasure {
+                    heart_rate: f64::from(i * factor),
+                },
+                "stream",
+            )?;
+        }
+    }
+    session.save_changes().await?;
+    Ok(())
+}
+
+// Node TimeSeriesStreamingTest.canStreamRawQuery, read entry by entry (C#'s
+// `TimeSeriesStreamResult<T>.Result.StreamAsync`) and whole.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn can_stream_a_time_series_query_entry_by_entry() -> TestResult {
+    use ravendb_client::documents::queries::time_series::{
+        TimeSeriesAggregationResult, TypedTimeSeriesAggregationResult,
+    };
+
+    let db = database().await?;
+    let store = db.store()?;
+    store_typed_heart_rates(&store, &["karmel", "karmel2"]).await?;
+    let query = "from HeartRateMeasures group by '5 min' select last()";
+    let factor = |id: Option<&str>| match id {
+        Some("karmel") => Ok(1.0),
+        Some("karmel2") => Ok(2.0),
+        other => Err(format!("unexpected document {other:?}")),
+    };
+
+    // Entry by entry, typed.
+    let mut session = store.open_session()?;
+    let mut results = session
+        .query::<AgedUser>()
+        .select_time_series::<TypedTimeSeriesAggregationResult<HeartRateMeasure>>(query)
+        .stream_time_series()
+        .await?;
+    let statistics = results.statistics().ok_or("no statistics")?;
+    assert_eq!(statistics.total_results, 2);
+    assert_eq!(statistics.index_name.as_deref(), Some("collection/Users"));
+    let mut documents = 0;
+    while let Some(mut result) = results.try_next().await? {
+        let factor = factor(result.id.as_deref())?;
+        assert!(result.change_vector.is_some());
+        assert_eq!(result.metadata["@id"], result.id.clone().unwrap());
+        let mut ranges = 0_i32;
+        while let Some(range) = result.entries.try_next().await? {
+            assert_eq!(range.last()?.heart_rate, f64::from(ranges * 5 + 4) * factor);
+            // `max()` wasn't selected.
+            assert!(range.max().is_err());
+            ranges += 1;
+        }
+        assert_eq!(ranges, 2);
+        documents += 1;
+    }
+    assert_eq!(documents, 2);
+    drop(results);
+    assert_eq!(session.advanced().number_of_requests(), 1);
+
+    // Entry by entry, untyped.
+    let mut results = session
+        .query::<AgedUser>()
+        .select_time_series::<TimeSeriesAggregationResult>(query)
+        .stream_time_series()
+        .await?;
+    while let Some(result) = results.try_next().await? {
+        let factor = factor(result.id.as_deref())?;
+        let ranges: Vec<_> = result.entries.try_collect().await?;
+        let last: Vec<_> = ranges.iter().map(|range| range.last.clone()).collect();
+        assert_eq!(last, [Some(vec![4.0 * factor]), Some(vec![9.0 * factor])]);
+        assert_eq!(ranges[0].to, ranges[1].from);
+    }
+
+    // Each result whole (Node's test), typed.
+    let docs: Vec<_> = session
+        .query::<AgedUser>()
+        .select_time_series::<TypedTimeSeriesAggregationResult<HeartRateMeasure>>(query)
+        .stream()
+        .await?
+        .try_collect()
+        .await?;
+    assert_eq!(docs.len(), 2);
+    for doc in &docs {
+        let factor = factor(doc.id.as_deref())?;
+        assert_eq!(doc.document.results.len(), 2);
+        for (i, range) in (0_i32..).zip(&doc.document.results) {
+            assert_eq!(range.last()?.heart_rate, f64::from(i * 5 + 4) * factor);
+        }
+    }
+    store.close().await;
+    Ok(())
+}
+
+// Node TimeSeriesStreamingTest.canStreamTyped and canStreamRawQuery as a raw time-series
+// query (C#'s `StreamAsync(IAsyncRawDocumentQuery<TimeSeriesRawResult<T>>)`); skipping
+// entries and the failures are the port's own.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn can_stream_the_entries_of_a_raw_time_series_query() -> TestResult {
+    use ravendb_client::documents::operations::time_series::TimeSeriesEntry;
+    use ravendb_client::documents::queries::time_series::TypedTimeSeriesRawResult;
+
+    let db = database().await?;
+    let store = db.store()?;
+    store_typed_heart_rates(&store, &["karmel", "karmel2", "karmel3"]).await?;
+
+    // A raw query, typed entries.
+    let mut session = store.open_session()?;
+    let mut results = session
+        .raw_query::<AgedUser>(
+            "from Users as u where id() in ($ids) \
+             select timeseries(from u.HeartRateMeasures where Value > $min)",
+        )
+        .add_parameter("ids", ["karmel", "karmel2"])
+        .add_parameter("min", 4)
+        .as_projection::<TypedTimeSeriesRawResult<HeartRateMeasure>>()
+        .stream_time_series()
+        .await?;
+    let mut read = HashMap::new();
+    while let Some(mut result) = results.try_next().await? {
+        let mut rates = Vec::new();
+        while let Some(entry) = result.entries.try_next().await? {
+            assert_eq!(entry.tag.as_deref(), Some("stream"));
+            assert_eq!(entry.values, [entry.value.heart_rate]);
+            rates.push(entry.value.heart_rate);
+        }
+        read.insert(result.id.ok_or("no id")?, rates);
+    }
+    assert_eq!(read.len(), 2);
+    assert_eq!(read["karmel"], [5.0, 6.0, 7.0, 8.0, 9.0]);
+    assert_eq!(read["karmel2"], [6.0, 8.0, 10.0, 12.0, 14.0, 16.0, 18.0]);
+    drop(results);
+
+    // The document query, plain entries. Asking for the next result skips the entries
+    // that weren't read, which then can't be read anymore.
+    let mut results = session
+        .query::<AgedUser>()
+        .select_time_series::<TimeSeriesRawResult>("from HeartRateMeasures")
+        .stream_time_series()
+        .await?;
+    let mut first = results.try_next().await?.ok_or("no result")?;
+    let entry: TimeSeriesEntry = first.entries.try_next().await?.ok_or("no entry")?;
+    assert_eq!(entry.values, [0.0]);
+    let mut second = results.try_next().await?.ok_or("no result")?;
+    assert_ne!(first.id, second.id);
+    let error = first.entries.try_next().await.unwrap_err();
+    assert!(matches!(error, Error::InvalidOperation { .. }), "{error:?}");
+    assert!(first.entries.try_next().await?.is_none());
+    let mut count = 0;
+    while second.entries.try_next().await?.is_some() {
+        count += 1;
+    }
+    assert_eq!(count, 10);
+    // The third result isn't read at all: dropping the stream gives the connection back.
+    drop(results);
+
+    // A document without the time series is a result without entries.
+    {
+        let mut other = store.open_session()?;
+        other.store_with_id(
+            AgedUser {
+                id: None,
+                name: "none".into(),
+                age: 99,
+            },
+            "nobody",
+        )?;
+        other.save_changes().await?;
+    }
+    let mut results = session
+        .query::<AgedUser>()
+        .where_equals("age", 99)
+        .select_time_series::<TimeSeriesRawResult>("from HeartRateMeasures")
+        .stream_time_series()
+        .await?;
+    let mut result = results.try_next().await?.ok_or("no result")?;
+    assert_eq!(result.id.as_deref(), Some("nobody"));
+    assert!(result.entries.try_next().await?.is_none());
+    assert!(results.try_next().await?.is_none());
+    drop(results);
+
+    // A query that selects no time series isn't one to stream entry by entry.
+    let mut results = session
+        .raw_query::<AgedUser>("from Users")
+        .as_projection::<TimeSeriesRawResult>()
+        .stream_time_series()
+        .await?;
+    let error = results.try_next().await.unwrap_err();
+    assert!(matches!(error, Error::InvalidData { .. }), "{error:?}");
+    assert!(
+        error
+            .to_string()
+            .contains("not the result of a time-series query"),
+        "{error}"
+    );
+    assert!(results.try_next().await?.is_none());
+    drop(results);
+
+    // A query that fails does so before any result.
+    let error = session
+        .query::<AgedUser>()
+        .select_time_series::<TimeSeriesRawResult>("from HeartRateMeasures where")
+        .stream_time_series()
+        .await
+        .unwrap_err();
+    assert!(matches!(error, Error::InvalidQuery { .. }), "{error:?}");
+    store.close().await;
+    Ok(())
+}
+
+/// Time series too long for one chunk of the response: the entries arrive while the
+/// response is read, in order and complete, from a query and from the session's handle.
+/// The port's own.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn long_time_series_stream_entry_by_entry() -> TestResult {
+    use chrono::{Duration as Span, TimeZone, Utc};
+
+    let db = database().await?;
+    let store = db.store()?;
+    let baseline = Utc.with_ymd_and_hms(2026, 1, 1, 0, 0, 0).unwrap();
+    let count = 30_000_i32;
+    let ids = ["users/1", "users/2", "users/3"];
+    let mut bulk_insert = store.bulk_insert()?;
+    for id in ids {
+        bulk_insert
+            .store_with_id(
+                &AgedUser {
+                    id: None,
+                    name: id.to_owned(),
+                    age: 30,
+                },
+                id,
+            )
+            .await?;
+        let mut series = bulk_insert.typed_time_series_for::<HeartRateMeasure>(id, None)?;
+        for i in 0..count {
+            let value = HeartRateMeasure {
+                heart_rate: f64::from(i),
+            };
+            series
+                .append_with_tag(
+                    baseline + Span::seconds(i64::from(i)),
+                    &value,
+                    "watches/fitbit",
+                )
+                .await?;
+        }
+    }
+    bulk_insert.finish().await?;
+
+    let mut session = store.open_session()?;
+    let mut entries = session
+        .typed_time_series_for::<HeartRateMeasure>("users/2", None)?
+        .stream()
+        .await?;
+    let mut next = 0_i32;
+    while let Some(entry) = entries.try_next().await? {
+        assert_eq!(entry.value.heart_rate, f64::from(next));
+        assert_eq!(entry.timestamp, baseline + Span::seconds(i64::from(next)));
+        next += 1;
+    }
+    assert_eq!(next, count);
+    drop(entries);
+
+    let mut results = session
+        .query::<AgedUser>()
+        .select_time_series::<TimeSeriesRawResult>("from HeartRateMeasures")
+        .stream_time_series()
+        .await?;
+    let mut documents = BTreeSet::new();
+    while let Some(mut result) = results.try_next().await? {
+        let id = result.id.clone().ok_or("no id")?;
+        // Read the first document's entries in part, the others' to the end.
+        let limit = if documents.is_empty() { 1_000 } else { count };
+        let mut next = 0_i32;
+        while next < limit {
+            let Some(entry) = result.entries.try_next().await? else {
+                break;
+            };
+            assert_eq!(entry.values, [f64::from(next)], "{id}");
+            next += 1;
+        }
+        assert_eq!(next, limit, "{id}");
+        documents.insert(id);
+    }
+    assert_eq!(documents.len(), ids.len());
     store.close().await;
     Ok(())
 }

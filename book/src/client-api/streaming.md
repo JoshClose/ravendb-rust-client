@@ -16,7 +16,9 @@ than fit in memory. The server doesn't page the results either, unlike
 | `load_starting_with_into_stream(prefix, output)` | the server's JSON for documents loaded by id prefix |
 
 A query from the [query builder](../querying/querying.md) streams itself with `stream()` and
-`stream_into(output)`.
+`stream_into(output)`. A query that selects a time series also has `stream_time_series()`,
+which streams the entries of each result [one by one](#time-series), and a session's
+time-series handle streams the entries of [one time series](#streaming-one-time-series).
 
 The samples on this page use this entity:
 
@@ -95,13 +97,45 @@ selected field of a scalar type streams as the field's value, as when the query 
 
 ### Time series
 
-A query with `select_time_series` streams one result per document. The result is the
-document's whole `TimeSeriesAggregationResult` or `TimeSeriesRawResult`, with its id in
-`StreamResult::id`:
+A query with `select_time_series` has one result per document, and a result can hold a
+long time series. `stream_time_series()` streams it at both levels: a
+`TimeSeriesStreamResult` per document, with the document's `id`, `change_vector` and
+`metadata`, whose `entries` are a stream too. The entries are read from the same response
+one at a time, so only one entry is in memory however long the time series are:
 
 ```rust
 {{#include ../../examples/src/streaming.rs:time_series}}
 ```
+
+The type the query selects decides what the entries are:
+
+| Selected type | Entries |
+|---|---|
+| `TimeSeriesRawResult` | `TimeSeriesEntry` |
+| `TypedTimeSeriesRawResult<V>` | `TypedTimeSeriesEntry<V>` |
+| `TimeSeriesAggregationResult` | `TimeSeriesRangeAggregation`, one per range of a `group by` |
+| `TypedTimeSeriesAggregationResult<V>` | `TypedTimeSeriesRangeAggregation<V>` |
+
+`V` is a [`TimeSeriesValues`](../document-extensions/time-series.md#typed-entries) type.
+A raw query does the same after `as_projection::<R>()`.
+
+Read a result's entries before you ask for the next result. Both read one response, so
+asking for the next result skips the entries of the previous one that you didn't read, and
+its `entries` then fail with `Error::InvalidOperation`. You can still skip entries on
+purpose: stop reading them and ask for the next result.
+
+`stream()` on the same query reads each result whole. The result is a `StreamResult` whose
+`document` is the selected type, with all of the document's entries in `results`:
+
+```rust
+{{#include ../../examples/src/streaming.rs:time_series_whole}}
+```
+
+## Streaming one time series
+
+`stream()` on a session's time-series handle streams the entries of one time series of one
+document. It reads any number of entries without paging, which `get()` can't. See
+[Streaming entries](../document-extensions/time-series.md#streaming-entries).
 
 ## What a stream does and doesn't do
 
@@ -118,7 +152,7 @@ document's whole `TimeSeriesAggregationResult` or `TimeSeriesRawResult`, with it
 - **Streams never wait for indexing.** A query that waits for non-stale results fails with
   `Error::NotSupported`. Use `statistics().is_stale` to see whether the index was stale.
 - **Requests.** A query stream counts as one of the session's requests. A document stream
-  doesn't count, as in C#.
+  and the stream of one time series don't count, as in C#.
 - **The connection.** A stream holds an HTTP connection until you read it to the end or drop
   it. To stop early, drop the stream. The request timeout covers the time until the server
   starts to answer, not the whole stream.
@@ -143,9 +177,6 @@ because then it sends no request.
 
 ## Not in this version
 
-- C# streams the entries of each time series result one at a time
-  (`TimeSeriesStreamResult<T>.Result.Stream`). Here a result's entries are read with the
-  result.
 - C#'s LINQ overloads of `StreamAsync` aren't ported (LINQ isn't).
 - C#'s `StreamWithTimeout`, which fails a stream when the server sends nothing for a while,
   isn't ported.

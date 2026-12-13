@@ -1,18 +1,23 @@
 //! Streaming in the blocking session: [`StreamResults`] as an [`Iterator`], the stream
-//! builders, and the adapter that lets the async API write to a [`std::io::Write`].
+//! builders, the time-series streams ([`TimeSeriesEntryStream`], [`TimeSeriesStreamResults`]),
+//! and the adapter that lets the async API write to a [`std::io::Write`].
 
 use super::AdvancedSessionOperations;
 use crate::blocking::forward_builder;
 use crate::blocking::runtime::Runtime;
 use crate::documents::commands::StreamResult;
 use crate::documents::queries::IndexQuery;
+use crate::documents::queries::time_series::TimeSeriesQueryStreamResult;
 use crate::documents::session::{
     Document, StreamQueryBuilder as AsyncStreamQueryBuilder, StreamQueryStatistics,
     StreamResults as AsyncStreamResults, StreamStartsWithBuilder as AsyncStreamStartsWithBuilder,
+    TimeSeriesEntryStream as AsyncTimeSeriesEntryStream,
+    TimeSeriesStreamResults as AsyncTimeSeriesStreamResults,
 };
 use crate::exceptions::Result;
 use futures_util::StreamExt;
 use serde::Serialize;
+use serde_json::{Map, Value};
 use std::fmt;
 use std::io;
 use std::pin::Pin;
@@ -82,6 +87,138 @@ impl<T> Iterator for StreamResults<T> {
 }
 
 impl<T> fmt::Debug for StreamResults<T> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Debug::fmt(&self.inner, f)
+    }
+}
+
+/// The blocking form of [`crate::documents::session::TimeSeriesEntryStream`]: the entries of
+/// a time series as an [`Iterator`] of `Result<E>`, read from the response one by one.
+///
+/// It comes from the `stream()` of a time-series handle
+/// ([`SessionDocumentTimeSeries::stream`](super::SessionDocumentTimeSeries::stream)) and as
+/// the [`entries`](TimeSeriesStreamResult::entries) of each result of a streamed time-series
+/// query ([`DocumentQuery::stream_time_series`](super::DocumentQuery::stream_time_series)).
+///
+/// `next()` blocks until the next entry arrives. Only the entry being read is held in
+/// memory. The iterator ends after the last entry, or after the first error reading the
+/// response; an entry that doesn't read as `E` is an error item, and the iteration goes on
+/// after it. The response holds an HTTP connection until the iterator is read to the end or
+/// dropped.
+pub struct TimeSeriesEntryStream<E> {
+    inner: AsyncTimeSeriesEntryStream<E>,
+    runtime: Runtime,
+}
+
+impl<E> TimeSeriesEntryStream<E> {
+    pub(crate) fn new(inner: AsyncTimeSeriesEntryStream<E>, runtime: Runtime) -> Self {
+        Self { inner, runtime }
+    }
+}
+
+impl<E> Iterator for TimeSeriesEntryStream<E> {
+    type Item = Result<E>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        self.runtime.block_on(self.inner.next())
+    }
+}
+
+impl<E> fmt::Debug for TimeSeriesEntryStream<E> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Debug::fmt(&self.inner, f)
+    }
+}
+
+/// The blocking form of [`crate::documents::commands::TimeSeriesStreamResult`]: one result
+/// of a streamed time-series query, with the entries of its time series as an [`Iterator`].
+#[non_exhaustive]
+pub struct TimeSeriesStreamResult<R: TimeSeriesQueryStreamResult> {
+    /// The document id, from `@metadata.@id`.
+    pub id: Option<String>,
+    /// The document's change vector (when it has an id).
+    pub change_vector: Option<String>,
+    /// The document's `@metadata`.
+    pub metadata: Map<String, Value>,
+    /// The entries of the document's time series (the ranges, for an aggregating query),
+    /// read as they arrive. Read them before asking for the next result.
+    pub entries: TimeSeriesEntryStream<R::Entry>,
+}
+
+impl<R: TimeSeriesQueryStreamResult> fmt::Debug for TimeSeriesStreamResult<R> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("TimeSeriesStreamResult")
+            .field("id", &self.id)
+            .field("change_vector", &self.change_vector)
+            .field("metadata", &self.metadata)
+            .field("entries", &self.entries)
+            .finish()
+    }
+}
+
+/// The blocking form of [`crate::documents::session::TimeSeriesStreamResults`]: the results
+/// of a streamed time-series query as an [`Iterator`] of
+/// `Result<TimeSeriesStreamResult<R>>`, from
+/// [`DocumentQuery::stream_time_series`](super::DocumentQuery::stream_time_series) and
+/// [`RawDocumentQuery::stream_time_series`](super::RawDocumentQuery::stream_time_series).
+///
+/// Each result's [`entries`](TimeSeriesStreamResult::entries) read the same response, one
+/// entry at a time. Read them before asking for the next result: `next()` skips the entries
+/// of the previous result that weren't read.
+///
+/// ```no_run
+/// # use ravendb_client::blocking::prelude::*;
+/// # #[derive(Debug, Default, serde::Serialize, serde::Deserialize, Document)]
+/// # struct User { id: Option<String> }
+/// use ravendb_client::documents::queries::time_series::TimeSeriesRawResult;
+///
+/// # fn demo(session: &mut DocumentSession) -> ravendb_client::Result<()> {
+/// let results = session
+///     .query::<User>()
+///     .select_time_series::<TimeSeriesRawResult>("from HeartRates")
+///     .stream_time_series()?;
+/// for result in results {
+///     let result = result?;
+///     for entry in result.entries {
+///         let entry = entry?;
+///         println!("{:?} {}: {:?}", result.id, entry.timestamp, entry.values);
+///     }
+/// }
+/// # Ok(())
+/// # }
+/// ```
+pub struct TimeSeriesStreamResults<R> {
+    inner: AsyncTimeSeriesStreamResults<R>,
+    runtime: Runtime,
+}
+
+impl<R> TimeSeriesStreamResults<R> {
+    pub(crate) fn new(inner: AsyncTimeSeriesStreamResults<R>, runtime: Runtime) -> Self {
+        Self { inner, runtime }
+    }
+
+    /// Same as [`statistics`](AsyncTimeSeriesStreamResults::statistics) in the async API: the
+    /// query's statistics, read before the first result.
+    pub fn statistics(&self) -> Option<&StreamQueryStatistics> {
+        self.inner.statistics()
+    }
+}
+
+impl<R: TimeSeriesQueryStreamResult> Iterator for TimeSeriesStreamResults<R> {
+    type Item = Result<TimeSeriesStreamResult<R>>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        let result = self.runtime.block_on(self.inner.next())?;
+        Some(result.map(|result| TimeSeriesStreamResult {
+            id: result.id,
+            change_vector: result.change_vector,
+            metadata: result.metadata,
+            entries: TimeSeriesEntryStream::new(result.entries, self.runtime.clone()),
+        }))
+    }
+}
+
+impl<R> fmt::Debug for TimeSeriesStreamResults<R> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         fmt::Debug::fmt(&self.inner, f)
     }

@@ -39,12 +39,13 @@ pub use revisions::{
 };
 pub use stream::{
     LoadStartingWithIntoStreamBuilder, StreamIntoBuilder, StreamQueryBuilder, StreamResults,
-    StreamStartsWithBuilder,
+    StreamStartsWithBuilder, TimeSeriesEntryStream, TimeSeriesStreamResult,
+    TimeSeriesStreamResults,
 };
 pub use time_series::{
     SessionDocumentIncrementalTimeSeries, SessionDocumentRollupTypedTimeSeries,
     SessionDocumentTimeSeries, SessionDocumentTypedIncrementalTimeSeries,
-    SessionDocumentTypedTimeSeries, TimeSeriesGetBuilder,
+    SessionDocumentTypedTimeSeries, TimeSeriesGetBuilder, TimeSeriesStreamBuilder,
 };
 
 use crate::blocking::DocumentStore;

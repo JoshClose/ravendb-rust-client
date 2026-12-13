@@ -217,6 +217,17 @@ raw values. Both are in `ravendb_client::documents::queries::time_series`. The R
 inside of C#'s `RavenQuery.TimeSeries(...)`, such as `from HeartRate between $start and
 $end group by '1 hour' select max()`.
 
+`TypedTimeSeriesRawResult<V>` and `TypedTimeSeriesAggregationResult<V>` read the same
+results into a [`TimeSeriesValues`](../document-extensions/time-series.md#typed-entries)
+type `V` (C#'s `TimeSeriesRawResult<T>` and `TimeSeriesAggregationResult<T>`): the entries
+of the first have their values in `value`, and the ranges of the second have `max()`,
+`min()`, `first()`, `last()`, `sum()`, `average()` and `count()`, each a `V`. An
+aggregation the query didn't select is an error.
+
+A time series can be long. `stream_time_series()` in place of `to_list()` reads the
+results from the server entry by entry; see
+[Streaming](../client-api/streaming.md#time-series).
+
 ## Lazy queries
 
 `lazily()`, `count_lazily()` and `long_count_lazily()` queue a query instead of sending

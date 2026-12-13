@@ -10,12 +10,16 @@ use super::document_query_customization::DocumentQueryCustomization;
 use super::group_by_document_query::GroupByDocumentQuery;
 use super::method_call::MethodCall;
 use super::query_result_mode::{Projected, QueryResultMode, Tracked};
-use super::stream::{StreamResults, stream_entities, stream_projections, stream_query_into};
+use super::stream::{
+    StreamResults, TimeSeriesStreamResults, stream_entities, stream_projections, stream_query_into,
+    stream_time_series,
+};
 use super::tokens::WhereOperator;
 use super::{Lazy, OrderingType, QueryStatistics};
 use crate::documents::queries::explanation::{ExplanationOptions, Explanations};
 use crate::documents::queries::highlighting::{HighlightingOptions, Highlightings};
 use crate::documents::queries::parameters::{ParameterValue, to_parameter};
+use crate::documents::queries::time_series::TimeSeriesQueryStreamResult;
 use crate::documents::queries::timings::QueryTimings;
 use crate::documents::queries::{
     FieldPath, GroupBy, IndexQuery, ProjectionBehavior, QueryData, QueryOperator, QueryResult,
@@ -1080,9 +1084,57 @@ impl<'s, P: DeserializeOwned + Send + 'static> DocumentQuery<'s, P, Projected> {
     /// [entity version](DocumentQuery::stream). A time-series query streams
     /// [`TimeSeriesRawResult`](crate::documents::queries::time_series::TimeSeriesRawResult)s
     /// or [`TimeSeriesAggregationResult`](crate::documents::queries::time_series::TimeSeriesAggregationResult)s
-    /// (C#'s `TimeSeriesStreamResult`).
+    /// with all their entries;
+    /// [`stream_time_series`](DocumentQuery::stream_time_series) reads the entries one by
+    /// one (C#'s `TimeSeriesStreamResult`).
     pub async fn stream(self) -> Result<StreamResults<P>> {
         stream_projections(self.inner.into_stream_parts()?).await
+    }
+}
+
+impl<'s, R: TimeSeriesQueryStreamResult> DocumentQuery<'s, R, Projected> {
+    /// Port of `Advanced.StreamAsync(query)` for a time-series query (C#'s
+    /// `IAsyncTimeSeriesSessionStreamOperations<T>`, and its `out StreamQueryStatistics`):
+    /// streams the results of a query that selects a time series
+    /// ([`select_time_series`](DocumentQuery::select_time_series)), a
+    /// [`TimeSeriesStreamResult`](crate::documents::commands::TimeSeriesStreamResult) per
+    /// document, whose entries are read from the response one by one.
+    ///
+    /// The result type the query selected says what the entries are:
+    /// [`TimeSeriesRawResult`](crate::documents::queries::time_series::TimeSeriesRawResult)
+    /// streams [`TimeSeriesEntry`](crate::documents::operations::time_series::TimeSeriesEntry)s,
+    /// [`TimeSeriesAggregationResult`](crate::documents::queries::time_series::TimeSeriesAggregationResult)
+    /// streams [`TimeSeriesRangeAggregation`](crate::documents::queries::time_series::TimeSeriesRangeAggregation)s,
+    /// and their typed forms stream typed entries.
+    ///
+    /// ```no_run
+    /// # use ravendb_client::prelude::*;
+    /// # #[derive(Debug, serde::Serialize, serde::Deserialize, Document)]
+    /// # struct User { id: Option<String>, name: String, age: i32 }
+    /// use futures_util::TryStreamExt;
+    /// use ravendb_client::documents::queries::time_series::TimeSeriesRawResult;
+    ///
+    /// # async fn demo(session: &mut DocumentSession) -> ravendb_client::Result<()> {
+    /// let mut results = session
+    ///     .query::<User>()
+    ///     .where_greater_than("age", 17)
+    ///     .select_time_series::<TimeSeriesRawResult>("from HeartRates")
+    ///     .stream_time_series()
+    ///     .await?;
+    /// while let Some(mut result) = results.try_next().await? {
+    ///     while let Some(entry) = result.entries.try_next().await? {
+    ///         println!("{:?} {}: {:?}", result.id, entry.timestamp, entry.values);
+    ///     }
+    /// }
+    /// # Ok(())
+    /// # }
+    /// ```
+    ///
+    /// [`stream`](Self::stream) reads each result whole instead (C#'s `Result.Results`).
+    /// Counts as a session request; see the [entity version](DocumentQuery::stream) for
+    /// what streams don't do.
+    pub async fn stream_time_series(self) -> Result<TimeSeriesStreamResults<R>> {
+        stream_time_series(self.inner.into_stream_parts()?).await
     }
 }
 

@@ -54,6 +54,34 @@ metadata that it has no such time series, a read returns no entries without a re
 `include_document()` and `include_tags()` on `get()` also load the document, or the
 documents whose ids are the entries' tags, into the session in the same request.
 
+### Streaming entries
+
+`get()` returns the entries as a `Vec`, a page at a time for a long time series.
+`stream()` reads them from the server one by one while the response arrives, so a time
+series of any length takes the memory of one entry. Await the builder for a
+`TimeSeriesEntryStream`, and read it with `StreamExt` or `TryStreamExt` from the `futures`
+or `futures-util` crate:
+
+```rust
+{{#include ../../examples/src/time_series.rs:session_stream}}
+```
+
+- `from(timestamp)` and `to(timestamp)` bound the range, both inclusive. Without them the
+  stream covers the whole time series.
+- `offset(chrono::TimeDelta)` makes the server add a time to every timestamp it returns,
+  such as a time zone's offset from UTC (negative west of it). The range still selects by
+  the stored timestamps. The entries then hold local times: `timestamp` is that local time
+  written as UTC.
+- Every handle streams its own entry type: `TimeSeriesEntry`, `TypedTimeSeriesEntry<T>`
+  from the [typed](#typed-entries) handles and `TimeSeriesRollupEntry<T>` from the
+  [rollup](#rollups) handle.
+- A document or a time series that doesn't exist gives an empty stream.
+- A stream doesn't read or fill the session's cache, and it doesn't count as one of the
+  session's requests. It holds an HTTP connection until you read it to the end or drop it.
+
+A query that selects a time series streams the entries of every matching document the same
+way; see [Streaming](../client-api/streaming.md#time-series).
+
 ### Including time series in a load
 
 Loads can bring time-series ranges along (`include_time_series`,
@@ -251,6 +279,7 @@ client also reports as an invalid response.
 | `session.TimeSeriesFor(id, name).Append(timestamp, value, tag)` | `session.time_series_for(id, name)?.append_with_tag(timestamp, [value], tag)?` |
 | `.Delete(from, to)` / `.Delete()` / `.Delete(at)` | `.delete_range(from, to)?` / `.delete_all()?` / `.delete_at(at)?` |
 | `await ts.GetAsync(from, to, i => i.IncludeTags(), start, pageSize)` | `ts.get().from(..).to(..).include_tags().start(..).page_size(..).await?` |
+| `await ts.StreamAsync(from, to, offset)` | `ts.stream().from(..).to(..).offset(..).await?`, a `Stream` of entries |
 | `[TimeSeriesValue(0)] public double Open;` | `#[time_series_value(0)] open: f64` on a `#[derive(TimeSeriesValues)]` struct |
 | `session.TimeSeriesFor<StockPrice>(id)` | `session.typed_time_series_for::<StockPrice>(id, None)?` |
 | `session.TimeSeriesRollupFor<StockPrice>(id, policy)` | `session.time_series_rollup_for::<StockPrice>(id, policy, None)?` |
@@ -259,4 +288,3 @@ client also reports as an invalid response.
 | `store.TimeSeries.Register<User, StockPrice>()` | `store.time_series().register_type::<User, StockPrice>(None).await?` |
 
 Results that C# leaves `null` when the document or time series is missing are `Option`s.
-Session reads don't stream yet (`Stream`/`StreamAsync`).
