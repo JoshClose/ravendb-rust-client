@@ -859,7 +859,13 @@ fn subscription_workers_run_synchronous_processors() -> TestResult {
         ]
     );
     assert!(run.wait_timeout(Duration::from_millis(100)).is_none());
+    let (closed, was_closed) = mpsc::channel();
+    let _registration = worker.on_closed(move || {
+        let _ = closed.send(());
+    });
+    assert!(was_closed.try_recv().is_err());
     worker.close();
+    was_closed.try_recv().expect("the closed handler ran");
     run.wait_timeout(WAIT).expect("stopped")?;
 
     let mut session = store.open_session()?;

@@ -340,6 +340,12 @@ impl<T: Send + Sync + 'static> SubscriptionWorker<T> {
     ) -> EventRegistration {
         self.inner.on_unexpected_subscription_error(handler)
     }
+
+    /// Same as [`on_closed`](AsyncSubscriptionWorker::on_closed) in the async API. The handler
+    /// runs inside the store's runtime: it must not call the blocking API.
+    pub fn on_closed(&self, handler: impl Fn() + Send + Sync + 'static) -> EventRegistration {
+        self.inner.on_closed(handler)
+    }
 }
 
 /// The error a processor result gets when the processor thread is gone.

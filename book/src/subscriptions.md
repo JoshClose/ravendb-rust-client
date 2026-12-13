@@ -66,7 +66,11 @@ subscription's script couldn't process; `exception_message()` says why.
 already tracks the batch's documents and included documents, so loading them makes no
 request, and changing an item's `Doc` and calling `save_changes` saves it. A batch opens one
 session. Its options can't set a database or a request executor, and only single-node
-transactions are supported.
+transactions are supported. A session opened with `no_tracking` gets nothing from the batch.
+
+The session's requests go through a request executor the worker creates for its node. The
+handlers of `store.on_request_executor_created` run for that executor too, so request events
+registered there (`on_before_request` and the others) also see what batch sessions send.
 
 Use `serde_json::Value` as `T` to receive documents of any shape, such as projections.
 
@@ -133,7 +137,9 @@ call `unregister()` on it to remove the handler.
   The handler returns a future, which the worker awaits before it goes on;
 - `on_subscription_connection_retry`: the worker is about to reconnect after an error;
 - `on_unexpected_subscription_error`: an error the worker doesn't recognize (it reconnects);
-- `on_established`: the server accepted the worker's connection.
+- `on_established`: the server accepted the worker's connection;
+- `on_closed`: the worker was closed, by `close`, `close_without_waiting` or the store
+  closing. It runs once. Dropping a worker without closing it doesn't run it.
 
 ```rust
 {{#include ../examples/src/subscriptions.rs:hooks}}
@@ -157,6 +163,18 @@ call `unregister()` on it to remove the handler.
   `drop_subscription_worker(&worker)` closes one worker's.
 - `delete(name)` deletes the subscription.
 
+### Trying a query
+
+The server can run a subscription query without creating a subscription and return the
+documents it would send; the Studio's subscription test uses this. The request body is a
+`SubscriptionTryout`: the query, optionally the change vector to start from and how archived
+documents are treated. Like the C# client, this client has the type but no command for the
+endpoint. A command of your own can send it:
+
+```rust
+{{#include ../examples/src/subscriptions.rs:tryout}}
+```
+
 ## Revisions
 
 With revisions turned on for a collection, a subscription can process changes rather than
@@ -178,6 +196,11 @@ certificate, and the server must present the certificate it announced. The worke
 compresses the connection with zstd when the server supports it; turn compression off with
 the `disable_tcp_compression` convention.
 
+On a [sharded database](sharding.md), the worker connects to an orchestrator node, which
+reads from the shards and sends the documents on. The worker, its batches and their sessions
+work as on any other database. A subscription that uses something the server doesn't support
+with sharding stops its worker with `Error::NotSupportedInSharding`.
+
 Subscriptions work the same way on RavenDB 6.2 and 7.2.
 
 ## Coming from C#
@@ -192,5 +215,6 @@ Subscriptions work the same way on RavenDB 6.2 and 7.2.
 | `worker.Run(batch => …)` | `worker.run(\|batch\| async move { … })` |
 | `await worker.DisposeAsync()` | `worker.close().await` |
 | `worker.AfterAcknowledgment += …` | `worker.on_after_acknowledgment(…)` |
+| `worker.OnDisposed += …` | `worker.on_closed(…)` |
 | `GetSubscriptionStateAsync`, `GetSubscriptionsAsync` | `subscription_state`, `subscriptions` |
 | `DropConnectionAsync`, `DropSubscriptionWorkerAsync` | `drop_connection`, `drop_subscription_worker` |

@@ -61,6 +61,9 @@ shards of prefixed settings (`by_prefix`, `by_prefixes`):
 {{#include ../examples/src/sharding.rs:session}}
 ```
 
+[Data subscriptions](subscriptions.md) work on a sharded database too: a worker connects to
+an orchestrator, which reads the subscription's documents from the shards.
+
 ## Prefixed sharding
 
 A prefixed setting keeps all documents whose ids start with a prefix on chosen shards, for
