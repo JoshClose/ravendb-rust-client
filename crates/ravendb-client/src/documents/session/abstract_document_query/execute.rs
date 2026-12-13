@@ -175,8 +175,8 @@ impl AdvancedSessionOperations {
     /// `stream_raw_query`: C#'s `StreamAsync(query)`, which goes through
     /// `InitializeQueryOperation`). There is no query builder to customize, so the handlers
     /// customize a raw query with the same RQL, and what they changed is applied to
-    /// `index_query`: waiting for non-stale results, caching, the projection behavior and
-    /// their `BeforeQueryExecuted` callbacks. Returns the `AfterStreamExecuted` callbacks
+    /// `index_query`: waiting for non-stale results, caching, the projection behavior, the
+    /// query tag (RavenDB 7.2) and their `BeforeQueryExecuted` callbacks. Returns the `AfterStreamExecuted` callbacks
     /// they added, for the stream to run.
     pub(crate) fn invoke_before_query_for_stream(
         &mut self,
@@ -200,6 +200,10 @@ impl AdvancedSessionOperations {
         }
         if let Some(behavior) = query.projection_behavior {
             index_query.projection_behavior = Some(behavior);
+        }
+        // 7.2: `WithTag` from a handler, which C#'s `GetIndexQuery` writes to `IndexQuery.Tag`.
+        if let Some(tag) = query.query_tag() {
+            index_query.tag = Some(tag.to_owned());
         }
         for callback in &mut query.before_query_executed {
             callback(index_query);
@@ -402,6 +406,70 @@ mod tests {
             .err()
             .expect("raw query");
         assert!(matches!(error, Error::InvalidOperation { .. }), "{error}");
+    }
+
+    // 7.2: IDocumentQueryCustomization.WithTag from an OnBeforeQuery handler reaches the
+    // query that is sent, for a built query, a lazy one and a stream.
+    #[test]
+    fn a_handler_tags_the_query() {
+        use crate::documents::queries::IndexQuery;
+
+        let store = offline_store();
+        let _store_level = store.on_before_query(|event| {
+            event.query_customization().with_tag("from-the-store");
+        });
+        let mut session = store.open_session().expect("session");
+        let mut query = session.query::<User>();
+        assert_eq!(query.index_query().expect("index query").tag, None);
+        let operation = query.inner.initialize_query_operation().expect("operation");
+        assert_eq!(
+            operation.index_query().tag.as_deref(),
+            Some("from-the-store")
+        );
+        drop(query);
+        // The query's own tag is set before the handlers run, so theirs replaces it; a
+        // session handler runs after the store's.
+        let session_level = session.advanced().on_before_query(|event| {
+            event.query_customization().with_tag("from-the-session");
+        });
+        let mut query = session.query::<User>().with_tag("mine");
+        let operation = query.inner.initialize_query_operation().expect("operation");
+        assert_eq!(
+            operation.index_query().tag.as_deref(),
+            Some("from-the-session")
+        );
+        drop(query);
+
+        // A query streamed as an `IndexQuery` gets the handlers' tag too.
+        let mut index_query = IndexQuery::new("from Users");
+        session
+            .advanced
+            .invoke_before_query_for_stream(&mut index_query)
+            .expect("customized");
+        assert_eq!(index_query.tag.as_deref(), Some("from-the-session"));
+        session_level.unregister();
+
+        // A blank tag fails the query, as `with_tag` on the query does.
+        let _blank = session.advanced().on_before_query(|event| {
+            event.query_customization().with_tag(" ");
+        });
+        let mut query = session.query::<User>();
+        let error = query
+            .inner
+            .initialize_query_operation()
+            .expect_err("a blank tag");
+        assert!(
+            matches!(&error, Error::InvalidArgument { message }
+                if message == "Query tag cannot be null or whitespace. (Parameter 'tag')"),
+            "{error}"
+        );
+        drop(query);
+        let error = session
+            .advanced
+            .invoke_before_query_for_stream(&mut IndexQuery::new("from Users"))
+            .err()
+            .expect("a blank tag");
+        assert!(matches!(error, Error::InvalidArgument { .. }), "{error}");
     }
 
     #[tokio::test]
