@@ -498,31 +498,31 @@ async fn the_session_stores_attachments_with_parameters() -> TestResult {
 
     let mut session = store.open_session()?;
     let mut attachments = session.advanced().attachments();
-    attachments
-        .store_with_parameters(
-            "users/1",
-            StoreAttachmentParameters::new("doc.pdf", vec![4, 5, 6])?
-                .content_type("application/pdf")
-                .remote_parameters(RemoteAttachmentParameters::new(identifier, at)?),
-        )
-        .await?;
-    // Content from a stream is read when it is stored.
+    attachments.store_with_parameters(
+        "users/1",
+        StoreAttachmentParameters::new("doc.pdf", vec![4, 5, 6])?
+            .content_type("application/pdf")
+            .remote_parameters(RemoteAttachmentParameters::new(identifier, at)?),
+    )?;
+    // Content from a stream is read while `save_changes` sends the batch.
     let stream = ravendb_client::http::StreamBody::from_reader(&b"\x07\x08"[..]);
-    attachments
-        .store_with_parameters(
-            "users/1",
-            StoreAttachmentParameters::new("local.bin", stream.clone())?,
-        )
-        .await?;
-    let reused = attachments
+    attachments.store_with_parameters(
+        "users/1",
+        StoreAttachmentParameters::new("local.bin", stream.clone())?,
+    )?;
+    assert!(!stream.is_consumed());
+    session.save_changes().await?;
+    assert!(stream.is_consumed());
+    // A stream is sent once.
+    let reused = session
+        .advanced()
+        .attachments()
         .store_with_parameters(
             "users/1",
             StoreAttachmentParameters::new("again.bin", stream)?,
         )
-        .await
         .unwrap_err();
     assert!(matches!(reused, Error::InvalidOperation { .. }), "{reused}");
-    session.save_changes().await?;
 
     for (name, content, content_type, remote) in [
         ("doc.pdf", &[4u8, 5, 6][..], "application/pdf", true),

@@ -301,6 +301,79 @@ pub fn stamp_writes(store: &DocumentStore) -> EventRegistration {
 }
 // ANCHOR_END: events
 
+// ANCHOR: before_query
+/// Counts a company's orders in a session whose queries all wait for their indexes, so
+/// the count includes orders that were saved a moment ago.
+pub async fn count_orders_of(store: &DocumentStore, company_id: &str) -> Result<usize> {
+    let mut session = store.open_session()?;
+    let _wait = session.advanced().on_before_query(|event| {
+        event.query_customization().wait_for_non_stale_results(None);
+    });
+
+    let orders = session
+        .query::<Order>()
+        .where_equals("Company", company_id)
+        .await?;
+    Ok(orders.len())
+}
+// ANCHOR_END: before_query
+
+// ANCHOR: custom_command
+use ravendb_client::documents::commands::batches::{CommandData, CommandType};
+use ravendb_client::documents::session::AdvancedSessionOperations;
+use serde_json::value::RawValue;
+
+/// A batch command of our own: a patch that waives an order's freight.
+#[derive(Debug)]
+pub struct WaiveFreight {
+    id: String,
+    return_document: bool,
+}
+
+impl CommandData for WaiveFreight {
+    fn id(&self) -> Option<&str> {
+        Some(&self.id)
+    }
+
+    fn command_type(&self) -> CommandType {
+        CommandType::Patch
+    }
+
+    fn to_json(&self, _conventions: &DocumentConventions) -> Result<Box<RawValue>> {
+        let command = serde_json::json!({
+            "Id": self.id,
+            "ChangeVector": null,
+            "Patch": { "Script": "this.Freight = 0;", "Values": {} },
+            "Type": "PATCH",
+            "ReturnDocument": self.return_document,
+        });
+        Ok(serde_json::value::to_raw_value(&command).expect("an object is valid JSON"))
+    }
+
+    /// Runs when `save_changes` builds its batch. If the session has the order loaded,
+    /// ask the server for the patched document, so the session can update its entity.
+    fn on_before_save_changes(&mut self, session: &AdvancedSessionOperations) -> Result<()> {
+        self.return_document = session.is_loaded(&self.id);
+        Ok(())
+    }
+}
+
+/// Waives the freight of an order the session loaded. Returns the freight of the entity
+/// after the save: the session updated it from the patched document.
+pub async fn waive_freight(store: &DocumentStore, order_id: &str) -> Result<f64> {
+    let mut session = store.open_session()?;
+    let order = session.load::<Order>(order_id).await?.expect("exists");
+
+    session.advanced().defer(WaiveFreight {
+        id: order_id.to_owned(),
+        return_document: false,
+    });
+    session.save_changes().await?;
+
+    Ok(order.read().freight)
+}
+// ANCHOR_END: custom_command
+
 // ANCHOR: options
 /// A read-only session for a report: no tracking, so loads never hit the identity map and
 /// entities can be taken out of their handles.
@@ -492,6 +565,7 @@ mod tests {
         let company_id = first_steps(&store).await?;
         assert_eq!(company_id, "companies/1-A");
         let order_id = "orders/1-A";
+        assert_eq!(count_orders_of(&store, &company_id).await?, 1);
 
         assert_eq!(
             raise_freight(&store, order_id).await?.as_deref(),
@@ -546,6 +620,7 @@ mod tests {
             },
         )
         .await?;
+        assert_eq!(waive_freight(&store, order_id).await?, 0.0);
         delete_orders(&store, order_id, "orders/2").await?;
         let mut session = store.open_session()?;
         assert!(!session.advanced().exists(order_id).await?);

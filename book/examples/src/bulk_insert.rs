@@ -114,6 +114,35 @@ pub async fn insert_sensor(store: &DocumentStore, photo: Vec<u8>) -> Result<()> 
 }
 // ANCHOR_END: extensions
 
+// ANCHOR: typed_time_series
+use ravendb_client::TimeSeriesValues;
+
+/// The values of a reading: value 0 is the temperature, value 1 the pressure.
+#[derive(Debug, Default, Clone, PartialEq, TimeSeriesValues)]
+pub struct Reading {
+    #[time_series_value(0)]
+    pub celsius: f64,
+    #[time_series_value(1)]
+    pub bar: f64,
+}
+
+/// Appends readings, a minute apart, to the `Readings` time series of `sensors/1`.
+pub async fn insert_readings(store: &DocumentStore, readings: &[Reading]) -> Result<()> {
+    let start = parse_date_time("2024-05-01T09:00:00Z")?;
+    let mut bulk_insert = store.bulk_insert()?;
+    {
+        // Without a name, the time series is named after the type: "Readings".
+        let mut series = bulk_insert.typed_time_series_for::<Reading>("sensors/1", None)?;
+        for (minute, reading) in readings.iter().enumerate() {
+            let at = start + Duration::from_secs(60 * minute as u64);
+            series.append_with_tag(at, reading, "probes/a").await?;
+        }
+    }
+    bulk_insert.finish().await?;
+    Ok(())
+}
+// ANCHOR_END: typed_time_series
+
 // ANCHOR: stream_attachment
 use ravendb_client::http::StreamBody;
 
@@ -222,6 +251,25 @@ mod tests {
             .await?
             .expect("time series");
         assert_eq!(readings.entries.len(), 3);
+        let measured = [
+            Reading {
+                celsius: 61.5,
+                bar: 2.1,
+            },
+            Reading {
+                celsius: 62.0,
+                bar: 2.2,
+            },
+        ];
+        insert_readings(&store, &measured).await?;
+        let mut session = store.open_session()?;
+        let stored = session
+            .typed_time_series_for::<Reading>("sensors/1", None)?
+            .get()
+            .await?
+            .expect("time series");
+        let values: Vec<Reading> = stored.into_iter().map(|entry| entry.value).collect();
+        assert_eq!(values, measured);
         let photo = store
             .operations()
             .send(GetAttachmentOperation::new("sensors/1", "photo.jpg"))

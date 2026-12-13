@@ -5,6 +5,51 @@ upstream RavenDB.Client version it is synced to. Release headings are
 `## <crate version> (<date>)`; the release workflow publishes that section as the
 GitHub Release notes.
 
+## Unreleased
+
+Closes the gaps that `PARITY.md` listed as `partial` and that were not deliberate
+differences, merged forward from the `6.2.x` series and completed for 7.2. Synced to
+RavenDB.Client 7.2.11.
+
+- **Breaking:** session attachments are streamed. `attachments().store_stream` and
+  `attachments().store_with_parameters` are no longer `async` and no longer read a stream
+  into memory: the stream is read while `save_changes` sends the batch (the blocking
+  `store_stream` needs `Read + Send + 'static`). `store`, `store_for` and
+  `PutAttachmentCommandData::new` take bytes or a stream (`impl Into<AttachmentContent>`),
+  and `CommandData::attachment_content` returns `Option<&AttachmentContent>` (`None` for
+  content that is in remote storage). A stream is sent once: a batch can't be sent again
+  after one of its streams was read, and a used stream is refused (in bulk insert too). The
+  commands part of a multipart batch is compressed as the conventions say.
+- AI conversations send their attachments the same way. `AiConversation::add_attachment`
+  takes bytes or a stream (`impl Into<AttachmentContent>`), which is read while the turn is
+  sent, and the JSON parts of a turn with attachments are compressed as the conventions
+  say, as the C# client sends them. A turn can't be sent again after one of its streams
+  was read.
+- **Breaking:** the subscription worker's `on_established` event is named
+  `on_established_subscription_connection`, as in C# and like the worker's other events.
+- The `on_before_query` event on the store and the session (`BeforeQueryEvent`), which can
+  change a query's customization before it is sent, its tag (`with_tag`) included;
+  `advanced().store_identifier()`.
+- `CommandData::on_before_save_changes`, so a custom deferred command gets the call the
+  built-in ones get. A deferred `DeletePrefixedCommandData` now raises `on_before_delete`.
+- Time series are streamed entry by entry: `stream()` on the session's time-series handles
+  (plain, typed, incremental and rollup) reads one document's series, and
+  `stream_time_series()` on `DocumentQuery` and `RawDocumentQuery` reads the series of each
+  query result. The typed query results `TypedTimeSeriesRawResult`,
+  `TypedTimeSeriesAggregationResult` and `TypedTimeSeriesRangeAggregation` are new.
+- Bulk insert has the typed time-series writer: `typed_time_series_for::<V>(id, name)`.
+- Document metadata: the `MetadataExt` trait gives every metadata map the typed getters
+  (`get_string`, `get_object`, `get_objects`, …), and `MetadataDictionary` changes nested
+  objects in place (`get_object_mut`, `get_objects_mut`). `MetadataDictionary::clear` now
+  keeps the reserved keys (`@collection`, `@id`, …) as C# does; an `insert` of the same
+  value and a `remove` of a missing key no longer count as changes.
+- Subscriptions: the `SubscriptionTryout` DTO; `SubscriptionWorker::on_closed`, which runs
+  after the worker's status became `Stopped`; the store's request events now run for the
+  sessions a batch opens; a worker no longer redirects to a node with recorded failures,
+  and it acknowledges an empty batch with the previous batch's change vector, as C# does.
+  `enable` and `disable` send `ToggleOngoingTaskStateOperation`.
+- The blocking API has the same additions.
+
 ## 7.2.0-alpha.2 (2026-12-13)
 
 The second pre-release of this line. It adds the two areas that were deferred at

@@ -189,7 +189,8 @@ Other ways to control what gets saved, all in `advanced()`:
   value; loading the id again sends a request.
 - `clear()`: forget everything (entities, includes, deletions, deferred commands).
 - `refresh(&doc)`: reload the entity from the server, in place, discarding unsaved changes.
-- `metadata_for(&doc)`: the document's `@metadata`; changes to it are saved.
+- `metadata_for(&doc)`: the document's `@metadata`; changes to it are saved (see
+  [Document metadata](metadata.md)).
   `change_vector_for`, `last_modified_for`, `counters_for` (the names of its counters, as
   of the last load or save) and `get_document_id` read single values.
 
@@ -246,6 +247,21 @@ request:
 to the next `save_changes`. A deferred patch of a tracked document updates the entity with
 the patched document after the save.
 
+A deferred command can also be a type of your own that implements `CommandData` and writes
+the JSON the server's batch endpoint expects. When `save_changes` builds its batch, the
+session calls each deferred command's `on_before_save_changes` with the session, read-only.
+The command may look at the session and change itself before it is written. This is how
+`PatchCommandData` asks for the patched document only when the session has the document
+loaded, and how a deferred `DeleteCommandData` raises `on_before_delete`. The default
+implementation does nothing:
+
+```rust
+{{#include ../../examples/src/session.rs:custom_command}}
+```
+
+If `on_before_save_changes` returns an error, `save_changes` fails with it before anything
+is sent, and the session keeps its changes and its deferred commands.
+
 ## Events
 
 Handlers registered on the store run in every session opened afterwards; the same methods
@@ -261,6 +277,7 @@ on `advanced()` register handlers for one session. Each registration returns an
 | `on_before_store` | before `save_changes` writes an entity; may change it and its metadata |
 | `on_after_save_changes` | for each document `save_changes` wrote |
 | `on_before_delete` | before `save_changes` deletes a document |
+| `on_before_query` | before a query is built and sent; may change the query's settings |
 | `on_before_conversion_to_document` / `on_after_conversion_to_document` | around serializing an entity |
 | `on_before_conversion_to_entity` / `on_after_conversion_to_entity` | around deserializing a document |
 | `on_session_created` (store only) | when a session opens, before `open_session` returns it |
@@ -269,6 +286,37 @@ on `advanced()` register handlers for one session. Each registration returns an
 Handlers get the entity type-erased: `event.entity::<Order>()` and
 `event.entity_mut::<Order>()` return `Some` for orders. Handlers run while the session
 borrows the entity, so they must not use its handle.
+
+### Before a query
+
+An `on_before_query` handler gets the session, read-only (`event.session()`), and the
+query's settings (`event.query_customization()`), the same ones `customize` changes on a
+single query: `wait_for_non_stale_results`, `no_caching`, `no_tracking`, `projection`,
+`random_ordering`, and the `before_query_executed`, `after_query_executed` and
+`after_stream_executed` callbacks. What the handler changes applies to the query that is
+sent:
+
+```rust
+{{#include ../../examples/src/session.rs:before_query}}
+```
+
+The handler runs once for each query that is awaited (including `first`, `single`, `any`
+and `count`), queued with `lazily` or `count_lazily`, or streamed with `stream`, for
+document queries and raw queries alike. It doesn't run for `stream_into`, for aggregation
+and suggestion queries, or for `index_query()`, which only builds the query. The C# client
+draws the same line.
+
+Three things to keep in mind:
+
+- A `before_query_executed` callback added by a handler runs after the query's own, and
+  may rewrite the `IndexQuery` (its RQL text and parameters) before it is sent. The
+  customization has no `where_…` methods.
+- A stream can't wait for non-stale results, and a lazy query can't run
+  `after_query_executed` callbacks. A handler that asks for either makes those queries
+  fail, exactly as if the query had asked.
+- `advanced().stream_query(index_query)` and `stream_raw_query(rql)` have no query builder.
+  For them the handler customizes a raw query with the same RQL, and its changes are
+  applied to the `IndexQuery` that is streamed.
 
 ## Session options
 

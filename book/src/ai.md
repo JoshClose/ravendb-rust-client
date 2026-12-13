@@ -106,9 +106,11 @@ it took.
   the turn fails with `Error::Concurrency`, and the conversation takes the actual change
   vector, so you can run again.
 - `add_attachment` attaches a file to the conversation for the model to read, and
-  `copy_attachment_from` copies one from a document. `add_artificial_action_with_response`
-  adds a tool call and its result as if the model had made the call, to give it facts
-  without a round trip.
+  `copy_attachment_from` copies one from a document. The content is bytes or a
+  `StreamBody`, which is read while the turn is sent and only once (see
+  [Storing from a stream](document-extensions/attachments.md#storing-from-a-stream)).
+  `add_artificial_action_with_response` adds a tool call and its result as if the model had
+  made the call, to give it facts without a round trip.
 
 ### Handling actions
 

@@ -6,8 +6,9 @@
 use super::*;
 use crate::blocking::DocumentStore;
 use crate::documents::ai::{AiConversationResult, AiHandleErrorStrategy};
+use crate::documents::commands::batches::test_multipart::sent_parts;
 use crate::exceptions::Error;
-use crate::http::{RavenRequest, RavenResponse, RequestBody};
+use crate::http::{RavenRequest, RavenResponse};
 use http::{HeaderMap, StatusCode};
 use serde_json::{Value, json};
 use std::collections::VecDeque;
@@ -22,7 +23,7 @@ fn store() -> DocumentStore {
 }
 
 /// A conversation whose turns get `replies` (the turns' results), in order; returns the
-/// bodies of the requests it sent.
+/// bodies of the requests it sent (the turn's JSON, the first part of the multipart body).
 fn conversation(
     store: &DocumentStore,
     replies: Vec<Value>,
@@ -37,12 +38,10 @@ fn conversation(
     conversation
         .as_async_mut()
         .set_test_server(Box::new(move |request: &RavenRequest| {
-            let Some(RequestBody::Bytes(body)) = &request.body else {
-                panic!("a multipart body");
-            };
+            let body = sent_parts(request)[0].plain();
             seen.lock()
                 .unwrap()
-                .push(String::from_utf8_lossy(body).into_owned());
+                .push(String::from_utf8_lossy(&body).into_owned());
             let reply = replies.pop_front().expect("more turns than scripted");
             let body = if reply.get("Chunks").is_some() {
                 let mut body: String = reply["Chunks"]

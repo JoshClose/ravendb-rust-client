@@ -10,14 +10,21 @@ use crate::http::raven_command::take_result;
 use crate::http::{HttpCache, RavenCommand, RavenRequest, RequestBody, ServerNode, StreamBody};
 use crate::serde::format_date_time;
 use crate::util::escape_data_string;
-use bytes::Bytes;
+use bytes::{Bytes, BytesMut};
 
 /// The content of an attachment to store: bytes in memory, or a [`StreamBody`] read while
 /// the request is sent.
 ///
+/// It is what [`PutAttachmentOperation`], a batch's
+/// [`PutAttachmentCommandData`](crate::documents::commands::batches::PutAttachmentCommandData)
+/// and the session's
+/// [`attachments().store`](crate::documents::session::AttachmentsSessionOperations::store)
+/// take.
+///
 /// Bytes can be sent again, so a put from bytes is retried on another node when the first
 /// one fails, as C# retries with its seekable stream. A stream is read once: a put from a
-/// stream fails instead of being retried (see [`PutAttachmentCommand`]).
+/// stream fails instead of being retried (see [`PutAttachmentCommand`] and
+/// [`SingleNodeBatchCommand`](crate::documents::commands::batches::SingleNodeBatchCommand)).
 #[derive(Debug, Clone)]
 #[non_exhaustive]
 pub enum AttachmentContent {
@@ -28,8 +35,21 @@ pub enum AttachmentContent {
 }
 
 impl AttachmentContent {
-    fn is_consumed(&self) -> bool {
+    /// Whether the content is a stream a request already took.
+    pub(crate) fn is_consumed(&self) -> bool {
         matches!(self, AttachmentContent::Stream(stream) if stream.is_consumed())
+    }
+}
+
+impl From<BytesMut> for AttachmentContent {
+    fn from(value: BytesMut) -> Self {
+        AttachmentContent::Bytes(value.freeze())
+    }
+}
+
+impl From<Box<[u8]>> for AttachmentContent {
+    fn from(value: Box<[u8]>) -> Self {
+        AttachmentContent::Bytes(value.into())
     }
 }
 

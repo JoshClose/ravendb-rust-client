@@ -4,9 +4,13 @@
 use super::abstract_document_query::AbstractDocumentQuery;
 use super::document::Document;
 use super::query_result_mode::{Projected, QueryResultMode, Tracked};
-use super::stream::{StreamResults, stream_entities, stream_projections, stream_query_into};
+use super::stream::{
+    StreamResults, TimeSeriesStreamResults, stream_entities, stream_projections, stream_query_into,
+    stream_time_series,
+};
 use super::{Lazy, QueryStatistics};
 use crate::documents::queries::parameters::to_parameter;
+use crate::documents::queries::time_series::TimeSeriesQueryStreamResult;
 use crate::documents::queries::timings::QueryTimings;
 use crate::documents::queries::{IndexQuery, ProjectionBehavior, QueryOperator, QueryResult};
 use crate::exceptions::{Error, Result};
@@ -314,6 +318,41 @@ impl<'s, P: DeserializeOwned + Send + 'static> RawDocumentQuery<'s, P, Projected
     }
 }
 
+impl<'s, R: TimeSeriesQueryStreamResult> RawDocumentQuery<'s, R, Projected> {
+    /// Port of `Advanced.StreamAsync(rawQuery)` for a time-series query
+    /// (`from Users select timeseries(from HeartRates)`): streams a
+    /// [`TimeSeriesStreamResult`](crate::documents::commands::TimeSeriesStreamResult) per
+    /// document, whose entries are read from the response one by one. See
+    /// [`DocumentQuery::stream_time_series`](super::DocumentQuery::stream_time_series).
+    ///
+    /// ```no_run
+    /// # use ravendb_client::prelude::*;
+    /// # #[derive(Debug, serde::Serialize, serde::Deserialize, Document)]
+    /// # struct User { id: Option<String> }
+    /// use futures_util::TryStreamExt;
+    /// use ravendb_client::documents::queries::time_series::TimeSeriesAggregationResult;
+    ///
+    /// # async fn demo(session: &mut DocumentSession) -> ravendb_client::Result<()> {
+    /// let mut results = session
+    ///     .raw_query::<User>(
+    ///         "from Users select timeseries(from HeartRates group by '1 hour' select max())",
+    ///     )
+    ///     .as_projection::<TimeSeriesAggregationResult>()
+    ///     .stream_time_series()
+    ///     .await?;
+    /// while let Some(mut result) = results.try_next().await? {
+    ///     while let Some(range) = result.entries.try_next().await? {
+    ///         println!("{:?} {}: {:?}", result.id, range.from, range.max);
+    ///     }
+    /// }
+    /// # Ok(())
+    /// # }
+    /// ```
+    pub async fn stream_time_series(self) -> Result<TimeSeriesStreamResults<R>> {
+        stream_time_series(self.inner.into_stream_parts()?).await
+    }
+}
+
 impl<'s, T, M> RawDocumentQuery<'s, T, M> {
     /// Port of `Advanced.StreamIntoAsync(rawQuery, output)`: see
     /// [`DocumentQuery::stream_into`](super::DocumentQuery::stream_into).
@@ -321,7 +360,7 @@ impl<'s, T, M> RawDocumentQuery<'s, T, M> {
     where
         W: AsyncWrite + Unpin + Send + ?Sized,
     {
-        stream_query_into(self.inner.into_stream_parts()?, output).await
+        stream_query_into(self.inner.into_stream_into_parts()?, output).await
     }
 }
 

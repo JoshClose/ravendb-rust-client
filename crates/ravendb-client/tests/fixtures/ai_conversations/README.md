@@ -24,7 +24,11 @@ emptied and written again; nothing is written without `RAVENDB_RECORD_FIXTURES=1
 
 The requests are what the client sent, captured by the request executor's `on_before_request`
 event (`tests/support/conversations.rs`): the path includes the `raft-request-id` the request
-executor appends. The responses are the bytes the client read: only while recording, the
+executor appends. A turn with attachments has a streamed multipart body, which that event
+can't read: its body is what a local socket received when the same turn was sent to it with
+`use_http_compression` off (`tests/support/wire.rs`), so that the JSON parts are readable.
+With the default conventions, the client compresses those two parts and gives each a
+`Content-Encoding` header, as the C# client does; the server got the turn that way. The responses are the bytes the client read: only while recording, the
 operations are sent wrapped so that their commands keep the response body.
 
 Values that change with every recording: change vectors (the database id), `Elapsed`,
@@ -39,7 +43,7 @@ Each folder is one scenario (one test):
 | File | What |
 |---|---|
 | `turn_<n>.request.json` | The step's request from the client: `method`, `path` (the database written as `{database}`) and `body`. With attachments, also `content_type` and `attachment_commands` (the second multipart part). The recorder sorts object keys; the client, like C#, writes `ActionResponses`, `ArtificialActions`, `CreationOptions`, `UserPrompt`, then `OutputOptions`. |
-| `turn_<n>.request.multipart` | The multipart body of a step with attachments, as the client sent it: the body and the attachment commands (parts without headers, uncompressed), then one `Command-Type: AttachmentStream` part per attachment. |
+| `turn_<n>.request.multipart` | The multipart body of a step with attachments, as the client sends it with `use_http_compression` off: the body and the attachment commands (parts without headers, uncompressed), then one `Command-Type: AttachmentStream` part per attachment. |
 | `turn_<n>.response.json` | The server's response body, byte for byte. |
 | `turn_<n>.response.ndjson` | A streamed response, byte for byte: each line (ending with CRLF) is a JSON string with the next piece of the streamed property, and the last line is the result object, or the error object when the step failed after streaming started. |
 | `model_exchanges.json` | Every call the server made to the fake model, in order: the request (`method`, `path`, `headers` with the port in `Host` written as `<port>`, the body parsed) and the fake model's response (`status`, `content_type`, `body`; a stream is the server-sent events as text). |

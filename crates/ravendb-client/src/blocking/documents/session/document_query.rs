@@ -6,7 +6,7 @@
 //! the query and block until it returns.
 
 use super::Lazy;
-use super::stream::{StreamResults, SyncWriter};
+use super::stream::{StreamResults, SyncWriter, TimeSeriesStreamResults};
 use crate::blocking::forward_builder;
 use crate::blocking::runtime::Runtime;
 use crate::documents::indexes::spatial::{SpatialRelation, SpatialUnits};
@@ -18,6 +18,7 @@ use crate::documents::queries::spatial::{
     DynamicSpatialField, SpatialCriteria, SpatialCriteriaFactory,
 };
 use crate::documents::queries::suggestions::{SuggestionBase, SuggestionBuilder, SuggestionResult};
+use crate::documents::queries::time_series::TimeSeriesQueryStreamResult;
 use crate::documents::queries::timings::QueryTimings;
 use crate::documents::queries::vector::{VectorSearchField, VectorSearchOptions};
 use crate::documents::queries::{
@@ -528,6 +529,16 @@ impl<P: DeserializeOwned + Send + 'static> DocumentQuery<'_, P, Projected> {
     pub fn stream(self) -> Result<StreamResults<P>> {
         let results = self.runtime.block_on(self.inner.stream())?;
         Ok(StreamResults::new(results, self.runtime.clone()))
+    }
+}
+
+impl<R: TimeSeriesQueryStreamResult> DocumentQuery<'_, R, Projected> {
+    /// Same as [`stream_time_series`](AsyncDocumentQuery::stream_time_series) in the async API: the
+    /// results of a time-series query as an [`Iterator`], each with its entries as an
+    /// [`Iterator`] read from the response one by one.
+    pub fn stream_time_series(self) -> Result<TimeSeriesStreamResults<R>> {
+        let results = self.runtime.block_on(self.inner.stream_time_series())?;
+        Ok(TimeSeriesStreamResults::new(results, self.runtime.clone()))
     }
 }
 

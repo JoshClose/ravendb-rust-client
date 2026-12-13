@@ -14,6 +14,7 @@
   - [Conventions](client-api/conventions.md)
   - [Security and certificates](client-api/security.md)
 - [Session](client-api/session.md)
+  - [Document metadata](client-api/metadata.md)
 - [Operations](client-api/operations.md)
   - [Document operations](client-api/document-operations.md)
   - [Server and cluster operations](client-api/server-operations.md)

@@ -21,6 +21,7 @@ pub use crate::documents::queries::timings::QueryTimings;
 pub use crate::documents::queries::{
     FieldPath, GroupBy, ProjectionBehavior, QueryData, QueryOperator, SearchOperator,
 };
+pub use crate::documents::session::MetadataExt;
 pub use crate::documents::session::{
     AdvancedSessionOperations, AggregationDocumentQuery, CmpXchg, Doc, Document, DocumentQuery,
     DocumentSession, GroupByDocumentQuery, GroupByField, OrderingType, Projected, QueryStatistics,

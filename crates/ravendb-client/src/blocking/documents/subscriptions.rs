@@ -328,10 +328,13 @@ impl<T: Send + Sync + 'static> SubscriptionWorker<T> {
         })
     }
 
-    /// Same as [`on_established`](AsyncSubscriptionWorker::on_established) in the async API.
+    /// Same as [`on_established_subscription_connection`](AsyncSubscriptionWorker::on_established_subscription_connection) in the async API.
     /// The handler runs inside the store's runtime: it must not call the blocking API.
-    pub fn on_established(&self, handler: impl Fn() + Send + Sync + 'static) -> EventRegistration {
-        self.inner.on_established(handler)
+    pub fn on_established_subscription_connection(
+        &self,
+        handler: impl Fn() + Send + Sync + 'static,
+    ) -> EventRegistration {
+        self.inner.on_established_subscription_connection(handler)
     }
 
     /// Same as
@@ -354,6 +357,12 @@ impl<T: Send + Sync + 'static> SubscriptionWorker<T> {
         handler: impl Fn(&Error) + Send + Sync + 'static,
     ) -> EventRegistration {
         self.inner.on_unexpected_subscription_error(handler)
+    }
+
+    /// Same as [`on_closed`](AsyncSubscriptionWorker::on_closed) in the async API. The handler
+    /// runs inside the store's runtime: it must not call the blocking API.
+    pub fn on_closed(&self, handler: impl Fn() + Send + Sync + 'static) -> EventRegistration {
+        self.inner.on_closed(handler)
     }
 }
 

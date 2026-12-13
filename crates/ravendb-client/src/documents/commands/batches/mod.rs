@@ -12,6 +12,7 @@
 //! | `DeleteCommandData`, `DeletePrefixedCommandData` | [`DeleteCommandData`], [`DeletePrefixedCommandData`] |
 //! | `PatchCommandData`, `BatchPatchCommandData` | [`PatchCommandData`], [`BatchPatchCommandData`] |
 //! | `PutAttachmentCommandData`, `DeleteAttachmentCommandData`, `CopyAttachmentCommandData`, `MoveAttachmentCommandData` | [`PutAttachmentCommandData`], [`DeleteAttachmentCommandData`], [`CopyAttachmentCommandData`], [`MoveAttachmentCommandData`] |
+//! | `PutAttachmentCommandHelper` (internal) | the stream checks of [`PutAttachmentCommandData`] and [`SingleNodeBatchCommand`] (a stream is read once, where C# rewinds a seekable one) |
 //! | `CountersBatchCommandData` | [`CountersBatchCommandData`] |
 //! | `TimeSeriesBatchCommandData`, `IncrementalTimeSeriesBatchCommandData` | [`TimeSeriesBatchCommandData`], [`IncrementalTimeSeriesBatchCommandData`] |
 //! | `PutCompareExchangeCommandData`, `DeleteCompareExchangeCommandData` | [`PutCompareExchangeCommandData`], [`DeleteCompareExchangeCommandData`] |
@@ -38,8 +39,15 @@ pub use attachments::{
     CopyAttachmentCommandData, DeleteAttachmentCommandData, MoveAttachmentCommandData,
     PutAttachmentCommandData,
 };
+#[cfg(test)]
+pub(crate) mod test_multipart;
+
+#[cfg(test)]
 pub(crate) use batch_command::multipart;
 pub use batch_command::{BatchCommandResult, SingleNodeBatchCommand};
+pub(crate) use batch_command::{
+    StreamFailure, multipart_body, stream_failure_error, validate_attachment_streams,
+};
 pub use batch_options::{
     BatchOptions, IndexBatchOptions, ReplicationBatchOptions, ShardedBatchOptions,
 };

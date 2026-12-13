@@ -4,6 +4,7 @@
 use super::command_data::{CommandData, CommandType, document_to_raw, to_raw};
 use crate::documents::conventions::DocumentConventions;
 use crate::documents::operations::PatchRequest;
+use crate::documents::session::AdvancedSessionOperations;
 use crate::exceptions::{Error, Result};
 use serde::Serialize;
 use serde_json::value::RawValue;
@@ -60,12 +61,6 @@ impl PatchCommandData {
     pub fn patch(&self) -> &PatchRequest {
         &self.patch
     }
-
-    /// Port of `ReturnDocument`, which the session sets for documents it tracks
-    /// (`OnBeforeSaveChanges`).
-    pub(crate) fn set_return_document(&mut self, return_document: bool) {
-        self.return_document = return_document;
-    }
 }
 
 #[derive(Serialize)]
@@ -107,6 +102,13 @@ impl CommandData for PatchCommandData {
             create_if_missing: self.create_if_missing.as_deref(),
             return_document: self.return_document,
         })
+    }
+
+    /// Port of `OnBeforeSaveChanges`: `ReturnDocument = session.IsLoaded(Id)`, so the
+    /// session can update the entity it tracks with the patched document.
+    fn on_before_save_changes(&mut self, session: &AdvancedSessionOperations) -> Result<()> {
+        self.return_document = session.is_loaded(&self.id);
+        Ok(())
     }
 }
 
@@ -253,7 +255,8 @@ mod tests {
             r#"{"Id":"users/3","ChangeVector":"A:3-z","Patch":{"Script":"this.Name = args.name;","Values":{"name":"Jane"}},"Type":"PATCH","PatchIfMissing":{"Script":"this.Name = 'x'","Values":{}},"CreateIfMissing":{"Name":"Created"}}"#
         );
         let mut simple = PatchCommandData::new("users/3", None, PatchRequest::new("this.X = 1"));
-        simple.set_return_document(true);
+        // What `on_before_save_changes` sets for a document the session has loaded.
+        simple.return_document = true;
         assert_eq!(
             simple.to_json(&conventions).unwrap().get(),
             r#"{"Id":"users/3","ChangeVector":null,"Patch":{"Script":"this.X = 1","Values":{}},"Type":"PATCH","ReturnDocument":true}"#

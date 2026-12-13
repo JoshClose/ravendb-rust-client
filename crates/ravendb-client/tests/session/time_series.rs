@@ -3,11 +3,13 @@
 //!
 //! Ported from the Node.js client's tests (MIT): `test/Ported/TimeSeries/TimeSeriesSessionTest.ts`,
 //! `TimeSeriesTypedSession.ts`, `TimeSeriesIncludes.ts`, `TimeSeriesRangesCache.ts` and
-//! `IncrementalTimeSeriesTest.ts`. Each test names its source. Where the sources look into the
+//! `IncrementalTimeSeriesTest.ts`, and `TimeSeriesStreamingTest.ts` (streaming one time
+//! series). Each test names its source. Where the sources look into the
 //! session's cache, these tests check the number of requests instead.
 
 use super::common::{Company, TestResult, User, database};
 use chrono::{DateTime, Duration, TimeZone, Utc};
+use futures_util::TryStreamExt;
 use ravendb_client::documents::operations::time_series::{
     ConfigureTimeSeriesOperation, RawTimeSeriesPolicy, TimeSeriesCollectionConfiguration,
     TimeSeriesConfiguration, TimeSeriesEntry, TimeSeriesPolicy, TimeSeriesRollupEntry,
@@ -1742,5 +1744,326 @@ async fn cached_range_boundaries_between_entries() -> TestResult {
         assert_eq!(timestamps(&vals), days(&[0, 1, 2, 3, 4]));
         assert_eq!(session.advanced().number_of_requests(), 2);
     }
+    Ok(())
+}
+
+// --- streaming -------------------------------------------------------------------------------
+
+/// The baseline of Node's `TimeSeriesStreamingTest.ts`.
+fn stream_baseline() -> DateTime<Utc> {
+    Utc.with_ymd_and_hms(2026, 1, 1, 0, 0, 0).unwrap()
+}
+
+/// `TimeSeriesStreamingTest.ts`: canStream. The range, the offset, the missing time series
+/// and the request count are the port's own.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn can_stream_a_time_series() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    let baseline = stream_baseline();
+    {
+        let mut session = store.open_session()?;
+        session.store_with_id(User::new("Karmel"), "karmel")?;
+        let mut ts = session.time_series_for("karmel", "heartrate")?;
+        for i in 0..10_i32 {
+            ts.append_with_tag(minutes(baseline, i64::from(i)), [f64::from(i)], "stream")?;
+        }
+        session.save_changes().await?;
+    }
+
+    let mut session = store.open_session()?;
+    let mut ts = session.time_series_for("karmel", "heartrate")?;
+    let entries: Vec<TimeSeriesEntry> = ts.stream().await?.try_collect().await?;
+    assert_eq!(entries.len(), 10);
+    for (i, entry) in entries.iter().enumerate() {
+        let i = i32::try_from(i)?;
+        assert_eq!(entry.timestamp, minutes(baseline, i64::from(i)));
+        assert_eq!(entry.value()?, f64::from(i));
+        assert_eq!(entry.tag.as_deref(), Some("stream"));
+        assert!(!entry.is_rollup);
+    }
+
+    // Entry by entry, stopping early: dropping the stream gives the connection back.
+    let mut stream = ts.stream().await?;
+    let first = stream.try_next().await?.ok_or("no entry")?;
+    assert_eq!(first.timestamp, baseline);
+    drop(stream);
+
+    // `from` and `to` are inclusive.
+    let values = |entries: Vec<TimeSeriesEntry>| -> Vec<f64> {
+        entries.iter().map(|entry| entry.values[0]).collect()
+    };
+    let entries: Vec<_> = ts
+        .stream()
+        .from(minutes(baseline, 3))
+        .to(minutes(baseline, 6))
+        .await?
+        .try_collect()
+        .await?;
+    assert_eq!(values(entries), [3.0, 4.0, 5.0, 6.0]);
+    let entries: Vec<_> = ts
+        .stream()
+        .from(minutes(baseline, 8))
+        .await?
+        .try_collect()
+        .await?;
+    assert_eq!(values(entries), [8.0, 9.0]);
+    let entries: Vec<_> = ts
+        .stream()
+        .to(minutes(baseline, 1))
+        .await?
+        .try_collect()
+        .await?;
+    assert_eq!(values(entries), [0.0, 1.0]);
+    let entries: Vec<_> = ts
+        .stream()
+        .from(minutes(baseline, 60))
+        .await?
+        .try_collect()
+        .await?;
+    assert!(entries.is_empty());
+
+    // An offset shifts the timestamps the server returns; the range still selects by the
+    // stored ones.
+    for offset in [
+        Duration::hours(2),
+        Duration::minutes(-330),
+        Duration::days(1) + Duration::milliseconds(500),
+    ] {
+        let entries: Vec<_> = ts
+            .stream()
+            .from(minutes(baseline, 3))
+            .to(minutes(baseline, 4))
+            .offset(offset)
+            .await?
+            .try_collect()
+            .await?;
+        assert_eq!(
+            timestamps(&entries),
+            [minutes(baseline, 3) + offset, minutes(baseline, 4) + offset],
+            "{offset}"
+        );
+        assert_eq!(values(entries), [3.0, 4.0]);
+    }
+    drop(ts);
+
+    // A stream isn't a session request, and it leaves the session's cache alone: the read
+    // that follows asks the server.
+    assert_eq!(session.advanced().number_of_requests(), 0);
+    let read = session
+        .time_series_for("karmel", "heartrate")?
+        .get()
+        .await?
+        .ok_or("no entries")?;
+    assert_eq!(read.len(), 10);
+    assert_eq!(session.advanced().number_of_requests(), 1);
+
+    // A time series or a document that doesn't exist is an empty stream.
+    for (id, name) in [("karmel", "pulse"), ("nobody", "heartrate")] {
+        let entries: Vec<_> = session
+            .time_series_for(id, name)?
+            .stream()
+            .await?
+            .try_collect()
+            .await?;
+        assert!(entries.is_empty(), "{id} {name}");
+    }
+    Ok(())
+}
+
+/// `TimeSeriesStreamingTest.ts`: canStreamIncrementalTimeSeries.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn can_stream_an_incremental_time_series() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    let baseline = stream_baseline();
+    let name = "INC:heartrate";
+    {
+        let mut session = store.open_session()?;
+        session.store_with_id(User::new("Karmel"), "karmel")?;
+        let mut ts = session.incremental_time_series_for("karmel", name)?;
+        for i in 0..10_i32 {
+            ts.increment(minutes(baseline, i64::from(i)), [f64::from(i)])?;
+        }
+        session.save_changes().await?;
+    }
+
+    let mut session = store.open_session()?;
+    let entries: Vec<TimeSeriesEntry> = session
+        .incremental_time_series_for("karmel", name)?
+        .stream()
+        .await?
+        .try_collect()
+        .await?;
+    assert_eq!(entries.len(), 10);
+    for (i, entry) in entries.iter().enumerate() {
+        let i = i32::try_from(i)?;
+        assert_eq!(entry.timestamp, minutes(baseline, i64::from(i)));
+        assert_eq!(entry.value()?, f64::from(i));
+    }
+
+    // The typed incremental handle streams typed entries.
+    let entries: Vec<_> = session
+        .typed_incremental_time_series_for::<HeartRateMeasure>("karmel", Some(name))?
+        .stream()
+        .from(minutes(baseline, 7))
+        .await?
+        .try_collect()
+        .await?;
+    let rates: Vec<f64> = entries.iter().map(|entry| entry.value.heart_rate).collect();
+    assert_eq!(rates, [7.0, 8.0, 9.0]);
+    Ok(())
+}
+
+/// `TimeSeriesStreamingTest.ts`: canStreamTyped.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn can_stream_a_typed_time_series() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    let baseline = stream_baseline();
+    {
+        let mut session = store.open_session()?;
+        session.store_with_id(User::new("Karmel"), "karmel")?;
+        let mut ts = session.typed_time_series_for::<HeartRateMeasure>("karmel", None)?;
+        for i in 0..10_i32 {
+            ts.append_with_tag(
+                minutes(baseline, i64::from(i)),
+                &HeartRateMeasure {
+                    heart_rate: f64::from(i),
+                },
+                "stream",
+            )?;
+        }
+        session.save_changes().await?;
+    }
+
+    let mut session = store.open_session()?;
+    let mut ts = session.typed_time_series_for::<HeartRateMeasure>("karmel", None)?;
+    let mut stream = ts.stream().await?;
+    let mut read = 0_i32;
+    while let Some(entry) = stream.try_next().await? {
+        assert_eq!(entry.timestamp, minutes(baseline, i64::from(read)));
+        assert_eq!(
+            entry.value,
+            HeartRateMeasure {
+                heart_rate: f64::from(read)
+            }
+        );
+        assert_eq!(entry.values, [f64::from(read)]);
+        assert_eq!(entry.tag.as_deref(), Some("stream"));
+        read += 1;
+    }
+    assert_eq!(read, 10);
+    Ok(())
+}
+
+/// A rollup time series streams as rollup entries (C#'s
+/// `IAsyncSessionDocumentRollupTypedTimeSeries<TValues>.StreamAsync`); the reference clients
+/// have no test of it. Set up as `can_work_with_rollup_time_series`.
+#[tokio::test]
+#[ignore = "requires a RavenDB server"]
+async fn can_stream_a_rollup_time_series() -> TestResult {
+    let db = database().await?;
+    let store = db.store()?;
+    let raw_hours = 24;
+    let policy = TimeSeriesPolicy::new(
+        "By6Hours",
+        TimeValue::from_hours(6),
+        TimeValue::from_hours(raw_hours * 4),
+    )?;
+    let configuration = TimeSeriesConfiguration::new()
+        .with_collection(
+            "Users",
+            TimeSeriesCollectionConfiguration::new()
+                .with_raw_policy(RawTimeSeriesPolicy::new(TimeValue::from_hours(raw_hours))?)
+                .with_policies([policy.clone()]),
+        )
+        .with_policy_check_frequency(std::time::Duration::from_millis(100));
+    match store
+        .maintenance()
+        .send(ConfigureTimeSeriesOperation::new(configuration))
+        .await
+    {
+        Err(Error::LicenseLimit { .. }) => {
+            eprintln!("skipping: the server's license has no time-series rollups");
+            return Ok(());
+        }
+        result => {
+            result?;
+        }
+    }
+
+    let base_line = today() - Duration::days(2);
+    {
+        let mut session = store.open_session()?;
+        session.store_with_id(User::new("Karmel"), "users/karmel")?;
+        let mut ts = session.typed_time_series_for::<StockPrice>("users/karmel", None)?;
+        for i in 0..=(60 * 24) {
+            let v = f64::from(i);
+            let entry = StockPrice {
+                open: v,
+                close: v + 100_000.0,
+                high: v + 200_000.0,
+                low: v + 300_000.0,
+                volume: v + 400_000.0,
+            };
+            ts.append(minutes(base_line, i64::from(i)), &entry)?;
+        }
+        session.save_changes().await?;
+    }
+
+    // wait for the rollups
+    let mut rolled_up = Vec::new();
+    for _ in 0..60 {
+        let mut session = store.open_session()?;
+        rolled_up = session
+            .time_series_rollup_for::<StockPrice>("users/karmel", policy.name(), None)?
+            .stream()
+            .await?
+            .try_collect()
+            .await?;
+        if rolled_up.len() >= 4 {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    }
+    assert!(rolled_up.len() >= 4, "{} rollups", rolled_up.len());
+    let first = &rolled_up[0];
+    assert!(first.is_rollup);
+    assert_eq!(first.timestamp, base_line);
+    assert_eq!(first.values.len(), 5 * 6);
+    assert_eq!(first.first().open, 0.0);
+    assert_eq!(first.last().open, 359.0);
+    assert_eq!(first.max().high, 200_359.0);
+    assert_eq!(first.count().volume, 360.0);
+
+    // The same as the read gives.
+    let mut session = store.open_session()?;
+    let mut ts =
+        session.time_series_rollup_for::<StockPrice>("users/karmel", policy.name(), None)?;
+    let read = ts.get().await?.ok_or("no rollups")?;
+    let streamed: Vec<_> = ts.stream().await?.try_collect().await?;
+    assert_eq!(streamed, read);
+    drop(ts);
+
+    // A policy without rollups is an empty stream.
+    let mut stream = session
+        .time_series_rollup_for::<StockPrice>("users/karmel", "none", None)?
+        .stream()
+        .await?;
+    assert!(stream.try_next().await?.is_none());
+    // The plain handle streams the same entries, untyped.
+    let name = format!("StockPrices@{}", policy.name());
+    let plain: Vec<TimeSeriesEntry> = session
+        .time_series_for("users/karmel", &name)?
+        .stream()
+        .await?
+        .try_collect()
+        .await?;
+    assert_eq!(plain.len(), streamed.len());
+    assert!(plain.iter().all(|entry| entry.is_rollup));
     Ok(())
 }

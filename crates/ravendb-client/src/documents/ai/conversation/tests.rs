@@ -8,16 +8,17 @@
 //! directly, where these tests run the turns. The others follow C#'s `AiConversation` at
 //! 7.2.11.
 //!
-//! Not ported: the Node.js checks of a missing stream, callback or content type, and RDBC-1212
-//! (a consumed attachment stream): an attachment here is an owned buffer and the callback a
-//! required argument, and C# doesn't check the content type. The `AiUsage.getUsageDifference`
+//! Not ported: the Node.js checks of a missing stream, callback or content type: the content
+//! and the callback are required arguments, and C# doesn't check the content type. RDBC-1212 (a
+//! consumed attachment stream) is `a_stream_that_was_already_sent_is_refused`. The `AiUsage.getUsageDifference`
 //! tests are about a Node.js helper the conversation doesn't use. The Node.js check that
 //! `runWithSchema({})` is rejected: C# sends empty output options (see
 //! `empty_output_options_are_sent_as_they_are`).
 
 use super::*;
 use crate::documents::DocumentStore;
-use crate::http::{RavenRequest, RavenResponse, RequestBody};
+use crate::documents::commands::batches::test_multipart::sent_parts;
+use crate::http::{RavenRequest, RavenResponse, StreamBody};
 use http::{HeaderMap, StatusCode};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -60,9 +61,9 @@ enum Reply {
 struct Sent {
     url: String,
     content_type: String,
-    /// The turn's JSON: the first part of the multipart body.
+    /// The turn's JSON: the first part of the multipart body, decompressed.
     body: Value,
-    /// The second part: `{"Commands":[…]}`.
+    /// The second part, decompressed: `{"Commands":[…]}`.
     commands: Value,
     /// The attachments' contents: the parts after it.
     attachments: Vec<Vec<u8>>,
@@ -75,21 +76,23 @@ impl Sent {
             .get(http::header::CONTENT_TYPE)
             .map(|value| value.to_str().unwrap().to_owned())
             .unwrap_or_default();
-        let boundary = content_type
-            .strip_prefix("multipart/mixed; boundary=\"")
-            .and_then(|rest| rest.strip_suffix('"'))
-            .unwrap_or_else(|| panic!("a multipart request, got {content_type:?}"));
-        let Some(RequestBody::Bytes(body)) = &request.body else {
-            panic!("a multipart body, got {:?}", request.body);
-        };
-        let parts = multipart_parts(body, boundary);
+        // Reading the body takes its stream, as sending the request does.
+        let parts = sent_parts(request);
         assert!(parts.len() >= 2, "{parts:?}");
+        // The JSON parts are compressed as the conventions say (zstd by default) and say so;
+        // the attachments are sent as they are.
+        for part in &parts[..2] {
+            assert_eq!(part.headers, ["Content-Encoding: zstd"]);
+        }
+        for part in &parts[2..] {
+            assert_eq!(part.headers, ["Command-Type: AttachmentStream"]);
+        }
         Self {
             url: request.url.clone(),
             content_type,
-            body: serde_json::from_slice(&parts[0]).unwrap(),
-            commands: serde_json::from_slice(&parts[1]).unwrap(),
-            attachments: parts[2..].to_vec(),
+            body: parts[0].json(),
+            commands: parts[1].json(),
+            attachments: parts[2..].iter().map(|part| part.content.clone()).collect(),
         }
     }
 
@@ -101,33 +104,6 @@ impl Sent {
             .find(|(key, _)| key == name)
             .map(|(_, value)| value.into_owned())
     }
-}
-
-/// The contents of a multipart body's parts, without their headers.
-fn multipart_parts(body: &[u8], boundary: &str) -> Vec<Vec<u8>> {
-    let delimiter = format!("--{boundary}");
-    let delimiter = delimiter.as_bytes();
-    let mut starts = Vec::new();
-    let mut at = 0;
-    while at + delimiter.len() <= body.len() {
-        if &body[at..at + delimiter.len()] == delimiter {
-            starts.push(at);
-            at += delimiter.len();
-        } else {
-            at += 1;
-        }
-    }
-    let mut parts = Vec::new();
-    for window in starts.windows(2) {
-        let segment = &body[window[0] + delimiter.len()..window[1]];
-        let header_end = segment
-            .windows(4)
-            .position(|w| w == b"\r\n\r\n")
-            .expect("a part's headers");
-        let content = &segment[header_end + 4..];
-        parts.push(content.strip_suffix(b"\r\n").unwrap_or(content).to_vec());
-    }
-    parts
 }
 
 type Requests = Arc<Mutex<Vec<Sent>>>;
@@ -828,6 +804,58 @@ async fn attachments_are_validated_and_sent_with_the_next_turn() {
     );
     // Sent once.
     assert_eq!(requests[1].commands, json!({ "Commands": [] }));
+}
+
+// An attachment from a stream is read while its turn is sent.
+#[tokio::test]
+async fn an_attachment_from_a_stream_is_read_when_the_turn_is_sent() {
+    let mut conversation = new_conversation("conversations/att2|");
+    let stream = StreamBody::from_reader(&b"streamed"[..]);
+    conversation
+        .add_attachment("notes.txt", stream.clone(), "text/plain")
+        .unwrap();
+    conversation
+        .add_attachment("more.txt", "from memory", "text/plain")
+        .unwrap();
+    assert!(!stream.is_consumed());
+    conversation.set_user_prompt("summarize").unwrap();
+    let requests = serve(
+        &mut conversation,
+        vec![Reply::Result(done("conversations/1-A", json!({})))],
+    );
+    conversation.run::<Value>().await.unwrap();
+    assert!(stream.is_consumed());
+    let requests = sent(&requests);
+    assert_eq!(
+        requests[0].attachments,
+        vec![b"streamed".to_vec(), b"from memory".to_vec()]
+    );
+}
+
+// The Node.js client's RDBC_1212 "ai conversation run throws for a destroyed stream" (C#
+// refuses a stream it can't read or rewind): a stream is read once here, so one that was
+// already sent is refused, when it is added and when the turn is run.
+#[tokio::test]
+async fn a_stream_that_was_already_sent_is_refused() {
+    let reuse = "It is forbidden to re-use the same stream for more than one attachment. Use a unique stream per put attachment command.";
+    let is_reuse = |error: Error| invalid_operation(error).starts_with(reuse);
+    let mut conversation = new_conversation("conversations/att3|");
+    let sent_before = StreamBody::from_reader(&b"abc"[..]);
+    assert!(sent_before.take().is_some());
+    let error = conversation
+        .add_attachment("file.png", sent_before, "image/png")
+        .unwrap_err();
+    assert!(is_reuse(error));
+
+    let stream = StreamBody::from_reader(&b"abc"[..]);
+    conversation
+        .add_attachment("file.png", stream.clone(), "image/png")
+        .unwrap();
+    assert!(stream.take().is_some());
+    let requests = serve(&mut conversation, Vec::new());
+    let error = conversation.run::<Value>().await.unwrap_err();
+    assert!(is_reuse(error));
+    assert!(sent(&requests).is_empty());
 }
 
 // ----- Handlers -----

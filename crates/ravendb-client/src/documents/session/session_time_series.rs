@@ -13,19 +13,25 @@
 //! | `session.IncrementalTimeSeriesFor(id or entity, name)` | [`DocumentSession::incremental_time_series_for`] (and `_entity`) → [`SessionDocumentIncrementalTimeSeries`] |
 //! | `session.IncrementalTimeSeriesFor<TValues>(id or entity, name)` | [`DocumentSession::typed_incremental_time_series_for`] (and `_entity`) → [`SessionDocumentTypedIncrementalTimeSeries`] |
 //! | `GetAsync(from, to, includes, start, pageSize)` | `get()`, a [`TimeSeriesGetBuilder`] |
+//! | `StreamAsync(from, to, offset)` | `stream()`, a [`TimeSeriesStreamBuilder`] |
 //!
 //! The session caches the ranges it reads (and the ranges loads include) by document and
 //! time series, and serves later reads of those ranges without a request; reads of a partly
-//! cached range ask the server for the gaps only. `Stream`/`StreamAsync` belong to the
-//! streaming port.
+//! cached range ask the server for the gaps only.
+//!
+//! `StreamAsync(from, to, offset)` is `stream()` on every handle, a
+//! [`TimeSeriesStreamBuilder`]: the entries are read from the response one by one, without
+//! the cache.
 
 mod cache;
 mod document_time_series;
+mod stream;
 mod typed;
 
 pub use document_time_series::{
     SessionDocumentIncrementalTimeSeries, SessionDocumentTimeSeries, TimeSeriesGetBuilder,
 };
+pub use stream::TimeSeriesStreamBuilder;
 pub use typed::{
     SessionDocumentRollupTypedTimeSeries, SessionDocumentTypedIncrementalTimeSeries,
     SessionDocumentTypedTimeSeries,

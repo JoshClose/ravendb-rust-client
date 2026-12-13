@@ -56,9 +56,7 @@ async fn can_put_attachments() -> TestResult {
         let mut attachments = session.advanced().attachments();
         attachments.store("users/1", names[0].0, &[1u8, 2, 3][..], names[0].1)?;
         attachments.store_for(&user, names[1].0, &[10u8, 20, 30, 40, 50][..], names[1].1)?;
-        attachments
-            .store_stream("users/1", names[2].0, &b"12345"[..], names[2].1)
-            .await?;
+        attachments.store_stream("users/1", names[2].0, &b"12345"[..], names[2].1)?;
         session.save_changes().await?;
     }
     let mut session = store.open_session()?;

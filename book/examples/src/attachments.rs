@@ -258,8 +258,7 @@ pub async fn store_scan_for_archiving_in_session(
     session
         .advanced()
         .attachments()
-        .store_with_parameters(contract_id, parameters)
-        .await?;
+        .store_with_parameters(contract_id, parameters)?;
     session.save_changes().await
 }
 // ANCHOR_END: remote_session
@@ -292,11 +291,9 @@ pub async fn hire(
     let mut attachments = session.advanced().attachments();
     // By tracked entity...
     attachments.store_for(&employee, "photo.png", photo, Some("image/png"))?;
-    // ...or by document id. A reader is read into memory first.
+    // ...or by document id.
     let id = employee.id().expect("store assigned an id");
-    attachments
-        .store_stream(&id, "cv.pdf", cv, Some("application/pdf"))
-        .await?;
+    attachments.store(&id, "cv.pdf", cv, Some("application/pdf"))?;
     session.save_changes().await?;
 
     // The session updated the document's `@attachments` from the batch results.
@@ -305,6 +302,43 @@ pub async fn hire(
     Ok(id)
 }
 // ANCHOR_END: session_store
+
+// ANCHOR: session_store_stream
+/// Attaches a recording to an employee from a reader (an open `tokio::fs::File`, say)
+/// without holding it in memory, with a note from memory in the same batch.
+pub async fn attach_recording(
+    store: &DocumentStore,
+    employee_id: &str,
+    recording: impl tokio::io::AsyncRead + Send + 'static,
+    note: String,
+) -> Result<()> {
+    let mut session = store.open_session()?;
+    let mut attachments = session.advanced().attachments();
+    // Nothing is read here. `save_changes` reads the recording while it sends the batch.
+    attachments.store_stream(employee_id, "interview.mp4", recording, Some("video/mp4"))?;
+    // `store` takes bytes or a `StreamBody`.
+    attachments.store(employee_id, "interview.txt", note, Some("text/plain"))?;
+    session.save_changes().await
+}
+// ANCHOR_END: session_store_stream
+
+// ANCHOR: session_stream_once
+/// A stream is read once. Sharing one between two attachments fails the save before
+/// anything is sent, and leaves the stream unread.
+pub async fn store_twice(store: &DocumentStore, employee_id: &str, body: StreamBody) -> Result<()> {
+    let mut session = store.open_session()?;
+    let mut attachments = session.advanced().attachments();
+    attachments.store(employee_id, "original.bin", body.clone(), None)?;
+    attachments.store(employee_id, "copy.bin", body.clone(), None)?;
+    match session.save_changes().await {
+        Err(Error::InvalidOperation { .. }) => {
+            assert!(!body.is_consumed());
+            Ok(())
+        }
+        other => other,
+    }
+}
+// ANCHOR_END: session_stream_once
 
 // ANCHOR: session_read
 /// The size of an employee's picture, if there is one, read through the session.
@@ -452,6 +486,38 @@ mod tests {
         let mut attachments = session.advanced().attachments();
         assert!(attachments.exists(&id, "thumbnail.png").await?);
         assert!(attachments.exists(&id, "cv-old.pdf").await?);
+        Ok(())
+    }
+
+    #[tokio::test]
+    #[ignore = "requires a RavenDB server"]
+    async fn the_stream_samples_run() -> std::result::Result<(), Box<dyn std::error::Error>> {
+        let db = ravendb_test_driver::database().await?;
+        let store = db.store()?;
+        let id = hire(&store, "Jane", vec![1, 2, 3], b"%PDF-1.7").await?;
+
+        // Larger than one chunk of the reader.
+        let recording: Vec<u8> = (0..200_000u32).map(|i| (i % 251) as u8).collect();
+        let reader = std::io::Cursor::new(recording.clone());
+        attach_recording(&store, &id, reader, "went well".to_owned()).await?;
+
+        let mut session = store.open_session()?;
+        let mut attachments = session.advanced().attachments();
+        let stored = attachments
+            .get(&id, "interview.mp4")
+            .await?
+            .expect("stored");
+        assert_eq!(stored.details.content_type.as_deref(), Some("video/mp4"));
+        assert!(stored.stream.bytes().await? == recording[..]);
+        let note = attachments
+            .get(&id, "interview.txt")
+            .await?
+            .expect("stored");
+        assert_eq!(&note.stream.bytes().await?[..], b"went well");
+
+        store_twice(&store, &id, report_body(b"once".to_vec())).await?;
+        assert!(!attachments.exists(&id, "original.bin").await?);
+        assert!(!attachments.exists(&id, "copy.bin").await?);
         Ok(())
     }
 }

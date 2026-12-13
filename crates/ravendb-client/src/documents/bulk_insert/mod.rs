@@ -11,6 +11,7 @@
 //! | `BulkInsertOperation.StoreAsync(entity, id, metadata)` | [`BulkInsertOperation::store`] and its `store_with_*` variants |
 //! | `CountersFor(id).IncrementAsync(name, delta)` | [`BulkInsertOperation::counters_for`], [`CountersBulkInsert::increment`] |
 //! | `TimeSeriesFor(id, name).AppendAsync(...)` | [`BulkInsertOperation::time_series_for`], [`TimeSeriesBulkInsert::append`] |
+//! | `TimeSeriesFor<TValues>(id, name).AppendAsync(...)` | [`BulkInsertOperation::typed_time_series_for`], [`TypedTimeSeriesBulkInsert::append`] |
 //! | `AttachmentsFor(id).StoreAsync(name, stream, contentType)` | [`BulkInsertOperation::attachments_for`], [`AttachmentsBulkInsert::store`] |
 //! | `AbortAsync()` | [`BulkInsertOperation::abort`] |
 //! | `DisposeAsync()` | [`BulkInsertOperation::finish`] |
@@ -25,6 +26,6 @@ mod writer;
 
 pub use operation::{
     AttachmentsBulkInsert, BulkInsertOperation, CountersBulkInsert, StoreAttachment,
-    TimeSeriesBulkInsert,
+    TimeSeriesBulkInsert, TypedTimeSeriesBulkInsert,
 };
 pub use options::{BulkInsertOptions, CompressionLevel};

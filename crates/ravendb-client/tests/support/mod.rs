@@ -7,7 +7,9 @@
 //!   conversations without a real provider.
 //! - [`conversations`]: sending conversation operations and capturing their traffic.
 //! - [`fixtures`]: recording server transcripts as fixture files.
+//! - [`wire`]: reading a command's request, with a streamed body, from a local socket.
 
 pub mod conversations;
 pub mod fake_model;
 pub mod fixtures;
+pub mod wire;

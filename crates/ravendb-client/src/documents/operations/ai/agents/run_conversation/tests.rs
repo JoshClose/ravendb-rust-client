@@ -9,8 +9,12 @@
 
 use super::*;
 use crate::documents::ai::{AiConversationParameterOptions, TextPart};
-use crate::documents::commands::batches::{CopyAttachmentCommandData, PutAttachmentCommandData};
+use crate::documents::commands::batches::test_multipart::{boundary_of, sent_body, sent_parts};
+use crate::documents::commands::batches::{
+    CopyAttachmentCommandData, PutAttachmentCommandData, multipart,
+};
 use crate::documents::operations::ai::agents::AiAgentActionRequestType;
+use crate::http::{HttpCompressionAlgorithm, StreamBody};
 use futures_util::stream;
 use http::HeaderMap;
 use std::convert::Infallible;
@@ -34,6 +38,14 @@ fn request<T: DeserializeOwned + Send + 'static>(
     operation: &RunConversationOperation<T>,
 ) -> RavenRequest {
     command(operation).create_request(&node()).unwrap()
+}
+
+/// Conventions that leave the JSON parts of a multipart turn plain.
+fn uncompressed() -> DocumentConventions {
+    DocumentConventions::builder()
+        .use_http_compression(false)
+        .build()
+        .unwrap()
 }
 
 fn json_body(request: &RavenRequest) -> &str {
@@ -284,8 +296,8 @@ fn a_new_conversation_ending_with_a_pipe_gets_a_raft_request_id() {
     }
 }
 
-#[test]
-fn attachments_make_a_multipart_request() {
+/// A turn with two puts (the second one from a stream) and a copy between them.
+fn turn_with_attachments() -> RunConversationOperation<Value> {
     let commands: Vec<Box<dyn CommandData>> = vec![
         Box::new(
             PutAttachmentCommandData::new(
@@ -311,49 +323,107 @@ fn attachments_make_a_multipart_request() {
             PutAttachmentCommandData::new(
                 "__this__",
                 "notes.txt",
-                &b"hello"[..],
+                StreamBody::new(stream::iter([
+                    Ok(Bytes::from_static(b"hel")),
+                    Ok(Bytes::new()),
+                    Ok(Bytes::from_static(b"lo")),
+                ])),
                 Some("text/plain"),
                 None,
             )
             .unwrap(),
         ),
     ];
-    let operation = RunConversationOperation::<Value>::new("agents/1-A", "chats/1-A")
+    RunConversationOperation::<Value>::new("agents/1-A", "chats/1-A")
         .unwrap()
         .user_prompt(["What is in these files?"])
-        .attachment_commands(commands);
-    let request = request(&operation);
+        .attachment_commands(commands)
+}
+
+const TURN_JSON: &str = r#"{"ActionResponses":[],"ArtificialActions":[],"CreationOptions":{"ExpirationInSec":null,"MaxModelIterationsPerCall":null,"Parameters":null},"UserPrompt":[{"type":"text","text":"What is in these files?"}]}"#;
+
+const COMMANDS_JSON: &str = concat!(
+    r#"{"Commands":[{"Id":"__this__","Name":"photo.png","ContentType":"image/png","ChangeVector":null,"Type":"AttachmentPUT","FromEtl":false,"RemoteParameters":null,"Hash":null},"#,
+    r#"{"Id":"orders/1-A","Name":"invoice.pdf","DestinationId":"__this__","DestinationName":"invoice.pdf","ChangeVector":null,"Type":"AttachmentCOPY"},"#,
+    r#"{"Id":"__this__","Name":"notes.txt","ContentType":"text/plain","ChangeVector":null,"Type":"AttachmentPUT","FromEtl":false,"RemoteParameters":null,"Hash":null}]}"#,
+);
+
+#[test]
+fn attachments_make_a_multipart_request() {
+    let operation = turn_with_attachments();
+    let command = operation.get_command(&uncompressed()).unwrap();
+    let request = command.create_request(&node()).unwrap();
     assert_eq!(request.method, http::Method::POST);
     assert_eq!(
         request.url,
         "http://127.0.0.1:8080/databases/db/ai/agent?conversationId=chats%2F1-A&agentId=agents%2F1-A&cancelPendingActionTools=False"
     );
-    let content_type = request.headers["Content-Type"].to_str().unwrap();
-    let boundary = content_type
-        .strip_prefix("multipart/mixed; boundary=\"")
-        .and_then(|b| b.strip_suffix('"'))
-        .unwrap();
-    let Some(RequestBody::Bytes(body)) = &request.body else {
-        panic!("expected a multipart body");
-    };
+    // The request itself isn't compressed, and has no length: it is sent in chunks.
+    assert_eq!(request.headers.len(), 1);
+    let boundary = boundary_of(&request);
+    let body = sent_body(&request);
     // The turn's JSON, then the commands, then each attachment's content in order.
-    let expected = concat!(
+    let expected = [
         "--BOUNDARY\r\n\r\n",
-        r#"{"ActionResponses":[],"ArtificialActions":[],"CreationOptions":{"ExpirationInSec":null,"MaxModelIterationsPerCall":null,"Parameters":null},"UserPrompt":[{"type":"text","text":"What is in these files?"}]}"#,
+        TURN_JSON,
         "\r\n--BOUNDARY\r\n\r\n",
-        r#"{"Commands":[{"Id":"__this__","Name":"photo.png","ContentType":"image/png","ChangeVector":null,"Type":"AttachmentPUT","FromEtl":false,"RemoteParameters":null,"Hash":null},"#,
-        r#"{"Id":"orders/1-A","Name":"invoice.pdf","DestinationId":"__this__","DestinationName":"invoice.pdf","ChangeVector":null,"Type":"AttachmentCOPY"},"#,
-        r#"{"Id":"__this__","Name":"notes.txt","ContentType":"text/plain","ChangeVector":null,"Type":"AttachmentPUT","FromEtl":false,"RemoteParameters":null,"Hash":null}]}"#,
+        COMMANDS_JSON,
         "\r\n--BOUNDARY\r\nCommand-Type: AttachmentStream\r\n\r\n\u{1}\u{2}\u{3}",
         "\r\n--BOUNDARY\r\nCommand-Type: AttachmentStream\r\n\r\nhello",
-        "\r\n--BOUNDARY--\r\n"
-    );
+        "\r\n--BOUNDARY--\r\n",
+    ]
+    .concat();
     assert_eq!(
-        String::from_utf8(body.to_vec())
+        String::from_utf8(body.clone())
             .unwrap()
-            .replace(boundary, "BOUNDARY"),
+            .replace(&boundary, "BOUNDARY"),
         expected
     );
+    assert_eq!(
+        body,
+        multipart(
+            &[TURN_JSON.as_bytes(), COMMANDS_JSON.as_bytes()],
+            &[
+                &Bytes::from_static(&[1, 2, 3]),
+                &Bytes::from_static(b"hello")
+            ],
+            &boundary
+        )
+    );
+}
+
+// C# writes the turn's JSON and the commands with `BlittableJsonContent` and the conventions:
+// in a multipart body each is compressed on its own and names its encoding.
+#[test]
+fn the_json_parts_are_compressed_as_the_conventions_say() {
+    let gzip = DocumentConventions::builder()
+        .http_compression_algorithm(HttpCompressionAlgorithm::Gzip)
+        .build()
+        .unwrap();
+    // Zstd is the default.
+    for (conventions, encoding) in [(gzip, "gzip"), (DocumentConventions::default(), "zstd")] {
+        let command = turn_with_attachments().get_command(&conventions).unwrap();
+        let request = command.create_request(&node()).unwrap();
+        // Only the JSON parts are compressed, so only they say so.
+        assert_eq!(request.headers.len(), 1, "{encoding}");
+        let parts = sent_parts(&request);
+        assert_eq!(parts.len(), 4, "{encoding}");
+        for (part, json) in parts[..2].iter().zip([TURN_JSON, COMMANDS_JSON]) {
+            assert_eq!(part.headers, [format!("Content-Encoding: {encoding}")]);
+            let magic: &[u8] = if encoding == "gzip" {
+                &[0x1f, 0x8b]
+            } else {
+                &[0x28, 0xb5, 0x2f, 0xfd]
+            };
+            assert!(part.content.starts_with(magic), "{encoding}");
+            assert_eq!(String::from_utf8(part.plain()).unwrap(), json, "{encoding}");
+        }
+        // The attachments are sent as they are.
+        for (part, content) in parts[2..].iter().zip([&[1u8, 2, 3][..], b"hello"]) {
+            assert_eq!(part.headers, ["Command-Type: AttachmentStream"]);
+            assert_eq!(part.content, content, "{encoding}");
+        }
+    }
 }
 
 #[test]
@@ -363,21 +433,129 @@ fn an_empty_attachment_list_is_still_multipart() {
     let operation = RunConversationOperation::<Value>::new("agents/1-A", "chats/1-A")
         .unwrap()
         .attachment_commands(Vec::new());
-    let request = request(&operation);
-    let content_type = request.headers["Content-Type"].to_str().unwrap();
-    let boundary = content_type
-        .strip_prefix("multipart/mixed; boundary=\"")
-        .and_then(|b| b.strip_suffix('"'))
-        .unwrap();
-    let Some(RequestBody::Bytes(body)) = &request.body else {
-        panic!("expected a multipart body");
-    };
+    let command = operation.get_command(&uncompressed()).unwrap();
+    let request = command.create_request(&node()).unwrap();
+    let boundary = boundary_of(&request);
     assert!(
-        String::from_utf8(body.to_vec())
+        String::from_utf8(sent_body(&request))
             .unwrap()
-            .replace(boundary, "BOUNDARY")
+            .replace(&boundary, "BOUNDARY")
             .ends_with("}\r\n--BOUNDARY\r\n\r\n{\"Commands\":[]}\r\n--BOUNDARY--\r\n")
     );
+    // Without streams the turn can be sent again, to another node.
+    let again = command.create_request(&node()).unwrap();
+    assert_eq!(sent_parts(&again).len(), 2);
+}
+
+fn put(name: &str, content: impl Into<AttachmentContent>) -> Box<dyn CommandData> {
+    Box::new(PutAttachmentCommandData::new("__this__", name, content, None, None).unwrap())
+}
+
+fn stream_reuse(error: &Error) -> bool {
+    matches!(error, Error::InvalidOperation { message }
+        if message.starts_with("It is forbidden to re-use the same stream for more than one attachment."))
+}
+
+// C#'s command constructor: PutAttachmentCommandHelper.ThrowStreamWasAlreadyUsed for a stream
+// given to two puts. A stream that a request already took can't be read again (C# rewinds).
+#[test]
+fn each_put_needs_its_own_unread_stream() {
+    let shared = StreamBody::from_reader(&b"abc"[..]);
+    let operation = RunConversationOperation::<Value>::new("agents/1-A", "chats/1-A")
+        .unwrap()
+        .attachment_commands(vec![put("a.txt", shared.clone()), put("b.txt", shared)]);
+    let error = operation.get_command(&conventions()).unwrap_err();
+    assert!(stream_reuse(&error), "{error:?}");
+
+    let body = StreamBody::from_reader(&b"abc"[..]);
+    let operation = RunConversationOperation::<Value>::new("agents/1-A", "chats/1-A")
+        .unwrap()
+        .attachment_commands(vec![put("a.txt", body.clone())]);
+    // Taken by another request after the put was made.
+    assert!(body.take().is_some());
+    let error = operation.get_command(&conventions()).unwrap_err();
+    assert!(stream_reuse(&error), "{error:?}");
+}
+
+#[test]
+fn a_turn_is_sent_again_until_a_stream_was_read() {
+    let operation = RunConversationOperation::<Value>::new("agents/1-A", "chats/1-A")
+        .unwrap()
+        .attachment_commands(vec![
+            put("a.bin", vec![7u8; 4]),
+            put("b.txt", StreamBody::from_reader(&b"hello"[..])),
+        ]);
+    let command = command(&operation);
+    // A request that fails before its body is read (the node is down) leaves the stream.
+    let unsent = command.create_request(&node()).unwrap();
+    drop(unsent);
+    let request = command.create_request(&node()).unwrap();
+    let parts = sent_parts(&request);
+    assert_eq!(parts[2].content, [7u8; 4]);
+    assert_eq!(parts[3].content, b"hello");
+    // Once it was read, the turn can't be built again.
+    let error = command.create_request(&node()).unwrap_err();
+    assert!(stream_reuse(&error), "{error:?}");
+}
+
+#[tokio::test]
+async fn a_failing_stream_ends_the_body_and_the_next_attempt_says_why() {
+    let failing = StreamBody::new(stream::iter([
+        Ok(Bytes::from_static(b"par")),
+        Err(std::io::Error::other("the disk is gone")),
+    ]));
+    let operation = RunConversationOperation::<Value>::new("agents/1-A", "chats/1-A")
+        .unwrap()
+        .attachment_commands(vec![put("a.txt", failing)]);
+    let command = command(&operation);
+    let request = command.create_request(&node()).unwrap();
+    let Some(RequestBody::Stream(body)) = &request.body else {
+        panic!("a streamed body");
+    };
+    let mut chunks = body.take().unwrap();
+    let mut failed = None;
+    while let Some(chunk) = chunks.next().await {
+        if let Err(error) = chunk {
+            failed = Some(error.to_string());
+        }
+    }
+    assert_eq!(failed.as_deref(), Some("the disk is gone"));
+    let error = command.create_request(&node()).unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "The conversation turn can't be sent again: reading the stream of one of its attachments failed while the conversation turn was sent (the disk is gone), and a stream is read only once."
+    );
+}
+
+// C#: PutAttachmentCommandHelper.TryValidateStream returns false for content that is already
+// in remote storage, so the turn has no part for it.
+#[test]
+fn content_in_remote_storage_has_no_part() {
+    use crate::documents::attachments::RemoteAttachmentFlags;
+    use crate::documents::operations::attachments::RemoteAttachmentParameters;
+    use chrono::{TimeZone, Utc};
+
+    let at = Utc.with_ymd_and_hms(2025, 1, 2, 3, 4, 5).unwrap();
+    let mut remote = RemoteAttachmentParameters::new("my-s3", at).unwrap();
+    remote.flags = RemoteAttachmentFlags::Remote;
+    let stream = StreamBody::from_reader(&b"abc"[..]);
+    let in_remote_storage =
+        PutAttachmentCommandData::new("__this__", "archived.pdf", stream.clone(), None, None)
+            .unwrap()
+            .with_remote_parameters(remote);
+    let operation = RunConversationOperation::<Value>::new("agents/1-A", "chats/1-A")
+        .unwrap()
+        .attachment_commands(vec![Box::new(in_remote_storage), put("b.txt", "hello")]);
+    let command = operation.get_command(&uncompressed()).unwrap();
+    let parts = sent_parts(&command.create_request(&node()).unwrap());
+    assert_eq!(parts.len(), 3);
+    let commands = parts[1].json();
+    assert_eq!(
+        commands["Commands"][0]["RemoteParameters"]["Flags"],
+        "Remote"
+    );
+    assert_eq!(parts[2].content, b"hello");
+    assert!(!stream.is_consumed());
 }
 
 // ----- A response that isn't streamed -----

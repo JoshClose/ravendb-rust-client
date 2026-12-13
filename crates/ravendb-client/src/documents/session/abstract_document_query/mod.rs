@@ -464,7 +464,6 @@ impl<'s> AbstractDocumentQuery<'s> {
         self.projection_behavior = Some(behavior);
     }
 
-    /// Port of `NoTracking`.
     /// Port of `WithTag` (RavenDB 7.2): a label of your choosing, sent with the query.
     pub(crate) fn with_tag(&mut self, tag: &str) -> Result<()> {
         if tag.trim().is_empty() {
@@ -476,6 +475,12 @@ impl<'s> AbstractDocumentQuery<'s> {
         Ok(())
     }
 
+    /// The tag set with [`with_tag`](Self::with_tag).
+    pub(crate) fn query_tag(&self) -> Option<&str> {
+        self.query_tag.as_deref()
+    }
+
+    /// Port of `NoTracking`.
     pub(crate) fn no_tracking(&mut self) {
         self.disable_entities_tracking = true;
     }
