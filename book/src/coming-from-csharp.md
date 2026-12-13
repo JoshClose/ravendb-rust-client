@@ -24,7 +24,7 @@ ownership rules. See [Session](client-api/session.md) for the details.
 | `session.Delete(user)` / `Delete(id)` | `session.delete(&user)?` / `delete_by_id(id)?` |
 | `await session.SaveChangesAsync()` | `session.save_changes().await?` |
 | `session.Advanced.X` | `session.advanced().x()` |
-| `Advanced.GetMetadataFor(user)["Key"]` | `session.advanced().metadata_for(&user)?.get_string("Key")` |
+| `Advanced.GetMetadataFor(user)["Key"]` | `session.advanced().metadata_for(&user)?.get_string("Key")` (see [Document metadata](client-api/metadata.md)) |
 | `Advanced.WhatChanged()` | `session.advanced().what_changed()?` |
 | `Advanced.LoadStartingWithAsync<User>("users/")` | `session.advanced().load_starting_with::<User>("users/").await?` |
 | `store.OnBeforeStore += (s, e) => …` | `store.on_before_store(\|e\| …)` (keep the `EventRegistration` to unregister) |

@@ -22,6 +22,7 @@ pub mod document_store;
 pub mod embedded;
 pub mod getting_started;
 pub mod indexes;
+pub mod metadata;
 pub mod ongoing_tasks;
 pub mod operations;
 pub mod querying;
