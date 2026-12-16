@@ -874,7 +874,16 @@ async fn can_reset_and_delete() -> TestResult {
             .send(GetIndexStatisticsOperation::new("Users/ByName"))
             .await?;
         assert_eq!(stats.entries_count, 2);
-        assert!(stats.last_indexing_time.is_some());
+        // The server commits an indexing batch (its entries and how far it got, which ends the
+        // staleness) and only then records the batch's indexing time, in a second transaction.
+        // A new index can be up to date for a moment before it has an indexing time.
+        wait_until(|| async {
+            let stats = maintenance
+                .send(GetIndexStatisticsOperation::new("Users/ByName"))
+                .await?;
+            Ok(stats.last_indexing_time.is_some())
+        })
+        .await?;
     }
 
     maintenance
