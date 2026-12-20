@@ -923,11 +923,21 @@ async fn can_list_and_delete_errors() -> TestResult {
         .await?;
     put_documents(&store, vec![("users/1", user("Zero", "Doe", 0))]).await?;
 
+    // Every attempt failed, so after recording the error the server puts the index in the error
+    // state. It changes the state under the index's lock, and while that lock is taken it answers
+    // a request for the index's errors, or its statistics, without waiting: with no errors, and
+    // with statistics that lack what it reads from storage, such as the error count. Statistics
+    // that have both the error state and the error count were read after the change finished.
     wait_until(|| async {
-        let errors = maintenance.send(GetIndexErrorsOperation::new()).await?;
-        Ok(errors.len() == 1 && errors[0].errors.len() == 1)
+        let stats = maintenance
+            .send(GetIndexStatisticsOperation::new("Users/Failing"))
+            .await?;
+        Ok(stats.state == IndexState::Error && stats.map_errors == 1)
     })
     .await?;
+    let errors = maintenance.send(GetIndexErrorsOperation::new()).await?;
+    assert_eq!(errors.len(), 1);
+    assert_eq!(errors[0].errors.len(), 1);
     let errors = maintenance
         .send(GetIndexErrorsOperation::for_indexes(["Users/Failing"]))
         .await?;
@@ -944,10 +954,6 @@ async fn can_list_and_delete_errors() -> TestResult {
             .contains("DivideByZero"),
         "{error}"
     );
-    let stats = maintenance
-        .send(GetIndexStatisticsOperation::new("Users/Failing"))
-        .await?;
-    assert_eq!(stats.map_errors, 1);
 
     // Errors of a missing index.
     let error = maintenance
