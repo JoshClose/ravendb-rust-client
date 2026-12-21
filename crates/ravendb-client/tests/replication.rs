@@ -350,6 +350,19 @@ async fn pull_replication_hub_and_sink_replicate_documents() -> TestResult {
     assert_eq!(hubs[0].mode, PullReplicationMode::HUB_TO_SINK);
     assert_eq!(hubs[0].delay_replication_for, Duration::from_secs(1));
 
+    // Clear the delay before replicating, as the Java test's hub has none. With a delay, the hub
+    // holds a new document back and looks at it again only when its wait for changes times out,
+    // after Replication.ReplicationMinimalHeartbeatInSec (15 seconds by default).
+    let mut definition = PullReplicationDefinition::new("hub");
+    definition.task_id = defined.task_id;
+    hub.maintenance()
+        .send(PutPullReplicationAsHubOperation::with_definition(
+            definition,
+        )?)
+        .await?;
+    let hubs = record(&hub, hub_db.name()).await?.hub_pull_replications;
+    assert_eq!(hubs[0].delay_replication_for, Duration::ZERO);
+
     // Port of PullReplicationTest.pullReplicationShouldWork (setupPullReplication).
     let connection_string = format!("ConnectionString-{}", hub_db.name());
     put_raven_connection_string(
