@@ -218,7 +218,8 @@ async fn can_filter_by_prefix_and_collection() -> TestResult {
     Ok(())
 }
 
-// Node ChangesTest "can obtain single index changes" and "can obtain all index changes".
+// Node ChangesTest "can obtain single index changes" and "can obtain all index changes";
+// Python test_database_changes.py test_for_all_indexes.
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
 async fn can_obtain_index_changes() -> TestResult {
@@ -231,9 +232,15 @@ async fn can_obtain_index_changes() -> TestResult {
     all.ensure_subscribed_now().await?;
 
     put_users_by_name(&store).await?;
-    let added = next(&mut all).await?;
-    assert_eq!(added.name.as_deref(), Some("Users/ByName"));
-    assert_eq!(added.change_type, IndexChangeTypes::IndexAdded);
+    // The server starts a new index before it announces it, so the index's first batch can
+    // complete (BatchCompleted) before IndexAdded arrives. As in the Python client's test, look
+    // for IndexAdded among the changes.
+    let mut saw_added = false;
+    while !saw_added {
+        let change = next(&mut all).await?;
+        assert_eq!(change.name.as_deref(), Some("Users/ByName"));
+        saw_added = change.change_type == IndexChangeTypes::IndexAdded;
+    }
 
     set_low_priority(&store).await?;
     let mut saw_priority = false;
