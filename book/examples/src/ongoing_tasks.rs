@@ -299,10 +299,14 @@ mod tests {
                 Err(Error::LicenseLimit { .. }) => None,
                 Err(e) => return Err(e.into()),
             };
-        assert_eq!(
-            raven_connection_strings(&store).await?,
-            ["backup-site".to_owned()]
-        );
+        // The server_operations samples add a server-wide external replication and remove it
+        // again. While it exists, the server gives every database a copy of it and of its
+        // connection string, named "Server Wide External Replication, …" and "Server Wide Raven
+        // Connection String …". Those samples run in parallel with these, so leave them out.
+        let ours = |name: &str| !name.starts_with("Server Wide ");
+        let mut names = raven_connection_strings(&store).await?;
+        names.retain(|name| ours(name));
+        assert_eq!(names, ["backup-site".to_owned()]);
         if let Some(etl) = add_employee_etl(&store).await? {
             assert!(etl > 0);
         }
@@ -316,10 +320,13 @@ mod tests {
             .await?
             .expect("the test database exists");
         assert!(record.periodic_backups.is_empty());
-        assert_eq!(
-            record.external_replications.first().map(|r| r.task_id),
-            replication
-        );
+        let replications: Vec<_> = record
+            .external_replications
+            .iter()
+            .filter(|r| r.name.as_deref().is_none_or(ours))
+            .map(|r| r.task_id)
+            .collect();
+        assert_eq!(replications, Vec::from_iter(replication));
 
         store.close().await;
         db.delete().await?;
