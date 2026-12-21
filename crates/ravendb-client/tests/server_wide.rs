@@ -1104,10 +1104,24 @@ async fn reports_whether_the_database_is_loaded() -> TestResult {
     server
         .send(ToggleDatabasesStateOperation::new(db.name(), false))
         .await?;
-    store
-        .maintenance()
-        .send(GetStatisticsOperation::new())
-        .await?;
+    // The server unloads a disabled database under a lock (ResourceCache.RemoveLockAndReturn):
+    // the database stops counting as loaded when the lock is taken, but until it has closed,
+    // every request to it fails with DatabaseDisabled ("has been unloaded and locked"), even
+    // once it is enabled again. So the first request after enabling it may need to be retried.
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        match store
+            .maintenance()
+            .send(GetStatisticsOperation::new())
+            .await
+        {
+            Ok(_) => break,
+            Err(Error::DatabaseDisabled { .. }) if Instant::now() < deadline => {
+                tokio::time::sleep(Duration::from_millis(100)).await;
+            }
+            Err(error) => return Err(error.into()),
+        }
+    }
     assert!(is_loaded().await);
 
     store.close().await;
