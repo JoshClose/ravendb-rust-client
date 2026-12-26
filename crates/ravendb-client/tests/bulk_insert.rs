@@ -36,15 +36,17 @@ use bytes::Bytes;
 use chrono::{DateTime, Duration, TimeZone, Utc};
 use futures_util::{StreamExt, stream};
 use ravendb_client::TimeSeriesValues;
-use ravendb_client::documents::bulk_insert::{BulkInsertOptions, CompressionLevel};
+use ravendb_client::documents::bulk_insert::{
+    BulkInsertOperation, BulkInsertOptions, CompressionLevel,
+};
 use ravendb_client::documents::commands::GetDocumentsCommand;
 use ravendb_client::documents::conventions::DocumentConventions;
-use ravendb_client::documents::operations::GetStatisticsOperation;
 use ravendb_client::documents::operations::attachments::GetAttachmentOperation;
 use ravendb_client::documents::operations::counters::GetCountersOperation;
 use ravendb_client::documents::operations::time_series::{
     GetTimeSeriesOperation, TimeSeriesEntry, TypedTimeSeriesEntry,
 };
+use ravendb_client::documents::operations::{GetOperationStateOperation, GetStatisticsOperation};
 use ravendb_client::http::{HttpCompressionAlgorithm, StreamBody};
 use ravendb_client::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -499,6 +501,34 @@ async fn metadata_is_stored() -> TestResult {
     Ok(())
 }
 
+/// Waits until the server has registered the bulk insert's operation.
+///
+/// The first store returns once the HTTP client reads the request's body, which can be before
+/// the server handles the request. Until then the server doesn't know the operation, and
+/// refuses to kill it.
+async fn wait_until_registered(
+    store: &DocumentStore,
+    bulk_insert: &BulkInsertOperation,
+) -> TestResult {
+    let id = bulk_insert
+        .operation_id()
+        .expect("the first store reserves the operation id");
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+    while store
+        .maintenance()
+        .send(GetOperationStateOperation::new(id, None))
+        .await?
+        .is_none()
+    {
+        assert!(
+            std::time::Instant::now() < deadline,
+            "operation {id} is not registered after 30s"
+        );
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    Ok(())
+}
+
 /// Node.js "can be killed early before making connection".
 #[tokio::test]
 #[ignore = "requires a RavenDB server"]
@@ -507,6 +537,7 @@ async fn killed_early() -> TestResult {
     let store = db.store()?;
     let mut bulk_insert = store.bulk_insert()?;
     bulk_insert.store(&FooBar::new("first")).await?;
+    wait_until_registered(&store, &bulk_insert).await?;
     bulk_insert.abort().await?;
     let mut error = None;
     for _ in 0..100 {
@@ -541,6 +572,7 @@ async fn aborted_after_a_while() -> TestResult {
         bulk_insert.store(&FooBar::new("before")).await?;
     }
     tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    wait_until_registered(&store, &bulk_insert).await?;
     bulk_insert.abort().await?;
     let mut error = None;
     for _ in 0..100 {
