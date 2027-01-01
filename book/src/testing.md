@@ -51,7 +51,8 @@ you create a document with the ID `Debug/Done`.
   `cargo xtask test-server up` in this repository.
 - Otherwise it starts a RavenDB container in Docker the first time a test needs one, from
   the image this release line is tested against, and removes it when the test process exits.
-  `RAVENDB_TEST_IMAGE` picks another image.
+  `RAVENDB_TEST_IMAGE` picks another image. If Docker doesn't have the image yet, the driver
+  pulls it, and tries again a few times when the registry can't be reached or refuses.
 
 The server in the container reaches the machine that runs the tests at
 `host.docker.internal`, on Linux as on Docker Desktop (the driver starts it with

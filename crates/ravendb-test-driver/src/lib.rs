@@ -76,6 +76,8 @@
 //! - Otherwise it starts a Docker container from `RAVENDB_TEST_IMAGE`, or from
 //!   [`DEFAULT_IMAGE`] (the server release this crate is synced to), publishes it on a free
 //!   port of `127.0.0.1`, and waits until `GET /setup/alive` and `GET /databases` succeed.
+//!   An image Docker doesn't have yet is pulled first, up to four times when the registry
+//!   can't be reached or refuses the pull.
 //!
 //! The container runs an unsecured server configured through these environment variables
 //! (the ports are the free ports chosen on the host; the server listens on the same ports
