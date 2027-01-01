@@ -35,6 +35,12 @@ pub(crate) const REAPER_ENV: &str = "RAVENDB_TEST_REAPER";
 /// back into the test process (a fake AI model, for example). Docker Desktop resolves the name
 /// on its own; on Linux, `host-gateway` is the host's address on the default bridge.
 pub(crate) const HOST_GATEWAY_ARG: &str = "--add-host=host.docker.internal:host-gateway";
+/// How long to wait after each failed pull of an image; the pull after the last wait is the last.
+const PULL_WAITS: [Duration; 3] = [
+    Duration::from_secs(2),
+    Duration::from_secs(5),
+    Duration::from_secs(15),
+];
 
 /// Runs `docker <args>` and returns its trimmed standard output.
 pub(crate) async fn docker(args: &[&str]) -> Result<String> {
@@ -65,6 +71,58 @@ pub(crate) async fn docker_with_env(args: &[&str], env: &[(&str, &str)]) -> Resu
             String::from_utf8_lossy(&out.stderr).trim()
         )))
     }
+}
+
+/// Pulls `image` unless Docker already has it, so that the `docker run` that follows doesn't
+/// have to: `docker run` pulls a missing image only once, and a registry can refuse a pull and
+/// serve the next one (Docker Hub's token service has answered `403 Forbidden` in CI).
+pub(crate) async fn ensure_image(image: &str) -> Result<()> {
+    if docker(&["image", "inspect", "--format", "{{.Id}}", image])
+        .await
+        .is_ok()
+    {
+        return Ok(());
+    }
+    pull_with_retries(image, &PULL_WAITS, || async move {
+        docker(&["pull", "--quiet", image]).await
+    })
+    .await
+}
+
+/// Runs `pull` until it succeeds, fails for good, or has failed after every wait in `waits`.
+async fn pull_with_retries<F, Fut>(image: &str, waits: &[Duration], mut pull: F) -> Result<()>
+where
+    F: FnMut() -> Fut,
+    Fut: Future<Output = Result<String>>,
+{
+    for wait in waits {
+        match pull().await {
+            Ok(_) => return Ok(()),
+            Err(e) if is_permanent_pull_error(&e) => return Err(e),
+            Err(e) => {
+                eprintln!(
+                    "ravendb-test-driver: could not pull {image}, trying again in {wait:?}: {e}"
+                );
+                tokio::time::sleep(*wait).await;
+            }
+        }
+    }
+    pull().await.map(drop)
+}
+
+/// Whether a pull failed for a reason that another try doesn't change: the image or tag doesn't
+/// exist (or needs a login), has no build for this platform, or its name is malformed.
+fn is_permanent_pull_error(error: &Error) -> bool {
+    let text = error.to_string();
+    [
+        ": not found",
+        "manifest unknown",
+        "no matching manifest",
+        "pull access denied",
+        "invalid reference format",
+    ]
+    .iter()
+    .any(|reason| text.contains(reason))
 }
 
 /// Removes a container, ignoring every error. Blocking, so it can run in `Drop`.
@@ -180,6 +238,9 @@ async fn start_reaper() -> Result<Reaper> {
     let name = format!("{NAME_PREFIX}-reaper-{}", &session[..12]);
     let mount = format!("{}:/var/run/docker.sock", docker_socket());
     let label = format!("{LABEL}=true");
+    ensure_image(REAPER_IMAGE)
+        .await
+        .map_err(|e| reaper_error(&e.to_string()))?;
     docker(&[
         "run",
         "--detach",
@@ -347,6 +408,7 @@ pub(crate) static CONTAINER_COUNTER: AtomicU32 = AtomicU32::new(0);
 /// Starts a RavenDB container and returns it with its URL. Does not wait for readiness.
 pub(crate) async fn run_server(spec: &ServerSpec<'_>) -> Result<(Container, String)> {
     let session = session().await?;
+    ensure_image(spec.image).await?;
     let mut last_error = None;
     // A port found free can be taken before Docker binds it; retry with new ports.
     for _ in 0..5 {
@@ -438,6 +500,70 @@ mod tests {
             get("RAVEN_PublicServerUrl_Tcp"),
             Some("tcp://127.0.0.1:48888")
         );
+    }
+
+    const WAITS: [Duration; 2] = [Duration::ZERO; 2];
+
+    /// Runs `pull_with_retries` against the given `docker pull` errors, then successes, and
+    /// returns its result and the number of pulls.
+    async fn pull_failing_with(errors: &[&str]) -> (Result<()>, usize) {
+        let mut pulls = 0;
+        let result = pull_with_retries("some/image:1", &WAITS, || {
+            let outcome = match errors.get(pulls) {
+                Some(e) => Err(Error::Docker((*e).to_owned())),
+                None => Ok("docker.io/some/image:1".to_owned()),
+            };
+            pulls += 1;
+            std::future::ready(outcome)
+        })
+        .await;
+        (result, pulls)
+    }
+
+    // What `docker pull` reported when Docker Hub's token service refused a nightly run.
+    const FORBIDDEN: &str = "Error response from daemon: unknown: failed to resolve reference \
+         \"docker.io/testcontainers/ryuk:0.14.0\": failed to authorize: failed to fetch oauth \
+         token: unexpected status from POST request to https://auth.docker.io/token: 403 Forbidden";
+    const NO_SUCH_HOST: &str = "Error response from daemon: failed to resolve reference \
+         \"docker.io/some/image:1\": failed to do request: Head \
+         \"https://registry-1.docker.io/v2/some/image/manifests/1\": dial tcp: lookup \
+         registry-1.docker.io: no such host";
+
+    #[tokio::test]
+    async fn a_refused_pull_is_tried_again() {
+        let (result, pulls) = pull_failing_with(&[]).await;
+        assert!(result.is_ok());
+        assert_eq!(pulls, 1);
+
+        let (result, pulls) = pull_failing_with(&[FORBIDDEN, NO_SUCH_HOST]).await;
+        assert!(result.is_ok());
+        assert_eq!(pulls, 3);
+    }
+
+    #[tokio::test]
+    async fn pulling_stops_after_the_last_wait() {
+        let (result, pulls) = pull_failing_with(&[NO_SUCH_HOST, NO_SUCH_HOST, FORBIDDEN]).await;
+        assert!(result.unwrap_err().to_string().contains("403 Forbidden"));
+        assert_eq!(pulls, WAITS.len() + 1);
+    }
+
+    #[tokio::test]
+    async fn a_pull_that_cannot_succeed_is_not_tried_again() {
+        for error in [
+            "Error response from daemon: failed to resolve reference \
+             \"docker.io/some/image:1\": docker.io/some/image:1: not found",
+            "Error response from daemon: manifest for some/image:1 not found: manifest unknown: \
+             manifest unknown",
+            "Error response from daemon: no matching manifest for linux/arm64/v8 in the manifest \
+             list entries",
+            "Error response from daemon: pull access denied for some/image, repository does not \
+             exist or may require 'docker login'",
+            "invalid reference format: repository name (library/Some Image) must be lowercase",
+        ] {
+            let (result, pulls) = pull_failing_with(&[error]).await;
+            assert!(result.unwrap_err().to_string().contains(error));
+            assert_eq!(pulls, 1, "{error}");
+        }
     }
 
     #[test]
