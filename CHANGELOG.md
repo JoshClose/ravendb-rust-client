@@ -5,6 +5,11 @@ upstream RavenDB.Client version it is synced to. Release headings are
 `## <crate version> (<date>)`; the release workflow publishes that section as the
 GitHub Release notes.
 
+## Unreleased
+
+- `ravendb-test-driver` pulls a missing image (the server's or the reaper's) up to four times
+  when the registry can't be reached or refuses the pull, instead of failing at once.
+
 ## 6.2.0-alpha.2 (2026-12-13)
 
 The second pre-release of this line, published together with `7.2.0-alpha.3` from `v7.2`.

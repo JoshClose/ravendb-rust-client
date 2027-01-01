@@ -44,6 +44,13 @@ const DEFAULT_SECURE_PORT: u16 = 8443;
 /// The TCP port is the HTTP port plus this: 8080 -> 38888, RavenDB's default TCP port.
 const TCP_PORT_OFFSET: u16 = 30808;
 const STARTUP_TIMEOUT: Duration = Duration::from_secs(180);
+/// How long to wait after each failed pull of an image; the pull after the last wait is the
+/// last. The same as in the test driver (`ravendb-test-driver/src/docker.rs`).
+const PULL_WAITS: [Duration; 3] = [
+    Duration::from_secs(2),
+    Duration::from_secs(5),
+    Duration::from_secs(15),
+];
 
 #[derive(Debug, Subcommand)]
 pub enum Cmd {
@@ -219,7 +226,8 @@ fn ensure_container(
     }
     args.extend(extra_args.iter().cloned());
     args.push(image.into());
-    eprintln!("Starting {name} from {image} (pulling it first if needed)");
+    ensure_image(image)?;
+    eprintln!("Starting {name} from {image}");
     let refs: Vec<&str> = args.iter().map(String::as_str).collect();
     if let Err(e) = docker(&refs) {
         // `docker run` creates the container before it fails to publish a busy port.
@@ -293,6 +301,7 @@ chmod a+r ./*
 fn generate_certs(files: &SecureFiles, image: &str) -> Result<()> {
     std::fs::create_dir_all(&files.dir)
         .with_context(|| format!("creating {}", files.dir.display()))?;
+    ensure_image(image)?;
     eprintln!("Generating test certificates in {}", files.dir.display());
     let mount = format!(
         "type=bind,source={},target=/certs",
@@ -407,6 +416,7 @@ fn up_cluster(image: &str, base_port: u16) -> Result<()> {
         compose_env.push((format!("RAVENDB_PORT_{tag}"), ports[i].to_string()));
         compose_env.push((format!("RAVENDB_TCP_PORT_{tag}"), tcp_ports[i].to_string()));
     }
+    ensure_image(image)?;
     eprintln!("Starting the 3-node cluster {CLUSTER_PROJECT} from {image}");
     compose(&["up", "--detach"], &compose_env)?;
 
@@ -614,6 +624,46 @@ fn run_docker(args: &[&str], env: &[(String, String)]) -> Result<String> {
         );
     }
     Ok(String::from_utf8_lossy(&out.stdout).trim().to_owned())
+}
+
+/// Pulls `image` unless Docker already has it. `docker run` and `docker compose up` would pull
+/// it too, but only once, and a registry can refuse a pull and serve the next one.
+fn ensure_image(image: &str) -> Result<()> {
+    if docker(&["image", "inspect", "--format", "{{.Id}}", image]).is_ok() {
+        return Ok(());
+    }
+    eprintln!("Pulling {image}");
+    pull_with_retries(&PULL_WAITS, || docker(&["pull", "--quiet", image]))
+}
+
+/// Runs `pull` until it succeeds, fails for good, or has failed after every wait in `waits`.
+fn pull_with_retries(waits: &[Duration], mut pull: impl FnMut() -> Result<String>) -> Result<()> {
+    for wait in waits {
+        match pull() {
+            Ok(_) => return Ok(()),
+            Err(e) if is_permanent_pull_error(&e) => return Err(e),
+            Err(e) => {
+                eprintln!("{e:#}\nTrying again in {wait:?}");
+                std::thread::sleep(*wait);
+            }
+        }
+    }
+    pull().map(drop)
+}
+
+/// Whether a pull failed for a reason that another try doesn't change: the image or tag doesn't
+/// exist (or needs a login), has no build for this platform, or its name is malformed.
+fn is_permanent_pull_error(error: &anyhow::Error) -> bool {
+    let text = format!("{error:#}");
+    [
+        ": not found",
+        "manifest unknown",
+        "no matching manifest",
+        "pull access denied",
+        "invalid reference format",
+    ]
+    .iter()
+    .any(|reason| text.contains(reason))
 }
 
 fn remove_quietly(name: &str) {
@@ -846,6 +896,46 @@ mod tests {
         assert_eq!(tcp_port(8080).unwrap(), 38888);
         assert_eq!(tcp_port(8443).unwrap(), 39251);
         assert!(tcp_port(60000).is_err());
+    }
+
+    /// Runs `pull_with_retries` against the given `docker pull` errors, then successes, and
+    /// returns its result and the number of pulls.
+    fn pull_failing_with(errors: &[&str]) -> (Result<()>, usize) {
+        let mut pulls = 0;
+        let result = pull_with_retries(&[Duration::ZERO; 2], || {
+            pulls += 1;
+            match errors.get(pulls - 1) {
+                Some(e) => bail!("{e}"),
+                None => Ok(String::new()),
+            }
+        });
+        (result, pulls)
+    }
+
+    #[test]
+    fn retries_a_refused_pull_but_not_one_that_cannot_succeed() {
+        let refused = "failed to authorize: failed to fetch oauth token: unexpected status from \
+                       POST request to https://auth.docker.io/token: 403 Forbidden";
+        let (result, pulls) = pull_failing_with(&[refused, refused]);
+        assert!(result.is_ok());
+        assert_eq!(pulls, 3);
+
+        let (result, pulls) = pull_failing_with(&[refused; 3]);
+        assert!(result.unwrap_err().to_string().contains("403 Forbidden"));
+        assert_eq!(pulls, 3);
+
+        for error in [
+            "docker.io/some/image:1: not found",
+            "manifest for some/image:1 not found: manifest unknown: manifest unknown",
+            "no matching manifest for linux/arm64/v8 in the manifest list entries",
+            "pull access denied for some/image, repository does not exist or may require 'docker \
+             login'",
+            "invalid reference format: repository name (library/Some Image) must be lowercase",
+        ] {
+            let (result, pulls) = pull_failing_with(&[error]);
+            assert!(result.is_err());
+            assert_eq!(pulls, 1, "{error}");
+        }
     }
 
     #[test]

@@ -363,6 +363,7 @@ impl TestCluster {
 async fn start_cluster(license: &str) -> Result<ClusterInner> {
     let image = non_empty_env(IMAGE_ENV).unwrap_or_else(|| crate::DEFAULT_IMAGE.to_owned());
     let session = docker::session().await?;
+    docker::ensure_image(&image).await?;
     let n = docker::CONTAINER_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let prefix = format!("{NAME_PREFIX}-{}-cluster-{n}", &session[..12]);
     let labels = [
